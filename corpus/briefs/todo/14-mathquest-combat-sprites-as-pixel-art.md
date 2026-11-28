@@ -12,8 +12,11 @@ them).
 ## Context
 
 After brief 12, the seven combat creatures are recipes ported from placeholder rectangles: blocky,
-flat and unshaded. This brief redraws them as real pixel art with the method brief 13's trial chose:
-`pixel-draw` drafts that the owner runs and an agent touches up, or recipes an agent writes directly.
+flat and unshaded. This brief redraws them as real pixel art, written by an agent straight into recipe
+form: the method that won brief 13's blind trial for the 32 px strigoi (2026-11-28).
+
+Today the combat screen draws its 26 px strigoi at 11×. A 32 px frame at 11× runs off the top at 1280×800,
+so this brief settles the scale rule and the anchor. Brief 13's blind sheet used 8×.
 
 The craft rules this repo already applies to Farm hold here too
 ([asset-pipeline.md](../../wiki/asset-pipeline.md), "Art direction"):
@@ -40,8 +43,7 @@ The craft rules this repo already applies to Farm hold here too
 
 1. **Redraw the seven creatures** at 32 or 48 px, keeping each one's ground line and facing: the
    hero faces right, the enemies face left. Use the shared `MATE_PAL` colours with at least three
-   shades per material. Each creature should read from its folklore. If the trial chose `pixel-draw`,
-   give the owner the commands for the drafts in one batch, as in brief 13, then import and touch up.
+   shades per material. Each creature should read from its folklore.
 2. **Check them** with brief 11's checks and the palette guard. Allowlist nothing new without a
    reason.
 3. **Screenshots.** Take the combat screen with each enemy at 1280×800, plus a phone-sized
@@ -55,6 +57,5 @@ The craft rules this repo already applies to Farm hold here too
 
 ## Owner steps
 
-- If the trial chose `pixel-draw`, the batch of drafts first.
 - Look at the screenshots and say which creatures need another pass.
 - Deploy: `node cli.ts mathquest deploy` from the vps-deploy checkout.

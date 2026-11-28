@@ -1,6 +1,6 @@
 ---
 summary: Live list of what is genuinely unresolved, plus settled premises that must not be re-litigated. Resolved items are deleted, not archived.
-updated: 2026-11-26
+updated: 2026-11-28
 ---
 
 # Open Questions & Gaps
@@ -9,13 +9,10 @@ Live list of what's **genuinely unresolved**. Shipped/resolved items are deleted
 
 ## Open
 
-- **Do Farm's walk cycle and action swing move into the atlas manifest?** (2026-11-26) Their frame names are built
-  from a farmer's base and facing at run time, which a declaration naming whole frames can't hold. Default: they stay
-  in code. [Brief 32](../briefs/done/32-farms-other-clips-declared-with-the-recipes.md) → Owner decisions has the two
-  ways to move them.
-
-The sprite-gen question of 2026-11-20 became brief 13, a blind trial
-([frame-budget.md](frame-budget.md)). Both questions of 2026-10-28 were answered the same day: npm 11.19.1 is canonical
+_Nothing is open._ On 2026-11-28 the controller settled brief 32's question as a technical call: Farm's walk cycle and
+action swing stay in code, because a declaration names whole frames and theirs are built from a farmer's base and
+facing at run time ([brief 32](../briefs/done/32-farms-other-clips-declared-with-the-recipes.md)). The sprite-gen
+question of 2026-11-20 became brief 13, a blind trial, closed 2026-11-28 ([frame-budget.md](frame-budget.md)). Both questions of 2026-10-28 were answered the same day: npm 11.19.1 is canonical
 (`packageManager` bumped), and the two Hollow sim tests get no time budgets; computation-heavy
 tests are simply not run on agent brief runs (see [log.md](../log.md)).
 

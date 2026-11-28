@@ -1,11 +1,10 @@
 # The pixel-draw trial (brief 13)
 
-**Owner: until both picks are in, open only [blind-sheet.md](blind-sheet.md).** Everything else in this folder
-names the methods.
+The owner picked on 2026-11-28, so the folder can be read in full. The result is at the end.
 
 This is a blind trial of sprite-gen's `pixel-draw` against an agent writing the recipe directly. Both methods drew
 the same two subjects at the same sizes and in the same palettes. The brief is
-[13](../../briefs/todo/13-the-sprite-gen-pixel-draw-trial.md).
+[13](../../briefs/done/13-the-sprite-gen-pixel-draw-trial.md).
 
 ## Files
 
@@ -13,7 +12,7 @@ the same two subjects at the same sizes and in the same palettes. The brief is
 |---|---|
 | `mate-pal.hex`, `edg32.hex` | The palettes the runs drew in: MateQuest's 32 `MATE_PAL` colours, and EDG32 |
 | `pixel-draw/strigoi/`, `pixel-draw/apple-icon/` | The owner's two runs on 2026-11-24, as sprite-gen 4.3.0 wrote them. Each holds two candidates, its own vision pick as the top-level `grid.txt`, the call records and `report.json`. The only change is `report.json`'s `out_dir`, which held the absolute checkout path and is now relative to this folder |
-| `agent/` | The agent's two candidates per subject, written straight into recipe form. They were committed (57efa544) before any pixel-draw drawing was read |
+| `agent/` | The agent's two candidates per subject. The agent drafted them with throwaway painter scripts, revised them by eye from renders, then committed the grids as recipes (57efa544), before any pixel-draw drawing was read |
 | `recipes/` | The four winners as recipes. `*-agent.ts` are the agent's picks (candidate 1 of each). `*-pixel-draw.ts` are each run's `grid.txt`, imported with `npm run recipe:import` |
 | [check.ts](check.ts), [check-results.md](check-results.md) | The palette guard and brief 11's recipe checks over the four winners |
 | [sheet.ts](sheet.ts), `sheet/`, [blind-sheet.md](blind-sheet.md) | The blind sheet |
@@ -56,4 +55,12 @@ The in-place pictures are drawn offline. No game build ran, and no game file cha
 
 ## Result
 
-Written after the owner's picks (brief 13, step 5).
+The owner picked on 2026-11-28. The sealed order: A was the agent and B was `pixel-draw`, for both subjects.
+
+| Subject | Pick | Winner |
+|---|---|---|
+| Strigoi, 32 px | A | the agent |
+| Apple icon, 16 px | B | `pixel-draw` |
+
+One each. Brief 14 redraws MateQuest's seven combat creatures at 32 or 48 px, the strigoi's kind of subject, so an
+agent writes its recipes. `pixel-draw` stays an option for small icons.

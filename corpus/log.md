@@ -4514,3 +4514,13 @@ session, at `ec8f341` and `6096ffc`: draw groups, texture bytes and UI quads did
 [Brief](briefs/done/31-hollow-merges-its-static-geometry.md), [evidence](verify/2026-11-26-hollow-static-merge/README.md),
 [frame-budget.md](wiki/frame-budget.md). brief-board was not updated because brief-board was not available in this
 session.
+
+## [2026-11-28] done | Brief 13: the sprite-gen pixel-draw trial
+
+The owner picked on the blind sheet in the 2026-11-28 grill: Strigoi A, apple icon B. Unsealed, A was the agent
+and B was `pixel-draw` for both subjects, so each method won one: the agent's 32 px strigoi and `pixel-draw`'s
+16 px apple. Brief 14 redraws seven 32 or 48 px combat creatures, the strigoi's kind of subject, so an agent writes
+its recipes and no owner run of sprite-gen is needed; `pixel-draw` stays an option for small icons. The verify
+README's Result is filled in and its agent-side wording corrected (the agent drafted with throwaway painter
+scripts and revised by eye from renders). Brief 14 now carries the 11× scale note. [Brief](briefs/done/13-the-sprite-gen-pixel-draw-trial.md),
+[evidence](verify/2026-11-20-pixel-draw-trial/README.md), [frame-budget.md](wiki/frame-budget.md).

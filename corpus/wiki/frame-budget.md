@@ -94,10 +94,11 @@ the same way: authoring files stay small for diffs, and the cook packs them into
 
 **sprite-gen.** Of [sprite-gen](../todos/closed/2026-11-20-sprite-gen-research.md), the checks are
 borrowed as tests now ([brief 11](../briefs/done/11-recipe-checks-as-tests.md)). Its `pixel-draw`
-verb gets a blind trial against an agent writing the recipe directly
-([brief 13](../briefs/todo/13-the-sprite-gen-pixel-draw-trial.md)), and the winner draws MateQuest's
-combat sprites ([brief 14](../briefs/todo/14-mathquest-combat-sprites-as-pixel-art.md)). The tool
-is never installed in this repo or its build.
+verb had a blind trial against an agent writing the recipe
+([brief 13](../briefs/done/13-the-sprite-gen-pixel-draw-trial.md)). On 2026-11-28 the owner picked
+the agent's 32 px strigoi and `pixel-draw`'s 16 px apple icon, so an agent writes MateQuest's combat
+sprites ([brief 14](../briefs/todo/14-mathquest-combat-sprites-as-pixel-art.md)) and `pixel-draw`
+stays an option for small icons. The tool is never installed in this repo or its build.
 
 ## The briefs, in order
 
@@ -115,7 +116,7 @@ sitting comes right after 06.
 | [10](../briefs/done/10-one-runtime-atlas-page-per-game.md) | One runtime page per game, so Farm's world sprites draw as one group, not 49 | 09 |
 | [11](../briefs/done/11-recipe-checks-as-tests.md) | Stray-pixel, floor-row and corner checks on every recipe | 09 |
 | [12](../briefs/done/12-mathquest-draws-combat-sprites-from-an-atlas.md) | MateQuest's seven combat sprites become recipes on an atlas | 10 |
-| [13](../briefs/todo/13-the-sprite-gen-pixel-draw-trial.md) | A blind trial of `pixel-draw` against an agent writing recipes | 11, 12 and the owner |
+| [13](../briefs/done/13-the-sprite-gen-pixel-draw-trial.md) | A blind trial of `pixel-draw` against an agent writing recipes. Done 2026-11-28: one subject each, the agent's strigoi and `pixel-draw`'s apple icon, so an agent draws brief 14 | 11, 12 and the owner |
 | [14](../briefs/todo/14-mathquest-combat-sprites-as-pixel-art.md) | MateQuest's combat sprites redrawn as real pixel art | 13 |
 | [15](../briefs/done/15-the-sprite-sort-under-1-ms.md) | The per-frame sprite sort under 1 ms, with today's order kept exactly. Done 2026-11-23: Farm's headless `render.sort` p95 1.9 ms to 0.6 ms. Promoted from a todo by 07's laptop reading | none |
 | [16](../briefs/done/16-the-light-overlay-drawn-on-the-gpu.md) | Farm's light pools as instanced quads, with no full-canvas upload. Done 2026-11-23: texture bytes a frame 4,096,000 to 0 | none |

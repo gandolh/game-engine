@@ -87,3 +87,24 @@ login they count against the plan's usage.
 
 - The install and the two runs above, before the brief starts.
 - Pick A or B for each subject on the blind sheet.
+
+## Outcome
+
+Done 2026-11-28. The owner picked on the blind sheet on 2026-11-28, and the order was unsealed after both picks.
+
+| Subject | Owner's pick | A was | B was | Winner |
+|---|---|---|---|---|
+| Strigoi, 32 px | A | agent | pixel-draw | the agent |
+| Apple icon, 16 px | B | agent | pixel-draw | pixel-draw |
+
+One subject each. **Brief 14 has an agent write the recipes**, as agents draw here today. Brief 14 redraws seven
+combat creatures at 32 or 48 px, the kind of subject the agent won, and the method needs no owner run of a tool
+auto mode refuses to install. `pixel-draw` won the small icon, so it stays an option for icon work; no brief uses
+it yet.
+
+All four winners passed the palette guard and brief 11's checks ([check-results.md](../../verify/2026-11-20-pixel-draw-trial/check-results.md)).
+The importer's 19 tests pass, and `npm run check` exited 0 at the blind sheet's commits (57efa544..07824764).
+Evidence: [the verify folder](../../verify/2026-11-20-pixel-draw-trial/README.md).
+
+For brief 14: today the combat screen draws its 26 px strigoi at 11×, and a 32 px frame at 11× runs off the top
+at 1280×800. The blind sheet used 8×. Brief 14 settles the scale rule and the anchor.

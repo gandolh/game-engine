@@ -78,9 +78,9 @@ which is how a "WebGPU-only render path" line outlived the page that already sai
 
 ## Build programs
 
-**Open in the queue** (list [briefs/todo/](briefs/todo/) for the current set), as of 2026-11-26:
-[13](briefs/todo/13-the-sprite-gen-pixel-draw-trial.md), the sprite-gen blind trial, waiting on the owner;
-and [14](briefs/todo/14-mathquest-combat-sprites-as-pixel-art.md), MateQuest's combat sprites, after 13.
+**Open in the queue** (list [briefs/todo/](briefs/todo/) for the current set), as of 2026-11-28:
+[14](briefs/todo/14-mathquest-combat-sprites-as-pixel-art.md), MateQuest's combat sprites, drawn by an agent
+since [13](briefs/done/13-the-sprite-gen-pixel-draw-trial.md)'s blind trial closed on 2026-11-28.
 Briefs 15-32 are done, the last two on 2026-11-26: [31](briefs/done/31-hollow-merges-its-static-geometry.md)
 (Hollow merges its static geometry) and [32](briefs/done/32-farms-other-clips-declared-with-the-recipes.md) (Farm's
 other clips declared with the recipes); the 60 fps program is on [frame-budget.md](wiki/frame-budget.md). Done 2026-11-07: brief 01,
