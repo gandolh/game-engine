@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { EnemySprite } from "@mathquest/sim-core";
 import { COMBAT_ATLAS_ID, COMBAT_SPRITES, MATE_ROLES } from "@mathquest/atlas-recipes";
 import { MATE_PAL } from "../render/mate-palette";
-import { ENEMY_SPRITE_DRAW, drawHero, spriteScale } from "./sprites";
+import { ENEMY_SPRITE_DRAW, drawHero, frameScale, spriteScale } from "./sprites";
 
 interface Quad {
   x: number;
@@ -35,6 +35,12 @@ describe("combat sprites", () => {
     expect([spriteScale(1.3), spriteScale(2.4), spriteScale(3.99), spriteScale(5.6)]).toEqual([2, 2, 3, 5]);
   });
 
+  it("draws a frame at the largest whole scale that keeps it within its height in units, at least 2", () => {
+    expect(frameScale(11, { height: 32, units: 26 })).toBe(8);
+    expect(frameScale(11, { height: 26, units: 26 })).toBe(11);
+    expect(frameScale(2.4, { height: 32, units: 26 })).toBe(2);
+  });
+
   it("draws every enemy and the hero as one atlas frame on its ground line, plus a palette shadow", () => {
     const draws: [string, (s: never, cx: number, baseY: number, u: number) => void][] = [
       ["hero", drawHero],
@@ -50,9 +56,10 @@ describe("combat sprites", () => {
       const meta = COMBAT_SPRITES[frame];
       expect(meta, frame).toBeDefined();
       if (sprite === undefined || meta === undefined) continue;
-      expect(sprite).toMatchObject({ atlasId: COMBAT_ATLAS_ID, frame, w: meta.width * 3, h: meta.height * 3 });
+      const k = frameScale(3.7, meta);
+      expect(sprite).toMatchObject({ atlasId: COMBAT_ATLAS_ID, frame, w: meta.width * k, h: meta.height * k });
       expect(sprite.y + sprite.h).toBe(201); // feet on the rounded ground line
-      expect(sprite.x + meta.anchorX * 3).toBe(300); // the centre line on the rounded cx
+      expect(sprite.x + meta.anchorX * k).toBe(300); // the centre line on the rounded cx
       for (const q of surf.quads.filter((r) => r.color !== undefined)) expect(q.color).toBe(MATE_PAL.ink);
     }
   });

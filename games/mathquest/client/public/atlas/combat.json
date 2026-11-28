@@ -2,50 +2,50 @@
   "id": "combat",
   "imageUrl": "/atlas/combat.png",
   "width": 128,
-  "height": 64,
+  "height": 128,
   "frames": {
     "hero": {
       "x": 1,
       "y": 1,
-      "w": 18,
-      "h": 29
+      "w": 22,
+      "h": 32
     },
     "enemy/dragon": {
-      "x": 20,
+      "x": 24,
       "y": 1,
-      "w": 30,
-      "h": 23
-    },
-    "enemy/balaur": {
-      "x": 51,
-      "y": 1,
-      "w": 24,
-      "h": 24
-    },
-    "enemy/strigoi": {
-      "x": 76,
-      "y": 1,
-      "w": 18,
+      "w": 40,
       "h": 26
     },
-    "enemy/varcolac": {
-      "x": 95,
+    "enemy/balaur": {
+      "x": 65,
       "y": 1,
-      "w": 16,
-      "h": 24
+      "w": 34,
+      "h": 30
+    },
+    "enemy/strigoi": {
+      "x": 1,
+      "y": 34,
+      "w": 32,
+      "h": 32
+    },
+    "enemy/varcolac": {
+      "x": 34,
+      "y": 34,
+      "w": 26,
+      "h": 32
     },
     "enemy/capcaun": {
-      "x": 1,
-      "y": 31,
-      "w": 22,
-      "h": 23
+      "x": 61,
+      "y": 34,
+      "w": 30,
+      "h": 32
     },
     "enemy/muma": {
-      "x": 24,
-      "y": 31,
-      "w": 20,
-      "h": 32
+      "x": 92,
+      "y": 34,
+      "w": 24,
+      "h": 34
     }
   },
-  "inputsHash": "7252a6cf76dc4c091450e0860edc2ee779fc2e6809d90a0b0f2e6faaf12f3502"
+  "inputsHash": "32e2adfe6315f955d5f5c9c2c82d07e434d3d8b9fd37b175392616f5b6ea7143"
 }

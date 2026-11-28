@@ -4,8 +4,8 @@
  * this module used to compose from rects every frame; each creature is now one textured quad plus its shadow.
  *
  * Convention, unchanged: each `draw*` takes `(surface, cx, baseY, u)` where `cx` is the sprite's horizontal
- * centre, `baseY` its ground line (feet) and `u` the scene's unit. A recipe pixel is one unit, so the sprite
- * is drawn at `u` rounded down to a whole number, at least 2: every art pixel is the same size on screen.
+ * centre, `baseY` its ground line (feet) and `u` the scene's unit. Each frame draws at a whole-number scale that
+ * keeps it within its height in scene units (`frameScale`): every art pixel is the same size on screen.
  * Enemies face left (toward the hero); the hero faces right.
  */
 import type { UISurface } from "@engine/ui";
@@ -13,9 +13,17 @@ import type { EnemySprite } from "@mathquest/sim-core";
 import { COMBAT_ATLAS_ID, COMBAT_SPRITES } from "@mathquest/atlas-recipes";
 import { MATE_PAL } from "../render/mate-palette";
 
-/** The whole-number scale a scene unit `u` draws at: `u` rounded down, at least 2. */
+/** The whole-number scale a scene unit `u` draws at: `u` rounded down, at least 2. Shadows use it. */
 export function spriteScale(u: number): number {
   return Math.max(2, Math.floor(u));
+}
+
+/**
+ * The whole-number scale a frame draws at: the largest that keeps it within its height in scene units, at least 2.
+ * A 32 px drawing of a creature that stood 26 units tall draws at 8 where the scene unit is 11, as tall on screen.
+ */
+export function frameScale(u: number, sprite: { height: number; units: number }): number {
+  return Math.max(2, Math.floor((u * sprite.units) / sprite.height));
 }
 
 /** Flat SE-offset ground shadow — the fake-height cue the map props use. Drawn here, not in the recipe. */
@@ -28,10 +36,10 @@ function shadow(s: UISurface, cx: number, baseY: number, halfW: number): void {
 function drawCreature(s: UISurface, frame: string, cx: number, baseY: number, u: number, shadowUnits: number): void {
   const sprite = COMBAT_SPRITES[frame];
   if (sprite === undefined) return;
-  const k = spriteScale(u);
+  const k = frameScale(u, sprite);
   const x = Math.round(cx) - sprite.anchorX * k;
   const y = Math.round(baseY) - sprite.height * k;
-  shadow(s, Math.round(cx), Math.round(baseY), shadowUnits * k);
+  shadow(s, Math.round(cx), Math.round(baseY), shadowUnits * spriteScale(u));
   s.sprite(x, y, sprite.width * k, sprite.height * k, COMBAT_ATLAS_ID, frame);
 }
 
