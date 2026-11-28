@@ -4532,3 +4532,9 @@ Each frame draws at `frameScale`, the largest whole scale within its old height 
 as tall as before. Before/after shots at 1280x800 and 390x844 from the game's own `drawBattle`. e8817c91. Waits on the
 owner's look, then `node cli.ts mathquest deploy`. [Brief](briefs/done/14-mathquest-combat-sprites-as-pixel-art.md),
 [shots](verify/2026-11-28-mathquest-creatures/README.md), [mathquest-ui.md](wiki/mathquest-ui.md).
+
+## [2026-11-28] todo | Brief 33: Farm's static art redrawn with pixel-draw
+
+The owner asked for sprite-gen to draw a new atlas for Farm Valley and chose the scope: all static art, 190 recipes
+(165 at 16x16), not the tiles or the farmers. The owner runs pixel-draw in four batches; the builder imports, derives
+animated clips' later frames, touches up and checks. [Brief](briefs/todo/33-farms-static-art-redrawn-with-pixel-draw.md).
