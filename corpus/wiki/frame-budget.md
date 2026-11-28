@@ -97,7 +97,7 @@ borrowed as tests now ([brief 11](../briefs/done/11-recipe-checks-as-tests.md)).
 verb had a blind trial against an agent writing the recipe
 ([brief 13](../briefs/done/13-the-sprite-gen-pixel-draw-trial.md)). On 2026-11-28 the owner picked
 the agent's 32 px strigoi and `pixel-draw`'s 16 px apple icon, so an agent writes MateQuest's combat
-sprites ([brief 14](../briefs/todo/14-mathquest-combat-sprites-as-pixel-art.md)) and `pixel-draw`
+sprites ([brief 14](../briefs/done/14-mathquest-combat-sprites-as-pixel-art.md)) and `pixel-draw`
 stays an option for small icons. The tool is never installed in this repo or its build.
 
 ## The briefs, in order
@@ -117,7 +117,7 @@ sitting comes right after 06.
 | [11](../briefs/done/11-recipe-checks-as-tests.md) | Stray-pixel, floor-row and corner checks on every recipe | 09 |
 | [12](../briefs/done/12-mathquest-draws-combat-sprites-from-an-atlas.md) | MateQuest's seven combat sprites become recipes on an atlas | 10 |
 | [13](../briefs/done/13-the-sprite-gen-pixel-draw-trial.md) | A blind trial of `pixel-draw` against an agent writing recipes. Done 2026-11-28: one subject each, the agent's strigoi and `pixel-draw`'s apple icon, so an agent draws brief 14 | 11, 12 and the owner |
-| [14](../briefs/todo/14-mathquest-combat-sprites-as-pixel-art.md) | MateQuest's combat sprites redrawn as real pixel art | 13 |
+| [14](../briefs/done/14-mathquest-combat-sprites-as-pixel-art.md) | MateQuest's combat sprites redrawn as real pixel art. Built 2026-11-28: seven 32 px recipes, each drawn at the largest whole scale that keeps its old height (`frameScale`); waits on the owner's look | 13 |
 | [15](../briefs/done/15-the-sprite-sort-under-1-ms.md) | The per-frame sprite sort under 1 ms, with today's order kept exactly. Done 2026-11-23: Farm's headless `render.sort` p95 1.9 ms to 0.6 ms. Promoted from a todo by 07's laptop reading | none |
 | [16](../briefs/done/16-the-light-overlay-drawn-on-the-gpu.md) | Farm's light pools as instanced quads, with no full-canvas upload. Done 2026-11-23: texture bytes a frame 4,096,000 to 0 | none |
 | [17](../briefs/done/17-the-ghost-check-on-a-grid.md) | The occluder ghost check on a uniform grid, same results. Done 2026-11-23: 101 ms to 2.4 ms on a worst-case scene (300 occluders, 4,000 sprites), grid only when the scan has 20,000 tests or more of work, so Farm keeps the scan (0.007 ms); `render.ghost` recorded in Farm | 15 |

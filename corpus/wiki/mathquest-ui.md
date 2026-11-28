@@ -1,6 +1,6 @@
 ---
-summary: Whether MateQuest's screens should be immediate-mode (IMGUI) instead of @engine/ui's retained trees — what retained mode costs today, what an IMGUI must keep, the three places it could live, and the measured ?imgui combat prototype. Verdict: keep retained; the layer moved into @engine/ui as an option (2026-11-03). Also: the combat sprites drawn from an atlas since 2026-11-22.
-updated: 2026-11-22
+summary: Whether MateQuest's screens should be immediate-mode (IMGUI) instead of @engine/ui's retained trees — what retained mode costs today, what an IMGUI must keep, the three places it could live, and the measured ?imgui combat prototype. Verdict: keep retained; the layer moved into @engine/ui as an option (2026-11-03). Also: the combat sprites drawn from an atlas since 2026-11-22, redrawn as 32 px pixel art on 2026-11-28.
+updated: 2026-11-28
 ---
 
 # MateQuest — retained or immediate-mode UI
@@ -108,4 +108,13 @@ turns them into one `combat` sheet and page in `public/atlas/`, and
 `max(2, floor(u))`, feet on the ground line, centred on its old `cx`. The combat screen's UI quads a frame
 fell by 30 to 127 per enemy (dragon 671 → 567, Muma Pădurii 703 → 576); the screenshots are in
 [verify/2026-11-22-mathquest-combat-atlas/](../verify/2026-11-22-mathquest-combat-atlas/). The map screen's
-scenery and its small hero stay shape-drawn; brief 14 redraws the creatures.
+scenery and its small hero stay shape-drawn.
+
+**Redrawn as pixel art (2026-11-28, brief 14).** The seven recipes are 32 px drawings lit from the top-left,
+three shades per material, with selective outlines; the Strigoi is the agent's drawing the owner picked in
+brief 13's blind trial. Each frame has its own size, so the recipe checks never compare two creatures'
+heights. A frame draws at `frameScale`: the largest whole scale that keeps it within its old height in scene
+units (`HEIGHT_UNITS` in the recipe package), at least 2, so a finer drawing stands as tall on screen (the
+Strigoi at 8 where the old one drew at 11, at 1280x800). Shadows keep `spriteScale(u)`. Before/after shots
+for every enemy at 1280x800 and 390x844, drawn by the game's own `drawBattle`:
+[verify/2026-11-28-mathquest-creatures/](../verify/2026-11-28-mathquest-creatures/README.md).

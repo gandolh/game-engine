@@ -4524,3 +4524,11 @@ its recipes and no owner run of sprite-gen is needed; `pixel-draw` stays an opti
 README's Result is filled in and its agent-side wording corrected (the agent drafted with throwaway painter
 scripts and revised by eye from renders). Brief 14 now carries the 11× scale note. [Brief](briefs/done/13-the-sprite-gen-pixel-draw-trial.md),
 [evidence](verify/2026-11-20-pixel-draw-trial/README.md), [frame-budget.md](wiki/frame-budget.md).
+
+## [2026-11-28] done | Brief 14: MateQuest's combat sprites as pixel art
+
+Seven 32 px recipes, lit from the top-left with three shades per material; the Strigoi is the blind trial's pick.
+Each frame draws at `frameScale`, the largest whole scale within its old height in scene units, so the art stands
+as tall as before. Before/after shots at 1280x800 and 390x844 from the game's own `drawBattle`. e8817c91. Waits on the
+owner's look, then `node cli.ts mathquest deploy`. [Brief](briefs/done/14-mathquest-combat-sprites-as-pixel-art.md),
+[shots](verify/2026-11-28-mathquest-creatures/README.md), [mathquest-ui.md](wiki/mathquest-ui.md).

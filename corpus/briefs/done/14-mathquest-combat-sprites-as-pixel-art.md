@@ -59,3 +59,27 @@ The craft rules this repo already applies to Farm hold here too
 
 - Look at the screenshots and say which creatures need another pass.
 - Deploy: `node cli.ts mathquest deploy` from the vps-deploy checkout.
+
+## Outcome
+
+Built 2026-11-28 (e8817c91); waits on the owner's look. Seven new recipes in `games/mathquest/atlas-recipes/src/assets/`:
+Făt-Frumos 22x32 (facing right, sword up, round shield), the Zmeu 40x26, the Balaur 34x30 (three heads), the Strigoi
+32x32 (the agent's drawing from brief 13, the owner's pick), the Vârcolac 26x32, the Căpcăun 30x32 (one eye, a studded
+club) and Muma Pădurii 24x34 (her staff lit), every enemy facing left. They were drafted with a throwaway shape
+painter (three-step ramps lit from the top-left, then an outline pass: black on the bottom and right edges, each
+part's own dark on the top and left) and revised by eye from renders in two passes. Each has its own frame size, so
+brief 11's set checks never compare two creatures' heights; nothing new is allowlisted.
+
+**The scale rule and anchor**, settled here: `frameScale(u, sprite)` in `client/src/ui/sprites.ts` draws a frame at
+the largest whole scale that keeps it within its height in scene units (`HEIGHT_UNITS`, each creature's first
+drawing's height), at least 2. At 1280x800 the Strigoi draws at 8 where it drew at 11. The ground shadows keep
+`spriteScale(u)`. Each `ANCHOR_X` is the column between the creature's feet, so a tail or a staff doesn't move it.
+
+Checks: `npm run check` passed (typecheck, lint, format, conventions, tests; the recipe package's 2 tests, the client's
+4 sprite tests with a new one for `frameScale`, the atlas builder's 30 with the recipe checks); `npm run atlas --
+mathquest` cooked 7 frames onto a 128x128 page, checked against Resurrect-64. Screenshots: before and after for
+every enemy at 1280x800 and 390x844 in [verify/2026-11-28-mathquest-creatures/](../../verify/2026-11-28-mathquest-creatures/README.md),
+drawn by the game's own `drawBattle` (the before renders match brief 12's real shots in all but 15-18 of 192,512
+pixels), plus one real phone shot. Deviation: the shots are rendered, not played to each enemy; the phone's scene
+bounds come from the real shot. On a phone the Zmeu's head sits behind the enemy's name panel, as the screen lays
+the panel over the scene.
