@@ -4538,3 +4538,7 @@ owner's look, then `node cli.ts mathquest deploy`. [Brief](briefs/done/14-mathqu
 The owner asked for sprite-gen to draw a new atlas for Farm Valley and chose the scope: all static art, 190 recipes
 (165 at 16x16), not the tiles or the farmers. The owner runs pixel-draw in four batches; the builder imports, derives
 animated clips' later frames, touches up and checks. [Brief](briefs/todo/33-farms-static-art-redrawn-with-pixel-draw.md).
+
+## [2026-11-29] todo | Briefs 34-35: Farm's ground as a tile grid; canvas clicks that act at once
+
+Filed from the owner's reports of 2026-11-29. 34: the 4.8 MB `static-layer` message arrives 2.2 s after Start (measured live), so the islands show late; it becomes a tile grid and the loading screen waits for the bake. 35: clicks in Citadel and MateQuest show but don't act, and lag; a repro loop first, then pointer events and same-frame feedback.
