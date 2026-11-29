@@ -1,0 +1,495 @@
+{
+ "kind": "sprite-gen-pixel-draw-report",
+ "status": "ok",
+ "out_dir": "pixel-draw/crop/carrot/mature",
+ "source": "model",
+ "model": "claude-opus-5-5",
+ "auth_source": "claude-login",
+ "request": {
+  "subject": "A ripe carrot pulled half out of the ground: a fat orange root with a lighter glint, shaded on its right side, under a leafy green top; keep it inside columns 4 to 10 and rows 3 to 10 of the 16 px frame, counted from 0 at the top left, and leave every other pixel transparent. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.",
+  "size": 16,
+  "kind": "icon",
+  "frames": [
+   "icon"
+  ],
+  "walk_cycle": false,
+  "palette": {
+   "name": "fixed",
+   "limit": 32,
+   "colors": [
+    "#BE4A2F",
+    "#D77643",
+    "#EAD4AA",
+    "#E4A672",
+    "#B86F50",
+    "#733E39",
+    "#3E2731",
+    "#A22633",
+    "#E43B44",
+    "#F77622",
+    "#FEAE34",
+    "#FEE761",
+    "#63C74D",
+    "#3E8948",
+    "#265C42",
+    "#193C3E",
+    "#124E89",
+    "#0099DB",
+    "#2CE8F5",
+    "#FFFFFF",
+    "#C0CBDC",
+    "#8B9BB4",
+    "#5A6988",
+    "#3A4466",
+    "#262B44",
+    "#181425",
+    "#FF0044",
+    "#68386C",
+    "#B55088",
+    "#F6757A",
+    "#E8B796",
+    "#C28569"
+   ]
+  },
+  "candidates": 2,
+  "effort": "high",
+  "answer_format": "chargrid",
+  "batch": false,
+  "max_tokens": 32000,
+  "pick": "vision",
+  "style": null,
+  "motion": null,
+  "poses": {},
+  "duration_ms": 150
+ },
+ "chosen": "c1",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x16.png",
+  "frames": {
+   "icon": "frame-icon.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c1",
+   "B": "c2"
+  },
+  "best": "c1",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 3,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Clear orange root with a left glint and right shading under a leafy top, but the brown side and base pixels make it look potted rather than half out of the ground."
+    },
+    {
+     "label": "B",
+     "subject_read": 2,
+     "craft": 2,
+     "consistency": 0,
+     "verdict": "redraw",
+     "note": "Blocky root with a heavy, lopsided dark base and an odd light-brown cluster at the bottom left, so it doesn't read as a carrot."
+    }
+   ],
+   "best": "A",
+   "any_shippable": true
+  }
+ },
+ "candidates": [
+  {
+   "id": "c1",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c1-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 9,
+     "limit": 32,
+     "palette": "fixed",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "icon",
+     "frames": {
+      "icon": {
+       "opaque_pixels": 50,
+       "opaque_fraction": 0.1953,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 80.47,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "icon": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      1,
+      1
+     ],
+     "safe_area": [
+      14,
+      14
+     ],
+     "physical_cap": [
+      16,
+      15
+     ],
+     "safe_box": [
+      1,
+      1,
+      14,
+      14
+     ],
+     "floor_row": null,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {},
+     "frames": {
+      "icon": {
+       "bbox": [
+        4,
+        3,
+        10,
+        10
+       ],
+       "size": [
+        7,
+        8
+       ],
+       "body_box": [
+        4,
+        3,
+        10,
+        10
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [],
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x16.png",
+    "frames": {
+     "icon": "candidates/c1/frame-icon.png"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c2-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 10,
+     "limit": 32,
+     "palette": "fixed",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "icon",
+     "frames": {
+      "icon": {
+       "opaque_pixels": 50,
+       "opaque_fraction": 0.1953,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 80.47,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "icon": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      1,
+      1
+     ],
+     "safe_area": [
+      14,
+      14
+     ],
+     "physical_cap": [
+      16,
+      15
+     ],
+     "safe_box": [
+      1,
+      1,
+      14,
+      14
+     ],
+     "floor_row": null,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {},
+     "frames": {
+      "icon": {
+       "bbox": [
+        4,
+        3,
+        10,
+        10
+       ],
+       "size": [
+        7,
+        8
+       ],
+       "body_box": [
+        4,
+        3,
+        10,
+        10
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x16.png",
+    "frames": {
+     "icon": "candidates/c2/frame-icon.png"
+    }
+   }
+  }
+ ],
+ "warnings": [],
+ "info": [],
+ "calls": [
+  {
+   "id": "c1-gen1",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChXDaGfaEbG9pnGjuMsEf",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2090,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 1525,
+    "output_tokens_details": {
+     "thinking_tokens": 1342
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2090,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1525,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2090,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2090
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 1342,
+   "cost_usd": 0.0,
+   "seconds": 17.619,
+   "finished_at": "2026-11-29T12:27:21+00:00"
+  },
+  {
+   "id": "c2-gen1",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChXDaGg4qobCZ5SGL7JxU",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2091,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 3145,
+    "output_tokens_details": {
+     "thinking_tokens": 2951
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2091,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 3145,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2091,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2091
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 2951,
+   "cost_usd": 0.0,
+   "seconds": 32.427,
+   "finished_at": "2026-11-29T12:27:36+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChXDct5rK8dF1brszrjjt",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2767,
+    "cache_read_input_tokens": 725,
+    "output_tokens": 647,
+    "output_tokens_details": {
+     "thinking_tokens": 118
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2767,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 647,
+      "cache_read_input_tokens": 725,
+      "cache_creation_input_tokens": 2767,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2767
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 118,
+   "cost_usd": 0.0,
+   "seconds": 7.44,
+   "finished_at": "2026-11-29T12:27:44+00:00",
+   "image": "pick-sheet.png"
+  }
+ ],
+ "batches": [],
+ "usage": {
+  "input_tokens": 6,
+  "output_tokens": 5317,
+  "thinking_tokens": 4411,
+  "cache_creation_input_tokens": 6948,
+  "cache_read_input_tokens": 2737
+ },
+ "cost_usd": 0.0,
+ "seconds": 39.897
+}

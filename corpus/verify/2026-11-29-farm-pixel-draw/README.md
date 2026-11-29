@@ -37,14 +37,18 @@ crash or a failed drawing, run the same script again. An unfinished run folder (
 
 | Batch | Script | Drawings | About | When |
 |---|---|---:|---:|---|
-| 1 | [batch-1-crops.sh](batch-1-crops.sh) | 24 | 18 min | now |
-| 2 | [batch-2-items.sh](batch-2-items.sh): tools, fish and indicators | 26 | 19 min | after batch 1 is imported |
+| 1 | [batch-1-crops.sh](batch-1-crops.sh) | 24 | 18 min | run and imported 2026-11-29 (13 min) |
+| 2 | [batch-2-items.sh](batch-2-items.sh): tools, fish and indicators | 26 | 19 min | next |
 | 3 | [batch-3-decorations.sh](batch-3-decorations.sh) | 52 | 64 min | after batch 2 is imported |
 | 4 | [batch-4-structures.sh](batch-4-structures.sh) | 61 | 95 min | after batch 3 is imported |
 
 The times use brief 13's measured runs: 44 s for a 16 px icon, 168 s for a 32 px sprite, and about 380 s for 48 px,
 scaled by area. All four scripts are written now, so no batch waits on a script; the builder may still revise a
 later one after an import teaches something.
+
+Batch 1 averaged 33 s a 16 px drawing, so batch 2 (26 drawings at 16 px) should take about 15 minutes. To run it, with
+the sprite-gen virtualenv active, from the repo root: `cd corpus/verify/2026-11-29-farm-pixel-draw && bash
+batch-2-items.sh`.
 
 ## Files
 
@@ -56,8 +60,9 @@ later one after an import teaches something.
 | `batch-*.sh` | The batch scripts, one `sprite-gen pixel-draw` line per drawing |
 | `edg32.hex` | EDG32, Farm's palette, copied from brief 13's [trial folder](../2026-11-20-pixel-draw-trial/README.md) |
 | [sheet.ts](sheet.ts), `sheets/` | The sheets: every recipe in scope at 4x, one per batch, numbered as in `inventory.md`, and the world preview |
-| `pixel-draw/` | The owner's run folders, as sprite-gen writes them (from batch 1 on) |
+| `pixel-draw/` | The owner's run folders, as sprite-gen writes them (from batch 1 on). The only change is `report.json`'s `out_dir`, which held the absolute checkout path and is now relative to this folder |
 | `runs.log` | One line per drawing the scripts ran (from batch 1 on) |
+| [import-log.md](import-log.md) | One line per recipe: imported, touched up (what) or kept (why), with the checks after each batch |
 
 ### The before renders, 2026-11-29
 
@@ -81,7 +86,14 @@ optipng -quiet -o2 $V/sheets/*.png                 # optional: shrinks the PNGs,
 ```
 
 After a batch is imported, `sheet.ts after` and `sheet.ts world after-<batch>` take the after renders, and
-`sheet.ts compare` puts each batch's before beside its after.
+`sheet.ts compare` puts each batch's before beside its after. `sheet.ts after` draws every batch; only the imported batches' after
+sheets are kept, since the others match their before.
+
+### The after renders
+
+- Batch 1, 2026-11-29: `sheets/after-1-crops.png` and `sheets/compare-1-crops.png` (before on the left, after on the
+  right). The world render matched `before-world.png` pixel for pixel (the preview plants no crop), so it was not kept;
+  see [import-log.md](import-log.md).
 
 ## The calls made here
 
