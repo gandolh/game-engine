@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { RunRegistry } from "./run-registry";
 import type { ClientSocket, MakeHostFn } from "./run-registry";
+import { encodeStaticLayer } from "@farm/sim-core/protocol";
 import type { SimInitMsg, SimOutbound, SimStaticLayerMsg, SimSnapshotMsg } from "@farm/sim-core/protocol";
 import type { SendFn } from "./sim-host";
 
@@ -54,9 +55,20 @@ function makeInit(seed = 1, ticksPerDay = 20, maxDays = 5): SimInitMsg {
 }
 
 function makeStaticMsg(): SimStaticLayerMsg {
+  const tile = {
+    x: 24,
+    y: 8,
+    width: 16,
+    height: 16,
+    frame: "tile/dirt",
+    atlasId: "terrain",
+    rotation: 0,
+    layer: 0,
+    alpha: 1,
+  };
   return {
     type: "static-layer",
-    sprites: [],
+    grid: encodeStaticLayer([tile], { originX: 0, originY: 0, tileSize: 16, tilesX: 50, tilesY: 38 }),
     worldWidthPx: 800,
     worldHeightPx: 600,
   };
@@ -236,8 +248,9 @@ describe("RunRegistry — late-join replay", () => {
     const parsed = late.sentParsed();
     expect(parsed[0]).toEqual({ type: "attach", owner: false });
 
+    // The cached message, grid and all (corpus brief 34: a late joiner gets the same form).
     const staticReceived = parsed.find((m) => m.type === "static-layer");
-    expect(staticReceived).toBeDefined();
+    expect(staticReceived).toEqual(staticMsg);
 
     const snapReceived = parsed.find((m) => m.type === "snapshot");
     expect(snapReceived).toBeDefined();

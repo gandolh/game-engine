@@ -1,6 +1,6 @@
 import type { ProfileReport } from "@engine/core";
-import type { Sprite } from "@engine/core/render";
 import type { RenderSnapshot } from "../snapshot/render-snapshot";
+import type { StaticLayerGrid } from "./static-layer-codec";
 
 export interface SimInitMsg {
   type: "init";
@@ -76,10 +76,14 @@ export type SimInbound =
   | SimProfileToggleMsg
   | SimSkipToHighlightMsg;
 
+/**
+ * The static layer, sent when a run starts, again at each season change, and to a client that joins a running run.
+ * Its sprites travel as a tile grid (corpus brief 34); `decodeStaticLayer` gives back the `Sprite[]` the bake takes.
+ */
 export interface SimStaticLayerMsg {
   type: "static-layer";
 
-  sprites: Sprite[];
+  grid: StaticLayerGrid;
   worldWidthPx: number;
   worldHeightPx: number;
   season?: import("../protocols/weather").Season;

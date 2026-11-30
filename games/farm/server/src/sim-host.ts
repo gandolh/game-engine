@@ -1,5 +1,5 @@
 import { bootstrapSim } from "@farm/sim-core/sim-bootstrap";
-import { buildStaticLayerSprites } from "@farm/sim-core/render-systems";
+import { buildStaticLayerGrid } from "@farm/sim-core/render-systems";
 import { WORLD_WIDTH, WORLD_HEIGHT } from "@farm/sim-core/world/regions";
 import { buildRenderSnapshot, HIGHLIGHT_THRESHOLD, SnapshotSpriteState } from "@farm/sim-core/snapshot-builder";
 import { ONT_SIMULATION, type ShockBody, seasonForDay, type Season } from "@farm/sim-core/protocols";
@@ -230,11 +230,11 @@ export class SimHost {
     };
 
     let lastBakedSeason = seasonForDay(dayClock.day);
+    // The start and every season change send the same form: the static layer as a tile grid (corpus brief 34).
     const postStaticLayer = (season: Season): void => {
-      const staticSprites = buildStaticLayerSprites(world, season);
       const staticMsg: SimStaticLayerMsg = {
         type: "static-layer",
-        sprites: staticSprites,
+        grid: buildStaticLayerGrid(world, season),
         worldWidthPx: WORLD_WIDTH * TILE,
         worldHeightPx: WORLD_HEIGHT * TILE,
         season,
