@@ -1,0 +1,103 @@
+{
+ "id": "pick",
+ "purpose": "pick",
+ "candidate": null,
+ "outcome": "reply",
+ "mode": "subscription",
+ "auth_source": "claude-login",
+ "model": "claude-opus-5-5",
+ "effort": "low",
+ "max_tokens": 16000,
+ "request_id": null,
+ "message_id": "msg_011ChZ12wQCPz3KhBh24BuD4",
+ "batch_id": null,
+ "stop_reason": "tool_use",
+ "stop_details": null,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2697,
+  "cache_read_input_tokens": 725,
+  "output_tokens": 420,
+  "output_tokens_details": {
+   "thinking_tokens": 131
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2697,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 420,
+    "cache_read_input_tokens": 725,
+    "cache_creation_input_tokens": 2697,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2697
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "thinking_tokens": 131,
+ "cost_usd": 0.0,
+ "seconds": 5.947,
+ "finished_at": "2026-11-30T11:03:50+00:00",
+ "image": "pick-sheet.png",
+ "body_sha256": "bf1435ccb74a510ce32c71549b71701090817ed15d00087e5da282c95b40e40d",
+ "prompt": "You are judging pixel-art game assets for a game asset service.\nThe image shows 2 candidates labelled A, B for the same request. Each is enlarged with nearest-neighbour scaling, so every square block is one pixel; the grey checkerboard stands for transparency.\nThe request was: A stack of cut logs, round end-grain faces toward the viewer, three below and two on top. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels. Canvas 16x16 pixels per frame, the body about the size of the central 14x14, inside a 1-pixel margin a pose may reach into.\nScore every candidate:\n- subject_read 1-5: how clearly it reads as the requested subject (5 instantly, 1 unrecognisable).\n- craft 1-5: pixel-art craft: clean silhouette and outline, consistent shading and light, no noise, sensible use of the canvas (5 professional, 3 acceptable indie, 1 broken).\n- consistency: 0 (single frame).\n- verdict: ship (usable in a game as is), touch_up (usable after a few pixel fixes), redraw (not usable).\n- note: one short sentence naming the main flaw or strength.\nThen best: the label of the candidate you would ship; any_shippable: whether at least one is ship or touch_up.\nJudge only what is visible.",
+ "reply": {
+  "text": "{\"candidates\": [{\"label\": \"A\", \"subject_read\": 2, \"craft\": 2, \"consistency\": 0, \"verdict\": \"redraw\", \"note\": \"The log ends are square blocks with no rings or bark, so they read as crates or bread, and the off-centre top row makes the stack look lopsided and uses the canvas poorly.\"}, {\"label\": \"B\", \"subject_read\": 3, \"craft\": 3, \"consistency\": 0, \"verdict\": \"touch_up\", \"note\": \"A tidy, symmetric stack with consistent top-left shading that fills the canvas well, but the log ends need rounded corners to read as round end-grain.\"}], \"best\": \"B\", \"any_shippable\": true}",
+  "thinking": "",
+  "stop_reason": "tool_use",
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 2697,
+   "cache_read_input_tokens": 725,
+   "output_tokens": 420,
+   "output_tokens_details": {
+    "thinking_tokens": 131
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 2697,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 420,
+     "cache_read_input_tokens": 725,
+     "cache_creation_input_tokens": 2697,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 2697
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "model": "claude-opus-5-5",
+  "message_id": "msg_011ChZ12wQCPz3KhBh24BuD4",
+  "stop_details": null,
+  "request_id": null,
+  "batch_id": null,
+  "mode": "subscription",
+  "seconds": 5.947
+ }
+}

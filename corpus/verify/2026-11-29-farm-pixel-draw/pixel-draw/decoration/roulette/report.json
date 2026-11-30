@@ -1,0 +1,805 @@
+{
+ "kind": "sprite-gen-pixel-draw-report",
+ "status": "ok",
+ "out_dir": "pixel-draw/decoration/roulette",
+ "source": "model",
+ "model": "claude-opus-5-5",
+ "auth_source": "claude-login",
+ "request": {
+  "subject": "A casino roulette table seen from above at an angle: a round wooden wheel with a red and dark ring around a gold centre, on green felt. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.",
+  "size": 32,
+  "kind": "sprite",
+  "frames": [
+   "sprite"
+  ],
+  "walk_cycle": false,
+  "palette": {
+   "name": "fixed",
+   "limit": 32,
+   "colors": [
+    "#BE4A2F",
+    "#D77643",
+    "#EAD4AA",
+    "#E4A672",
+    "#B86F50",
+    "#733E39",
+    "#3E2731",
+    "#A22633",
+    "#E43B44",
+    "#F77622",
+    "#FEAE34",
+    "#FEE761",
+    "#63C74D",
+    "#3E8948",
+    "#265C42",
+    "#193C3E",
+    "#124E89",
+    "#0099DB",
+    "#2CE8F5",
+    "#FFFFFF",
+    "#C0CBDC",
+    "#8B9BB4",
+    "#5A6988",
+    "#3A4466",
+    "#262B44",
+    "#181425",
+    "#FF0044",
+    "#68386C",
+    "#B55088",
+    "#F6757A",
+    "#E8B796",
+    "#C28569"
+   ]
+  },
+  "candidates": 2,
+  "effort": "high",
+  "answer_format": "chargrid",
+  "batch": false,
+  "max_tokens": 32000,
+  "pick": "vision",
+  "style": null,
+  "motion": null,
+  "poses": {},
+  "duration_ms": 150
+ },
+ "chosen": "c2",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x8.png",
+  "frames": {
+   "sprite": "frame-sprite.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c2",
+   "B": "c1"
+  },
+  "best": "c2",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 4,
+     "craft": 4,
+     "consistency": 0,
+     "verdict": "ship",
+     "note": "Clean roulette wheel with red/dark ring and gold centre on felt in a sturdy table; the shading is consistent and the clusters are tidy."
+    },
+    {
+     "label": "B",
+     "subject_read": 3,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "The wheel's centre is muddy and the ring is irregular, and there's a stray pixel sticking out at the top-right outline."
+    }
+   ],
+   "best": "A",
+   "any_shippable": true
+  }
+ },
+ "candidates": [
+  {
+   "id": "c1",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c1-gen1"
+   ],
+   "redraws": [],
+   "repairs": [
+    {
+     "call": "c1-gen1-fix1",
+     "rows_asked": [
+      "sprite 23"
+     ],
+     "rows_answered": [
+      "sprite 23"
+     ],
+     "ignored": [],
+     "rows_still_broken": []
+    }
+   ],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": [
+     {
+      "code": "no_end"
+     }
+    ]
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [
+     "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:29x24"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 17,
+     "limit": 32,
+     "palette": "fixed",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 661,
+       "opaque_fraction": 0.6455,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 35.45,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        2,
+        5,
+        30,
+        28
+       ],
+       "size": [
+        29,
+        24
+       ],
+       "body_box": [
+        2,
+        5,
+        29,
+        28
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [
+    "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:29x24"
+   ],
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c1/frame-sprite.png"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c2-gen1",
+    "c2-gen2"
+   ],
+   "redraws": [
+    {
+     "after": "c2-gen1",
+     "why": "G1",
+     "effort": "high"
+    }
+   ],
+   "repairs": [
+    {
+     "call": "c2-gen1-fix1",
+     "rows_asked": [
+      "sprite 8",
+      "sprite 22",
+      "sprite 24",
+      "sprite 25"
+     ],
+     "rows_answered": [
+      "sprite 8",
+      "sprite 22",
+      "sprite 24",
+      "sprite 25"
+     ],
+     "ignored": [],
+     "rows_still_broken": [
+      "sprite 8"
+     ]
+    },
+    {
+     "call": "c2-gen1-fix2",
+     "rows_asked": [
+      "sprite 8"
+     ],
+     "rows_answered": [],
+     "ignored": [
+      "8 8",
+      "8 8"
+     ],
+     "rows_still_broken": [
+      "sprite 8"
+     ]
+    }
+   ],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [
+     "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x26"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 12,
+     "limit": 32,
+     "palette": "fixed",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 682,
+       "opaque_fraction": 0.666,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 33.4,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        2,
+        3,
+        29,
+        28
+       ],
+       "size": [
+        28,
+        26
+       ],
+       "body_box": [
+        2,
+        3,
+        29,
+        28
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [
+    "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x26"
+   ],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c2/frame-sprite.png"
+    }
+   }
+  }
+ ],
+ "warnings": [],
+ "info": [
+  "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:28x26"
+ ],
+ "calls": [
+  {
+   "id": "c1-gen1",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZ1j6AAJV2W7qDWRQYZi",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 24899,
+    "cache_read_input_tokens": 4096,
+    "output_tokens": 26621,
+    "output_tokens_details": {
+     "thinking_tokens": 25712
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2084,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 21991,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2084,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2084
+      },
+      "type": "message"
+     },
+     {
+      "input_tokens": 26647,
+      "output_tokens": 6793,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "advisor_message",
+      "model": "claude-fable-5-2"
+     },
+     {
+      "input_tokens": 2,
+      "output_tokens": 4630,
+      "cache_read_input_tokens": 3090,
+      "cache_creation_input_tokens": 22815,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 22815,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 25712,
+   "cost_usd": 0.0,
+   "seconds": 293.727,
+   "finished_at": "2026-11-30T11:18:11+00:00"
+  },
+  {
+   "id": "c1-gen1-fix1",
+   "purpose": "repair",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ28iFiNQwuzYy3acfFC",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1787,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 202,
+    "output_tokens_details": {
+     "thinking_tokens": 160
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1787,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 202,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 1787,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1787
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 160,
+   "cost_usd": 0.0,
+   "seconds": 3.966,
+   "finished_at": "2026-11-30T11:18:15+00:00"
+  },
+  {
+   "id": "c2-gen1",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZ1j6FN3Xm6pDFage9jt",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2083,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 20183,
+    "output_tokens_details": {
+     "thinking_tokens": 19442
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2083,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 20183,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2083,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2083
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 19442,
+   "cost_usd": 0.0,
+   "seconds": 177.475,
+   "finished_at": "2026-11-30T11:16:03+00:00"
+  },
+  {
+   "id": "c2-gen1-fix1",
+   "purpose": "repair",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ1yNGRSLJeYvowC33Lu",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2206,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 1096,
+    "output_tokens_details": {
+     "thinking_tokens": 900
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2206,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1096,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2206,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2206
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 900,
+   "cost_usd": 0.0,
+   "seconds": 11.054,
+   "finished_at": "2026-11-30T11:16:17+00:00"
+  },
+  {
+   "id": "c2-gen1-fix2",
+   "purpose": "repair",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ1zFYdyjNWyTeGP8bTP",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1747,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 269,
+    "output_tokens_details": {
+     "thinking_tokens": 193
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1747,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 269,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 1747,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1747
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 193,
+   "cost_usd": 0.0,
+   "seconds": 4.518,
+   "finished_at": "2026-11-30T11:16:21+00:00"
+  },
+  {
+   "id": "c2-gen2",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZ1zcbftj8hcgfofsH5T",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 989,
+    "cache_read_input_tokens": 2100,
+    "output_tokens": 24689,
+    "output_tokens_details": {
+     "thinking_tokens": 23587
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 989,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 24689,
+      "cache_read_input_tokens": 2100,
+      "cache_creation_input_tokens": 989,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 989
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 23587,
+   "cost_usd": 0.0,
+   "seconds": 209.848,
+   "finished_at": "2026-11-30T11:20:09+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ2HVS311pAKHjHUmhAJ",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2710,
+    "cache_read_input_tokens": 725,
+    "output_tokens": 272,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2710,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 272,
+      "cache_read_input_tokens": 725,
+      "cache_creation_input_tokens": 2710,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2710
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 0,
+   "cost_usd": 0.0,
+   "seconds": 3.745,
+   "finished_at": "2026-11-30T11:20:12+00:00",
+   "image": "pick-sheet.png"
+  }
+ ],
+ "batches": [],
+ "usage": {
+  "input_tokens": 16,
+  "output_tokens": 73332,
+  "thinking_tokens": 69994,
+  "cache_creation_input_tokens": 36421,
+  "cache_read_input_tokens": 10945
+ },
+ "cost_usd": 0.0,
+ "seconds": 406.678
+}

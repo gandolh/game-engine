@@ -128,3 +128,105 @@ the other five cached.
 
 **Renders.** `sheets/after-2-items.png` and `sheets/compare-2-items.png` (before on the left, after on the right). The
 world render after batch 2 matched `sheets/before-world.png` pixel for pixel and was not kept.
+
+## Batch 3: decorations (2026-11-30)
+
+The owner ran `batch-3-decorations.sh` on 2026-11-30 in two sittings. The first stopped at the plan's 5-hour limit:
+`fish-yellow-a` drew both candidates and failed at the vision pick, `flour-bag`, `flower-bed` and `grain-sack` failed in
+2-3 s each (HTTP 429), and the owner stopped the run during `hay-bale`. The rerun after the reset skipped the 20 finished
+drawings, moved the five unfinished folders aside (deleted at import) and drew the other 32. `runs.log` keeps the four
+failed lines. The 52 drawings that landed took 5210 s in all (100 s a drawing on average, against the 64 min the script
+estimated; `roulette` took 442 s, `mushroom-cluster` 317 s).
+
+All 52 imported. Eight frames that aren't square were drawn at their larger side and cropped on import with no
+drawing cut. 51 as drawn, 1 touched up, and the 9 later frames of the a/b clips derived by hand, none kept.
+
+| # | Recipe | Pick | Run | Result |
+|---:|---|---|---:|---|
+| 53 | `decoration/anchor` | c1 | 99 s | imported |
+| 54 | `decoration/barrel` | c2 | 51 s | imported |
+| 55 | `decoration/bird-a` | c2 | 13 s | imported |
+| 56 | `decoration/bird-b` | | | **derived** from `decoration/bird-a`: the wings lowered under the body, which stays on row 7 |
+| 57 | `decoration/blackjack-table` | c1 | 198 s | imported, cropped to 32x24 |
+| 58 | `decoration/buoy` | c2 | 54 s | imported |
+| 59 | `decoration/bush` | c1 | 67 s | imported |
+| 60 | `decoration/cairn` | c1 | 67 s | imported |
+| 61 | `decoration/casino` | c2 | 168 s | **touched up**, cropped to 32x48: the drawing used EDG32's `#ff0044` (spire tip, crown stripes, lower band), which Farm's swatch table has no key for, so the importer refused it; mapped to Farm's red `R` (`#e43b44`), its nearest swatch. The shapes are as drawn. |
+| 62 | `decoration/casino-hotel` | c2 | 111 s | imported |
+| 63 | `decoration/cattail` | c1 | 106 s | imported |
+| 64 | `decoration/crate` | c1 | 67 s | imported |
+| 65 | `decoration/crowd-stand` | c1 | 73 s | imported |
+| 66 | `decoration/dice-table` | c2 | 112 s | imported, cropped to 32x24 |
+| 67 | `decoration/duck-a` | c1 | 67 s | imported |
+| 68 | `decoration/duck-b` | | | **derived** from `decoration/duck-a`: the ripples under the duck shifted (the left pair out to the edge, the long one two pixels right), the duck as drawn |
+| 69 | `decoration/fence-art` | c1 | 92 s | imported |
+| 70 | `decoration/fern` | c1 | 85 s | imported |
+| 71 | `decoration/fish-basket` | c2 | 56 s | imported |
+| 72 | `decoration/fish-blue-a` | c1 | 71 s | imported |
+| 73 | `decoration/fish-blue-b` | | | **derived** from `decoration/fish-blue-a`: the tail (columns 12-15) one row higher, so the pair flicks it |
+| 74 | `decoration/fish-clown-a` | c2 | 111 s | imported |
+| 75 | `decoration/fish-clown-b` | | | **derived** from `decoration/fish-clown-a`: the tail (columns 12-15) one row higher |
+| 76 | `decoration/fish-green-a` | c2 | 88 s | imported |
+| 77 | `decoration/fish-green-b` | | | **derived** from `decoration/fish-green-a`: the tail (columns 12-15) one row higher |
+| 78 | `decoration/fish-yellow-a` | c2 | 65 s | imported |
+| 79 | `decoration/fish-yellow-b` | | | **derived** from `decoration/fish-yellow-a`: the tail (columns 13-15) one row higher |
+| 80 | `decoration/flour-bag` | c2 | 53 s | imported |
+| 81 | `decoration/flower-bed` | c2 | 72 s | imported |
+| 82 | `decoration/grain-sack` | c1 | 52 s | imported |
+| 83 | `decoration/hay-bale` | c1 | 51 s | imported |
+| 84 | `decoration/jelly-a` | c2 | 37 s | imported |
+| 85 | `decoration/jelly-b` | | | **derived** from `decoration/jelly-a`: the bell squeezed from 14 to 10 pixels wide, its tentacles drawn in under it |
+| 86 | `decoration/kelp-a` | c1 | 95 s | imported |
+| 87 | `decoration/kelp-b` | | | **derived** from `decoration/kelp-a`: the strand sheared to lean left, the top three pixels over, the base as drawn |
+| 88 | `decoration/lamp-post` | c2 | 47 s | imported |
+| 89 | `decoration/leaf-a` | c2 | 18 s | imported |
+| 90 | `decoration/leaf-autumn` | c2 | 15 s | imported |
+| 91 | `decoration/log-stack` | c2 | 143 s | imported |
+| 92 | `decoration/mushroom-cluster` | c2 | 317 s | imported |
+| 93 | `decoration/ore-cart` | c1 | 67 s | imported |
+| 94 | `decoration/potted-plant` | c1 | 56 s | imported |
+| 95 | `decoration/ring-post` | c1 | 49 s | imported, cropped to 16x32 |
+| 96 | `decoration/ring-ropes` | c1 | 51 s | imported, cropped to 32x16 |
+| 97 | `decoration/roulette` | c2 | 442 s | imported |
+| 98 | `decoration/rubble` | c2 | 45 s | imported |
+| 99 | `decoration/scarecrow` | c2 | 92 s | imported |
+| 100 | `decoration/seabed-anemone` | c2 | 109 s | imported |
+| 101 | `decoration/seabed-crab` | c2 | 121 s | imported |
+| 102 | `decoration/seabed-sand-dollar` | c2 | 65 s | imported |
+| 103 | `decoration/seabed-starfish` | c2 | 185 s | imported |
+| 104 | `decoration/shell-game` | c1 | 265 s | imported, cropped to 32x24 |
+| 105 | `decoration/signpost` | c2 | 45 s | imported |
+| 106 | `decoration/slot-machine` | c1 | 96 s | imported, cropped to 16x32 |
+| 107 | `decoration/stone-lantern` | c1 | 65 s | imported |
+| 108 | `decoration/torii` | c2 | 71 s | imported |
+| 109 | `decoration/turtle-a` | c1 | 84 s | imported |
+| 110 | `decoration/turtle-b` | | | **derived** from `decoration/turtle-a`: the four flippers swept back along the shell, the shell and head as drawn |
+| 111 | `decoration/volcano` | c1 | 247 s | imported |
+| 112 | `decoration/whale` | c1 | 86 s | imported, cropped to 32x16 |
+| 113 | `decoration/windmill` | c1 | 248 s | imported |
+
+**The derived frames.** Each keeps its first frame's box, outline and ramp, and changes only what its subject says
+moves, as today's a/b pairs did: the client swaps the pair by name on a timer (`water-decor.ts`, `fish-decor.ts`), so a
+frame that moved the whole sprite would jitter it.
+
+**Calls left as drawn**, for the owner's look:
+
+- **Size.** The fish, the jellyfish, the turtle and the kelp now fill most of the 16 px frame; today's were small (the
+  blue fish was 12x7). They swim at the frame's size in the sea, so the reef reads busier and each fish is easier to
+  see. Same call as batch 2's fish and tools.
+- **The turtle** is a brown shell with green flippers and head: the subject asked for a green sea turtle, and both
+  candidates drew the shell brown. It reads as a turtle from above, so it was left.
+- **The crowd stand** reads close to a bookshelf: three grey tiers with a row of coloured bodies and tan heads on
+  each. Telling them apart as people would mean redrawing the spectators, past a touch-up.
+- **Water drawn in.** The buoy, the duck and the cattails carry a strip of water under them, as their subjects asked;
+  they are placed on or beside water.
+- **Outlines.** Most decorations carry a dark outline, matching batches 1 and 2.
+
+**Checks after batch 3**, run after the last touch-up: brief 11's recipe checks and the palette guard pass after one
+allowlist change: `decoration/duck-b` `lone-pixel` was removed, since the derived ripple has no lone pixel and the
+entry no longer covered a finding. `decoration/*` `floor-row` and `height` stay. `npm run atlas` rebuilt one sheet,
+the other five cached.
+
+**Renders.** `sheets/after-3-decorations.png` and `sheets/compare-3-decorations.png` (before on the left, after on the
+right). The world render after batch 3 matched `sheets/before-world.png` pixel for pixel (none of these
+decorations is placed in it), so it was not kept.

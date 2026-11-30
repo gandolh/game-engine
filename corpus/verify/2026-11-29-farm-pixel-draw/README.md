@@ -39,16 +39,18 @@ crash or a failed drawing, run the same script again. An unfinished run folder (
 |---|---|---:|---:|---|
 | 1 | [batch-1-crops.sh](batch-1-crops.sh) | 24 | 18 min | run and imported 2026-11-29 (13 min) |
 | 2 | [batch-2-items.sh](batch-2-items.sh): tools, fish and indicators | 26 | 19 min | run 2026-11-30 (24 min), imported 2026-11-30 |
-| 3 | [batch-3-decorations.sh](batch-3-decorations.sh) | 52 | 64 min | next |
-| 4 | [batch-4-structures.sh](batch-4-structures.sh) | 61 | 95 min | after batch 3 is imported |
+| 3 | [batch-3-decorations.sh](batch-3-decorations.sh) | 52 | 64 min | run 2026-11-30 (87 min, two sittings), imported 2026-11-30 |
+| 4 | [batch-4-structures.sh](batch-4-structures.sh) | 61 | 95 min | started 2026-11-30, while batch 3 was imported |
 
 The times use brief 13's measured runs: 44 s for a 16 px icon, 168 s for a 32 px sprite, and about 380 s for 48 px,
 scaled by area. All four scripts are written now, so no batch waits on a script; the builder may still revise a
 later one after an import teaches something.
 
-Batch 1 averaged 33 s a 16 px drawing and batch 2 56 s (the six tools took 59 to 137 s each), so the estimates above
-hold. Batch 3 is next, about an hour. To run it, with the sprite-gen virtualenv active, from the repo root: `cd
-corpus/verify/2026-11-29-farm-pixel-draw && bash batch-3-decorations.sh`.
+Batch 1 averaged 33 s a 16 px drawing and batch 2 56 s (the six tools took 59 to 137 s each). Batch 3 averaged 100 s
+a drawing, about a third over its estimate (its 32 px tables took 112 to 442 s), and stopped once at the plan's 5-hour
+limit; the rerun picked up where it stopped. Batch 4 writes only `pixel-draw/structure/`, so the owner started it
+while batch 3 was imported. With the sprite-gen virtualenv active, from the repo root: `cd
+corpus/verify/2026-11-29-farm-pixel-draw && bash batch-4-structures.sh`.
 
 ## Files
 
@@ -96,6 +98,8 @@ sheets are kept, since the others match their before.
   see [import-log.md](import-log.md).
 - Batch 2, 2026-11-30: `sheets/after-2-items.png` and `sheets/compare-2-items.png`. The world render again matched
   `before-world.png` pixel for pixel (no tool, fish or indicator is in the preview), so it was not kept.
+- Batch 3, 2026-11-30: `sheets/after-3-decorations.png` and `sheets/compare-3-decorations.png`. The world render
+  matched `before-world.png` pixel for pixel (no decoration in scope is placed in the preview), so it was not kept.
 
 ## The calls made here
 

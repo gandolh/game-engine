@@ -1,0 +1,102 @@
+{
+ "id": "c2-gen1-fix1",
+ "purpose": "repair",
+ "candidate": "c2",
+ "outcome": "reply",
+ "mode": "subscription",
+ "auth_source": "claude-login",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "max_tokens": 16000,
+ "request_id": null,
+ "message_id": "msg_011ChYxcwn7NMQXRpm844qEg",
+ "batch_id": null,
+ "stop_reason": "end_turn",
+ "stop_details": null,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1776,
+  "cache_read_input_tokens": 1006,
+  "output_tokens": 166,
+  "output_tokens_details": {
+   "thinking_tokens": 130
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1776,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 166,
+    "cache_read_input_tokens": 1006,
+    "cache_creation_input_tokens": 1776,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1776
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "thinking_tokens": 130,
+ "cost_usd": 0.0,
+ "seconds": 3.177,
+ "finished_at": "2026-11-30T10:32:10+00:00",
+ "body_sha256": "e1a7306f0f650671d946a3bca0f7d1bfd9ec3458baafb7437492d3ab49241313",
+ "prompt": "A 48x48 pixel-art grid (A tall casino tower: a narrow building of many lit gold and pink windows, a striped neon crown on its roof. The frame is cropped to 32x48 afterwards, so keep the whole drawing within a band 32 px wide in the middle. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.) failed a mechanical check. Every row must be exactly 48 characters, each a palette key.\nPalette:\n. transparent\nK #181425\nD #262B44\nM #3A4466\nL #5A6988\nH #8B9BB4\nY #FEE761\nG #FEAE34\nO #F77622\nP #F6757A\nR #FF0044\nB #B55088\nV #68386C\nA #A22633\nW #FFFFFF\n\nframe sprite row 44:\n  row 43 (correct): ..............KHLMMMKYGDDYGKMMMDDK..............\n  row 44 (BROKEN, 52 characters): ..............KKKKKKKKKKKKKKKKKKKKKKKK..............\n  ruler                           1234567890123456789012345678901234567890123456789012\n  row 45 (correct): ................................................\n\nAnswer with one line per row listed below and nothing else, in the form `ROW <frame> <row number>: <exactly 48 characters>`. Change as few pixels as possible (a row that is one too long usually has one duplicated pixel; one too short has one dropped), keep the drawing, use only palette keys. For missing rows, continue the drawing in the same style.\nRows to write: sprite 44",
+ "reply": {
+  "text": "ROW sprite 44: ..............KKKKKKKKKKKKKKKKKKKK..............",
+  "thinking": "",
+  "stop_reason": "end_turn",
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 1776,
+   "cache_read_input_tokens": 1006,
+   "output_tokens": 166,
+   "output_tokens_details": {
+    "thinking_tokens": 130
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 1776,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 166,
+     "cache_read_input_tokens": 1006,
+     "cache_creation_input_tokens": 1776,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 1776
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "model": "claude-opus-5-5",
+  "message_id": "msg_011ChYxcwn7NMQXRpm844qEg",
+  "stop_details": null,
+  "request_id": null,
+  "batch_id": null,
+  "mode": "subscription",
+  "seconds": 3.177
+ }
+}

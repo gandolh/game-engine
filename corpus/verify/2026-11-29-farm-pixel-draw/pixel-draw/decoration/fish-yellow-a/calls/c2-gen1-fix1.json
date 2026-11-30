@@ -1,0 +1,102 @@
+{
+ "id": "c2-gen1-fix1",
+ "purpose": "repair",
+ "candidate": "c2",
+ "outcome": "reply",
+ "mode": "subscription",
+ "auth_source": "claude-login",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "max_tokens": 16000,
+ "request_id": null,
+ "message_id": "msg_011ChYzHjuwkBf67WjtCPZsK",
+ "batch_id": null,
+ "stop_reason": "end_turn",
+ "stop_details": null,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1658,
+  "cache_read_input_tokens": 1006,
+  "output_tokens": 59,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1658,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 59,
+    "cache_read_input_tokens": 1006,
+    "cache_creation_input_tokens": 1658,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1658
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "thinking_tokens": 0,
+ "cost_usd": 0.0,
+ "seconds": 2.654,
+ "finished_at": "2026-11-30T10:54:03+00:00",
+ "body_sha256": "86c622406d30cc5700d434c8f4ce4185829c84e26c96a19cc3cd2675289256a6",
+ "prompt": "A 16x16 pixel-art grid (A small yellow tang swimming, side view facing left, a pale fin and a dark eye. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.) failed a mechanical check. Every row must be exactly 16 characters, each a palette key.\nPalette:\n. transparent\no #3E2731\ny #FEE761\nm #FEAE34\ns #F77622\nk #181425\np #EAD4AA\nq #E4A672\n\nframe sprite row 10:\n  row 9 (correct): .ommmqpmmmsspsso\n  row 10 (BROKEN, 17 characters; not in the palette: ' '): ..ommmmmmssssss o\n  ruler                                                    12345678901234567\n  row 11 (correct): ..ommmmmssssooo.\n\nAnswer with one line per row listed below and nothing else, in the form `ROW <frame> <row number>: <exactly 16 characters>`. Change as few pixels as possible (a row that is one too long usually has one duplicated pixel; one too short has one dropped), keep the drawing, use only palette keys. For missing rows, continue the drawing in the same style.\nRows to write: sprite 10",
+ "reply": {
+  "text": "Remove the space: \"..ommmmmmsssssso\" = 2+1+6+6+1 = 16.\n\nROW sprite 10: ..ommmmmmsssssso",
+  "thinking": "",
+  "stop_reason": "end_turn",
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 1658,
+   "cache_read_input_tokens": 1006,
+   "output_tokens": 59,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 1658,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 59,
+     "cache_read_input_tokens": 1006,
+     "cache_creation_input_tokens": 1658,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 1658
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "model": "claude-opus-5-5",
+  "message_id": "msg_011ChYzHjuwkBf67WjtCPZsK",
+  "stop_details": null,
+  "request_id": null,
+  "batch_id": null,
+  "mode": "subscription",
+  "seconds": 2.654
+ }
+}

@@ -1,0 +1,26 @@
+PALETTE
+. transparent
+o #733E39
+p #B86F50
+d #C28569
+s #E8B796
+b #EAD4AA
+w #FFFFFF
+FRAME sprite
+................
+.....pppppp.....
+...ppwwbbbbpp...
+..pwwwbddbbbbo..
+..pwwbbddbbbbo..
+.pbbbbbddbbbbbo.
+.pbddbbbbbbddbo.
+.pbbddbbbbddbso.
+.pbbbbbbbbbbbso.
+.pbbbbbbbbbbbso.
+.pbbbddbbddbbso.
+..pbddbbbbddso..
+..pbbbbbbsssso..
+...oobbssssoo...
+.....oooooo.....
+................
+END

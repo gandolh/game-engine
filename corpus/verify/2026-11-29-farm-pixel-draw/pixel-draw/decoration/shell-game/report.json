@@ -1,0 +1,1027 @@
+{
+ "kind": "sprite-gen-pixel-draw-report",
+ "status": "ok",
+ "out_dir": "pixel-draw/decoration/shell-game",
+ "source": "model",
+ "model": "claude-opus-5-5",
+ "auth_source": "claude-login",
+ "request": {
+  "subject": "A street shell game: three upturned grey cups on a long wooden table with dark legs, seen from the front. The frame is cropped to 32x24 afterwards, so keep the whole drawing within the bottom 24 rows, standing on the bottom row. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.",
+  "size": 32,
+  "kind": "sprite",
+  "frames": [
+   "sprite"
+  ],
+  "walk_cycle": false,
+  "palette": {
+   "name": "fixed",
+   "limit": 32,
+   "colors": [
+    "#BE4A2F",
+    "#D77643",
+    "#EAD4AA",
+    "#E4A672",
+    "#B86F50",
+    "#733E39",
+    "#3E2731",
+    "#A22633",
+    "#E43B44",
+    "#F77622",
+    "#FEAE34",
+    "#FEE761",
+    "#63C74D",
+    "#3E8948",
+    "#265C42",
+    "#193C3E",
+    "#124E89",
+    "#0099DB",
+    "#2CE8F5",
+    "#FFFFFF",
+    "#C0CBDC",
+    "#8B9BB4",
+    "#5A6988",
+    "#3A4466",
+    "#262B44",
+    "#181425",
+    "#FF0044",
+    "#68386C",
+    "#B55088",
+    "#F6757A",
+    "#E8B796",
+    "#C28569"
+   ]
+  },
+  "candidates": 2,
+  "effort": "high",
+  "answer_format": "chargrid",
+  "batch": false,
+  "max_tokens": 32000,
+  "pick": "vision",
+  "style": null,
+  "motion": null,
+  "poses": {},
+  "duration_ms": 150
+ },
+ "chosen": "c1",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x8.png",
+  "frames": {
+   "sprite": "frame-sprite.png"
+  }
+ },
+ "pick": {
+  "by": "only",
+  "best": "c1"
+ },
+ "candidates": [
+  {
+   "id": "c1",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c1-gen1",
+    "c1-gen2"
+   ],
+   "redraws": [
+    {
+     "after": "c1-gen1",
+     "why": "G1",
+     "effort": "high"
+    }
+   ],
+   "repairs": [
+    {
+     "call": "c1-gen1-fix1",
+     "rows_asked": [
+      "sprite 27",
+      "sprite 28",
+      "sprite 29"
+     ],
+     "rows_answered": [
+      "sprite 27",
+      "sprite 28",
+      "sprite 29"
+     ],
+     "ignored": [],
+     "rows_still_broken": [
+      "sprite 27",
+      "sprite 29"
+     ]
+    },
+    {
+     "call": "c1-gen1-fix2",
+     "rows_asked": [
+      "sprite 27",
+      "sprite 29"
+     ],
+     "rows_answered": [
+      "sprite 27",
+      "sprite 29"
+     ],
+     "ignored": [],
+     "rows_still_broken": [
+      "sprite 27",
+      "sprite 29"
+     ]
+    },
+    {
+     "call": "c1-gen2-fix1",
+     "rows_asked": [
+      "sprite 27",
+      "sprite 28"
+     ],
+     "rows_answered": [
+      "sprite 27",
+      "sprite 28"
+     ],
+     "ignored": [],
+     "rows_still_broken": []
+    }
+   ],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [
+     "G8 the feet are not on the floor row (the safe area's bottom row): sprite 1 px above it"
+    ],
+    "info": [
+     "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:29x21"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 9,
+     "limit": 32,
+     "palette": "fixed",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 349,
+       "opaque_fraction": 0.3408,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 65.92,
+       "border_alpha_zero_pct": 95.16
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": true,
+     "margin": [
+      3,
+      3
+     ],
+     "safe_area": [
+      26,
+      26
+     ],
+     "physical_cap": [
+      32,
+      29
+     ],
+     "safe_box": [
+      3,
+      3,
+      28,
+      28
+     ],
+     "floor_row": 28,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {
+      "sprite": -1
+     },
+     "frames": {
+      "sprite": {
+       "bbox": [
+        1,
+        11,
+        29,
+        31
+       ],
+       "size": [
+        29,
+        21
+       ],
+       "body_box": [
+        2,
+        11,
+        28,
+        27
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [
+    "G8 the feet are not on the floor row (the safe area's bottom row): sprite 1 px above it"
+   ],
+   "info": [
+    "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:29x21"
+   ],
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x8.png",
+    "frames": {
+     "sprite": "candidates/c1/frame-sprite.png"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "status": "failed",
+   "reason": "G1: row_width sprite row 25, row_width sprite row 27",
+   "effort": null,
+   "generations": [
+    "c2-gen1",
+    "c2-gen2"
+   ],
+   "redraws": [
+    {
+     "after": "c2-gen1",
+     "why": "G1",
+     "effort": "high"
+    }
+   ],
+   "repairs": [
+    {
+     "call": "c2-gen1-fix1",
+     "rows_asked": [
+      "sprite 32"
+     ],
+     "rows_answered": [],
+     "ignored": [],
+     "rows_still_broken": [
+      "sprite 32"
+     ]
+    },
+    {
+     "call": "c2-gen1-fix2",
+     "rows_asked": [
+      "sprite 32"
+     ],
+     "rows_answered": [],
+     "ignored": [],
+     "rows_still_broken": [
+      "sprite 32"
+     ]
+    },
+    {
+     "call": "c2-gen2-fix1",
+     "rows_asked": [
+      "sprite 25",
+      "sprite 26",
+      "sprite 27"
+     ],
+     "rows_answered": [
+      "sprite 25",
+      "sprite 26",
+      "sprite 27"
+     ],
+     "ignored": [],
+     "rows_still_broken": [
+      "sprite 25",
+      "sprite 27"
+     ]
+    },
+    {
+     "call": "c2-gen2-fix2",
+     "rows_asked": [
+      "sprite 25",
+      "sprite 27"
+     ],
+     "rows_answered": [],
+     "ignored": [],
+     "rows_still_broken": [
+      "sprite 25",
+      "sprite 27"
+     ]
+    }
+   ],
+   "G1": {
+    "ok": false,
+    "issues": [
+     {
+      "code": "row_width",
+      "frame": "sprite",
+      "row": 25,
+      "detail": "33 values, needs 32"
+     },
+     {
+      "code": "row_width",
+      "frame": "sprite",
+      "row": 27,
+      "detail": "33 values, needs 32"
+     }
+    ],
+    "recovered": []
+   },
+   "gates": null,
+   "warnings": [],
+   "info": [],
+   "files": {}
+  }
+ ],
+ "warnings": [
+  "G8 the feet are not on the floor row (the safe area's bottom row): sprite 1 px above it"
+ ],
+ "info": [
+  "G8: frames exceed the safe area 26x26 but fit within the margin zone (informational, no action): sprite:29x21"
+ ],
+ "calls": [
+  {
+   "id": "c1-gen1",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZ35AtbsvysNynYvJvj8",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 3562,
+    "cache_read_input_tokens": 4133,
+    "output_tokens": 7186,
+    "output_tokens_details": {
+     "thinking_tokens": 6610
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2121,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 361,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2121,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2121
+      },
+      "type": "message"
+     },
+     {
+      "input_tokens": 5054,
+      "output_tokens": 2169,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "advisor_message",
+      "model": "claude-fable-5-2"
+     },
+     {
+      "input_tokens": 2,
+      "output_tokens": 6825,
+      "cache_read_input_tokens": 3127,
+      "cache_creation_input_tokens": 1441,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 1441,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 6610,
+   "cost_usd": 0.0,
+   "seconds": 86.747,
+   "finished_at": "2026-11-30T11:32:05+00:00"
+  },
+  {
+   "id": "c1-gen1-fix1",
+   "purpose": "repair",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ3C9NFtS2twmeTCWeCq",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2003,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 500,
+    "output_tokens_details": {
+     "thinking_tokens": 408
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2003,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 500,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2003,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2003
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 408,
+   "cost_usd": 0.0,
+   "seconds": 6.343,
+   "finished_at": "2026-11-30T11:32:11+00:00"
+  },
+  {
+   "id": "c1-gen1-fix2",
+   "purpose": "repair",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ3CezyJukM2dB1K9hxE",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1863,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 301,
+    "output_tokens_details": {
+     "thinking_tokens": 183
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1863,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 301,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 1863,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1863
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 183,
+   "cost_usd": 0.0,
+   "seconds": 4.814,
+   "finished_at": "2026-11-30T11:32:16+00:00"
+  },
+  {
+   "id": "c1-gen2",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZ3D3JuXuhCwkyCrCk91",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 2366,
+    "cache_read_input_tokens": 5263,
+    "output_tokens": 5729,
+    "output_tokens_details": {
+     "thinking_tokens": 5056
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 991,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 495,
+      "cache_read_input_tokens": 2136,
+      "cache_creation_input_tokens": 991,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 991
+      },
+      "type": "message"
+     },
+     {
+      "input_tokens": 5188,
+      "output_tokens": 2337,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "advisor_message",
+      "model": "claude-fable-5-2"
+     },
+     {
+      "input_tokens": 2,
+      "output_tokens": 5234,
+      "cache_read_input_tokens": 3127,
+      "cache_creation_input_tokens": 1375,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 1375,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 5056,
+   "cost_usd": 0.0,
+   "seconds": 77.632,
+   "finished_at": "2026-11-30T11:33:40+00:00"
+  },
+  {
+   "id": "c1-gen2-fix1",
+   "purpose": "repair",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ3KHzcq6sCy4vjdU7Zq",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1894,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 421,
+    "output_tokens_details": {
+     "thinking_tokens": 258
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1894,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 421,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 1894,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1894
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 258,
+   "cost_usd": 0.0,
+   "seconds": 6.008,
+   "finished_at": "2026-11-30T11:33:46+00:00"
+  },
+  {
+   "id": "c2-gen1",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZ35Asbt5cTL5FJbmgEN",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 3530,
+    "cache_read_input_tokens": 4132,
+    "output_tokens": 10772,
+    "output_tokens_details": {
+     "thinking_tokens": 10246
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2120,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 392,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2120,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2120
+      },
+      "type": "message"
+     },
+     {
+      "input_tokens": 5084,
+      "output_tokens": 3115,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "advisor_message",
+      "model": "claude-fable-5-2"
+     },
+     {
+      "input_tokens": 2,
+      "output_tokens": 10380,
+      "cache_read_input_tokens": 3126,
+      "cache_creation_input_tokens": 1410,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 1410,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 10246,
+   "cost_usd": 0.0,
+   "seconds": 130.763,
+   "finished_at": "2026-11-30T11:32:52+00:00"
+  },
+  {
+   "id": "c2-gen1-fix1",
+   "purpose": "repair",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ3FgjjdUfQLh17qhqVJ",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1715,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 277,
+    "output_tokens_details": {
+     "thinking_tokens": 110
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1715,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 277,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 1715,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1715
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 110,
+   "cost_usd": 0.0,
+   "seconds": 4.651,
+   "finished_at": "2026-11-30T11:32:57+00:00"
+  },
+  {
+   "id": "c2-gen1-fix2",
+   "purpose": "repair",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ3G4b8ZRZQ2yRV4cgnT",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 990,
+    "cache_read_input_tokens": 1730,
+    "output_tokens": 317,
+    "output_tokens_details": {
+     "thinking_tokens": 140
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 990,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 317,
+      "cache_read_input_tokens": 1730,
+      "cache_creation_input_tokens": 990,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 990
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 140,
+   "cost_usd": 0.0,
+   "seconds": 5.716,
+   "finished_at": "2026-11-30T11:33:02+00:00"
+  },
+  {
+   "id": "c2-gen2",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZ3GX2rkgbpiMA7sh2md",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 989,
+    "cache_read_input_tokens": 2136,
+    "output_tokens": 9579,
+    "output_tokens_details": {
+     "thinking_tokens": 9011
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 989,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 9579,
+      "cache_read_input_tokens": 2136,
+      "cache_creation_input_tokens": 989,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 989
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 9011,
+   "cost_usd": 0.0,
+   "seconds": 89.182,
+   "finished_at": "2026-11-30T11:34:40+00:00"
+  },
+  {
+   "id": "c2-gen2-fix1",
+   "purpose": "repair",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ3PhJwTHGuARB6QVPqu",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2011,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 681,
+    "output_tokens_details": {
+     "thinking_tokens": 594
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2011,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 681,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2011,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2011
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 594,
+   "cost_usd": 0.0,
+   "seconds": 7.699,
+   "finished_at": "2026-11-30T11:34:48+00:00"
+  },
+  {
+   "id": "c2-gen2-fix2",
+   "purpose": "repair",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZ3QKptRSibVhc1d6ju8",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1882,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 436,
+    "output_tokens_details": {
+     "thinking_tokens": 305
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1882,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 436,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 1882,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1882
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 305,
+   "cost_usd": 0.0,
+   "seconds": 6.052,
+   "finished_at": "2026-11-30T11:34:54+00:00"
+  }
+ ],
+ "batches": [],
+ "usage": {
+  "input_tokens": 28,
+  "output_tokens": 36199,
+  "thinking_tokens": 32921,
+  "cache_creation_input_tokens": 22805,
+  "cache_read_input_tokens": 23430
+ },
+ "cost_usd": 0.0,
+ "seconds": 244.077
+}

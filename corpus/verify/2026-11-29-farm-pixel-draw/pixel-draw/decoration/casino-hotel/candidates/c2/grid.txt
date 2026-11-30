@@ -1,0 +1,52 @@
+PALETTE
+. transparent
+O #181425
+D #262B44
+M #3A4466
+L #5A6988
+P #F6757A
+p #B55088
+q #68386C
+Y #FEE761
+G #FEAE34
+n #F77622
+C #2CE8F5
+c #0099DB
+b #124E89
+R #E43B44
+r #A22633
+W #FFFFFF
+FRAME sprite
+................................
+................................
+...........OOOOOOOOOO...........
+...........OYYYYYYGGO...........
+...........ORRWWWWRRO...........
+...........OrrrrrrrrO...........
+.OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO.
+.OPPPPPPPPPPPPPPPPPPPPPPPPppppO.
+.OPPppppppppppppppppppppppqqqqO.
+.OqqqqqqqqqqqqqqqqqqqqqqqqqqqqO.
+..ODDDDDDDDDDDDDDDDDDDDDDDDDDO..
+..OLMYYDMYYDMYYDMYYDMGGDMGGDDO..
+..OLMGGDMGGDMGGDMGGDMnnDMnnDDO..
+..OLMMDDMMDDMMDDMMDDMMDDMMDDDO..
+..OLMYYDMYYDMYYDMYYDMGGDMGGDDO..
+..OLMGGDMGGDMGGDMGGDMnnDMnnDDO..
+..OLMMDDMMDDMMDDMMDDMMDDMMDDDO..
+..OLMYYDMYYDMYYDMYYDMGGDMGGDDO..
+..OLMGGDMGGDMGGDMGGDMnnDMnnDDO..
+..OLMMDDMMDDMMDDMMDDMMDDMMDDDO..
+.OPPPPPPPPPPPPPPPPPPPPPPppppppO.
+.OppqqppqqppqqppqqppqqppqqppqqO.
+..ObbbbbDbbbbDbbbbDbbbbDbbbbbO..
+..OCCcccDCCccDCCccDCCccDCCccbO..
+..OcCCccDcCCcDcCCcDcCCcDcCCcbO..
+..OccCCcDccCCDcGGcDccCCDccCCbO..
+..OcccccDccccDccccDccccDccccbO..
+..ObbbbbDbbbbDbbbbDbbbbDbbbbbO..
+..OOOOOOOOOOOOOOOOOOOOOOOOOOOO..
+................................
+................................
+................................
+END

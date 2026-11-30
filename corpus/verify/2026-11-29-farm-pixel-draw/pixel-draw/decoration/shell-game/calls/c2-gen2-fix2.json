@@ -1,0 +1,102 @@
+{
+ "id": "c2-gen2-fix2",
+ "purpose": "repair",
+ "candidate": "c2",
+ "outcome": "reply",
+ "mode": "subscription",
+ "auth_source": "claude-login",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "max_tokens": 16000,
+ "request_id": null,
+ "message_id": "msg_011ChZ3QKptRSibVhc1d6ju8",
+ "batch_id": null,
+ "stop_reason": "end_turn",
+ "stop_details": null,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1882,
+  "cache_read_input_tokens": 1006,
+  "output_tokens": 436,
+  "output_tokens_details": {
+   "thinking_tokens": 305
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1882,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 436,
+    "cache_read_input_tokens": 1006,
+    "cache_creation_input_tokens": 1882,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1882
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "thinking_tokens": 305,
+ "cost_usd": 0.0,
+ "seconds": 6.052,
+ "finished_at": "2026-11-30T11:34:54+00:00",
+ "body_sha256": "523084d63d4969671db9236f8e5453cc991dafbc4fa9a0b71bce8acf2123b569",
+ "prompt": "A 32x32 pixel-art grid (A street shell game: three upturned grey cups on a long wooden table with dark legs, seen from the front. The frame is cropped to 32x24 afterwards, so keep the whole drawing within the bottom 24 rows, standing on the bottom row. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.) failed a mechanical check. Every row must be exactly 32 characters, each a palette key.\nPalette:\n. transparent\no #3E2731\nl #E4A672\nm #C28569\nb #B86F50\nd #733E39\nq #68386C\nO #262B44\nW #FFFFFF\nC #C0CBDC\nM #8B9BB4\nS #5A6988\nD #3A4466\nR #E43B44\nr #A22633\n\nframe sprite row 25:\n  row 24 (correct): ..odqo...................odqo...\n  row 25 (BROKEN, 33 characters): ..odqoooooooooooooooooooooodqo...\n  ruler                           123456789012345678901234567890123\n  row 26 (correct): ..odqodddddddddddddddddddodqo...\n\nframe sprite row 27:\n  row 26 (correct): ..odqodddddddddddddddddddodqo...\n  row 27 (BROKEN, 33 characters): ..odqoooooooooooooooooooooodqo...\n  ruler                           123456789012345678901234567890123\n  row 28 (correct): ..odqo...................odqo...\n\nAnswer with one line per row listed below and nothing else, in the form `ROW <frame> <row number>: <exactly 32 characters>`. Change as few pixels as possible (a row that is one too long usually has one duplicated pixel; one too short has one dropped), keep the drawing, use only palette keys. For missing rows, continue the drawing in the same style.\nRows to write: sprite 25, sprite 27",
+ "reply": {
+  "text": "ROW 25: ..odqoooooooooooooooooooooodqo...\nROW 27: ..odqoooooooooooooooooooooodqo...\n\nWait — corrected rows (one duplicated `o` removed from each run of 22):\n\nROW 25: ..odqooooooooooooooooooooodqo...\nROW 27: ..odqooooooooooooooooooooodqo...",
+  "thinking": "",
+  "stop_reason": "end_turn",
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 1882,
+   "cache_read_input_tokens": 1006,
+   "output_tokens": 436,
+   "output_tokens_details": {
+    "thinking_tokens": 305
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 1882,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 436,
+     "cache_read_input_tokens": 1006,
+     "cache_creation_input_tokens": 1882,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 1882
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "model": "claude-opus-5-5",
+  "message_id": "msg_011ChZ3QKptRSibVhc1d6ju8",
+  "stop_details": null,
+  "request_id": null,
+  "batch_id": null,
+  "mode": "subscription",
+  "seconds": 6.052
+ }
+}
