@@ -7,11 +7,6 @@ export const RECIPE_CHECK_ALLOWLIST = [
   // lone-pixel: single pixels drawn on purpose.
   { frame: "structure/big-tree-bare", rule: "lone-pixel", reason: "snowflakes around the winter tree" },
   { frame: "structure/big-tree-autumn", rule: "lone-pixel", reason: "falling leaves under the autumn canopy" },
-  {
-    frame: "structure/weather-beacon-b",
-    rule: "lone-pixel",
-    reason: "the beacon's blink frame is its lamp alone, drawn over the beacon",
-  },
 
   // corners: frames drawn edge to edge.
   { frame: "indicator/hpbar-bg", rule: "corners", reason: "the health bar's background fills its frame" },

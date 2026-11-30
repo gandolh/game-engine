@@ -1,28 +1,25 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
-// A rounded granite boulder. NW sun: a bright silver cap top-left ramps through
-// steel -> slate -> navy to an ink shadow pooled lower-right, with a soft cluster
-// break between bands so the face reads round rather than banded. Baked contact
-// shadow anchors it to the ground.
 const recipe: PixelRecipe = {
   name: "structure/stone",
   size: 16,
   pixels: [
     "................",
     "................",
-    "................",
-    "......qqqq......",
-    ".....qQQQQs.....",
-    "....qQQQQQSs....",
-    "...qQQQQSSSSs...",
-    "...QQQqSSSSVs...",
-    "..qQQSSSSSSVVs..",
-    "..QQSSSSSVVVNN..",
-    "..sSSSSVVVVNNN..",
-    "...SSVVVVNNNN...",
-    "...NNVVNNNNNN...",
-    "....NNNNNN......",
-    "................",
+    ".....VVVVNN.....",
+    "...VVqqqqssNN...",
+    "..VqqnnqqsssSN..",
+    ".VqqnnqqqsssSSN.",
+    ".VqqqqqssssSSSN.",
+    ".VqqqqsssssSSSN.",
+    ".VqqsssssSSSSSN.",
+    ".VqsssssSSSSSSN.",
+    ".VssssSSSSSSVVN.",
+    ".NsssSSSSSSVVVN.",
+    "..NsSSSSSVVVVN..",
+    "..NSSSSVVVVVVN..",
+    "...NNNNNNNNNN...",
     "................",
   ],
 };

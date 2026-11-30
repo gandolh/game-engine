@@ -1,3 +1,4 @@
+// Derived by hand for brief 33 from structure/forge-fire-a, which sprite-gen's pixel-draw drew: the tongues flickered to the other side, the embers as drawn.
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {
@@ -9,11 +10,11 @@ const recipe: PixelRecipe = {
     "................",
     "................",
     "................",
-    "......f.f.......",
-    ".....fof.f......",
-    ".....oyofoo.....",
-    ".....oyyyyo.....",
-    ".....royoyr.....",
+    "......f...f.....",
+    ".....fof.ff.....",
+    ".....foyoof.....",
+    ".....foyyof.....",
+    ".....rroorr.....",
     "................",
     "................",
     "................",

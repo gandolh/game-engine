@@ -1,3 +1,4 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {
@@ -5,20 +6,20 @@ const recipe: PixelRecipe = {
   size: 16,
   pixels: [
     "................",
-    "................",
-    "................",
-    "................",
-    "....dddd.dddd...",
-    "...dDmDddDmDd...",
-    "...dDmDddDmDd...",
-    "....dddd.dddd...",
-    "..dddd.dddd.dd..",
-    ".dDmDddDmDddDm..",
-    ".dDmDddDmDddDm..",
-    "..dddd.dddd.dd..",
-    "................",
-    "................",
-    "................",
+    "......DDDD......",
+    ".....DhhWWM.....",
+    ".....DhddHM.....",
+    ".....DhddHM.....",
+    "...DDMMHHMMDD...",
+    "..DhhWWMMhhWWM..",
+    "..DhddHMMhddHM..",
+    "..DWWHHMMWWHHM..",
+    ".MMMMMMMMMMMMMM.",
+    "DhhhWMhhhWMhhhWM",
+    "DhddWMhddWMhddWM",
+    "DWddHMWddHMWddHM",
+    "DWHHHMWHHHMWHHHM",
+    ".MMMM.MMMM.MMMM.",
     "................",
   ],
 };

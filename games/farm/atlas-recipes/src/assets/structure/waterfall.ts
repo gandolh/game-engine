@@ -1,25 +1,26 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {
   name: "structure/waterfall",
   size: 16,
   pixels: [
-    "..GcG......GcG..",
-    ".QqkQ.vvvv.QkqQ.",
-    ".QqkQ.vVVv.QkqQ.",
-    ".QqkQ.vvvv.QkqQ.",
-    ".QkQk.vVVv.kQkQ.",
-    ".QqkQ.vvvv.QkqQ.",
-    ".QqkQ.vVVv.QkqQ.",
-    ".QkQk.vvvv.kQkQ.",
-    ".QqkQ.vVVv.QkqQ.",
-    ".QqkQ.vvvv.QkqQ.",
-    ".QkQk.vVVv.kQkQ.",
-    "..QkQ.vvvv.QkQ..",
-    "...Q.ewwwe.Q....",
-    "....ewwwwwe.....",
-    "...eewwwwwee....",
-    "....eeeeeee.....",
+    "................",
+    ".NNNNNNNNNNNNNN.",
+    ".NgggeiievvggGN.",
+    ".NgGleivevtGGGN.",
+    ".NqGlievevtqGSN.",
+    ".NqsSievvetqsSN.",
+    ".NssSeevvetssSN.",
+    ".NsVVeivvvtsVVN.",
+    ".NqsSeivevtqsSN.",
+    ".NqsSeivevtqsSN.",
+    ".NSSSnnnnnnSSSN.",
+    ".NSqnnnnnnnqqSN.",
+    ".NvqqnnnnnqqevN.",
+    ".NveeqqnnqqeevN.",
+    "..NNNNNNNNNNNN..",
+    "................",
   ],
 };
 
