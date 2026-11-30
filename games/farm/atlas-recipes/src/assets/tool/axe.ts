@@ -1,25 +1,26 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {
   name: "tool/axe",
   size: 16,
   pixels: [
-    "................",
-    "....kkkkk.......",
-    "..kkwqqQk.......",
-    ".kwwqqqQk.......",
-    ".kwwqqqQk.......",
-    ".kwwqqqQk.......",
-    "..kwqqqQk.......",
-    "...kkqQkk.......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kDMk......",
-    "......kkk.......",
+    "..........MM....",
+    "..VV.....MdDM...",
+    "..VnVV...VVVV...",
+    "..VnqqVVVqqsSV..",
+    "..VnqqqqqqssSV..",
+    "..VnqssssssSSV..",
+    "..VnssVVVssSSV..",
+    "..VnVV...VdDV...",
+    "..VV.....MdDM...",
+    ".........MWDM...",
+    ".........MWDM...",
+    ".........MWDM...",
+    ".........MdDM...",
+    ".........MdDM...",
+    ".........MdDM...",
+    "..........MM....",
   ],
 };
 

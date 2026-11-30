@@ -29,7 +29,6 @@ export const RECIPE_CHECK_ALLOWLIST = [
   { frame: "tool/*", rule: "floor-row", reason: "different tools, drawn as hotbar icons" },
   { frame: "tool/*", rule: "height", reason: "different tools, drawn as hotbar icons" },
   { frame: "fish/*", rule: "floor-row", reason: "different fish species" },
-  { frame: "fish/*", rule: "height", reason: "different fish species" },
   { frame: "product/*", rule: "floor-row", reason: "different products" },
   { frame: "product/*", rule: "height", reason: "different products" },
   { frame: "fruit/*", rule: "floor-row", reason: "different fruits" },

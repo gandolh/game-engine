@@ -1,25 +1,26 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {
   name: "tool/can",
   size: 16,
   pixels: [
-    "................",
-    "..........kk....",
-    ".kk......k..k...",
-    "kqQk....k..kkk..",
-    "kQqk...kkSSSSk..",
-    ".kQqk.kSsssSSk..",
-    "..kQqkSsssssSk..",
-    "...kQSssssssSk..",
-    "....kSssssssSk..",
-    "...e.kSssssSSk..",
-    "..e..kSSSSSSSk..",
-    ".e...kkkkkkkk...",
+    "........NNNN....",
+    ".......NqqqsN...",
+    "......NqNNNNsN..",
+    "......NsN.NNNSN.",
+    "......NsNNqsNSN.",
+    "......NNqqssNSN.",
+    "....NNqqssssSN..",
+    ".NN.NqnnsssSSN..",
+    "NqNNNqqssssSSVN.",
+    "NsqqqNssssSSSVN.",
+    "NSSSSNssSSSVNN..",
+    "NSNNNNNSVVNN....",
+    ".NN...NVNN......",
+    "i...i.NN........",
+    "e.i.e...........",
     "..e.............",
-    ".e..............",
-    "................",
-    "................",
   ],
 };
 

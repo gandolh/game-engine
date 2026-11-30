@@ -1,25 +1,26 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {
   name: "tool/pickaxe",
   size: 16,
   pixels: [
-    "...kqwwqqwwqk...",
-    "..kQqkkdDkkqQk..",
-    ".kQqk.kdDk.kqQk.",
-    ".kqk..kdDk..kqk.",
-    ".kk...kdDk...kk.",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kdDk......",
-    "......kDMk......",
-    "......kkk.......",
+    "................",
+    "...NNNNNNN......",
+    "..NqqqqqqqN.....",
+    ".NqsssssssqN....",
+    ".NSSSNNNNsqqN...",
+    "..NNN...NSssqN..",
+    ".......MDDSsssN.",
+    "......MHdMNNSsN.",
+    ".....MHdM..NSsN.",
+    "....MHdM...NSsN.",
+    "...MHdM....NSsN.",
+    "..MHdM....NSSsN.",
+    ".MHdM.....NSSsN.",
+    ".MdM......NSSN..",
+    ".MM........NN...",
+    "................",
   ],
 };
 

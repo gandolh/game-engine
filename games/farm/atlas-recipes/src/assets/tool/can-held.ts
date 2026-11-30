@@ -1,8 +1,6 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
-// Upright, at-rest watering can for the CARRIED-tool overlay (brief 89 Phase A). The hotbar
-// icon `tool/can` is drawn mid-pour (angled spout + water drops), which reads wrong when simply
-// held — this compact upright variant sits in the hand instead. Drawn small/centred.
 const recipe: PixelRecipe = {
   name: "tool/can-held",
   size: 16,
@@ -10,18 +8,18 @@ const recipe: PixelRecipe = {
     "................",
     "................",
     "................",
-    ".......kkk......",
-    "......k...k.....",
-    ".....kSSSSSk....",
-    "...kqkSssssk....",
-    "..kqSSsssssk....",
-    "...kSssssssk....",
-    "...kSssssssk....",
-    "...kSSSSSSSk....",
-    "...kkkkkkkkk....",
-    "................",
-    "................",
-    "................",
+    ".........NNNN...",
+    ".NN.....NqqssN..",
+    "NqsN....NqNNSN..",
+    "NqsqN...Nq..SN..",
+    "NSSsqN.NNNNNNN..",
+    "NSSNsqNqnnqqsSN.",
+    ".NN.NsqsqqsssSN.",
+    ".....NssqqsssSN.",
+    "......NSSSSSSSN.",
+    "......NsqqssSSN.",
+    "......NsssSSVVN.",
+    ".......NNNNNNN..",
     "................",
   ],
 };
