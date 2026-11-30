@@ -1,0 +1,509 @@
+{
+ "kind": "sprite-gen-pixel-draw-report",
+ "status": "ok",
+ "out_dir": "pixel-draw/structure/campfire-a",
+ "source": "model",
+ "model": "claude-opus-5-5",
+ "auth_source": "claude-login",
+ "request": {
+  "subject": "The campfire's flame, drawn alone over the logs: a small flickering flame, yellow at the core, orange then red at the edges; keep it inside columns 5 to 9 and rows 4 to 9 of the 16 px frame, counted from 0 at the top left, and leave every other pixel transparent. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.",
+  "size": 16,
+  "kind": "sprite",
+  "frames": [
+   "sprite"
+  ],
+  "walk_cycle": false,
+  "palette": {
+   "name": "fixed",
+   "limit": 32,
+   "colors": [
+    "#BE4A2F",
+    "#D77643",
+    "#EAD4AA",
+    "#E4A672",
+    "#B86F50",
+    "#733E39",
+    "#3E2731",
+    "#A22633",
+    "#E43B44",
+    "#F77622",
+    "#FEAE34",
+    "#FEE761",
+    "#63C74D",
+    "#3E8948",
+    "#265C42",
+    "#193C3E",
+    "#124E89",
+    "#0099DB",
+    "#2CE8F5",
+    "#FFFFFF",
+    "#C0CBDC",
+    "#8B9BB4",
+    "#5A6988",
+    "#3A4466",
+    "#262B44",
+    "#181425",
+    "#FF0044",
+    "#68386C",
+    "#B55088",
+    "#F6757A",
+    "#E8B796",
+    "#C28569"
+   ]
+  },
+  "candidates": 2,
+  "effort": "high",
+  "answer_format": "chargrid",
+  "batch": false,
+  "max_tokens": 32000,
+  "pick": "vision",
+  "style": null,
+  "motion": null,
+  "poses": {},
+  "duration_ms": 150
+ },
+ "chosen": "c1",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x16.png",
+  "frames": {
+   "sprite": "frame-sprite.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c1",
+   "B": "c2"
+  },
+  "best": "c1",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 4,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Reads as a flame with a tapered tip and a good yellow-orange-red gradient; the base is a little ragged with loose dark pixels."
+    },
+    {
+     "label": "B",
+     "subject_read": 2,
+     "craft": 2,
+     "consistency": 0,
+     "verdict": "redraw",
+     "note": "Blocky, near-square silhouette with a heavy flat dark base reads more like a pot or ember than a flickering flame."
+    }
+   ],
+   "best": "A",
+   "any_shippable": true
+  }
+ },
+ "candidates": [
+  {
+   "id": "c1",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c1-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [
+     "G8 the feet are not on the floor row (the safe area's bottom row): sprite 5 px above it"
+    ],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 5,
+     "limit": 32,
+     "palette": "fixed",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 22,
+       "opaque_fraction": 0.0859,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 91.41,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": true,
+     "margin": [
+      1,
+      1
+     ],
+     "safe_area": [
+      14,
+      14
+     ],
+     "physical_cap": [
+      16,
+      15
+     ],
+     "safe_box": [
+      1,
+      1,
+      14,
+      14
+     ],
+     "floor_row": 14,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {
+      "sprite": -5
+     },
+     "frames": {
+      "sprite": {
+       "bbox": [
+        5,
+        4,
+        9,
+        9
+       ],
+       "size": [
+        5,
+        6
+       ],
+       "body_box": [
+        5,
+        5,
+        9,
+        9
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [
+    "G8 the feet are not on the floor row (the safe area's bottom row): sprite 5 px above it"
+   ],
+   "info": [],
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x16.png",
+    "frames": {
+     "sprite": "candidates/c1/frame-sprite.png"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c2-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [
+     "G8 the feet are not on the floor row (the safe area's bottom row): sprite 5 px above it"
+    ],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 5,
+     "limit": 32,
+     "palette": "fixed",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 22,
+       "opaque_fraction": 0.0859,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 91.41,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": true,
+     "margin": [
+      1,
+      1
+     ],
+     "safe_area": [
+      14,
+      14
+     ],
+     "physical_cap": [
+      16,
+      15
+     ],
+     "safe_box": [
+      1,
+      1,
+      14,
+      14
+     ],
+     "floor_row": 14,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {
+      "sprite": -5
+     },
+     "frames": {
+      "sprite": {
+       "bbox": [
+        5,
+        4,
+        9,
+        9
+       ],
+       "size": [
+        5,
+        6
+       ],
+       "body_box": [
+        5,
+        5,
+        9,
+        9
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [
+    "G8 the feet are not on the floor row (the safe area's bottom row): sprite 5 px above it"
+   ],
+   "info": [],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x16.png",
+    "frames": {
+     "sprite": "candidates/c2/frame-sprite.png"
+    }
+   }
+  }
+ ],
+ "warnings": [
+  "G8 the feet are not on the floor row (the safe area's bottom row): sprite 5 px above it"
+ ],
+ "info": [],
+ "calls": [
+  {
+   "id": "c1-gen1",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZB75qiwmHGpnQYRDASK",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2139,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 805,
+    "output_tokens_details": {
+     "thinking_tokens": 678
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2139,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 805,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2139,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2139
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 678,
+   "cost_usd": 0.0,
+   "seconds": 9.338,
+   "finished_at": "2026-11-30T13:16:00+00:00"
+  },
+  {
+   "id": "c2-gen1",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZB75zQPbALJKzRpR5GW",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2139,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 1810,
+    "output_tokens_details": {
+     "thinking_tokens": 1512
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2139,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1810,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2139,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2139
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 1512,
+   "cost_usd": 0.0,
+   "seconds": 18.788,
+   "finished_at": "2026-11-30T13:16:10+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZB8bmaAwfNBcwhCWjKi",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2764,
+    "cache_read_input_tokens": 725,
+    "output_tokens": 704,
+    "output_tokens_details": {
+     "thinking_tokens": 193
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2764,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 704,
+      "cache_read_input_tokens": 725,
+      "cache_creation_input_tokens": 2764,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2764
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 193,
+   "cost_usd": 0.0,
+   "seconds": 8.009,
+   "finished_at": "2026-11-30T13:16:18+00:00",
+   "image": "pick-sheet.png"
+  }
+ ],
+ "batches": [],
+ "usage": {
+  "input_tokens": 6,
+  "output_tokens": 3319,
+  "thinking_tokens": 2383,
+  "cache_creation_input_tokens": 7042,
+  "cache_read_input_tokens": 2737
+ },
+ "cost_usd": 0.0,
+ "seconds": 26.828
+}

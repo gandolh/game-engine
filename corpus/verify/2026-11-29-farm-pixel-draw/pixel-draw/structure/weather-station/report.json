@@ -1,0 +1,623 @@
+{
+ "kind": "sprite-gen-pixel-draw-report",
+ "status": "ok",
+ "out_dir": "pixel-draw/structure/weather-station",
+ "source": "model",
+ "model": "claude-opus-5-5",
+ "auth_source": "claude-login",
+ "request": {
+  "subject": "A weather station: a wide grey-blue building with a slate gabled roof, two lit yellow windows and a brown door. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.",
+  "size": 48,
+  "kind": "sprite",
+  "frames": [
+   "sprite"
+  ],
+  "walk_cycle": false,
+  "palette": {
+   "name": "fixed",
+   "limit": 32,
+   "colors": [
+    "#BE4A2F",
+    "#D77643",
+    "#EAD4AA",
+    "#E4A672",
+    "#B86F50",
+    "#733E39",
+    "#3E2731",
+    "#A22633",
+    "#E43B44",
+    "#F77622",
+    "#FEAE34",
+    "#FEE761",
+    "#63C74D",
+    "#3E8948",
+    "#265C42",
+    "#193C3E",
+    "#124E89",
+    "#0099DB",
+    "#2CE8F5",
+    "#FFFFFF",
+    "#C0CBDC",
+    "#8B9BB4",
+    "#5A6988",
+    "#3A4466",
+    "#262B44",
+    "#181425",
+    "#FF0044",
+    "#68386C",
+    "#B55088",
+    "#F6757A",
+    "#E8B796",
+    "#C28569"
+   ]
+  },
+  "candidates": 2,
+  "effort": "high",
+  "answer_format": "chargrid",
+  "batch": false,
+  "max_tokens": 32000,
+  "pick": "vision",
+  "style": null,
+  "motion": null,
+  "poses": {},
+  "duration_ms": 150
+ },
+ "chosen": "c2",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x5.png",
+  "frames": {
+   "sprite": "frame-sprite.png"
+  }
+ },
+ "pick": {
+  "by": "vision",
+  "call": "pick",
+  "sheet": "pick-sheet.png",
+  "labels": {
+   "A": "c2",
+   "B": "c1"
+  },
+  "best": "c2",
+  "verdict": {
+   "candidates": [
+    {
+     "label": "A",
+     "subject_read": 4,
+     "craft": 4,
+     "consistency": 0,
+     "verdict": "ship",
+     "note": "Clean outlines and clusters with clear top-left light; the rooftop instrument reads more like a TV aerial than a wind vane, so it looks like a house more than a weather station."
+    },
+    {
+     "label": "B",
+     "subject_read": 4,
+     "craft": 3,
+     "consistency": 0,
+     "verdict": "touch_up",
+     "note": "Good tiled roof and stone base, but the windows are small, the door merges into the dark band above it, and the red vane pieces look lumpy."
+    }
+   ],
+   "best": "A",
+   "any_shippable": true
+  }
+ },
+ "candidates": [
+  {
+   "id": "c1",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c1-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [
+     "G8: frames exceed the safe area 40x40 but fit within the margin zone (informational, no action): sprite:42x40"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 13,
+     "limit": 32,
+     "palette": "fixed",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 1053,
+       "opaque_fraction": 0.457,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 54.3,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      4,
+      4
+     ],
+     "safe_area": [
+      40,
+      40
+     ],
+     "physical_cap": [
+      48,
+      44
+     ],
+     "safe_box": [
+      4,
+      4,
+      43,
+      43
+     ],
+     "floor_row": 43,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        3,
+        4,
+        44,
+        43
+       ],
+       "size": [
+        42,
+        40
+       ],
+       "body_box": [
+        5,
+        5,
+        42,
+        43
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [
+    "G8: frames exceed the safe area 40x40 but fit within the margin zone (informational, no action): sprite:42x40"
+   ],
+   "files": {
+    "grid": "candidates/c1/grid.txt",
+    "palette": "candidates/c1/palette.json",
+    "preview": "candidates/c1/preview-x5.png",
+    "frames": {
+     "sprite": "candidates/c1/frame-sprite.png"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c2-gen1"
+   ],
+   "redraws": [],
+   "repairs": [
+    {
+     "call": "c2-gen1-fix1",
+     "rows_asked": [
+      "sprite 42",
+      "sprite 43"
+     ],
+     "rows_answered": [
+      "sprite 42",
+      "sprite 43"
+     ],
+     "ignored": [],
+     "rows_still_broken": []
+    }
+   ],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [
+     "G8: frames exceed the safe area 40x40 but fit within the margin zone (informational, no action): sprite:42x40"
+    ],
+    "G2": {
+     "ok": true,
+     "colors_used": 14,
+     "limit": 32,
+     "palette": "fixed",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 1070,
+       "opaque_fraction": 0.4644,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 53.56,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      4,
+      4
+     ],
+     "safe_area": [
+      40,
+      40
+     ],
+     "physical_cap": [
+      48,
+      44
+     ],
+     "safe_box": [
+      4,
+      4,
+      43,
+      43
+     ],
+     "floor_row": 43,
+     "over_cap": [],
+     "past_safe_area": [
+      "sprite"
+     ],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        3,
+        4,
+        44,
+        43
+       ],
+       "size": [
+        42,
+        40
+       ],
+       "body_box": [
+        5,
+        5,
+        42,
+        43
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [
+    "G8: frames exceed the safe area 40x40 but fit within the margin zone (informational, no action): sprite:42x40"
+   ],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x5.png",
+    "frames": {
+     "sprite": "candidates/c2/frame-sprite.png"
+    }
+   }
+  }
+ ],
+ "warnings": [],
+ "info": [
+  "G8: frames exceed the safe area 40x40 but fit within the margin zone (informational, no action): sprite:42x40"
+ ],
+ "calls": [
+  {
+   "id": "c1-gen1",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZMUHFp7eGWZgfMqaQsm",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 17242,
+    "cache_read_input_tokens": 4089,
+    "output_tokens": 24782,
+    "output_tokens_details": {
+     "thinking_tokens": 23366
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2077,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 14393,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2077,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2077
+      },
+      "type": "message"
+     },
+     {
+      "input_tokens": 19042,
+      "output_tokens": 5051,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "advisor_message",
+      "model": "claude-fable-5-2"
+     },
+     {
+      "input_tokens": 2,
+      "output_tokens": 10389,
+      "cache_read_input_tokens": 3083,
+      "cache_creation_input_tokens": 15165,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 15165,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 23366,
+   "cost_usd": 0.0,
+   "seconds": 269.239,
+   "finished_at": "2026-11-30T15:36:40+00:00"
+  },
+  {
+   "id": "c2-gen1",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZMUHGKRnqcJS2wrPEiG",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 11646,
+    "cache_read_input_tokens": 4091,
+    "output_tokens": 21446,
+    "output_tokens_details": {
+     "thinking_tokens": 20147
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2079,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 8616,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2079,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2079
+      },
+      "type": "message"
+     },
+     {
+      "input_tokens": 13267,
+      "output_tokens": 2379,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "advisor_message",
+      "model": "claude-fable-5-2"
+     },
+     {
+      "input_tokens": 2,
+      "output_tokens": 12830,
+      "cache_read_input_tokens": 3085,
+      "cache_creation_input_tokens": 9567,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 9567,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 20147,
+   "cost_usd": 0.0,
+   "seconds": 210.587,
+   "finished_at": "2026-11-30T15:35:35+00:00"
+  },
+  {
+   "id": "c2-gen1-fix1",
+   "purpose": "repair",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZMmCiSccxhMRk8jkky9",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1956,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 450,
+    "output_tokens_details": {
+     "thinking_tokens": 373
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1956,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 450,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 1956,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1956
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 373,
+   "cost_usd": 0.0,
+   "seconds": 5.378,
+   "finished_at": "2026-11-30T15:35:41+00:00"
+  },
+  {
+   "id": "pick",
+   "purpose": "pick",
+   "candidate": null,
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZMqvkeSkV6PCENoNgST",
+   "batch_id": null,
+   "stop_reason": "tool_use",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2673,
+    "cache_read_input_tokens": 725,
+    "output_tokens": 621,
+    "output_tokens_details": {
+     "thinking_tokens": 129
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2673,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 621,
+      "cache_read_input_tokens": 725,
+      "cache_creation_input_tokens": 2673,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2673
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 129,
+   "cost_usd": 0.0,
+   "seconds": 7.989,
+   "finished_at": "2026-11-30T15:36:48+00:00",
+   "image": "pick-sheet.png"
+  }
+ ],
+ "batches": [],
+ "usage": {
+  "input_tokens": 12,
+  "output_tokens": 47299,
+  "thinking_tokens": 44015,
+  "cache_creation_input_tokens": 33517,
+  "cache_read_input_tokens": 9911
+ },
+ "cost_usd": 0.0,
+ "seconds": 277.26
+}

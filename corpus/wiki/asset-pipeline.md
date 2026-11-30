@@ -1,6 +1,6 @@
 ---
-summary: The bake principle (assets are code, not images), the recipe checks every recipe passes (2026-11-21), asset-cooking and atlas research, the cache-key/incremental-build recommendations that became brief 71, the 2026-10-28 large-image research, the static layer's patches as built 2026-11-03 (the 4096 px single-texture ceiling, lazy per-patch bakes, painted images, the dev page, the upside-down upload fix), and the 2026-11-24 tile-chunk spike (Farm's ground from the atlas behind ?tilechunks, its numbers).
-updated: 2026-11-24
+summary: The bake principle (assets are code, not images), the recipe checks every recipe passes (2026-11-21), asset-cooking and atlas research, the cache-key/incremental-build recommendations that became brief 71, the 2026-10-28 large-image research, the static layer's patches as built 2026-11-03 (the 4096 px single-texture ceiling, lazy per-patch bakes, painted images, the dev page, the upside-down upload fix), the 2026-11-24 tile-chunk spike (Farm's ground from the atlas behind ?tilechunks, its numbers), and Farm's static art redrawn with pixel-draw (2026-11-30).
+updated: 2026-11-30
 ---
 
 # Asset Pipeline — Baking, Caching, and Atlas Strategy
@@ -99,6 +99,14 @@ A designer pass over the recipes themselves (not the pipeline), guided by the cl
 - **Fire is a 4-step ramp** `y→o→f→r`; the overlay frames (campfire/forge a-b-c) keep their exact shapes/positions — only colors changed, so render-loop anchoring is untouched. Waterfall frames carry cyan `i` glints that step down one row per frame, matching the documented falling-streak behavior.
 - **Crops read by hue**: grapes/radish purple `U/u/P`, tomato `R/x`, carrot `f/p`, pumpkin ribbed `f/p/r/x`, squash `h/W/H` — each mature crop has a glint and a shaded side.
 - **Farmer sprites were deliberately left alone** — they're template-generated ([templates.ts](../../games/farm/atlas-recipes/src/templates.ts)) with personality substitution maps and hat-silhouette guard tests; restyling them is its own brief.
+
+**Redrawn with `pixel-draw` (2026-11-30, [brief 33](../briefs/done/33-farms-static-art-redrawn-with-pixel-draw.md)).**
+Farm's 190 static recipes outside `tile/` and `debug/` were redrawn by sprite-gen's `pixel-draw` (the owner's runs,
+imported with `npm run recipe:import`): 163 drawn, 20 later clip frames derived by hand, 7 kept (the 64 px trees and
+antenna, past its 48 px limit, and the health bar fills). The rules above still hold; the art now carries full dark
+outlines and fills its frame. An overlay's first frame is drawn in today's box and its later frames derived inside
+it, so anchoring is untouched. EDG32's `#ff0044` has no swatch key, so the importer refuses it: map it to `R`.
+Per-recipe calls: [the import log](../verify/2026-11-29-farm-pixel-draw/import-log.md).
 
 ## Large images and patches (research 2026-10-28)
 

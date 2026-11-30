@@ -1,0 +1,102 @@
+{
+ "id": "c2-gen1-fix1",
+ "purpose": "repair",
+ "candidate": "c2",
+ "outcome": "reply",
+ "mode": "subscription",
+ "auth_source": "claude-login",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "max_tokens": 16000,
+ "request_id": null,
+ "message_id": "msg_011ChZN9E3vTqdCjUcF8fakV",
+ "batch_id": null,
+ "stop_reason": "end_turn",
+ "stop_details": null,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1651,
+  "cache_read_input_tokens": 1006,
+  "output_tokens": 20,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1651,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 20,
+    "cache_read_input_tokens": 1006,
+    "cache_creation_input_tokens": 1651,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1651
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "thinking_tokens": 0,
+ "cost_usd": 0.0,
+ "seconds": 2.241,
+ "finished_at": "2026-11-30T15:40:35+00:00",
+ "body_sha256": "1471551f56952c722e853991c6e2c65c8d342f17465655da1265009f686a10f6",
+ "prompt": "A 16x16 pixel-art grid (A carpenter's workbench: a pale wooden top on two dark legs. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.) failed a mechanical check. Every row must be exactly 16 characters, each a palette key.\nPalette:\n. transparent\no #3E2731\nh #EAD4AA\nm #E4A672\ns #C28569\nL #733E39\nD #68386C\nG #C0CBDC\ng #8B9BB4\n\nframe sprite row 7:\n  row 6 (correct): .ommmmmmmmmmmso.\n  row 7 (BROKEN, not in the palette: 'о'): .ossssssssssssо.\n  ruler                                    1234567890123456\n  row 8 (correct): .oooooooooooooo.\n\nAnswer with one line per row listed below and nothing else, in the form `ROW <frame> <row number>: <exactly 16 characters>`. Change as few pixels as possible (a row that is one too long usually has one duplicated pixel; one too short has one dropped), keep the drawing, use only palette keys. For missing rows, continue the drawing in the same style.\nRows to write: sprite 7",
+ "reply": {
+  "text": "ROW sprite 7: .osssssssssssso.",
+  "thinking": "",
+  "stop_reason": "end_turn",
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 1651,
+   "cache_read_input_tokens": 1006,
+   "output_tokens": 20,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 1651,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 20,
+     "cache_read_input_tokens": 1006,
+     "cache_creation_input_tokens": 1651,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 1651
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "model": "claude-opus-5-5",
+  "message_id": "msg_011ChZN9E3vTqdCjUcF8fakV",
+  "stop_details": null,
+  "request_id": null,
+  "batch_id": null,
+  "mode": "subscription",
+  "seconds": 2.241
+ }
+}

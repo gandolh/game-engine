@@ -230,3 +230,126 @@ the other five cached.
 **Renders.** `sheets/after-3-decorations.png` and `sheets/compare-3-decorations.png` (before on the left, after on the
 right). The world render after batch 3 matched `sheets/before-world.png` pixel for pixel (none of these
 decorations is placed in it), so it was not kept.
+
+## Batch 4: structures (2026-11-30)
+
+The owner ran `batch-4-structures.sh` on 2026-11-30, started while batch 3 was being imported: 61 drawings, 0 failed,
+9579 s in all (157 s a drawing on average, about 160 min against the 95 the script estimated; the nine 48 px
+buildings took 5131 s of it, `cottage-aggressive` alone 1133 s). The owner's verdict on batches 2 and 3 ("looks good", 2026-11-30) left batch 4's subjects
+as written.
+
+All 61 imported. The eight 32x48 buildings were drawn at 48 and cropped on import with no drawing cut; the weather
+station is 48x48. 60 as drawn, 1 touched up, the 11 later frames of the clips derived by hand, and the 5 frames past
+pixel-draw's 48 px limit kept before any run.
+
+| # | Recipe | Pick | Run | Result |
+|---:|---|---|---:|---|
+| 114 | `structure/anvil` | c2 | 67 s | imported |
+| 115 | `structure/auction-podium` | c1 | 55 s | imported |
+| 116 | `structure/big-tree` | | | kept before any run: 48x64, its 64 px side is past pixel-draw's 48 px limit |
+| 117 | `structure/big-tree-autumn` | | | kept before any run: 48x64, its 64 px side is past pixel-draw's 48 px limit |
+| 118 | `structure/big-tree-bare` | | | kept before any run: 48x64, its 64 px side is past pixel-draw's 48 px limit |
+| 119 | `structure/big-tree-blossom` | | | kept before any run: 48x64, its 64 px side is past pixel-draw's 48 px limit |
+| 120 | `structure/blacksmith` | c2 | 44 s | imported |
+| 121 | `structure/boat` | c2 | 71 s | imported |
+| 122 | `structure/bush` | c1 | 39 s | imported |
+| 123 | `structure/bush-autumn` | c2 | 74 s | imported |
+| 124 | `structure/bush-bare` | c1 | 240 s | imported |
+| 125 | `structure/bush-blossom` | c2 | 45 s | imported |
+| 126 | `structure/campfire` | c2 | 249 s | **touched up**: the flames' tall tongues (rows 2-4) taken off, so the base keeps low flames under the campfire clip, which draws the flame over it and carries the height and the flicker, as today's base (logs and a small flame) did. The logs, stones and low flames are as drawn. |
+| 127 | `structure/campfire-a` | c1 | 31 s | imported |
+| 128 | `structure/campfire-b` | | | **derived** from `structure/campfire-a`: the flame a row taller and leaning right, its base as drawn |
+| 129 | `structure/campfire-c` | | | **derived** from `structure/campfire-a`: the flame leaning left |
+| 130 | `structure/carpenter` | c1 | 39 s | imported |
+| 131 | `structure/carpenter-workshop` | c2 | 932 s | imported, cropped to 32x48 |
+| 132 | `structure/coal-pile` | c1 | 47 s | imported |
+| 133 | `structure/cottage-aggressive` | c2 | 1133 s | imported, cropped to 32x48 |
+| 134 | `structure/cottage-conservative` | c2 | 466 s | imported, cropped to 32x48 |
+| 135 | `structure/cottage-hoarder` | c2 | 456 s | imported, cropped to 32x48 |
+| 136 | `structure/cottage-opportunist` | c2 | 479 s | imported, cropped to 32x48 |
+| 137 | `structure/cottage-pip` | c2 | 742 s | imported, cropped to 32x48 |
+| 138 | `structure/fishing-spot` | c2 | 35 s | imported |
+| 139 | `structure/fishing-spot-b` | | | **derived** from `structure/fishing-spot`: the same three bubble rings risen, where today's second frame put them |
+| 140 | `structure/fishing-spot-c` | | | **derived** from `structure/fishing-spot`: the rings risen to the top and two new ones at the bottom, as today's third frame |
+| 141 | `structure/forge-fire-a` | c2 | 29 s | imported |
+| 142 | `structure/forge-fire-b` | | | **derived** from `structure/forge-fire-a`: the tongues flickered a row higher, the embers as drawn |
+| 143 | `structure/forge-fire-c` | | | **derived** from `structure/forge-fire-a`: the tongues flickered to the other side |
+| 144 | `structure/forge-house` | c2 | 370 s | imported, cropped to 32x48 |
+| 145 | `structure/forge-oven` | c2 | 100 s | imported |
+| 146 | `structure/forge-smoke-a` | c1 | 26 s | imported |
+| 147 | `structure/forge-smoke-b` | | | **derived** from `structure/forge-smoke-a`: the puff a pixel wider, its tail a row longer (the client also raises it 2 px a frame) |
+| 148 | `structure/forge-smoke-c` | | | **derived** from `structure/forge-smoke-a`: the puff drifted left and thinning, no white left and a hole in it |
+| 149 | `structure/fountain` | c1 | 73 s | imported |
+| 150 | `structure/fruit-tree` | c1 | 47 s | imported |
+| 151 | `structure/fruit-tree-autumn` | c2 | 67 s | imported |
+| 152 | `structure/fruit-tree-bare` | c1 | 112 s | imported |
+| 153 | `structure/fruit-tree-blossom` | c1 | 60 s | imported |
+| 154 | `structure/grindstone` | c2 | 70 s | imported |
+| 155 | `structure/heritage-ruin` | c2 | 71 s | imported |
+| 156 | `structure/heritage-statue` | c1 | 54 s | imported |
+| 157 | `structure/heritage-stones` | c2 | 57 s | imported |
+| 158 | `structure/home` | c1 | 248 s | imported, cropped to 32x48 |
+| 159 | `structure/ice-marker` | c2 | 165 s | imported |
+| 160 | `structure/ingot-rack` | c1 | 179 s | imported |
+| 161 | `structure/log-pile` | c2 | 128 s | imported |
+| 162 | `structure/lumber-rack` | c2 | 89 s | imported |
+| 163 | `structure/market-wall` | c2 | 49 s | imported |
+| 164 | `structure/mill` | c2 | 40 s | imported |
+| 165 | `structure/mushroom-marker` | c2 | 38 s | imported |
+| 166 | `structure/notice-board` | c1 | 44 s | imported |
+| 167 | `structure/plank-stack` | c1 | 238 s | imported |
+| 168 | `structure/quench-tub` | c1 | 53 s | imported |
+| 169 | `structure/sawhorse` | c2 | 132 s | imported |
+| 170 | `structure/sawpit` | c1 | 324 s | imported |
+| 171 | `structure/shavings-pile` | c2 | 69 s | imported |
+| 172 | `structure/shopkeeper` | c1 | 67 s | imported |
+| 173 | `structure/shrine` | c1 | 87 s | imported |
+| 174 | `structure/stone` | c2 | 39 s | imported |
+| 175 | `structure/tent` | c1 | 119 s | imported |
+| 176 | `structure/tool-rack` | c1 | 178 s | imported |
+| 177 | `structure/tree` | c1 | 54 s | imported |
+| 178 | `structure/tree-autumn` | c2 | 42 s | imported |
+| 179 | `structure/tree-bare` | c2 | 91 s | imported |
+| 180 | `structure/tree-blossom` | c1 | 48 s | imported |
+| 181 | `structure/waterfall` | c1 | 83 s | imported |
+| 182 | `structure/waterfall-a` | c2 | 30 s | imported |
+| 183 | `structure/waterfall-b` | | | **derived** from `structure/waterfall-a`: the streaks one row further down (wrapping), the foam churned and a row deeper |
+| 184 | `structure/waterfall-c` | | | **derived** from `structure/waterfall-a`: the streaks two rows down, the foam churned the other way |
+| 185 | `structure/weather-antenna` | | | kept before any run: 16x64, its 64 px side is past pixel-draw's 48 px limit |
+| 186 | `structure/weather-beacon-a` | c2 | 26 s | imported |
+| 187 | `structure/weather-beacon-b` | | | **derived** from `structure/weather-beacon-a`: the lamp dimmed to a three-pixel ember at its centre, as today's off frame (which was one pixel) |
+| 188 | `structure/weather-station` | c2 | 305 s | imported |
+| 189 | `structure/well` | c1 | 178 s | imported |
+| 190 | `structure/workbench` | c2 | 56 s | imported |
+
+**The overlay frames.** The first frames laid over another sprite (the campfire's flame, the forge fire and smoke,
+the fishing-spot bubbles, the waterfall streak, the beacon lamp) each landed in exactly today's box, as their
+subjects asked, and every derived frame stays inside today's box for that frame. So the clips in `animations.ts`, the
+draw positions in `render-world-decor.ts` and the 2026-06-10 overlay rule all hold with no code change.
+
+**Calls left as drawn**, for the owner's look:
+
+- **Size.** As in batches 2 and 3, the 16 px structures fill their frame where today's left a margin, so the forge
+  yard, the trees and the props read bigger in the world (see the world render below).
+- **The boat** is drawn from above inside a square of blue water filling its frame, as its subject asked ("moored in
+  blue water"). It is placed on water, so the square should sit in it, but its blues are the drawing's, not the water
+  tile's.
+- **The autumn bush** is an orange mound with no leaves picked out, close to a boulder at 1x; the other three
+  seasons read as bushes.
+- **The four big trees and the weather antenna** keep today's recipes, so the trees are now the only unoutlined art
+  among the outlined structures around them.
+
+**Checks after batch 4**, run after the last touch-up: brief 11's recipe checks and the palette guard pass after one
+allowlist change: `structure/weather-beacon-b` `lone-pixel` was removed, since the derived off frame is a three-pixel
+ember, not a lone pixel. `npm run atlas` rebuilt one sheet, the other five cached.
+
+**Renders.** `sheets/after-4-structures.png` and `sheets/compare-4-structures.png` (before on the left, after on the
+right), and `sheets/after-4-world.png`: unlike batches 1 to 3, the world render changed (14,008 pixels), since the
+preview places the structures: the forge yard, the trees, the cottages and the props show the new art. It is kept
+beside `before-world.png`.
+
+## Summary
+
+All 190 recipes in scope are accounted for: 163 drawn by `pixel-draw` and imported (155 as drawn, 8 touched up),
+20 later clip frames derived by hand, and 7 kept before any run (the four big trees and the weather antenna, past the
+48 px limit, and the two health bar fills).

@@ -1,0 +1,853 @@
+{
+ "kind": "sprite-gen-pixel-draw-report",
+ "status": "ok",
+ "out_dir": "pixel-draw/structure/cottage-pip",
+ "source": "model",
+ "model": "claude-opus-5-5",
+ "auth_source": "claude-login",
+ "request": {
+  "subject": "A farmer's two-storey wooden cottage with a red shingle roof, a round attic window, two windows and a lit door. The frame is cropped to 32x48 afterwards, so keep the whole drawing within a band 32 px wide in the middle. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.",
+  "size": 48,
+  "kind": "sprite",
+  "frames": [
+   "sprite"
+  ],
+  "walk_cycle": false,
+  "palette": {
+   "name": "fixed",
+   "limit": 32,
+   "colors": [
+    "#BE4A2F",
+    "#D77643",
+    "#EAD4AA",
+    "#E4A672",
+    "#B86F50",
+    "#733E39",
+    "#3E2731",
+    "#A22633",
+    "#E43B44",
+    "#F77622",
+    "#FEAE34",
+    "#FEE761",
+    "#63C74D",
+    "#3E8948",
+    "#265C42",
+    "#193C3E",
+    "#124E89",
+    "#0099DB",
+    "#2CE8F5",
+    "#FFFFFF",
+    "#C0CBDC",
+    "#8B9BB4",
+    "#5A6988",
+    "#3A4466",
+    "#262B44",
+    "#181425",
+    "#FF0044",
+    "#68386C",
+    "#B55088",
+    "#F6757A",
+    "#E8B796",
+    "#C28569"
+   ]
+  },
+  "candidates": 2,
+  "effort": "high",
+  "answer_format": "chargrid",
+  "batch": false,
+  "max_tokens": 32000,
+  "pick": "vision",
+  "style": null,
+  "motion": null,
+  "poses": {},
+  "duration_ms": 150
+ },
+ "chosen": "c2",
+ "files": {
+  "grid": "grid.txt",
+  "palette": "palette.json",
+  "preview": "preview-x5.png",
+  "frames": {
+   "sprite": "frame-sprite.png"
+  }
+ },
+ "pick": {
+  "by": "only",
+  "best": "c2"
+ },
+ "candidates": [
+  {
+   "id": "c1",
+   "status": "failed",
+   "reason": "G1: row_width sprite row 21, row_width sprite row 22, row_width sprite row 34, unknown_symbol sprite row 34, unknown_symbol sprite row 38, row_width sprite row 40 and 1 more",
+   "effort": null,
+   "generations": [
+    "c1-gen1",
+    "c1-gen2"
+   ],
+   "redraws": [
+    {
+     "after": "c1-gen1",
+     "why": "G1",
+     "effort": "high"
+    }
+   ],
+   "repairs": [
+    {
+     "call": "c1-gen1-fix1",
+     "rows_asked": [
+      "sprite 31"
+     ],
+     "rows_answered": [
+      "sprite 31"
+     ],
+     "ignored": [],
+     "rows_still_broken": [
+      "sprite 31"
+     ]
+    },
+    {
+     "call": "c1-gen1-fix2",
+     "rows_asked": [
+      "sprite 31"
+     ],
+     "rows_answered": [],
+     "ignored": [
+      "31 31"
+     ],
+     "rows_still_broken": [
+      "sprite 31"
+     ]
+    },
+    {
+     "call": "c1-gen2-fix1",
+     "rows_asked": [
+      "sprite 21",
+      "sprite 22",
+      "sprite 25",
+      "sprite 27",
+      "sprite 28",
+      "sprite 29",
+      "sprite 30",
+      "sprite 31",
+      "sprite 32",
+      "sprite 33",
+      "sprite 34",
+      "sprite 35",
+      "sprite 36",
+      "sprite 37",
+      "sprite 38",
+      "sprite 39",
+      "sprite 40",
+      "sprite 41",
+      "sprite 42",
+      "sprite 43",
+      "sprite 44",
+      "sprite 45",
+      "sprite 46",
+      "sprite 47",
+      "sprite 48"
+     ],
+     "rows_answered": [],
+     "ignored": [],
+     "rows_still_broken": [
+      "sprite 21",
+      "sprite 22",
+      "sprite 25",
+      "sprite 27",
+      "sprite 28",
+      "sprite 29",
+      "sprite 30",
+      "sprite 31",
+      "sprite 32",
+      "sprite 33",
+      "sprite 34",
+      "sprite 35",
+      "sprite 36",
+      "sprite 37",
+      "sprite 38",
+      "sprite 39",
+      "sprite 40",
+      "sprite 41",
+      "sprite 42",
+      "sprite 43",
+      "sprite 44",
+      "sprite 45",
+      "sprite 46",
+      "sprite 47",
+      "sprite 48"
+     ]
+    },
+    {
+     "call": "c1-gen2-fix2",
+     "rows_asked": [
+      "sprite 21",
+      "sprite 22",
+      "sprite 25",
+      "sprite 27",
+      "sprite 28",
+      "sprite 29",
+      "sprite 30",
+      "sprite 31",
+      "sprite 32",
+      "sprite 33",
+      "sprite 34",
+      "sprite 35",
+      "sprite 36",
+      "sprite 37",
+      "sprite 38",
+      "sprite 39",
+      "sprite 40",
+      "sprite 41",
+      "sprite 42",
+      "sprite 43",
+      "sprite 44",
+      "sprite 45",
+      "sprite 46",
+      "sprite 47",
+      "sprite 48"
+     ],
+     "rows_answered": [
+      "sprite 21",
+      "sprite 22",
+      "sprite 25",
+      "sprite 27",
+      "sprite 28",
+      "sprite 29",
+      "sprite 30",
+      "sprite 31",
+      "sprite 32",
+      "sprite 33",
+      "sprite 34",
+      "sprite 35",
+      "sprite 36",
+      "sprite 37",
+      "sprite 38",
+      "sprite 39",
+      "sprite 40",
+      "sprite 41",
+      "sprite 42",
+      "sprite 43",
+      "sprite 44",
+      "sprite 45",
+      "sprite 46",
+      "sprite 47",
+      "sprite 48"
+     ],
+     "ignored": [],
+     "rows_still_broken": [
+      "sprite 21",
+      "sprite 22",
+      "sprite 34",
+      "sprite 38",
+      "sprite 40",
+      "sprite 41"
+     ]
+    }
+   ],
+   "G1": {
+    "ok": false,
+    "issues": [
+     {
+      "code": "row_width",
+      "frame": "sprite",
+      "row": 21,
+      "detail": "49 values, needs 48"
+     },
+     {
+      "code": "row_width",
+      "frame": "sprite",
+      "row": 22,
+      "detail": "49 values, needs 48"
+     },
+     {
+      "code": "row_width",
+      "frame": "sprite",
+      "row": 34,
+      "detail": "49 values, needs 48"
+     },
+     {
+      "code": "unknown_symbol",
+      "frame": "sprite",
+      "row": 34,
+      "detail": "not in the palette: ' '"
+     },
+     {
+      "code": "unknown_symbol",
+      "frame": "sprite",
+      "row": 38,
+      "detail": "not in the palette: 'D'"
+     },
+     {
+      "code": "row_width",
+      "frame": "sprite",
+      "row": 40,
+      "detail": "49 values, needs 48"
+     },
+     {
+      "code": "row_width",
+      "frame": "sprite",
+      "row": 41,
+      "detail": "49 values, needs 48"
+     }
+    ],
+    "recovered": [
+     {
+      "code": "block_many",
+      "detail": "2 blocks, read block 2"
+     },
+     {
+      "code": "no_end"
+     }
+    ]
+   },
+   "gates": null,
+   "warnings": [],
+   "info": [],
+   "files": {}
+  },
+  {
+   "id": "c2",
+   "status": "passed",
+   "reason": null,
+   "effort": "high",
+   "generations": [
+    "c2-gen1"
+   ],
+   "redraws": [],
+   "repairs": [],
+   "G1": {
+    "ok": true,
+    "issues": [],
+    "recovered": []
+   },
+   "gates": {
+    "ok": true,
+    "failed": [],
+    "warnings": [],
+    "info": [],
+    "G2": {
+     "ok": true,
+     "colors_used": 17,
+     "limit": 32,
+     "palette": "fixed",
+     "off_palette": []
+    },
+    "G3": {
+     "ok": true,
+     "kind": "sprite",
+     "frames": {
+      "sprite": {
+       "opaque_pixels": 937,
+       "opaque_fraction": 0.4067,
+       "corners_transparent": true,
+       "verdict": "real-alpha",
+       "alpha_zero_pct": 59.33,
+       "border_alpha_zero_pct": 100.0
+      }
+     }
+    },
+    "G5": {
+     "warn": false,
+     "isolated_pixels": 0,
+     "frames": {
+      "sprite": 0
+     }
+    },
+    "G8": {
+     "warn": false,
+     "margin": [
+      4,
+      4
+     ],
+     "safe_area": [
+      40,
+      40
+     ],
+     "physical_cap": [
+      48,
+      44
+     ],
+     "safe_box": [
+      4,
+      4,
+      43,
+      43
+     ],
+     "floor_row": 43,
+     "over_cap": [],
+     "past_safe_area": [],
+     "off_floor": {},
+     "frames": {
+      "sprite": {
+       "bbox": [
+        8,
+        4,
+        39,
+        43
+       ],
+       "size": [
+        32,
+        40
+       ],
+       "body_box": [
+        11,
+        5,
+        36,
+        43
+       ]
+      }
+     }
+    }
+   },
+   "warnings": [],
+   "info": [],
+   "files": {
+    "grid": "candidates/c2/grid.txt",
+    "palette": "candidates/c2/palette.json",
+    "preview": "candidates/c2/preview-x5.png",
+    "frames": {
+     "sprite": "candidates/c2/frame-sprite.png"
+    }
+   }
+  }
+ ],
+ "warnings": [],
+ "info": [],
+ "calls": [
+  {
+   "id": "c1-gen1",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZG6559ENJefdusyxGa3",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 36831,
+    "cache_read_input_tokens": 7256,
+    "output_tokens": 33565,
+    "output_tokens_details": {
+     "thinking_tokens": 32374
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 35507,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 4,
+      "output_tokens": 1409,
+      "cache_read_input_tokens": 3125,
+      "cache_creation_input_tokens": 33388,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 33388
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 32374,
+   "cost_usd": 0.0,
+   "seconds": 323.092,
+   "finished_at": "2026-11-30T14:21:23+00:00"
+  },
+  {
+   "id": "c1-gen1-fix1",
+   "purpose": "repair",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZG71nihkKS9SuvTWA1z",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1841,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 214,
+    "output_tokens_details": {
+     "thinking_tokens": 183
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1841,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 214,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 1841,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1841
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 183,
+   "cost_usd": 0.0,
+   "seconds": 5.329,
+   "finished_at": "2026-11-30T14:21:28+00:00"
+  },
+  {
+   "id": "c1-gen1-fix2",
+   "purpose": "repair",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZG7SY15P3brmuznG8zp",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 991,
+    "cache_read_input_tokens": 1856,
+    "output_tokens": 120,
+    "output_tokens_details": {
+     "thinking_tokens": 91
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 991,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 120,
+      "cache_read_input_tokens": 1856,
+      "cache_creation_input_tokens": 991,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 991
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 91,
+   "cost_usd": 0.0,
+   "seconds": 3.666,
+   "finished_at": "2026-11-30T14:21:32+00:00"
+  },
+  {
+   "id": "c1-gen2",
+   "purpose": "generate",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZG7jfPXgj1EVz5AtXCn",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 2371,
+    "cache_read_input_tokens": 5262,
+    "output_tokens": 30234,
+    "output_tokens_details": {
+     "thinking_tokens": 28877
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 990,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 198,
+      "cache_read_input_tokens": 2136,
+      "cache_creation_input_tokens": 990,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 990
+      },
+      "type": "message"
+     },
+     {
+      "input_tokens": 4890,
+      "output_tokens": 2419,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "advisor_message",
+      "model": "claude-fable-5-2"
+     },
+     {
+      "input_tokens": 2,
+      "output_tokens": 30036,
+      "cache_read_input_tokens": 3126,
+      "cache_creation_input_tokens": 1381,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 1381,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 28877,
+   "cost_usd": 0.0,
+   "seconds": 273.56,
+   "finished_at": "2026-11-30T14:26:32+00:00"
+  },
+  {
+   "id": "c1-gen2-fix1",
+   "purpose": "repair",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZGVkUNQtu5ShtHNBrua",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 2933,
+    "cache_read_input_tokens": 1006,
+    "output_tokens": 4095,
+    "output_tokens_details": {
+     "thinking_tokens": 3286
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2933,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 4095,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2933,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2933
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 3286,
+   "cost_usd": 0.0,
+   "seconds": 33.872,
+   "finished_at": "2026-11-30T14:27:09+00:00"
+  },
+  {
+   "id": "c1-gen2-fix2",
+   "purpose": "repair",
+   "candidate": "c1",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "request_id": null,
+   "message_id": "msg_011ChZGYU4EE4iEaaXbTAHX8",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 989,
+    "cache_read_input_tokens": 2949,
+    "output_tokens": 4427,
+    "output_tokens_details": {
+     "thinking_tokens": 3364
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 989,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 4427,
+      "cache_read_input_tokens": 2949,
+      "cache_creation_input_tokens": 989,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 989
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 3364,
+   "cost_usd": 0.0,
+   "seconds": 39.991,
+   "finished_at": "2026-11-30T14:27:52+00:00"
+  },
+  {
+   "id": "c2-gen1",
+   "purpose": "generate",
+   "candidate": "c2",
+   "outcome": "reply",
+   "mode": "subscription",
+   "auth_source": "claude-login",
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "max_tokens": 32000,
+   "request_id": null,
+   "message_id": "msg_011ChZFf3pHrkYcSKxcg5Thr",
+   "batch_id": null,
+   "stop_reason": "end_turn",
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 3502,
+    "cache_read_input_tokens": 4131,
+    "output_tokens": 24291,
+    "output_tokens_details": {
+     "thinking_tokens": 23142
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2119,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 162,
+      "cache_read_input_tokens": 1006,
+      "cache_creation_input_tokens": 2119,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2119
+      },
+      "type": "message"
+     },
+     {
+      "input_tokens": 4853,
+      "output_tokens": 3323,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "advisor_message",
+      "model": "claude-fable-5-2"
+     },
+     {
+      "input_tokens": 2,
+      "output_tokens": 24129,
+      "cache_read_input_tokens": 3125,
+      "cache_creation_input_tokens": 1383,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 1383,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "thinking_tokens": 23142,
+   "cost_usd": 0.0,
+   "seconds": 255.719,
+   "finished_at": "2026-11-30T14:20:10+00:00"
+  }
+ ],
+ "batches": [],
+ "usage": {
+  "input_tokens": 24,
+  "output_tokens": 96946,
+  "thinking_tokens": 91317,
+  "cache_creation_input_tokens": 49458,
+  "cache_read_input_tokens": 23466
+ },
+ "cost_usd": 0.0,
+ "seconds": 679.528
+}

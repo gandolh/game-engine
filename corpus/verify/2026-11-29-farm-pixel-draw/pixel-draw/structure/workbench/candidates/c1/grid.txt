@@ -1,0 +1,28 @@
+PALETTE
+. transparent
+o #3E2731
+h #EAD4AA
+m #E4A672
+s #C28569
+d #B86F50
+l #733E39
+t #3E2731
+k #181425
+FRAME sprite
+................
+................
+................
+..oooooooooooo..
+.ohhhhhhhhhhhho.
+.ohhhmmmhhhhhmo.
+.ommmmmmmmmmmmo.
+.osssssssssssdo.
+.oddddddddddddo.
+..oooooooooooo..
+..kltk....kltk..
+..kltkkkkkkltk..
+..kltkllllkltk..
+..kltkkkkkkltk..
+..kkkkkkkkkkkk..
+................
+END

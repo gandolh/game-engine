@@ -1,0 +1,102 @@
+{
+ "id": "c1-gen2-fix1",
+ "purpose": "repair",
+ "candidate": "c1",
+ "outcome": "reply",
+ "mode": "subscription",
+ "auth_source": "claude-login",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "max_tokens": 16000,
+ "request_id": null,
+ "message_id": "msg_011ChZGVkUNQtu5ShtHNBrua",
+ "batch_id": null,
+ "stop_reason": "end_turn",
+ "stop_details": null,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2933,
+  "cache_read_input_tokens": 1006,
+  "output_tokens": 4095,
+  "output_tokens_details": {
+   "thinking_tokens": 3286
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2933,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 4095,
+    "cache_read_input_tokens": 1006,
+    "cache_creation_input_tokens": 2933,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2933
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "thinking_tokens": 3286,
+ "cost_usd": 0.0,
+ "seconds": 33.872,
+ "finished_at": "2026-11-30T14:27:09+00:00",
+ "body_sha256": "c0f2fae08195338c6f6f56a6b930889fc64cdfb3527b4c719af82f9715c59341",
+ "prompt": "A 48x48 pixel-art grid (A farmer's two-storey wooden cottage with a red shingle roof, a round attic window, two windows and a lit door. The frame is cropped to 32x48 afterwards, so keep the whole drawing within a band 32 px wide in the middle. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.) failed a mechanical check. Every row must be exactly 48 characters, each a palette key.\nPalette:\n. transparent\no #3E2731\nR #A22633\nr #E43B44\np #F6757A\nm #68386C\nw #E4A672\nW #C28569\nd #B86F50\ns #733E39\nk #C0CBDC\ng #8B9BB4\nG #5A6988\nc #2CE8F5\nb #0099DB\nn #124E89\nh #63C74D\nH #3E8948\ny #FEE761\nY #FEAE34\nO #F77622\n\nframe sprite row 21:\n  row 20 (correct): ........RprrRoWWWdWWdWWWWWWdWWdWWWoRRmmo........\n  row 21 (BROKEN, 49 characters): ........oooooodddddddddddddddddddddoooooo........\n  ruler                           1234567890123456789012345678901234567890123456789\n  row 22 (also broken): ..........ossssssssssssssssssssssssssso..........\n\nframe sprite row 22:\n  row 21 (also broken): ........oooooodddddddddddddddddddddoooooo........\n  row 22 (BROKEN, 49 characters): ..........ossssssssssssssssssssssssssso..........\n  ruler                           1234567890123456789012345678901234567890123456789\n  row 23 (correct): ..........oWdwwwwwwwwwwwwwwwwwwwwwwdso..........\n\nframe sprite row 25:\n  row 24 (correct): ..........oWdwoooooowwwwwwwwoooooowdso..........\n  row 25 (BROKEN, 49 characters; not in the palette: ' '): ..........oWddoccbboddddddddoccbbodd so..........\n  ruler                                                    1234567890123456789012345678901234567890123456789\n  row 26 (correct): ................................................\n\nframe sprite rows 27-48 are MISSING. The rows so far:\n  row 1: ................................................\n  row 2: ................................................\n  row 3: ................................................\n  row 4: ................................................\n  row 5: .......................Ro...ooooo...............\n  row 6: ......................Rpmo..okkgo...............\n  row 7: .....................Rprmmo.okgGo...............\n  row 8: ....................RprrRmmooggGo...............\n  row 9: ...................RpRRRmmmmoggGo...............\n  row 10: ..................RprrRooRRmmogGo...............\n  row 11: .................RprrRoWWoRRmmoGo...............\n  row 12: ................RpRRRoWWWWommmmoo...............\n  row 13: ...............RprrRoWWWWWWoRRmmo...............\n  row 14: ..............RprrRodWooooWdoRRmmo..............\n  row 15: .............RpRRRoWdoccbbodWommmmo.............\n  row 16: ............RprrRoWWdocbbbodWWoRRmmo............\n  row 17: ...........RprrRodWWdobbbnodWWdoRRmmo...........\n  row 18: ..........RpRRRoWdWWdobbnnodWWdWommmmo..........\n  row 19: .........RprrRoWWdWWdWooooWdWWdWWoRRmmo.........\n  row 20: ........RprrRoWWWdWWdWWWWWWdWWdWWWoRRmmo........\n  row 21: ........oooooodddddddddddddddddddddoooooo........\n  row 22: ..........ossssssssssssssssssssssssssso..........\n  row 23: ..........oWdwwwwwwwwwwwwwwwwwwwwwwdso..........\n  row 24: ..........oWdwoooooowwwwwwwwoooooowdso..........\n  row 25: ..........oWddoccbboddddddddoccbbodd so..........\n  row 26: ................................................\n\nAnswer with one line per row listed below and nothing else, in the form `ROW <frame> <row number>: <exactly 48 characters>`. Change as few pixels as possible (a row that is one too long usually has one duplicated pixel; one too short has one dropped), keep the drawing, use only palette keys. For missing rows, continue the drawing in the same style.\nRows to write: sprite 21, sprite 22, sprite 25, sprite 27, sprite 28, sprite 29, sprite 30, sprite 31, sprite 32, sprite 33, sprite 34, sprite 35, sprite 36, sprite 37, sprite 38, sprite 39, sprite 40, sprite 41, sprite 42, sprite 43, sprite 44, sprite 45, sprite 46, sprite 47, sprite 48",
+ "reply": {
+  "text": "ROW 21: ........oooooodddddddddddddddddddddoooooo........\nROW 22: ..........ossssssssssssssssssssssssssso..........\nROW 25: ..........oWddoccbboddddddddoccbboddso..........\nROW 27: ..........oWddocbbnoddddddddocbbnoddso..........\nROW 28: ..........oWddobbnnoddddddddobbnnoddso..........\nROW 29: ..........oWdwoooooowwwwwwwwoooooowdso..........\nROW 30: ..........ossssssssssssssssssssssssssso..........\nROW 31: ..........oWdwwwwwwwwwwwwwwwwwwwwwwdso..........\nROW 32: ..........oWdwwwwwwwoooooooowwwwwwwdso..........\nROW 33: ..........oWdwwwwwwwoyyyyYYowwwwwwwdso..........\nROW 34: ..........oWdwwwwwwwoyyyyYYowwwwwwwdso..........\nROW 35: ..........oWddddddddoyyyYYYoddddddddso..........\nROW 36: ..........oWdwwwwwwwoyyyYYYowwwwwwwdso..........\nROW 37: ..........oWdwwwwwwwoyyYYYYowwwwwwwdso..........\nROW 38: ..........oWdwwwwwwwoyyYYYYowwwwwwwdso..........\nROW 39: ..........oWddddddddoYYYYOOoddddddddso..........\nROW 40: ..........oWdwwwwwwwoYYYYOOowwwwwwwdso..........\nROW 41: ..........oWdwwwwwwwoYYYYOOowwwwwwwdso..........\nROW 42: ..........oggggggggggggggggggggggggggo..........\nROW 43: ..........oGGGGGGGGGGGGGGGGGGGGGGGGGGo..........\nROW 44: ..........oooooooooooooooooooooooooooo..........\nROW 45: ........hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh........\nROW 46: ........HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH........\nROW 47: ................................................\nROW 48: ................................................",
+  "thinking": "",
+  "stop_reason": "end_turn",
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 2933,
+   "cache_read_input_tokens": 1006,
+   "output_tokens": 4095,
+   "output_tokens_details": {
+    "thinking_tokens": 3286
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 2933,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 4095,
+     "cache_read_input_tokens": 1006,
+     "cache_creation_input_tokens": 2933,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 2933
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "model": "claude-opus-5-5",
+  "message_id": "msg_011ChZGVkUNQtu5ShtHNBrua",
+  "stop_details": null,
+  "request_id": null,
+  "batch_id": null,
+  "mode": "subscription",
+  "seconds": 33.872
+ }
+}

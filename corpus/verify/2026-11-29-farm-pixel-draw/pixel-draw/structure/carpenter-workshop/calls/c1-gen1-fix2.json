@@ -1,0 +1,102 @@
+{
+ "id": "c1-gen1-fix2",
+ "purpose": "repair",
+ "candidate": "c1",
+ "outcome": "reply",
+ "mode": "subscription",
+ "auth_source": "claude-login",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "max_tokens": 16000,
+ "request_id": null,
+ "message_id": "msg_011ChZBqEPr3xQNqwbdYxDqN",
+ "batch_id": null,
+ "stop_reason": "end_turn",
+ "stop_details": null,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2059,
+  "cache_read_input_tokens": 1006,
+  "output_tokens": 1204,
+  "output_tokens_details": {
+   "thinking_tokens": 1120
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2059,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1204,
+    "cache_read_input_tokens": 1006,
+    "cache_creation_input_tokens": 2059,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2059
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "thinking_tokens": 1120,
+ "cost_usd": 0.0,
+ "seconds": 12.45,
+ "finished_at": "2026-11-30T13:25:34+00:00",
+ "body_sha256": "de439b40b4f99cf5246fc0c2c91509df14758cc7b47b16caf765195906c67d17",
+ "prompt": "A 48x48 pixel-art grid (A carpenter's workshop: a cream plaster house with a green gable roof, round windows and a tall brown door. The frame is cropped to 32x48 afterwards, so keep the whole drawing within a band 32 px wide in the middle. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.) failed a mechanical check. Every row must be exactly 48 characters, each a palette key.\nPalette:\n. transparent\no #3E2731\ng #63C74D\nG #3E8948\nh #265C42\nc #EAD4AA\nd #E8B796\ne #C28569\nb #B86F50\nB #733E39\nr #BE4A2F\ns #8B9BB4\nS #5A6988\nL #2CE8F5\nW #0099DB\nN #124E89\ny #E4A672\nk #FEAE34\n\nframe sprite row 26:\n  row 25 (correct): ............odddddddooooooooddddddeo............\n  row 26 (BROKEN, 51 characters): ............occcccccccosssSbbocccccddeo............\n  ruler                           123456789012345678901234567890123456789012345678901\n  row 27 (also broken): ............occcccccccoooooooocccccddeo............\n\nframe sprite row 27:\n  row 26 (also broken): ............occcccccccosssSbbocccccddeo............\n  row 27 (BROKEN, 51 characters): ............occcccccccoooooooocccccddeo............\n  ruler                           123456789012345678901234567890123456789012345678901\n  row 28 (correct): ............occccccccddddddddcccddeo............\n\nframe sprite row 29:\n  row 28 (correct): ............occccccccddddddddcccddeo............\n  row 29 (BROKEN, 49 characters): ............occccccccccooooccccccddeo............\n  ruler                           1234567890123456789012345678901234567890123456789\n  row 30 (correct): ............occooooccoBBBBoccoooodeo............\n\nAnswer with one line per row listed below and nothing else, in the form `ROW <frame> <row number>: <exactly 48 characters>`. Change as few pixels as possible (a row that is one too long usually has one duplicated pixel; one too short has one dropped), keep the drawing, use only palette keys. For missing rows, continue the drawing in the same style.\nRows to write: sprite 26, sprite 27, sprite 29",
+ "reply": {
+  "text": "ROW sprite 26: ............occcccccccosssSbbocccccddeo............\nROW sprite 27: ............occcccccccoooooooocccccddeo............\nROW sprite 29: ............occccccccccooooccccccddeo............",
+  "thinking": "",
+  "stop_reason": "end_turn",
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 2059,
+   "cache_read_input_tokens": 1006,
+   "output_tokens": 1204,
+   "output_tokens_details": {
+    "thinking_tokens": 1120
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 2059,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 1204,
+     "cache_read_input_tokens": 1006,
+     "cache_creation_input_tokens": 2059,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 2059
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "model": "claude-opus-5-5",
+  "message_id": "msg_011ChZBqEPr3xQNqwbdYxDqN",
+  "stop_details": null,
+  "request_id": null,
+  "batch_id": null,
+  "mode": "subscription",
+  "seconds": 12.45
+ }
+}

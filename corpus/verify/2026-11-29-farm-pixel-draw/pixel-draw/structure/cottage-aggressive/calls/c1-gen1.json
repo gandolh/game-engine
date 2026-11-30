@@ -1,0 +1,102 @@
+{
+ "id": "c1-gen1",
+ "purpose": "generate",
+ "candidate": "c1",
+ "outcome": "reply",
+ "mode": "subscription",
+ "auth_source": "claude-login",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "max_tokens": 32000,
+ "request_id": null,
+ "message_id": "msg_011ChZCr2iX9iQ2K3yuDyo2p",
+ "batch_id": null,
+ "stop_reason": "end_turn",
+ "stop_details": null,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 4304,
+  "cache_read_input_tokens": 2012,
+  "output_tokens": 46058,
+  "output_tokens_details": {
+   "thinking_tokens": 45503
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4304,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 14058,
+    "cache_read_input_tokens": 1006,
+    "cache_creation_input_tokens": 2183,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2183
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "thinking_tokens": 45503,
+ "cost_usd": 0.0,
+ "seconds": 421.068,
+ "finished_at": "2026-11-30T13:40:56+00:00",
+ "body_sha256": "6ce80309f52ca0c638a4c089e05e3c5a93717854cb1ffcf994118e1117b0ea2b",
+ "prompt": "Draw: A farmer's two-storey wooden cottage with an orange shingle roof, a round attic window, two windows and a lit door. The frame is cropped to 32x48 afterwards, so keep the whole drawing within a band 32 px wide in the middle. Light from the top left, hue-shifted shading, selective dark outlines, colour in clean clusters with no stray single pixels.\nCanvas: exactly 48x48 pixels per frame.\nPalette: use only these 32 colors and transparent, no others: #BE4A2F #D77643 #EAD4AA #E4A672 #B86F50 #733E39 #3E2731 #A22633 #E43B44 #F77622 #FEAE34 #FEE761 #63C74D #3E8948 #265C42 #193C3E #124E89 #0099DB #2CE8F5 #FFFFFF #C0CBDC #8B9BB4 #5A6988 #3A4466 #262B44 #181425 #FF0044 #68386C #B55088 #F6757A #E8B796 #C28569.\nBackground: transparent.\nSafe area: draw the subject's body about the size of the central 40x40 pixels - rows 5-44 and columns 5-44, counting rows and columns from 1 - inside a 4-pixel margin on every side. That is a target for its average size, not a wall: when a pose or a detail needs the room (a raised weapon, a long blade, an effect, a wide stance), it may reach past the safe area into the margin, up to the canvas edge. Keep the four corner pixels transparent.\nFloor: row 44, the bottom row of the safe area, is the ground: the feet (or the lowest point the subject rests on) stand on row 44.\nStyle: clean, readable pixel art for a 2D RPG: a dark (not pure black) outline around the silhouette, 2-3 shades per material, light from the top-left, no anti-aliasing noise and no stray single pixels.\n\nOutput format: exactly one fenced code block tagged `pixels`, and nothing after it:\n```pixels\nPALETTE\n. transparent\na #RRGGBB\nb #RRGGBB\n...\nFRAME <frame name>\n<48 lines, each exactly 48 characters>\n...\nEND\n```\n- Each palette line is one key character and one #RRGGBB color. Keys are single characters from a-z, A-Z, 0-9; `.` is always transparent and is never redefined.\n- Each frame is exactly 48 lines of exactly 48 characters, every character a palette key, with no spaces.\n- Frames in this order: sprite. Write `FRAME <name>` before each frame and `END` once after the last frame.",
+ "reply": {
+  "text": "```pixels\nPALETTE\n. transparent\no #3E2731\nY #FEAE34\nr #F77622\nd #BE4A2F\nD #733E39\nl #E4A672\nm #C28569\nn #B86F50\nc #2CE8F5\nb #0099DB\nB #124E89\ny #FEE761\ng #8B9BB4\nG #5A6988\nFRAME sprite\n................................................\n................................................\n................................................\n................................................\n.......................oo.......................\n......................oYdo......................\n.....................oYdDDo.....................\n....................oYrrdddo....................\n...................oYrrrddddo...................\n..................oYddddDDDDDo..................\n.................oYrrrrmmdddddo.................\n................oYrrrrnnnndddddo................\n...............oYddddllllllDDDDDo...............\n..............oYrrrrmmoooommdddddo..............\n.............oYrrrrnnoccbbonndddddo.............\n............oYddddllllocbbbolllDDDDDo...........\n...........oYrrrrmmmmobbbBommmmdddddo...........\n..........oYrrrrnnnnnobbBBonnnnndddddo..........\n.........oYddddllllllloooolllllllDDDDDo.........\n........oYrrrrmmmmmmmmmmmmmmmmmmmmdddddo........\n........oooooonnnnnnnnnnnnnnnnnnnnoooooo........\n...........olllllllllllllllllllllllno...........\n...........ommmmmmmmmmmmmmmmmmmmmmmno...........\n...........onooooooonnnnnnnnooooooono...........\n...........oloccDccollllllllocc\n```",
+  "thinking": "",
+  "stop_reason": "end_turn",
+  "usage": {
+   "input_tokens": 4,
+   "cache_creation_input_tokens": 4304,
+   "cache_read_input_tokens": 2012,
+   "output_tokens": 46058,
+   "output_tokens_details": {
+    "thinking_tokens": 45503
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 4304,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 14058,
+     "cache_read_input_tokens": 1006,
+     "cache_creation_input_tokens": 2183,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 2183
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "model": "claude-opus-5-5",
+  "message_id": "msg_011ChZCr2iX9iQ2K3yuDyo2p",
+  "stop_details": null,
+  "request_id": null,
+  "batch_id": null,
+  "mode": "subscription",
+  "seconds": 421.068
+ }
+}

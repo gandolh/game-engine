@@ -4537,8 +4537,18 @@ owner's look, then `node cli.ts mathquest deploy`. [Brief](briefs/done/14-mathqu
 
 The owner asked for sprite-gen to draw a new atlas for Farm Valley and chose the scope: all static art, 190 recipes
 (165 at 16x16), not the tiles or the farmers. The owner runs pixel-draw in four batches; the builder imports, derives
-animated clips' later frames, touches up and checks. [Brief](briefs/todo/33-farms-static-art-redrawn-with-pixel-draw.md).
+animated clips' later frames, touches up and checks. [Brief](briefs/done/33-farms-static-art-redrawn-with-pixel-draw.md).
 
 ## [2026-11-29] todo | Briefs 34-35: Farm's ground as a tile grid; canvas clicks that act at once
 
 Filed from the owner's reports of 2026-11-29. 34: the 4.8 MB `static-layer` message arrives 2.2 s after Start (measured live), so the islands show late; it becomes a tile grid and the loading screen waits for the bake. 35: clicks in Citadel and MateQuest show but don't act, and lag; a repro loop first, then pointer events and same-frame feedback.
+
+## [2026-11-30] done | Brief 33: Farm's static art redrawn with pixel-draw
+
+[Brief](briefs/done/33-farms-static-art-redrawn-with-pixel-draw.md), evidence in
+[the verify folder](verify/2026-11-29-farm-pixel-draw/README.md). The owner ran four batches of sprite-gen's
+`pixel-draw` (163 drawings); all 190 static recipes outside `tile/` and `debug/` are imported (155 as drawn, 8
+touched up), derived (20 later clip frames, inside today's boxes) or kept (7: the 64 px trees and antenna, the
+health bar fills). Three stale allowlist entries removed. Finding filed on
+[asset-pipeline.md](wiki/asset-pipeline.md): EDG32's `#ff0044` has no Farm swatch key. Ready for deploy; the owner
+looks at batch 4's compare sheet.
