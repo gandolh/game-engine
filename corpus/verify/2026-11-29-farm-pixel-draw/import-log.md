@@ -69,3 +69,62 @@ pass with no allowlist change; `npm run atlas` rebuilt the `crops` sheet and the
 after on the right). The world render after batch 1 was taken (`npm run preview`, then `sheet.ts world after-1`) and
 matched `sheets/before-world.png` pixel for pixel: the preview boots the sim and draws it without running a tick, so
 no crop is planted in it. It was not kept; the sheets carry the crops' comparison.
+
+## Batch 2: tools, fish and indicators (2026-11-30)
+
+The owner ran `batch-2-items.sh` on 2026-11-30: 26 drawings, 0 failed, 1463 s in all (56 s a drawing on average; the
+six tools took 59 to 137 s each). The owner's verdict on batch 1 ("lgtm", 2026-11-29: no crop redone, outlines kept)
+left batch 2's subjects as written. All 26 imported at 16x16, no crop needed: 24 as drawn, 2 touched up, and the two
+health bar frames kept before any run.
+
+| # | Recipe | Pick | Run | Result |
+|---:|---|---|---:|---|
+| 25 | `fish/bass` | c1 | 63 s | imported |
+| 26 | `fish/minnow` | c2 | 91 s | imported |
+| 27 | `fish/salmon` | c1 | 88 s | imported |
+| 28 | `indicator/follow` | c2 | 26 s | imported |
+| 29 | `indicator/hpbar-bg` | | | kept before any run: a flat fill the health bar stretches to 14x3 px (`snapshot-sprites.ts`), so a drawing would be squashed away |
+| 30 | `indicator/hpbar-fill` | | | kept before any run: a flat fill the health bar stretches to its health fraction of 14x3 px (`snapshot-sprites.ts`), so a drawing would be squashed away |
+| 31 | `indicator/intention-bid` | c2 | 39 s | imported |
+| 32 | `indicator/intention-buy` | c1 | 37 s | imported |
+| 33 | `indicator/intention-chop` | c1 | 33 s | imported |
+| 34 | `indicator/intention-fish` | c2 | 44 s | imported |
+| 35 | `indicator/intention-harvest` | c1 | 29 s | imported |
+| 36 | `indicator/intention-hostile` | c2 | 47 s | imported |
+| 37 | `indicator/intention-idle` | c1 | 36 s | imported |
+| 38 | `indicator/intention-meet` | c1 | 30 s | imported |
+| 39 | `indicator/intention-mine` | c1 | 36 s | imported |
+| 40 | `indicator/intention-plant` | c1 | 41 s | imported |
+| 41 | `indicator/intention-sell` | c1 | 28 s | imported |
+| 42 | `indicator/intention-sleep` | c2 | 25 s | imported |
+| 43 | `indicator/intention-travel` | c2 | 39 s | **touched up**: the arrow's head stuck out one pixel above and below the shaft, one column from its tip, so it read as a plus; redrawn inside the bubble as a five-row triangle head (column 6) on a two-pixel shaft. The bubble is as drawn. |
+| 44 | `indicator/intention-water` | c1 | 34 s | imported |
+| 45 | `indicator/intention-work` | c1 | 64 s | imported |
+| 46 | `indicator/meet` | c1 | 33 s | imported |
+| 47 | `tool/axe` | c2 | 59 s | imported |
+| 48 | `tool/can` | c1 | 134 s | imported |
+| 49 | `tool/can-held` | c2 | 80 s | imported |
+| 50 | `tool/fishing-rod` | c2 | 87 s | imported |
+| 51 | `tool/hoe` | c1 | 103 s | **touched up**: the blade was a solid 4x6 block of steel beside the handle, so the hoe read as a second axe in the hotbar; thinned to a two-pixel blade hanging from the head (lit `s` on the left, `S` on the right, the bright `qq` cutting edge kept), so the head is a hoe's L. The handle and the top of the head are as drawn. |
+| 52 | `tool/pickaxe` | c1 | 137 s | imported |
+
+**Calls left as drawn**, for the owner's look:
+
+- **Bubbles.** Every speech bubble keeps today's box (columns 3 to 10, rows 1 to 10). The drawings run the bubble's
+  left edge down into the tail, so it reads as a pennant more than today's round bubble with a hooked tail, and three
+  tails (idle, meet, travel) end a row or two higher. All are lit from the top left with a white corner, so they were
+  left. The hostile bubble is red, as its subject asks.
+- **Size.** The fish and tools now fill most of the 16 px frame, where today's left a margin. The minnow is as big as
+  the bass. They are hotbar and inventory icons, where filling the slot reads better. The held tool is drawn on the
+  player at 0.6 scale from the frame's centre (`render-loop.ts`, unchanged), so tools in hand look a little bigger
+  than before.
+- **Outlines.** Fish and tools carry a dark navy outline (`N`) and the bubbles a dark brown one (`M`), matching the
+  crops' full outlines from batch 1.
+
+**Checks after batch 2**, run after the last touch-up: brief 11's recipe checks and the palette guard pass after one
+allowlist change: `fish/*` `height` was removed, since the three fish no longer trip the height rule and the entry no longer
+covered a finding (the test fails on stale entries). `fish/*` `floor-row` stays. `npm run atlas` rebuilt one sheet,
+the other five cached.
+
+**Renders.** `sheets/after-2-items.png` and `sheets/compare-2-items.png` (before on the left, after on the right). The
+world render after batch 2 matched `sheets/before-world.png` pixel for pixel and was not kept.
