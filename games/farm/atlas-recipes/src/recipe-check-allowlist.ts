@@ -7,7 +7,6 @@ export const RECIPE_CHECK_ALLOWLIST = [
   // lone-pixel: single pixels drawn on purpose.
   { frame: "structure/big-tree-bare", rule: "lone-pixel", reason: "snowflakes around the winter tree" },
   { frame: "structure/big-tree-autumn", rule: "lone-pixel", reason: "falling leaves under the autumn canopy" },
-  { frame: "decoration/duck-b", rule: "lone-pixel", reason: "the last dash of the ripple under the swimming duck" },
   {
     frame: "structure/weather-beacon-b",
     rule: "lone-pixel",

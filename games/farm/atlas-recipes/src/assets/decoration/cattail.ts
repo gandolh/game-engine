@@ -1,25 +1,26 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {
   name: "decoration/cattail",
   size: 16,
   pixels: [
-    "................",
-    "....w...w.......",
-    "....p...p..w....",
-    "....p...p..p....",
-    "...lp..lp..p....",
-    "...lm..lm.lm....",
-    "...Lm.lLm.lm....",
-    "...Lm.lLm.Lm....",
-    "..lLmllLmlLml...",
-    "...lllllllll....",
-    "....lllllll.....",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
+    ".......M........",
+    "..M....MM.......",
+    "..MM..MWdMt.....",
+    ".MWdM.MWdMg.M...",
+    ".MWdM.MddMg.MM..",
+    ".MddMtMDDMGMWdM.",
+    ".MDDMg.MM.GMWdM.",
+    "..MM.g.l.gGMddM.",
+    "...l.gGl.gGMDDM.",
+    ".t.l.gGl.gG.MM..",
+    ".gGl.gGl.gG.l.t.",
+    ".tgGGgGl.gG.lgG.",
+    "..tgGGlGgGGlgGt.",
+    "..tlGGlllGGlllt.",
+    ".eetlllllllllte.",
+    ".veeiieeeeeiiev.",
   ],
 };
 

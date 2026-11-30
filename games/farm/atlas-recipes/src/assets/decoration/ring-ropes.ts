@@ -1,3 +1,4 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {
@@ -6,22 +7,22 @@ const recipe: PixelRecipe = {
   width: 32,
   height: 16,
   pixels: [
-    "................................",
-    ".xRx........................xRx.",
-    ".RRR........................RRR.",
-    ".RRRwwwwwwwwwwwwwwwwwwwwwwwwRRR.",
-    ".RRR........................RRR.",
-    ".RRRwwwwwwwwwwwwwwwwwwwwwwwwRRR.",
-    ".RRR........................RRR.",
-    ".RRRwwwwwwwwwwwwwwwwwwwwwwwwRRR.",
-    ".RRR........................RRR.",
-    ".RRR........................RRR.",
-    ".xRx........................xRx.",
-    ".dDd........................dDd.",
-    ".dDd........................dDd.",
-    ".kQk........................kQk.",
-    "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
-    "................................",
+    "...MMM...................MMM....",
+    "..MPPRM..................MPPRM..",
+    "..MPRxM..................MPRxM..",
+    "..MPRxMwwwwwwwwwwwwwwwwwwMPRxM..",
+    "..MPRxMWWWWWWWWWWWWWWWWWWMPRxM..",
+    "..MPRxM..................MPRxM..",
+    "..MxxxM..................MxxxM..",
+    "..MPRxMwwwwwwwwwwwwwwwwwwMPRxM..",
+    "..MPRxMWWWWWWWWWWWWWWWWWWMPRxM..",
+    "..MPRxM..................MPRxM..",
+    "..MxxxM..................MxxxM..",
+    "..MPRxMwwwwwwwwwwwwwwwwwwMPRxM..",
+    "..MPRxMWWWWWWWWWWWWWWWWWWMPRxM..",
+    "..MPRxM..................MPRxM..",
+    "..MxxxM..................MxxxM..",
+    "..MMMMM..................MMMMM..",
   ],
 };
 

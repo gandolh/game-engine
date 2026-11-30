@@ -1,27 +1,25 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
-// A rounded shrub with volume: bright-green highlight on the NW crown ramping
-// through greenMid to greenDark with a teal shadow pocket on the SE underside —
-// a miniature of the tree canopy, no longer a flat two-tone lump.
 const recipe: PixelRecipe = {
   name: "decoration/bush",
   size: 16,
   pixels: [
     "................",
-    "................",
-    ".....gggg.......",
-    "....gGGGGg......",
-    "...gGGGGGGl.....",
-    "..gGGGGGGGll....",
-    "..gGGGGGllll....",
-    "..gGGGGlllll....",
-    "..gGGGlllltl....",
-    "...GGllllltt....",
-    "...Gllllltt.....",
-    "....lllltt......",
-    "................",
-    "................",
-    "................",
+    ".....lll.lll....",
+    "....lggglgggt...",
+    "..llggggGgggGt..",
+    ".lggggggGgggGGt.",
+    ".lggggGGGggGGlt.",
+    ".lgggGGllGGGGlt.",
+    ".lggGGlgggGGllt.",
+    ".tgGGlggggGGllt.",
+    ".tGGGlgggGGGllt.",
+    ".tGGllGGGGGlllt.",
+    ".tGGGllGGGllllt.",
+    "..tGGllllllllt..",
+    "...tlllllllllt..",
+    "....ttttttttt...",
     "................",
   ],
 };

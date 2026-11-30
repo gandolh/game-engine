@@ -1,26 +1,25 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
-// A folded paper flour sack: creased fold at the top, rectangular body shaded from
-// a cream sunlit left face to a tan SE side, with a small gold miller's mark.
 const recipe: PixelRecipe = {
   name: "decoration/flour-bag",
   size: 16,
   pixels: [
     "................",
-    "................",
-    "....wwwwww......",
-    "....wDDDDw......",
-    "...wwwwwWWW.....",
-    "...wwwwwWWW.....",
-    "...wwwooWWW.....",
-    "...wwoyoWWW.....",
-    "...wwwooWWW.....",
-    "...wwwwwWWW.....",
-    "...wwwwwWWW.....",
-    "...wwwwWWWW.....",
-    "...WWWWWWpp.....",
-    "................",
-    "................",
+    ".....MMMMMM.....",
+    "....MwwwwWWM....",
+    ".....MddDDM.....",
+    "....MwwwwWWM....",
+    "...MwnnwwwWHM...",
+    "..MwnnwwwwwWHM..",
+    "..MwwwfffwwWHM..",
+    "..MwwffrffwWHM..",
+    "..MwwffrffwWHM..",
+    "..MwwwfffwWWHM..",
+    "..MwwwwwwWWWHM..",
+    "..MwwwWWWWWHHM..",
+    "...MWWWWWWHHM...",
+    "....MMMMMMMM....",
     "................",
   ],
 };

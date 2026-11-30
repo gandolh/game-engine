@@ -1,27 +1,25 @@
+// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
 import type { PixelRecipe } from "../../types";
 
-// A scarecrow on a cross frame: a straw sun-hat (gold brim, yellow crown), a
-// burlap head, and a red tunic shaded NW->SE (red lit face, crimson shadow) with
-// straw tufts poking from the sleeves. Cleaner read and proper shading.
 const recipe: PixelRecipe = {
   name: "decoration/scarecrow",
   size: 16,
   pixels: [
     "................",
-    "......yyy.......",
-    ".....yyyoo......",
-    "....ooooooo.....",
-    "......hhH.......",
-    ".....hNhNH......",
-    "......hhH.......",
-    "..yy.RRRR.yy....",
-    ".yy.RRRRRx.yy...",
-    "....RRxRRx......",
-    "....RRRRxx......",
-    "....RRRxxx......",
-    ".....mMM........",
-    ".....mMM........",
-    "....mmMMM.......",
+    "......MMMM......",
+    ".....MyyopM.....",
+    "..MMyyyoopppMM..",
+    "...MMHHHHHHMM...",
+    "....MhMhhMHM....",
+    "....MhhhHHHM....",
+    "....MhhMMHHM....",
+    "..MMMMMMMMMMMM..",
+    "yyRRRRRRRRRRRRoo",
+    "ooxxxRRRRxxxxxpp",
+    "ppMMMRRRRxxMMMpp",
+    "....yyydDppp....",
+    "......MdDM......",
+    "......MdDM......",
     "................",
   ],
 };
