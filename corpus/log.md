@@ -4552,3 +4552,16 @@ touched up), derived (20 later clip frames, inside today's boxes) or kept (7: th
 health bar fills). Three stale allowlist entries removed. Finding filed on
 [asset-pipeline.md](wiki/asset-pipeline.md): EDG32's `#ff0044` has no Farm swatch key. Ready for deploy; the owner
 looks at batch 4's compare sheet.
+
+## [2026-11-30] done | Brief 34: Farm's ground arrives as a tile grid
+
+[Brief](briefs/done/34-farms-ground-arrives-as-a-tile-grid.md), evidence in
+[the verify folder](verify/2026-11-30-farm-static-layer-grid/README.md). The `static-layer` message for seed 0xc0ffee
+went from 4,817.7 to 251.9 KiB: a frame table of looks, one `Uint16` per ground tile and (tx, ty, look) triples for the
+tiles above it, base64 in the JSON, decoded on the client to the exact sprite list; the season re-send and the late
+joiner's copy use the same form. The owner's "buildings on bare water" was the game's render loop drawing over the
+loading screen from Start; it now starts on the first bake. Start to the first baked frame at "Fast 4G", median of
+three on the local build: 6,771 ms before, 1,768 ms after. The bake alone is still about 630 ms here, so it is a
+[todo](todos/2026-11-30-farm-static-layer-bake-takes-over-200-ms.md). Line on
+[architecture.md](wiki/architecture.md). brief-board was not available in this session.
+
