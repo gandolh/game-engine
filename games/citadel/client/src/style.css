@@ -12,7 +12,9 @@ body { background: #090a14; overflow: hidden; width: 100vw; height: 100vh; displ
 /* min-height: 0 lets flex:1 actually shrink the canvas below its intrinsic
    backing-store size; without it a large (maximized) window grows the
    canvas past 100vh and pushes #build-bar / #hud below the clipped fold. */
-#canvas { display: block; flex: 1; min-height: 0; }
+/* touch-action: none — the canvas takes every touch as pointer events (brief 35): the browser
+   neither scrolls nor zooms the page under a finger, nor cancels the press to do so. */
+#canvas { display: block; flex: 1; min-height: 0; touch-action: none; }
 /* Build/HUD bars must never be squeezed away — keep their content height. */
 #build-bar, #hud { flex: none; }
 /* Condensed for laptop screens: single non-wrapping row that scrolls

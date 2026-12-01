@@ -1,4 +1,6 @@
 import { effectiveDpr } from "@engine/core/render";
+import { clickSlopPx, pastSlop } from "@engine/ui";
+import type { BuildingSnapshot } from "@citadel/sim-core";
 import {
   fitCameraToCanvas,
   clampZoom,
@@ -23,7 +25,15 @@ import { camera, iso, inputReady } from "./renderer-state";
 import { placementState } from "./placement-wiring";
 import { terrain } from "./terrain";
 import { toasts } from "./hud-wiring";
-import { currentBuildings, currentVillagers, client, togglePause, setSpeedAndResume } from "./sim-client";
+import {
+  currentBuildings,
+  currentVillagers,
+  client,
+  localPlayerId,
+  togglePause,
+  setSpeedAndResume,
+} from "./sim-client";
+import { pendingPlacements } from "./pending-placements";
 import { uiDispatcher, a11yMirror, siegeDispatcher, siegeMirror } from "./hud-panels";
 import { inspectDispatcher, inspectMirror, inspectOpen, closeInspect, openInspectAtTile } from "./inspect";
 import {
@@ -47,6 +57,9 @@ import { clampCenterToMap } from "./camera-bounds";
 // dispatcher consumes the event we stopImmediatePropagation so the world never also acts
 // (e.g. clicking a HUD button must NOT also place a building / pick a villager).
 //
+// Pointer events, not mouse events (brief 35): one path for a mouse, a pen and a finger, and
+// `setPointerCapture` so every press's release comes back to the canvas, wherever it lands.
+//
 // Coordinates: the UISurface + computeLayout work in CSS LOGICAL px (canvas-relative,
 // top-left origin) — the same space the renderer's UI seam uses (NOT device px). So we
 // convert with clientX − rect.left and DO NOT multiply by dpr.
@@ -57,35 +70,47 @@ function eventToCssPx(e: MouseEvent): { x: number; y: number } {
 function pointerButtonOf(e: MouseEvent): "primary" | "secondary" | "auxiliary" {
   return e.button === 2 ? "secondary" : e.button === 1 ? "auxiliary" : "primary";
 }
+/** Is the pointer over the canvas? A captured pointer keeps reporting after it leaves. */
+function overCanvas(e: MouseEvent): boolean {
+  const rect = canvas.getBoundingClientRect();
+  return e.clientX >= rect.left && e.clientX < rect.right && e.clientY >= rect.top && e.clientY < rect.bottom;
+}
 // Pointer "capture" semantics: the OWNER of a pointer gesture is decided at PRESS, not
-// per-event. `uiPressActive` is true while a gesture whose mousedown the UI consumed is in
-// flight; it (not a per-event hit-test) decides whether the world is blocked for the move/up/
-// click of THAT gesture. This fixes three bugs the old hit-test-per-event logic caused:
+// per-event. `uiPressActive` is true while a gesture whose press the UI consumed is in
+// flight; it (not a per-event hit-test) decides whether the world is blocked for the move/
+// release of THAT gesture. This fixes three bugs the old hit-test-per-event logic caused:
 //   - pan stutter when the cursor merely hovered the HUD mid-pan,
 //   - lost road/wall drags released over the HUD,
 //   - clicks mis-routed because the release point (not the press) was hit-tested.
+// The world acts on the release itself (brief 35), not on a later `click`, so ownership ends
+// with the gesture: every release and every cancel clears it, and nothing carries over into the
+// player's next press.
 let uiPressActive = false;
-// Tracks whether the gesture whose `click` is about to fire was UI-owned (set in mouseup just
-// before the gesture's click). Lets the click handler suppress the world click only for
-// UI-initiated gestures — NOT based on hit-testing the release point.
-let uiGestureWasUI = false;
 // Inspect chunk 2: the inspect panel is a THIRD UI root. We forward every pointer/key event
 // to BOTH dispatchers (HUD + inspect) and treat the gesture as UI-owned if EITHER consumed it,
 // so a click on the inspect panel (e.g. its ✕) never falls through to place/demolish in the
 // world. The inspect dispatcher returns null root while closed → it reports `consumed: false`,
 // so this is inert when no building is selected.
 canvas.addEventListener(
-  "mousedown",
+  "pointerdown",
   (e) => {
     if (uiDispatcher === undefined) return;
+    // The release, the moves and a cancel of this press all come back to the canvas, even off it.
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Not an active pointer (a synthetic event): the window listeners below still end it.
+    }
     const { x, y } = eventToCssPx(e);
     const btn = pointerButtonOf(e);
+    // A finger gets more room than a mouse before its press stops being a click.
+    const slop = clickSlopPx(e.pointerType);
     // Brief 103: the new-game picker outranks every other root. While it is up the sim has not been
     // inited (no snapshot, no world to act on), so it takes the press and NOTHING else sees it — not
     // the HUD, not the build bar, not the world. Same "truly modal" swallow the settings modal does,
     // but total: no other dispatcher is even forwarded to.
     if (newGameOpen()) {
-      newGameDispatcher?.pointerDown(x, y, btn);
+      newGameDispatcher?.pointerDown(x, y, btn, slop);
       newGameMirror?.setFocus(newGameDispatcher?.focused()?.id ?? null);
       uiPressActive = true; // the release belongs to this gesture too (activates the pressed button)
       e.stopImmediatePropagation();
@@ -93,17 +118,17 @@ canvas.addEventListener(
     }
     // Settings modal: while open it overlays everything, so it gets first refusal on a press —
     // and a press anywhere while it's open should not fall through to the world (it's modal).
-    const settingsC = settingsDispatcher?.pointerDown(x, y, btn).consumed ?? false;
-    const hudC = uiDispatcher.pointerDown(x, y, btn).consumed;
-    const inspectC = inspectDispatcher?.pointerDown(x, y, btn).consumed ?? false;
+    const settingsC = settingsDispatcher?.pointerDown(x, y, btn, slop).consumed ?? false;
+    const hudC = uiDispatcher.pointerDown(x, y, btn, slop).consumed;
+    const inspectC = inspectDispatcher?.pointerDown(x, y, btn, slop).consumed ?? false;
     // FIX B: forward to the villager-panel dispatcher too (inert while not following). A press on
     // its rect is UI-owned so the world doesn't start a placement/drag underneath the panel.
-    const villagerC = villagerDispatcher?.pointerDown(x, y, btn).consumed ?? false;
+    const villagerC = villagerDispatcher?.pointerDown(x, y, btn, slop).consumed ?? false;
     // Chunk 1A: forward to the siege-HUD dispatcher too (mirrors FIX B) — it has no buttons, but a
     // press on its rect must still be UI-owned so it doesn't fall through to world build/pan.
-    const siegeC = siegeDispatcher?.pointerDown(x, y, btn).consumed ?? false;
+    const siegeC = siegeDispatcher?.pointerDown(x, y, btn, slop).consumed ?? false;
     // Build bar: a press on a toolbar button is UI-owned (selects a tool, never a world placement).
-    const barC = buildBarDispatcher?.pointerDown(x, y, btn).consumed ?? false;
+    const barC = buildBarDispatcher?.pointerDown(x, y, btn, slop).consumed ?? false;
     // Minimap (top-right): a press inside its face seeks the camera and is UI-owned. Checked only
     // when the settings modal isn't intercepting (the modal can overlap the minimap corner).
     const minimapC =
@@ -118,7 +143,7 @@ canvas.addEventListener(
     if (settingsC || hudC || inspectC || villagerC || siegeC || barC || minimapC || settingsModal.isOpen()) {
       // Press landed on a UI widget (or the modal is open): the UI owns this gesture. Block the
       // world so it doesn't start a placement/drag, and remember the ownership for this gesture's
-      // move/up/click.
+      // moves and release.
       uiPressActive = true;
       e.stopImmediatePropagation();
       // After a pointer press moves focus, mirror it into the a11y DOM of whichever root owns it.
@@ -131,42 +156,39 @@ canvas.addEventListener(
   { capture: true },
 );
 canvas.addEventListener(
-  "mouseup",
+  "pointerup",
   (e) => {
     if (uiDispatcher === undefined) return;
     const { x, y } = eventToCssPx(e);
     const btn = pointerButtonOf(e);
     // Brief 103: the picker's release ACTIVATES the pressed mode button, which calls startGame() and
     // closes the picker — so `newGameOpen()` flips to false inside this very call. Capture it first,
-    // and keep owning the rest of the gesture (the following `click` must not reach the world).
+    // and keep the release from the world.
     if (newGameOpen()) {
       newGameDispatcher?.pointerUp(x, y, btn);
       e.stopImmediatePropagation();
-      uiGestureWasUI = true;
       uiPressActive = false;
       return;
     }
     // Always forward to both so a UI press completes/activates, but only block the world when the
     // UI owns this gesture (uiPressActive). A world-owned release — even over the HUD — must reach
-    // the world handler so road/wall drags commit.
+    // the world handler so road/wall drags commit. A captured release off the canvas reaches here
+    // too: no widget is under it, so it activates nothing, and the press still ends.
     uiDispatcher.pointerUp(x, y, btn);
     inspectDispatcher?.pointerUp(x, y, btn);
     villagerDispatcher?.pointerUp(x, y, btn); // FIX B: complete any UI-owned gesture on the panel
     siegeDispatcher?.pointerUp(x, y, btn); // chunk 1A: complete any UI-owned gesture on the siege HUD
     buildBarDispatcher?.pointerUp(x, y, btn); // activate the pressed toolbar button on release
     settingsDispatcher?.pointerUp(x, y, btn); // activate a pressed modal control on release
-    // Fix 1: while the modal is open every canvas release is UI-owned (mirrors the mousedown gate).
+    // Fix 1: while the modal is open every canvas release is UI-owned (mirrors the press gate).
     if (uiPressActive || settingsModal.isOpen()) e.stopImmediatePropagation();
-    // The gesture ends here; the `click` handler below reads `uiPressActive` first, then we
-    // clear it on the next mousedown — but clear here so a stray click without a press can't
-    // inherit stale ownership. (click fires after mouseup, so capture the value first.)
-    uiGestureWasUI = uiPressActive || settingsModal.isOpen();
+    // The gesture ends here, and its ownership with it.
     uiPressActive = false;
   },
   { capture: true },
 );
 canvas.addEventListener(
-  "mousemove",
+  "pointermove",
   (e) => {
     if (uiDispatcher === undefined) return;
     const { x, y } = eventToCssPx(e);
@@ -193,32 +215,41 @@ canvas.addEventListener(
   },
   { capture: true },
 );
+// The browser took the pointer away (a system gesture, a palm, the window losing it): the UI-owned
+// gesture ends without activating anything. A world-owned one goes on to the world's own cancel.
+canvas.addEventListener(
+  "pointercancel",
+  (e) => {
+    if (uiDispatcher === undefined) return;
+    if (!uiPressActive) return;
+    endUiGesture();
+    e.stopImmediatePropagation();
+  },
+  { capture: true },
+);
 // audit-48 / sweep-03 — THE INVARIANT: a gesture that can START must always be able to END.
 //
-// The canvas-bound `mouseup` above only fires when the release lands on the canvas. Press a HUD
-// slider, drag onto the browser chrome or a second monitor, release there, and `uiPressActive`
-// stays `true` forever — from then on the capture-phase `mousemove` stopImmediatePropagation()s
-// every event, so world hover, camera pan and build drags all go dead until a full press+release
-// back inside the canvas happens to clear it. To the player the game just stops responding.
+// With pointer capture the release of every press comes back to the canvas, even when it lands on
+// the browser chrome or a second monitor. Capture can fail, though (a pointer the browser no
+// longer tracks), and focus can go with no release at all (Alt-Tab). Before audit-48, either left
+// `uiPressActive` set forever: the capture-phase move then stopImmediatePropagation()'d every event,
+// so world hover, camera pan and build drags all went dead. To the player the game just stopped
+// responding.
 //
-// Farm has the identical bug in `ui/canvas/ui-host.ts` (the two drifted into it by copying) and was
-// fixed in the same pass (audit-48). Both hand-rolled the recovery by replaying the release as a
-// real `pointerUp(x, y, btn)` at whatever CSS px the outside event mapped to — including on `blur`,
-// which has no coordinates at all, so it fell back to the last-seen pointer position (`lastUiX/Y`,
-// still tracked below for the build-bar hover-info hit-test in render-loop.ts, unrelated to this).
-// That predates `@engine/ui`'s `cancelPointer()` primitive, added when MateQuest hit the same gap
-// (`games/mathquest/client/src/main.ts`). sweep-03 converges both hosts onto it: `cancelPointer()`
-// abandons every root's in-flight press without activating anything and needs no coordinates — a
-// drag in flight still gets its "end" event, with `cancelled: true`, reported at the press origin,
+// Farm had the identical bug in `ui/canvas/ui-host.ts` (the two drifted into it by copying) and was
+// fixed in the same pass (audit-48). sweep-03 converged both hosts onto `@engine/ui`'s
+// `cancelPointer()` (added when MateQuest hit the same gap, `games/mathquest/client/src/main.ts`):
+// it abandons every root's in-flight press without activating anything and needs no coordinates —
+// a drag in flight still gets its "end" event, with `cancelled: true`, reported at the press origin,
 // so a road/wall drag settles rather than sticking.
 //
 // The capture-phase canvas listener keeps owning DISPATCH; this is only about ownership-clearing.
 //
 // ORDERING: this is a BUBBLE-phase window listener, so for a release inside the canvas the canvas
-// capture listener has already run and set `uiGestureWasUI`. When it owned the gesture it also
-// called stopImmediatePropagation(), so the event never reaches here at all. The containment guard
+// capture listener has already run. When it owned the gesture it also called
+// stopImmediatePropagation(), so the event never reaches here at all. The containment guard
 // makes that independent of the propagation detail rather than reliant on it.
-function endUiGestureOutsideCanvas(): void {
+function endUiGesture(): void {
   if (uiDispatcher === undefined) return;
   if (!uiPressActive) return;
   // Abandon each root's in-flight press rather than replaying it as a pointerUp at a coordinate
@@ -230,42 +261,24 @@ function endUiGestureOutsideCanvas(): void {
   siegeDispatcher?.cancelPointer();
   buildBarDispatcher?.cancelPointer();
   settingsDispatcher?.cancelPointer();
+  // Leaving ownership set would eat the player's NEXT world press.
   uiPressActive = false;
-  // No `click` will reach the canvas for this gesture: a click fires on the nearest common ancestor
-  // of the press and release targets, which is not the canvas when the release landed outside it.
-  // Nothing to suppress — and leaving ownership set would eat the player's NEXT world click.
-  // `cancelPointer()` has no notion of "the click that was about to fire" — suppressing it is a
-  // host-level concern, so `uiGestureWasUI` stays here.
-  uiGestureWasUI = false;
 }
 
 const hostWindow = canvas.ownerDocument.defaultView ?? window;
 
-hostWindow.addEventListener("mouseup", (e) => {
+hostWindow.addEventListener("pointerup", (e) => {
   const target = e.target;
-  // Released inside the canvas → the capture-phase listener above already did the bookkeeping.
+  // Released on the canvas (or captured to it) → the capture-phase listener above already did it.
   if (target instanceof Node && (target === canvas || canvas.contains(target))) return;
-  endUiGestureOutsideCanvas();
+  endUiGesture();
 });
 
-// Belt and braces: focus can be lost mid-drag with no mouseup delivered anywhere (Alt-Tab, a
+// Belt and braces: focus can be lost mid-drag with no release delivered anywhere (Alt-Tab, a
 // native context menu, an OS window switch). Twin of audit-47's keyboard reset.
 hostWindow.addEventListener("blur", () => {
-  endUiGestureOutsideCanvas();
+  endUiGesture();
 });
-
-canvas.addEventListener(
-  "click",
-  (e) => {
-    // Activation already happened on pointerUp. Suppress the world `click` handlers only when
-    // this gesture's INITIATING mousedown was UI-consumed (a press that began on a HUD button
-    // but released over the world must NOT suppress — and vice-versa).
-    if (uiDispatcher === undefined) return;
-    if (uiGestureWasUI) e.stopImmediatePropagation();
-    uiGestureWasUI = false;
-  },
-  { capture: true },
-);
 canvas.addEventListener(
   "wheel",
   (e) => {
@@ -367,20 +380,26 @@ export let lastUiX = -1;
 export let lastUiY = -1;
 
 /**
- * A right press released within this many CSS px of where it went down is a CLICK, and leaves the
- * placement tool; anything further is a pan drag and keeps the tool. Measured as the pointer's
- * furthest excursion during the press (not just press-vs-release), so a pan that wanders back to
- * its start is still a pan.
+ * A right press released within the click slop of where it went down is a CLICK, and leaves the
+ * placement tool; one that moves past the slop is a pan drag and keeps the tool. Measured as the
+ * pointer's furthest excursion during the press (not just press-vs-release), so a pan that wanders
+ * back to its start is still a pan. The pan itself only starts past the slop too (brief 35), so a
+ * still right-click never nudges the camera.
  */
-const STILL_RIGHT_CLICK_SLOP_PX = 4;
+interface RightPress {
+  readonly x: number;
+  readonly y: number;
+  readonly slop: number;
+  moved: boolean;
+}
 /** The world-owned right press in flight (null when none), for the still-click test above. */
-let rightPress: { readonly x: number; readonly y: number; moved: boolean } | null = null;
-/** A world-owned left press is down (mousedown seen, its click not yet). */
+let rightPress: RightPress | null = null;
+/** A world-owned left press is down (its press seen, its release not yet). */
 let primaryPressInFlight = false;
 /**
  * Set when the tool was left (Escape / still right-click) while a left press was down: that
- * press's eventual `click` lands in "none" mode, and must not open inspect or pick a villager
- * under the cursor. Cleared by the click it swallows, or by the next left press.
+ * press's release lands in "none" mode, and must not open inspect or pick a villager under the
+ * cursor. Cleared by the release it swallows, or by the next left press.
  */
 let swallowIdleClick = false;
 
@@ -398,45 +417,50 @@ function leavePlacementTool(): boolean {
   return true;
 }
 
-canvas.addEventListener("mousedown", (e) => {
-  if (!inputReady) return; // camera not yet created (async boot) — ignore early events
+/** The buildings the cursor ghost is checked against: the town, plus what the player has placed and the sim not yet answered. */
+function cursorBuildings(): readonly BuildingSnapshot[] {
+  return pendingPlacements.withPending(currentBuildings);
+}
+
+/** `PointerEvent.buttons` bit for a `PointerEvent.button` (left 1, right 2, middle 4). */
+function buttonBit(button: number): number {
+  return button === 1 ? 4 : button === 2 ? 2 : button === 0 ? 1 : 0;
+}
+
+function worldPress(e: PointerEvent, button: number): void {
   // Right button (2) pans the camera; left button (0) interacts/builds. A right press that never
-  // moves is a click instead: it leaves the placement tool on release (see the mouseup below).
-  if (e.button === 2) {
-    isPanning = true;
+  // moves past the slop is a click instead: it leaves the placement tool on release.
+  if (button === 2) {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
-    rightPress = { x: e.clientX, y: e.clientY, moved: false };
+    rightPress = { x: e.clientX, y: e.clientY, slop: clickSlopPx(e.pointerType), moved: false };
     return;
   }
-  if (e.button !== 0) return;
+  if (button !== 0) return;
   primaryPressInFlight = true;
   swallowIdleClick = false; // a fresh press: any earlier swallow is stale
-  placementState.updateCursor(e, canvas, camera, iso, terrain, currentBuildings);
+  placementState.updateCursor(e, canvas, camera, iso, terrain, cursorBuildings());
   if (placementState.mode === "road" || placementState.mode === "wall") {
     placementState.startRoadDrag();
     updateModeLabel(); // show the initial drag length readout
   }
-});
+}
 
-canvas.addEventListener("mouseup", (e) => {
-  if (!inputReady) return; // camera not yet created (async boot) — ignore early events
-  if (e.button === 2) {
+function worldRelease(e: PointerEvent, button: number): void {
+  if (button === 2) {
     // End of a right press: a pan ends here; a still one is a click and leaves the tool. Either
     // way it never commits a road/wall run a left drag has in progress (only the left release does).
     const press = rightPress;
     rightPress = null;
     isPanning = false;
-    if (
-      press !== null &&
-      !press.moved &&
-      Math.hypot(e.clientX - press.x, e.clientY - press.y) <= STILL_RIGHT_CLICK_SLOP_PX
-    ) {
+    if (press !== null && !press.moved && !pastSlop(e.clientX - press.x, e.clientY - press.y, press.slop)) {
       leavePlacementTool();
     }
     return;
   }
-  if (e.button === 0) primaryPressInFlight = false;
+  if (button !== 0) return;
+  const pressed = primaryPressInFlight;
+  primaryPressInFlight = false;
   if ((placementState.mode === "road" || placementState.mode === "wall") && placementState.isDraggingRoad) {
     placementState.updateCursor(e, canvas, camera, iso, terrain, currentBuildings);
     const routeBlocked = placementState.lastRouteBlocked;
@@ -452,26 +476,130 @@ canvas.addEventListener("mouseup", (e) => {
       }
     }
     updateModeLabel(); // drag ended → drop the length readout from the label
+    return;
   }
-  isPanning = false;
+  // The rest is a CLICK: a world-owned left press released over the canvas. It acts here, on the
+  // release itself (brief 35), not on a `click` the browser may or may not send after it.
+  if (!pressed || !overCanvas(e)) return;
+  worldClick(e);
+}
+
+/** A left click on the world, in the current tool: place, demolish, upgrade, or (no tool) inspect/follow. */
+function worldClick(e: PointerEvent): void {
+  if (swallowIdleClick) {
+    // This press began in a placement tool that Escape / a still right-click left mid-press: its
+    // release is not an idle click on whatever happens to be under the cursor.
+    swallowIdleClick = false;
+    return;
+  }
+  if (isPanning) return; // a left release mid right-drag pan is the tail of the pan, not a click
+  placementState.updateCursor(e, canvas, camera, iso, terrain, cursorBuildings());
+
+  if (placementState.mode === "place") {
+    const ghost = placementState.ghost();
+    if (ghost !== null && ghost.valid) {
+      const type = placementState.selectedType;
+      client.sendCommand({
+        type: "placeBuilding",
+        payload: { buildingType: type, x: ghost.tileX, y: ghost.tileY },
+      });
+      // Brief 35: show it on this release's frame, before the sim's tick answers (pending-placements.ts),
+      // and check the ghost against it at once, so it reads as taken.
+      pendingPlacements.add(type, ghost.tileX, ghost.tileY, ghost.w, ghost.h, performance.now(), localPlayerId);
+      placementState.updateCursor(e, canvas, camera, iso, terrain, cursorBuildings());
+      // OpenTTD-influence: a service that reaches no homes is an invisible
+      // no-op — say so. Reuses the same centre/radius the sim scores against.
+      if (COVERAGE_SERVICE[type] !== undefined) {
+        const cx = ghost.tileX + Math.floor(ghost.w / 2);
+        const cy = ghost.tileY + Math.floor(ghost.h / 2);
+        if (housesInRadius(currentBuildings, cx, cy, serviceRadius(type)) === 0) {
+          toasts.push(`${type} covers 0 homes — move it closer`, performance.now());
+        }
+      }
+    }
+    return;
+  }
+  if (placementState.mode === "demolish") {
+    const { tx, ty } = placementState.cursorTile();
+    client.sendCommand({ type: "demolish", payload: { x: tx, y: ty } });
+    return;
+  }
+  if (placementState.mode === "upgrade") {
+    const { tx, ty } = placementState.cursorTile();
+    client.sendCommand({ type: "upgradeBuilding", payload: { x: tx, y: ty } });
+    return;
+  }
+  if (placementState.mode !== "none") return; // road/wall act on their drag, above
+
+  // In idle ("none") mode, left-click resolves with this precedence (inspect chunk 2):
+  //   1. BUILDING under the cursor → open/replace the inspect panel (and do NOT also pick a
+  //      villager — a building takes precedence over a villager standing on it).
+  //   2. otherwise a VILLAGER under the cursor → follow-cam lock (existing behaviour).
+  //   3. otherwise EMPTY ground → close the inspect panel if open, else release any follow.
+  // (Presses the UI consumed never reach here — the capture-phase handler stopped them.)
+  const { tx, ty } = eventTile(e);
+  if (openInspectAtTile(tx, ty)) return; // 1: building → inspect (precedence over villager)
+  const picked = nearestVillager(currentVillagers, tx, ty);
+  if (picked !== null) {
+    setFollowId(picked); // 2: villager → follow-cam
+    // Force a layout + a11y reconcile on this (re)open, even when following a villager whose
+    // job/fsm/cargo happens to match the last one followed (firstRefresh is per-LIFETIME).
+    villagerPanel?.markOpened();
+  } else {
+    // 3: empty ground → close inspect first (if open), else release any follow.
+    if (inspectOpen()) closeInspect();
+    else if (followId !== null) clearFollow();
+  }
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (!inputReady) return; // camera not yet created (async boot) — ignore early events
+  worldPress(e, e.button);
 });
-canvas.addEventListener("mouseleave", () => {
+
+canvas.addEventListener("pointerup", (e) => {
+  if (!inputReady) return; // camera not yet created (async boot) — ignore early events
+  worldRelease(e, e.button);
+});
+
+// The browser took the pointer away mid-gesture: nothing is committed. A pan stops, a road/wall run
+// is dropped (as Escape drops it), and the press's release will never come.
+canvas.addEventListener("pointercancel", () => {
+  isPanning = false;
+  rightPress = null;
+  primaryPressInFlight = false;
+  if (placementState.isDraggingRoad) {
+    placementState.endRoadDrag();
+    updateModeLabel();
+  }
+});
+
+canvas.addEventListener("pointerleave", () => {
+  // A captured pointer only "leaves" once it is released; an uncaptured one mid-press ends its pan.
   isPanning = false;
   // A right press that leaves the canvas is not a still click, even if it is released back inside.
   rightPress = null;
 });
 
-canvas.addEventListener("mousemove", (e) => {
+canvas.addEventListener("pointermove", (e) => {
   if (!inputReady) return; // camera not yet created (async boot) — ignore early events
+  // Pointer events send pointerdown only for the first button of a gesture and pointerup only for
+  // the last: a second button going down or up mid-gesture (a right-drag pan during a left road
+  // drag) arrives as a pointermove with `button` set to it.
+  if (e.button >= 0) {
+    if ((e.buttons & buttonBit(e.button)) !== 0) worldPress(e, e.button);
+    else worldRelease(e, e.button);
+  }
   if (
     rightPress !== null &&
     !rightPress.moved &&
-    Math.hypot(e.clientX - rightPress.x, e.clientY - rightPress.y) > STILL_RIGHT_CLICK_SLOP_PX
+    pastSlop(e.clientX - rightPress.x, e.clientY - rightPress.y, rightPress.slop)
   ) {
     rightPress.moved = true; // past the slop: this right press is a pan drag, not a click
+    isPanning = true; // from the press point: the first step covers the slop it took to get here
   }
   if (isPanning) {
-    // Convert CSS-px mouse delta to world-px using the live GPU scale.
+    // Convert CSS-px pointer delta to world-px using the live GPU scale.
     // sx = canvas.width (device px) / camera.worldUnitsX. dpr maps CSS→device.
     const dpr = effectiveDpr();
     fitCameraToCanvas(camera, canvas.width, canvas.height, iso);
@@ -484,7 +612,7 @@ canvas.addEventListener("mousemove", (e) => {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
   }
-  placementState.updateCursor(e, canvas, camera, iso, terrain, currentBuildings);
+  placementState.updateCursor(e, canvas, camera, iso, terrain, cursorBuildings());
   // Live upgrade hint: refresh the mode label as the cursor moves over buildings.
   if (placementState.mode === "upgrade") updateModeLabel();
   // Live road/wall length readout: refresh the label while a drag is in progress.
@@ -514,42 +642,10 @@ canvas.addEventListener(
   { passive: false },
 );
 
-canvas.addEventListener("click", (e) => {
-  if (!inputReady) return; // camera not yet created (async boot) — ignore early events
-  if (isPanning) return;
-  placementState.updateCursor(e, canvas, camera, iso, terrain, currentBuildings);
-
-  if (placementState.mode === "place") {
-    const ghost = placementState.ghost();
-    if (ghost !== null && ghost.valid) {
-      const type = placementState.selectedType;
-      client.sendCommand({
-        type: "placeBuilding",
-        payload: { buildingType: type, x: ghost.tileX, y: ghost.tileY },
-      });
-      // OpenTTD-influence: a service that reaches no homes is an invisible
-      // no-op — say so. Reuses the same centre/radius the sim scores against.
-      if (COVERAGE_SERVICE[type] !== undefined) {
-        const cx = ghost.tileX + Math.floor(ghost.w / 2);
-        const cy = ghost.tileY + Math.floor(ghost.h / 2);
-        if (housesInRadius(currentBuildings, cx, cy, serviceRadius(type)) === 0) {
-          toasts.push(`${type} covers 0 homes — move it closer`, performance.now());
-        }
-      }
-    }
-  } else if (placementState.mode === "demolish") {
-    const { tx, ty } = placementState.cursorTile();
-    client.sendCommand({ type: "demolish", payload: { x: tx, y: ty } });
-  } else if (placementState.mode === "upgrade") {
-    const { tx, ty } = placementState.cursorTile();
-    client.sendCommand({ type: "upgradeBuilding", payload: { x: tx, y: ty } });
-  }
-});
-
 // ---------------------------------------------------------------------------
 // Follow-cam (brief 19): left-click a villager to lock-follow; left-click on
 // empty space or Escape releases. Release-on-despawn is handled in render-loop.ts.
-// (Right-click is the camera pan gesture.)
+// (Right-drag is the camera pan gesture.)
 // ---------------------------------------------------------------------------
 
 let isPanning = false;
@@ -559,7 +655,7 @@ let lastMouseY = 0;
 /** Whether the service-coverage overlay (toggled with `C`) is on. Read by render-loop.ts. */
 export let coverageOverlay = false;
 
-/** Resolve a mouse event to the tile under the cursor (device-px → tile). */
+/** Resolve a pointer event to the tile under the cursor (device-px → tile). */
 function eventTile(e: MouseEvent): { tx: number; ty: number } {
   const { sx, sy } = eventToDevicePx(e, canvas);
   fitCameraToCanvas(camera, canvas.width, canvas.height, iso);
@@ -570,38 +666,6 @@ function eventTile(e: MouseEvent): { tx: number; ty: number } {
 // the canvas (otherwise a right-drag pan pops the menu on release).
 canvas.addEventListener("contextmenu", (e) => {
   e.preventDefault();
-});
-
-// In idle ("none") mode, left-click resolves with this precedence (inspect chunk 2):
-//   1. BUILDING under the cursor → open/replace the inspect panel (and do NOT also pick a
-//      villager — a building takes precedence over a villager standing on it).
-//   2. otherwise a VILLAGER under the cursor → follow-cam lock (existing behaviour).
-//   3. otherwise EMPTY ground → close the inspect panel if open, else release any follow.
-// (Clicks the UI consumed never reach here — the capture-phase handler stopped them.)
-// Placement modes have their own `click` handler above, so only the idle case is wired here.
-canvas.addEventListener("click", (e) => {
-  primaryPressInFlight = false;
-  if (swallowIdleClick) {
-    // This press began in a placement tool that Escape / a still right-click left mid-press: its
-    // release is not an idle click on whatever happens to be under the cursor.
-    swallowIdleClick = false;
-    return;
-  }
-  if (isPanning) return; // tail of a pan, not a click
-  if (placementState.mode !== "none") return; // placement clicks aren't follow-cam/inspect
-  const { tx, ty } = eventTile(e);
-  if (openInspectAtTile(tx, ty)) return; // 1: building → inspect (precedence over villager)
-  const picked = nearestVillager(currentVillagers, tx, ty);
-  if (picked !== null) {
-    setFollowId(picked); // 2: villager → follow-cam
-    // Force a layout + a11y reconcile on this (re)open, even when following a villager whose
-    // job/fsm/cargo happens to match the last one followed (firstRefresh is per-LIFETIME).
-    villagerPanel?.markOpened();
-  } else {
-    // 3: empty ground → close inspect first (if open), else release any follow.
-    if (inspectOpen()) closeInspect();
-    else if (followId !== null) clearFollow();
-  }
 });
 
 /**
