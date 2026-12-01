@@ -1,9 +1,5 @@
 import { DISPLAY_FONT, glyphRows } from "@engine/ui";
 
-/**
- * Which pixels of `text` are lit in the engine's UNSCII display font (8×16 cells, one pixel of
- * tracking), the same glyphs the games draw their in-canvas UI with. Pure, so it is tested.
- */
 export function pixelTextBitmap(text: string): { width: number; height: number; lit: Uint8Array } {
   const m = DISPLAY_FONT.metrics;
   const chars = [...text];
@@ -23,10 +19,6 @@ export function pixelTextBitmap(text: string): { width: number; height: number; 
   return { width, height, lit };
 }
 
-/**
- * A heading drawn in the display font at a whole-number `scale`, as a canvas. The text is also
- * the canvas's `aria-label`; callers keep it in the DOM too.
- */
 export function pixelHeading(text: string, scale: number, color: string): HTMLCanvasElement {
   const { width, height, lit } = pixelTextBitmap(text);
   const canvas = document.createElement("canvas");

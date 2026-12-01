@@ -30,7 +30,7 @@ export const RUN_REPORT_EVENT_CAP = 400;
 export const RUN_REPORT_EVENT_HEAD = 100;
 
 export interface RunReportMeta {
-  readonly game: string; // "farm-valley" | "citadel"
+  readonly game: string;
   readonly scenario?: string;
   readonly seed: number;
   readonly worldSeed?: number;

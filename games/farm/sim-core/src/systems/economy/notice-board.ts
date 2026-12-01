@@ -4,11 +4,9 @@ import type { GameEntity, CropKind } from "../../components";
 import { ONT_SIMULATION, PERFORMATIVE } from "../../protocols";
 import { ONT_BOUNTY, type Bounty, type BountyPostedBody } from "../../protocols/bounty";
 
-// Posts a daily crop bounty on the notice board entity. Deterministic via rng.fork("bounty").
-// Broadcasts ONT_BOUNTY.POSTED so perception folds it into beliefs.
 const CROPS: readonly CropKind[] = ["radish", "wheat", "pumpkin"];
 
-const BOUNTY_CHANCE = 0.6; // probability a given day has a bounty
+const BOUNTY_CHANCE = 0.6;
 
 export class NoticeBoardSystem implements System {
   private readonly world: World<GameEntity>;
@@ -44,7 +42,7 @@ export class NoticeBoardSystem implements System {
     let bounty: Bounty | null = null;
     if (this.bountyRng.nextFloat() < BOUNTY_CHANCE) {
       const crop = this.bountyRng.pick(CROPS);
-      const multiplier = Math.round((1.3 + this.bountyRng.range(0, 0.5)) * 10) / 10; // 1.3×–1.8× premium
+      const multiplier = Math.round((1.3 + this.bountyRng.range(0, 0.5)) * 10) / 10;
       const quantity = this.bountyRng.int(5, 16);
       bounty = { crop, multiplier, quantity, day: newDay };
     }

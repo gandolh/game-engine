@@ -48,9 +48,6 @@ function readStored<Id extends string>(storage: Storage, storageKey: string, ids
   if (raw === null) return {};
   const parsed: unknown = JSON.parse(raw);
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
-  // Allowlist to the fixed id union with boolean values — stored JSON is external input, and
-  // copying it wholesale would both admit junk keys and let a literal "__proto__" key reach
-  // Object.assign's [[Set]] path (prototype pollution of the in-memory fallback map).
   const map: PanelMap<Id> = {};
   for (const id of ids) {
     const v = (parsed as Record<string, unknown>)[id];
@@ -80,8 +77,6 @@ export function createPanelPrefs<Id extends string>(config: PanelPrefsConfig<Id>
   }
 
   function save(map: PanelMap<Id>): void {
-    // Always keep the in-memory fallback current, even while storage is healthy, so a
-    // later write-throw doesn't silently lose the state that was just set.
     Object.assign(memory, map);
     if (storageBroken || storage == null) return;
     try {

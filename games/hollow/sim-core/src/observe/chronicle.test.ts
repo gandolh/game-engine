@@ -1,19 +1,9 @@
-/**
- * Regression coverage for `createChronicle`/`countByOntology` (promoted to
- * `@hollow/sim-core/observe` by chunk hollow-10a) — drives a real
- * `MessageBus` directly (send → flush → notifySubscribers, the same
- * sequence the sim host runs each tick) rather than a full
- * `bootstrapHollowSim()`, since chronicle capture is pure dispatch-order
- * bookkeeping and doesn't need a live world.
- */
 import { describe, it, expect } from "vitest";
 import { MessageBus } from "@engine/core";
 import { ONT_FAMILY, ONT_SOCIAL } from "../protocols";
 import type { RationalizerDecision } from "../rationalize";
 import { createChronicle, countByOntology, CHRONICLE_CAP, ONT_RATIONALIZE } from "./chronicle";
 
-/** A hand-built `RationalizerDecision` (chunk hollow-13) — no seam, no sim
- *  boot, matching this file's own hand-built-fixture pattern. */
 function makeDecision(overrides: Partial<RationalizerDecision> = {}): RationalizerDecision {
   return {
     tick: 10,
@@ -35,8 +25,6 @@ function dispatchTick(bus: MessageBus): void {
   bus.notifySubscribers();
 }
 
-/** Sends+dispatches one `ONT_SOCIAL.GIFT` event at `tick`, tagged with
- *  `seq` (in the `from` field) so eviction order is easy to assert on. */
 function sendGift(bus: MessageBus, tick: number, seq: number): void {
   bus.send(
     {
@@ -110,7 +98,7 @@ describe("createChronicle", () => {
     dispatchTick(bus);
 
     expect(chronicle.deathsByCause()).toEqual({ oldAge: 1, starvation: 1, violence: 0, disease: 0 });
-    expect(chronicle.events().length).toBe(3); // 2 deaths + 1 gift
+    expect(chronicle.events().length).toBe(3);
   });
 
   it("countByOntology counts only matching events", () => {
@@ -172,19 +160,13 @@ describe("createChronicle", () => {
     const cap = 5;
     const chronicle = createChronicle(bus, cap);
 
-    // Push 12 events (seq 0..11) through a 5-slot chronicle — 7 should be
-    // evicted (the oldest 7, seq 0..6), leaving exactly the newest 5 (seq
-    // 7..11) retained.
     const totalPushed = 12;
     for (let i = 0; i < totalPushed; i++) sendGift(bus, i, i);
 
     const events = chronicle.events();
-    expect(events.length).toBe(cap); // bounded — never exceeds cap
-    expect(chronicle.droppedCount()).toBe(totalPushed - cap); // exact tally
+    expect(events.length).toBe(cap);
+    expect(chronicle.droppedCount()).toBe(totalPushed - cap);
 
-    // Oldest retained is the (totalPushed - cap)-th pushed event; newest
-    // retained is the very last one pushed — confirms oldest-evicted /
-    // newest-kept ordering, not just a count.
     expect(events[0]!["from"]).toBe(totalPushed - cap);
     expect(events[cap - 1]!["from"]).toBe(totalPushed - 1);
     expect(events.map((e) => e["from"])).toEqual([7, 8, 9, 10, 11]);
@@ -195,7 +177,7 @@ describe("createChronicle", () => {
     const cap = 4;
     const chronicle = createChronicle(bus, cap);
 
-    const totalPushed = 23; // well past several full wraps of a 4-slot ring
+    const totalPushed = 23;
     for (let i = 0; i < totalPushed; i++) sendGift(bus, i, i);
 
     expect(chronicle.events().length).toBe(cap);
@@ -207,7 +189,7 @@ describe("createChronicle", () => {
     const bus = new MessageBus();
     const chronicle = createChronicle(bus, 2);
 
-    for (let i = 0; i < 6; i++) sendGift(bus, i, i); // fills + overflows the 2-slot cap
+    for (let i = 0; i < 6; i++) sendGift(bus, i, i);
     bus.send(
       {
         performative: "inform",
@@ -316,9 +298,6 @@ describe("createChronicle", () => {
     const cap = 4;
     const chronicle = createChronicle(bus, cap);
 
-    // 3 bus-sourced gifts + 3 rationalizer decisions = 6 pushes through a
-    // 4-slot ring: 2 should be evicted (the oldest 2), regardless of which
-    // ontology they came from.
     sendGift(bus, 0, 0);
     sendGift(bus, 1, 1);
     chronicle.captureRationalizerDecisions([makeDecision({ tick: 2, agentId: 100 })]);
@@ -328,10 +307,7 @@ describe("createChronicle", () => {
 
     const events = chronicle.events();
     expect(events.length).toBe(cap);
-    expect(chronicle.droppedCount()).toBe(2); // 6 pushed - 4 cap
-    // Newest 4 retained, oldest-first: the two oldest pushes (the gifts at
-    // tick 0, 1) are evicted; the two decisions at tick 2/3, the gift at
-    // tick 4, and the decision at tick 5 survive, in push order.
+    expect(chronicle.droppedCount()).toBe(2);
     expect(events.map((e) => e.tick)).toEqual([2, 3, 4, 5]);
     expect(events.map((e) => e.ontology)).toEqual([
       ONT_RATIONALIZE.DECISION,

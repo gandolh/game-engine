@@ -1,19 +1,3 @@
-/**
- * Brief 100 — the two-way service loop's UPSIDE.
- *
- * Three layers, mirroring the brief's three scopes:
- *   1. The pure curve: `updateServiceEma` + `bufferServiceFactor` are one curve
- *      spanning [PRODUCTIVITY_FLOOR, PRODUCTIVITY_BONUS_CEIL] — throttling above the
- *      fill knee, rewarding sustained service below it. Never 0 (cozy rule #9).
- *   2. ProductionSystem: a served building (buffer drained each cycle) measurably
- *      outproduces a starved one; a building that never actually PRODUCES never
- *      accrues service credit.
- *   3. `arrivalFactor`: service coverage re-weights the immigration roll inside its
- *      original 0.7..1.0 band.
- *
- * The integration tests drive ProductionSystem directly with hand-set runtime state
- * (same pattern as production.test.ts), so nothing else touches the buffer.
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapSim } from "../sim-bootstrap";
 import {
@@ -33,7 +17,6 @@ const SEED = 0xc17ade1;
 const TICKS_PER_DAY = 20;
 const FLOOR = 0.6;
 
-/** A staffed, connected woodcutter (output 2/cycle, no seasonal multiplier). */
 function spawnWoodcutter(state: SimState, x: number, y: number): number {
   const e = state.buildingWorld.spawn({
     building: { type: "woodcutter", x, y, w: 2, h: 2, ownerId: 0 },
@@ -50,7 +33,7 @@ function spawnWoodcutter(state: SimState, x: number, y: number): number {
 
 function freshState(): SimState {
   const state = bootstrapSim({ seed: SEED, ticksPerDay: TICKS_PER_DAY }).state;
-  state.players[0]!.happiness = 100; // isolate the service curve from the happiness throttle
+  state.players[0]!.happiness = 100;
   return state;
 }
 
@@ -80,7 +63,7 @@ describe("updateServiceEma — the rolling service signal", () => {
 });
 
 describe("bufferServiceFactor — ONE curve, throttle and bonus never fight", () => {
-  const cap = 10; // knee at fill 0.6 → buffer 6
+  const cap = 10;
 
   it("above the knee it IS the Phase H throttle — a backed-up buffer earns no bonus", () => {
     for (const buffer of [7, 8, 9, 10]) {
@@ -127,21 +110,10 @@ describe("bufferServiceFactor — ONE curve, throttle and bonus never fight", ()
 });
 
 describe("ProductionSystem — a served building outproduces a starved one", () => {
-  /**
-   * A production clock that survives across calls. The cycle timer compares
-   * `ctx.tick - rs.productionTick`, so a second run must continue the tick sequence
-   * where the first left off, or no cycle ever fires again.
-   */
   function makeClock(state: SimState, id: number) {
     const prod = new ProductionSystem(state);
     const def = getProductionDef("woodcutter")!;
     let tick = 0;
-    /**
-     * Run `cycles` production cycles, returning the goods emitted. `drain` empties the
-     * buffer after each one, standing in for a hauler that reliably collects (the
-     * served case); without it the buffer fills to its cap and the throttle takes over
-     * (the starved case). `pinEma` holds the EWMA at a fixed value each cycle.
-     */
     return function run(cycles: number, drain: boolean, pinEma?: number): number {
       let total = 0;
       for (let c = 0; c < cycles; c++) {
@@ -167,8 +139,6 @@ describe("ProductionSystem — a served building outproduces a starved one", () 
     const starvedTotal = makeClock(starved, starvedId)(60, false);
 
     expect(servedTotal).toBeGreaterThan(starvedTotal);
-    // The served building proves itself and rides the bonus; the starved one backs up
-    // to its cap and trickles at the floor.
     expect(served.buildingState.get(servedId)!.serviceEma ?? 0).toBeGreaterThan(SERVICE_BONUS_BAND);
     expect(starved.buildingState.get(starvedId)!.serviceEma ?? 0).toBeLessThan(SERVICE_BONUS_BAND);
   });
@@ -177,30 +147,25 @@ describe("ProductionSystem — a served building outproduces a starved one", () 
     const state = freshState();
     const id = spawnWoodcutter(state, 14, 14);
     const run = makeClock(state, id);
-    const base = effectiveOutputPerCycle(getProductionDef("woodcutter")!, 1); // 2/cycle
+    const base = effectiveOutputPerCycle(getProductionDef("woodcutter")!, 1);
 
-    // Warm the EWMA into the bonus band, then measure a clean stretch.
     run(40, true);
     expect(state.buildingState.get(id)!.serviceEma!).toBeGreaterThan(SERVICE_BONUS_BAND);
 
     const cycles = 40;
     const emitted = run(cycles, true);
-    expect(emitted).toBeGreaterThan(base * cycles); // the 1.25x actually pays out
+    expect(emitted).toBeGreaterThan(base * cycles);
   });
 
   it("the remainder carry makes a fractional multiplier mean what it says", () => {
-    // 2/cycle at the full 1.25x ceiling = 2.5/cycle. Flooring per-cycle would emit 2;
-    // carrying the remainder averages 2.5 over time.
     const state = freshState();
     const id = spawnWoodcutter(state, 14, 14);
     const cycles = 40;
-    const emitted = makeClock(state, id)(cycles, true, 1); // pin the EWMA at the ceiling
+    const emitted = makeClock(state, id)(cycles, true, 1);
     expect(emitted / cycles).toBeCloseTo(2.5, 1);
   });
 
   it("a starved converter never accrues service credit (an empty buffer it never filled)", () => {
-    // A bakery with no flour `continue`s before emitting. Its buffer is empty, but
-    // that is starvation, not service — it must not read as well-served.
     const state = freshState();
     state.players[0]!.stockpiles.flour = 0;
     const e = state.buildingWorld.spawn({
@@ -218,8 +183,8 @@ describe("ProductionSystem — a served building outproduces a starved one", () 
     for (let tick = 0; tick < 2000; tick++) prod.run({ tick });
 
     const rs = state.buildingState.get(e.id!)!;
-    expect(rs.outputBuffer).toBe(0); // it never baked anything
-    expect(rs.serviceEma ?? 0).toBeLessThan(SERVICE_BONUS_BAND); // ...so it is not "served"
+    expect(rs.outputBuffer).toBe(0);
+    expect(rs.serviceEma ?? 0).toBeLessThan(SERVICE_BONUS_BAND);
   });
 
   it("never goes dark: a chronically unserved building still trickles at the floor", () => {
@@ -229,14 +194,13 @@ describe("ProductionSystem — a served building outproduces a starved one", () 
     const def = getProductionDef("woodcutter")!;
     const cap = outputBufferCap(effectiveOutputPerCycle(def, 1));
 
-    // Park the buffer one short of its cap: maximum throttle, still some headroom.
     rs.outputBuffer = cap - 1;
     rs.serviceEma = 0;
     const prod = new ProductionSystem(state);
     prod.run({ tick: 0 });
 
-    expect(rs.outputBuffer).toBe(cap); // it emitted 1, not 0
-    expect(rs.outputBuffer).toBeLessThanOrEqual(cap); // and never overflows
+    expect(rs.outputBuffer).toBe(cap);
+    expect(rs.outputBuffer).toBeLessThanOrEqual(cap);
   });
 });
 
@@ -257,7 +221,6 @@ describe("arrivalFactor — service coverage re-weights growth inside the old ba
   });
 
   it("a stocked-but-stagnant town stops attracting people at the old ceiling", () => {
-    // Happiness alone can no longer reach certainty — service carries the last 0.1.
     expect(arrivalFactor(100, 0)).toBeCloseTo(0.9, 10);
     expect(arrivalFactor(100, 1)).toBeCloseTo(1.0, 10);
   });

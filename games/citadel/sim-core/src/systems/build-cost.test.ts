@@ -1,15 +1,3 @@
-/**
- * Citadel build-cost economy (cozy pivot). Drives bootstrapSim() directly (no Worker).
- *
- * Verifies the opt-in `chargeBuildCost` flag + `startingStock` grant:
- *  - OFF by default → placement is free (the determinism baseline + bulk-place demos
- *    are unchanged);
- *  - ON → placing a building DEBITS its `BUILD_COST` from the owner's stockpile;
- *  - an unaffordable placement is REJECTED ("cost") — the building is not spawned and
- *    nothing is charged;
- *  - the founding `startingStock` is granted;
- *  - a cost-charged run is deterministic (twice-run deep-equal).
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapSim, loadFromSave } from "../sim-bootstrap";
 import { localPlayer } from "../sim-state";
@@ -57,25 +45,24 @@ describe("build cost — opt-in flag", () => {
     expect(lp.stockpiles.wood).toBe(0);
     placeHouse(sim, 0);
     expect(houseCount(sim)).toBe(1);
-    expect(lp.stockpiles.wood).toBe(0); // free placement — no debit
+    expect(lp.stockpiles.wood).toBe(0);
   });
 
   it("when ON: a house placement DEBITS its BUILD_COST from the stockpile", () => {
     const sim = bootstrapSim({ seed: 1, ticksPerDay: TPD, chargeBuildCost: true, startingStock: { wood: 40 } });
     const lp = localPlayer(sim.state);
-    expect(lp.stockpiles.wood).toBe(40); // founding grant
+    expect(lp.stockpiles.wood).toBe(40);
     placeHouse(sim, 0);
     expect(houseCount(sim)).toBe(1);
-    expect(lp.stockpiles.wood).toBe(40 - (BUILD_COST["house"]?.wood ?? 0)); // 40 - 4 = 36
+    expect(lp.stockpiles.wood).toBe(40 - (BUILD_COST["house"]?.wood ?? 0));
   });
 
   it('REJECTS an unaffordable placement ("cost") — not spawned, nothing charged', () => {
-    // Grant less than a house costs (house = 4 wood).
     const sim = bootstrapSim({ seed: 1, ticksPerDay: TPD, chargeBuildCost: true, startingStock: { wood: 1 } });
     const lp = localPlayer(sim.state);
     placeHouse(sim, 0);
-    expect(houseCount(sim)).toBe(0); // not placed
-    expect(lp.stockpiles.wood).toBe(1); // not charged
+    expect(houseCount(sim)).toBe(0);
+    expect(lp.stockpiles.wood).toBe(1);
   });
 
   it("charges stone for late buildings that cost it (smith = wood + stone)", () => {
@@ -86,7 +73,7 @@ describe("build cost — opt-in flag", () => {
       startingStock: { wood: 40, stone: 10 },
     });
     const lp = localPlayer(sim.state);
-    lp.peakTier = "Village"; // smith is tier-locked to Village; unlock it so placement isn't a "tier" reject
+    lp.peakTier = "Village";
     const s = findGrass(sim.terrain, 2, 2, 20, 20);
     sim.commands.enqueue({ type: "placeBuilding", payload: { buildingType: "smith", x: s.x, y: s.y } });
     sim.scheduler.tick({ tick: 0 });
@@ -119,11 +106,10 @@ describe("build cost — opt-in flag", () => {
     const originalSnap = sim.getSnapshot(target);
 
     const save = sim.serializeSave(target);
-    expect(save.chargeBuildCost).toBe(true); // options persisted...
+    expect(save.chargeBuildCost).toBe(true);
     expect(save.startingStock).toEqual({ wood: 40 });
-    // ...so the replay charges the same costs + grants the same wood → identical stockpile.
     const loaded = loadFromSave(save);
     expect(loaded.getSnapshot(target).stockpiles).toEqual(originalSnap.stockpiles);
-    expect(loaded.getSnapshot(target).stockpiles.wood).toBe(36); // 40 grant − 4 house
+    expect(loaded.getSnapshot(target).stockpiles.wood).toBe(36);
   });
 });

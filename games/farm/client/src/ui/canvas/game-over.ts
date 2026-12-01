@@ -1,60 +1,25 @@
-/**
- * Farm Valley game-over panel — final standings + season arcs + share action, rendered
- * IN-CANVAS via `@engine/ui`.
- *
- * Replaces the old DOM `main/game-over.ts` (`createGameOverPanel`/`renderGameOver`, since deleted)
- * with the retained create/refresh pattern: {@link createGameOverPanel} builds the tree ONCE; `refresh(state)`
- * re-textures headline/standings/arcs/share-status labels in place. The DOM version rendered the
- * standings table as one `white-space: pre` monospace blob; the bitmap font has no proportional
- * layout either, so each standings row is built as its own fixed-content label with the same
- * padded-column text the DOM version computed — a straight text-content port, one row per label
- * so `refresh` can diff row-by-row instead of re-diffing one giant string.
- *
- * The DOM version's "copy share URL to clipboard" side effect can't live in this UI-only module
- * (it needs `location`/`navigator.clipboard`, which are host concerns) — `refresh` takes an
- * already-serialized `shareStatus` string the host sets after performing the copy from its
- * `onShare` action, mirroring how `ResourceHudActions` keeps host side effects out of the panel.
- *
- * EDG32-only.
- */
 import { EDG } from "@engine/core";
 import { box, button, label, panel } from "@engine/ui";
 import type { ContainerNode, LabelNode } from "@engine/ui";
 import type { FinalStandingRow, RunRecap } from "@farm/sim-core/snapshot";
 import { formatSeed } from "./home-screen";
 
-/** Actions the host wires into the panel's controls. */
 export interface GameOverActions {
-  /** "Share this run" was clicked. The host serializes the run, updates the URL/clipboard, and
-   * feeds the resulting status text back in via {@link GameOverState.shareStatus} on the next
-   * `refresh`. */
   onShare(): void;
 }
 
-/** The live values the panel displays. Supplied by the host from the snapshot + run descriptor. */
 export interface GameOverState {
   rows: FinalStandingRow[];
   finalDay: number;
   seed: number;
   recap: RunRecap | null;
-  /** Status text shown next to the share button (e.g. "copied URL to clipboard"), or "" for none. */
   shareStatus: string;
 }
 
-/** Max rows rendered — mirrors the roster size (matches Farm's fixed 21-farmer cast). */
 const MAX_ROWS = 21;
 
-/** The retained game-over panel: its root node plus refresh(). */
 export interface GameOverPanel {
-  /** The widget tree root — pass to `computeLayout` / `renderTree` / `mirror.update`. */
   readonly root: ContainerNode;
-  /**
-   * Re-bind all labels from the latest state. Call once per frame while the panel is visible.
-   *
-   * Returns `true` when LAYOUT-AFFECTING content changed this call, so the host can gate the
-   * expensive `computeLayout` + a11y-mirror reconcile behind it. The first call always returns
-   * `true` (initial layout).
-   */
   refresh(state: GameOverState): boolean;
 }
 
@@ -92,10 +57,6 @@ function standingLine(row: FinalStandingRow, index: number, recap: RunRecap | nu
   return `${rank} ${name} ${personality} ${gold}  ${unsold}  ${total}  ${cropSummary(row.crops)}`;
 }
 
-/**
- * Build the retained game-over widget tree and wire the share button to `actions`. The tree is
- * created once; `refresh` mutates it per frame (no re-allocation).
- */
 export function createGameOverPanel(actions: GameOverActions): GameOverPanel {
   const headlineLbl = label("", { color: EDG.gold, scale: 2 });
   const seedLbl = label("", { color: EDG.steel });

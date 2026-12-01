@@ -50,7 +50,6 @@ describe("buildBridgeGraph — multi-seed properties", () => {
         connectable++;
       }
     }
-    // The whole point of BSP+overlap bridges is reliable connectivity.
     expect(connectable).toBe(SEEDS.length);
   });
 
@@ -61,7 +60,6 @@ describe("buildBridgeGraph — multi-seed properties", () => {
       for (const r of result.roads) {
         const w = r.maxX - r.minX + 1;
         const h = r.maxY - r.minY + 1;
-        // Straight = one dimension is exactly the bridge width.
         expect(w === BRIDGE_WIDTH || h === BRIDGE_WIDTH).toBe(true);
       }
     }
@@ -73,15 +71,11 @@ describe("buildBridgeGraph — multi-seed properties", () => {
       if (!result) continue;
       for (const r of result.roads) {
         for (const isl of islands) {
-          // Endpoints share the facing edge but the corridor is strictly between
-          // the sides (gap>0), so it must never overlap any island body.
           expect(rectsOverlap(r, isl.bounds)).toBe(false);
         }
       }
     }
-  }, 20_000); // playtest-06: a multi-seed sweep over every bridge × every island — genuinely slow,
-  // so the budget is DECLARED rather than racing vitest's 5s default and failing at random under a
-  // full run. If this ever needs more than 20s, something regressed; don't just raise it.
+  }, 20_000);
 
   it("loopDelta controls edge count (more loops with higher delta)", () => {
     for (const seed of SEEDS.slice(0, 10)) {
@@ -89,7 +83,6 @@ describe("buildBridgeGraph — multi-seed properties", () => {
       const loopy = placeAndBridge(seed, 0.5);
       if (!tree.result || !loopy.result) continue;
       const n = tree.islands.length;
-      // Spanning tree has exactly n-1 edges; loopy has at least that many.
       expect(tree.result.edges.length).toBe(n - 1);
       expect(loopy.result.edges.length).toBeGreaterThanOrEqual(tree.result.edges.length);
     }

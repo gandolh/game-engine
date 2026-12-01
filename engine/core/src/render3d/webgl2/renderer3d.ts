@@ -1,41 +1,3 @@
-/**
- * WebGL2 port of the WebGPU `renderer3d.ts` — public GPU facade for the 3D render
- * layer. Thin orchestration over the pure packing in `../buffers.ts` (unchanged,
- * tested, and backend-neutral); this file's job is strictly "own the GPU objects
- * and issue the draw calls", as the WebGPU original's did.
- *
- * **Provenance references in this directory.** Comments here cite `../webgpu/*.ts`
- * and `*.wgsl` files ("port of", "literal translation of", "mirrors"). Those files
- * were this code's source and were **deleted 2026-08-18** with the backend — they
- * are history recoverable from git, not paths to open. See
- * corpus/briefs/engine/superseded/webgpu/TOMBSTONE.md.
- * Ported findings (brief 11 — corpus/todos/2026-08-18-webgl2-11-render3d-scene-renderer.md):
- *
- *   - Flat shading: `scene3d.wgsl` derives its per-face normal from screen-space
- *     derivatives of world position (`dpdx`/`dpdy`), NOT a `flat`-qualified
- *     normal varying and NOT per-vertex normals. The GLSL port uses `dFdx`/
- *     `dFdy` the same way (core in GLSL ES 3.00, no extension needed) — see
- *     shaders/scene3d.frag.glsl.
- *   - Index width: `packMesh` (`../buffers.ts`) always returns a `Uint32Array`,
- *     so every draw uses `gl.UNSIGNED_INT`, never `UNSIGNED_SHORT`.
- *   - Winding: `geometry.ts` winds every primitive CCW-from-outside; the
- *     WebGPU pipeline used `frontFace: "ccw", cullMode: "back"`, which are
- *     WebGL2's OWN defaults (`gl.frontFace(gl.CCW)`/`gl.cullFace(gl.BACK)`) —
- *     set explicitly below anyway so the contract doesn't rely on an implicit
- *     default surviving some future change elsewhere in a shared GL context.
- *     No winding fix was needed to make the town render right-side-out.
- *   - Depth: `../mat4.ts`'s `perspective()` targets WebGPU/D3D's z in [0,1]
- *     clip-space convention (shared code, must not change). WebGL2's
- *     rasterizer expects OpenGL's z in [-1,1]. Left uncorrected, depth
- *     ordering stays monotonically correct (nothing renders "inside out"),
- *     but only the top half of the GL depth buffer's range would ever be
- *     used, wasting precision. Fixed in shaders/scene3d.vert.glsl with the
- *     standard `z' = z*2 - w` remap on `gl_Position`, NOT in mat4.ts.
- *   - The one WebGL2-incompatible feature in the whole repo: `scene3d.wgsl`'s
- *     unbounded `var<storage, read> materials` becomes the fixed-size
- *     `std140` uniform block sized by `MAX_MATERIALS` below — see its doc
- *     comment for the sizing rationale.
- */
 import type { Vec3, Mesh } from "../types";
 import type { Mat4 } from "../mat4";
 import type { GlDevice3d } from "./device3d";
@@ -68,33 +30,13 @@ import fragSrcRaw from "./shaders/scene3d.frag.glsl?raw";
  */
 export const MAX_MATERIALS = 256;
 
-// Fixed uniform-block binding points, resolved once per program at
-// construction via gl.uniformBlockBinding — never touched again per frame,
-// since the buffer OBJECTS bound to them never change identity afterward
-// (both are fixed-size and rewritten in place via bufferSubData).
 const FRAME_UBO_BINDING = 0;
 const MATERIALS_UBO_BINDING = 1;
 
-// GLES3/WebGL2's sentinel for "no such uniform block" from
-// gl.getUniformBlockIndex (GL_INVALID_INDEX, i.e. all bits set on a GLuint).
 const GL_INVALID_INDEX = 0xffffffff;
 
-// FrameUniform std140 layout: viewProj (16) + sunDir (vec3, padded to 4) +
-// dayNight (1) + ambient (1) + time (1) = 24 floats. GLSL's std140 and WGSL's
-// uniform address space share the same alignment rules for this shape (a
-// vec3 followed by scalars packs the scalars into the vec3's own padding —
-// see mat4.ts, this is not layout-guesswork), so this is byte-identical to
-// the WebGPU sibling's FRAME_UNIFORM_FLOATS.
 const FRAME_UNIFORM_FLOATS = 24;
 
-/**
- * Prepend a `#define MAX_MATERIALS <n>` line immediately after the mandatory
- * `#version 300 es` first line (which must stay the file's literal line 1 —
- * the GLSL lint guard enforces that on the SOURCE FILE, and this only
- * touches the in-memory copy handed to `compileProgram`, never the file on
- * disk). The single source of truth for the bound is this module's
- * `MAX_MATERIALS` constant, not a literal baked into the .glsl file.
- */
 function injectMaxMaterials(src: string): string {
   const lines = src.split("\n");
   lines.splice(1, 0, `#define MAX_MATERIALS ${MAX_MATERIALS}`);
@@ -107,9 +49,6 @@ const FRAG_SRC = injectMaxMaterials(fragSrcRaw);
 const SHADER_SOURCE: ShaderSource = {
   vert: VERT_SRC,
   frag: FRAG_SRC,
-  // No plain (non-block) uniforms — both `Frame` and `Materials` are uniform
-  // BLOCKS, resolved via getUniformBlockIndex/uniformBlockBinding below, not
-  // gl.getUniformLocation (which cannot resolve a block's own name).
   uniformNames: [],
 };
 
@@ -233,11 +172,6 @@ export class SceneRenderer3D {
     const cache = new PipelineCache(gl);
     this.pipeline = cache.getOrCreate(SHADER_SOURCE);
 
-    // Winding: geometry.ts winds every primitive CCW-from-outside; these ARE
-    // WebGL2's own defaults (frontFace=CCW, cullFace=BACK), set explicitly
-    // anyway so this contract is self-documenting rather than relying on an
-    // implicit default (see this file's header — no fix was actually needed
-    // here, only depth was).
     gl.frontFace(gl.CCW);
     gl.cullFace(gl.BACK);
     gl.depthFunc(gl.LESS);
@@ -249,9 +183,6 @@ export class SceneRenderer3D {
     this.frameBuffer = createUniformBuffer(gl, FRAME_UNIFORM_FLOATS * 4, gl.DYNAMIC_DRAW);
     this.materialsBuffer = createUniformBuffer(gl, neededMaterialsBytes, gl.DYNAMIC_DRAW);
 
-    // Buffer OBJECT identity never changes after this point — both are
-    // fixed-size and rewritten in place via bufferSubData — so bind each to
-    // its binding point ONCE here rather than redundantly every frame.
     gl.bindBufferBase(gl.UNIFORM_BUFFER, FRAME_UBO_BINDING, this.frameBuffer);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, MATERIALS_UBO_BINDING, this.materialsBuffer);
   }
@@ -305,8 +236,6 @@ export class SceneRenderer3D {
     const packed = packMesh(mesh, materialIndexOf);
 
     const vertexBuffer = createArrayBuffer(gl, packed.vertices);
-    // packMesh (../buffers.ts) always returns indices as a Uint32Array —
-    // every draw call below uses gl.UNSIGNED_INT, never UNSIGNED_SHORT.
     const indexBuffer = createElementArrayBuffer(gl, packed.indices);
 
     const vao = createVao(gl, () => {
@@ -374,8 +303,6 @@ export class SceneRenderer3D {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(this.pipeline.program);
 
-    // One camera, one frustum: culled once per frame against the same matrix the shader draws with. There is
-    // no shadow or other pass with a different camera.
     extractFrustumPlanes(frame.viewProj, this.frustumPlanes);
     let drawCalls = 0;
     let instances = 0;
@@ -415,11 +342,9 @@ export class SceneRenderer3D {
     s[16] = frame.sunDir[0];
     s[17] = frame.sunDir[1];
     s[18] = frame.sunDir[2];
-    // s[19] left as pad (vec3 -> vec4 alignment, matches std140).
     s[20] = frame.dayNight;
     s[21] = frame.ambient;
     s[22] = frame.time;
-    // s[23] left as pad (struct rounds to a 16-byte/4-float multiple).
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.frameBuffer);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, s);
     gl.bindBuffer(gl.UNIFORM_BUFFER, null);
@@ -432,12 +357,9 @@ export class SceneRenderer3D {
     capacityFloats: number,
   ): WebGLBuffer {
     const gl = this.gl;
-    // Sized for the whole draw, not the surviving rows: the kept count moves every frame as the camera does,
-    // and a capacity that followed it would reallocate the buffer on every rise.
     const neededBytes = Math.max(capacityFloats * 4, FLOATS_PER_INSTANCE * 4);
     let entry = this.instanceBuffers.get(mesh);
     if (!entry || entry.capacityBytes < neededBytes) {
-      // The smaller buffer it replaces is deleted, not left to the garbage collector.
       if (entry) gl.deleteBuffer(entry.buffer);
       entry = { buffer: createArrayBuffer(gl, neededBytes, gl.DYNAMIC_DRAW), capacityBytes: neededBytes };
       this.instanceBuffers.set(mesh, entry);

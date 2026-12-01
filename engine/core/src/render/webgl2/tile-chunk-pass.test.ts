@@ -18,9 +18,8 @@ import {
 import type { TileChunkDecor } from "./tile-chunk-pass";
 
 const TILE = 4;
-const CHUNK_PX = CHUNK_TILES * TILE; // 128
+const CHUNK_PX = CHUNK_TILES * TILE;
 
-/** Two sheets on one page bitmap, and a third on its own. Frame `fN` sits at (N, 2N), N×N. */
 function atlases(): Map<string, LoadedAtlasImage> {
   const page = {} as ImageBitmap;
   const sheet = (id: string, bitmap: ImageBitmap, size: number): LoadedAtlasImage => ({
@@ -86,7 +85,6 @@ function decode(data: Uint8Array, i: number): Decoded {
   };
 }
 
-/** A decor for a world `tilesX × tilesY`: no ground, no shade, no edges, no speckles, until set. */
 function emptyDecor(tilesX: number, tilesY: number): TileChunkDecor {
   const n = tilesX * tilesY;
   return {
@@ -150,11 +148,11 @@ describe("speckleCut", () => {
 describe("planTileChunks", () => {
   it("puts each sprite in the chunk under its centre, in a stable compareSprite order", () => {
     const sprites = [
-      sprite(40, 1, { layer: 2, frame: "f1" }), // chunk (1, 0)
-      sprite(0, 5, { layer: 1, frame: "f2" }), // chunk (0, 0)
-      sprite(0, 3, { layer: 1, frame: "f3" }), // chunk (0, 0), same layer, higher up
-      sprite(0, 0, { layer: 0, frame: "f4" }), // chunk (0, 0)
-      sprite(70, 33, { frame: "f5" }), // chunk (2, 1)
+      sprite(40, 1, { layer: 2, frame: "f1" }),
+      sprite(0, 5, { layer: 1, frame: "f2" }),
+      sprite(0, 3, { layer: 1, frame: "f3" }),
+      sprite(0, 0, { layer: 0, frame: "f4" }),
+      sprite(70, 33, { frame: "f5" }),
     ];
     const plan = planTileChunks(sprites, atlases(), 3 * CHUNK_PX, 2 * CHUNK_PX, TILE);
     expect([plan.cols, plan.rows, plan.chunkPx]).toEqual([3, 2, CHUNK_PX]);
@@ -204,41 +202,37 @@ describe("planTileChunks", () => {
 
   it("puts the shade and edges of a ground tile on its sprites, and a decoration quad on the others", () => {
     const decor = emptyDecor(CHUNK_TILES * 2, CHUNK_TILES);
-    const ground = 1; // tile (1, 0)
+    const ground = 1;
     decor.ground[ground] = 1;
     decor.shade[ground] = -0.1;
     decor.edges[ground] = 5;
-    decor.shade[2] = 0.05; // tile (2, 0): no ground, a shade
-    decor.speckle[3] = 2; // tile (3, 0): no ground, speckles
-    decor.edges[3] = 1; // ignored: bands ride on ground tiles only
-    decor.speckle[CHUNK_TILES + 1] = 1; // tile (33, 0), the second chunk
+    decor.shade[2] = 0.05;
+    decor.speckle[3] = 2;
+    decor.edges[3] = 1;
+    decor.speckle[CHUNK_TILES + 1] = 1;
     const sprites = [sprite(1, 0), sprite(1, 0, { layer: 4, frame: "f2" }), sprite(2, 0, { layer: 2 })];
     const plan = planTileChunks(sprites, atlases(), 2 * CHUNK_PX, CHUNK_PX, TILE, decor);
     const first = plan.chunks[0];
     const second = plan.chunks[1];
     if (!first || !second) throw new Error("chunks missing");
     const got = [0, 1, 2, 3, 4].map((i) => decode(first.data, i));
-    // The ground tile's two sprites carry its shade and edges; the sprite on tile (2, 0) does not.
     const groundShade = shadeByte(Math.fround(-0.1));
     expect(got.slice(0, 3).map((d) => [d.kind, d.shade, d.edges])).toEqual([
       [0, groundShade, 5],
       [0, SHADE_NONE, 0],
       [0, groundShade, 5],
     ]);
-    // Then one decoration quad per tile without ground that has a shade or speckles, after every sprite.
     expect(got.slice(3).map((d) => [d.kind, d.cx, d.cy, d.w, d.shade, d.edges, d.speckle])).toEqual([
       [1, 10, 2, 4, shadeByte(Math.fround(0.05)), 0, 0],
       [1, 14, 2, 4, SHADE_NONE, 0, 2],
     ]);
     expect(first.segments).toEqual([{ atlasId: "terrain", texW: 256, texH: 256, first: 0, count: 5 }]);
-    // A chunk of decoration quads only gets a run with no texture.
     expect(second.segments).toEqual([{ atlasId: null, texW: 1, texH: 1, first: 0, count: 1 }]);
     expect(plan.decorInstances).toBe(3);
   });
 
   it("measures how far a sprite reaches past its chunk, so culling keeps it", () => {
     const big = sprite(31, 0, { width: 24, height: 8 });
-    // Centre x 126, half its larger side 12: 10 px past the chunk's right edge at 128 (and past its top).
     expect(planTileChunks([big], atlases(), 2 * CHUNK_PX, CHUNK_PX, TILE).overhang).toBe(10);
   });
 
@@ -349,7 +343,6 @@ function fakeGl(calls: Call[]): WebGL2RenderingContext {
     blendEquation: vi.fn(),
     blendFuncSeparate: vi.fn(),
     drawArraysInstanced: vi.fn(record("drawArraysInstanced")),
-    // A texture here would be the bake this pass replaces.
     texImage2D: vi.fn(record("texImage2D")),
     createTexture: vi.fn(record("createTexture")),
   };
@@ -373,7 +366,6 @@ function fakeStore(): GlAtlasStore {
 
 const VIEW = { scaleX: 1, scaleY: -1, offsetX: 0, offsetY: 0, timeSec: 0, windStrength: 1 };
 
-/** One ground sprite in each of the four chunks of a 2×2-chunk world, plus one on another bitmap in the first. */
 function fourChunks(): Sprite[] {
   return [sprite(0, 0), sprite(1, 0, { atlasId: "other", layer: 1 }), sprite(40, 0), sprite(0, 40), sprite(40, 40)];
 }
@@ -392,7 +384,6 @@ describe("TileChunkPass", () => {
     ]);
     expect(calls.filter((c) => c.op === "bufferData").every((c) => c.args[2] === 6)).toBe(true);
     expect(calls.some((c) => c.op === "texImage2D" || c.op === "createTexture")).toBe(false);
-    // The second run of the first chunk starts its attributes one instance in; sizes, rects and bits are integers.
     const iPointers = calls.filter((c) => c.op === "vertexAttribIPointer");
     expect(iPointers.slice(0, 3).map((c) => [c.args[0], c.args[4]])).toEqual([
       [1, 8],

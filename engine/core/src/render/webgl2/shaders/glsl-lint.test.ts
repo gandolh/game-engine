@@ -35,9 +35,6 @@ const SHADER_DIR = dirname(fileURLToPath(import.meta.url));
 
 const shaderFiles: string[] = globSync("**/*.glsl", { cwd: SHADER_DIR });
 
-// GLSL ES 3.00 keywords (current + "reserved for future use", per the spec
-// §3.6). Not exhaustive of every ES-family extension keyword, but covers
-// the set a shader author in this repo would plausibly collide with.
 const RESERVED = new Set<string>([
   "attribute",
   "const",
@@ -214,11 +211,6 @@ const RESERVED = new Set<string>([
   "using",
 ]);
 
-// Basic GLSL ES 3.00 type keywords used to anchor a declaration
-// ("TYPE identifier" followed by one of `; = , ) ( [`). This intentionally
-// does not fire on a type used as a constructor call with no following
-// identifier (e.g. `vec4(0.0, 0.0, 0.0, 1.0)` — no space + name between
-// `vec4` and `(`).
 const TYPES = [
   "float",
   "int",
@@ -260,21 +252,6 @@ const TYPES = [
 ];
 const DECLARATION_RE = new RegExp(`\\b(?:${TYPES.join("|")})\\s+([A-Za-z_]\\w*)\\s*(?=[;=,)([])`, "g");
 
-/** True iff `src`'s very first line (no leading blank line) is `#version 300 es`. */
-/**
- * Strip `//` line comments and block comments before applying the identifier and
- * colour-literal rules.
- *
- * Why: without this, the lint reads PROSE. Brief 07 hit exactly two false
- * positives, both in its own comments — the reserved-word scan flagged the word
- * `in` inside "a pseudo-random float in [0,1)", and the colour-literal scan
- * flagged `vec4(0,0,0,0)` inside "naturally evaluates to vec4(0,0,0,0)". A lint
- * error pointing at a sentence is confusing enough that the next author will
- * weaken the rule instead of fixing real code, so scan code only.
- *
- * Comment bodies are replaced with spaces (newlines preserved) so any line-based
- * reporting stays aligned with the original source.
- */
 function stripComments(src: string): string {
   let out = "";
   let i = 0;
@@ -312,7 +289,6 @@ function isFragmentShader(fileName: string): boolean {
   return fileName.endsWith(".frag.glsl");
 }
 
-/** True iff `src` declares `precision (lowp|mediump|highp) float;` anywhere. */
 function hasPrecisionQualifier(rawSrc: string): boolean {
   const src = stripComments(rawSrc);
   return /\bprecision\s+(?:lowp|mediump|highp)\s+float\s*;/.test(src);
@@ -325,17 +301,8 @@ function declaredIdentifiers(rawSrc: string): string[] {
   return names;
 }
 
-// Hex integer literal shaped like a packed RRGGBB/RRGGBBAA colour
-// (e.g. `0xFF6B35`) — valid GLSL ES integer-literal syntax, so the driver
-// would happily compile it; this project's palette rule forbids it anyway.
 const HEX_COLOR_RE = /\b0x[0-9a-fA-F]{6,8}\b/g;
 
-// A vec3/vec4 constructor called with 3-4 all-numeric-literal arguments —
-// the shape of a hardcoded RGB(A) colour constant. Known false-positive
-// risk: a genuine non-colour numeric vec3/vec4 (e.g. a hardcoded direction
-// or offset) has the same shape and will also be flagged; that trade-off is
-// accepted deliberately (an honest, occasionally-over-eager regex lint
-// beats a semantic check this project doesn't have the tooling to write).
 const RGB_LITERAL_RE = /\bvec[34]\(\s*[0-9]*\.?[0-9]+f?\s*(?:,\s*[0-9]*\.?[0-9]+f?\s*){2,3}\)/g;
 
 function findColorLiterals(rawSrc: string): string[] {
@@ -382,13 +349,11 @@ describe("GLSL lint guard — negative fixtures (must catch the failure)", () =>
   });
 
   it("does NOT flag a reserved word appearing only in a comment", () => {
-    // Regression guard for brief 07's false positive: the word `in` in prose.
     const src = "#version 300 es\nprecision highp float;\n// returns a pseudo-random float in [0,1)\nvoid main() {}\n";
     expect(declaredIdentifiers(src).filter((n) => RESERVED.has(n))).toEqual([]);
   });
 
   it("does NOT flag a colour literal appearing only in a comment", () => {
-    // Regression guard for brief 07's other false positive.
     const src =
       "#version 300 es\nprecision highp float;\n/* naturally evaluates to vec4(0,0,0,0) here */\nvoid main() {}\n";
     expect(findColorLiterals(src)).toEqual([]);

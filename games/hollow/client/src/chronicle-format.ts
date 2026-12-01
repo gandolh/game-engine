@@ -1,37 +1,7 @@
-/**
- * `chronicle-format.ts` — PURE data-shaping for the live chronicle (chunk
- * hollow-10b): turns a raw `ChronicleEvent` (an open `{tick, ontology,
- * ...body}` record — see `@hollow/sim-core/observe`'s `chronicle.ts`) into
- * a human-readable line, the agent id(s) a click on it should jump the
- * camera to, and a coarse filter category. No DOM, no worker access, no
- * `HOLLOW_PAL` — this module only shapes data; `chronicle-panel.ts` is the
- * DOM layer that consumes it (mirrors `render3d/overlay.ts`'s split between
- * pure helpers and the draw call, and `metrics-data.ts`'s split from
- * `dashboard-panel.ts`).
- *
- * Every ontology from the brief (ONT_FAMILY, ONT_COMMUNITY, ONT_SOCIAL,
- * ONT_STARVATION.ONSET) is handled explicitly; an unrecognized ontology
- * falls back to a plain "Event: <ontology>" line / "other" category / no
- * actors, rather than throwing — a `ChronicleEvent`'s body shape is only as
- * trustworthy as whatever ontology the sim happens to be emitting today.
- *
- * Chunk hollow-11b adds `ONT_SHOCK.*` (famine/boom/disaster/plague,
- * `@hollow/sim-core/protocols`'s environmental-shock ontology, hollow-11a).
- * A shock event has no single agent actor (`chronicleEventActors` returns
- * `[]`, same as any other non-agent-scoped event) and buckets into the
- * existing `"famine"` category (broadened from "starvation onset only" to
- * "environmental shock" — see `chronicleCategory`'s doc).
- */
 import { agentName } from "./agent-name";
 import { ONT_FAMILY, ONT_COMMUNITY, ONT_SOCIAL, ONT_STARVATION, ONT_SHOCK } from "@hollow/sim-core/protocols";
 import type { Shock, FamineShock, BoomShock, DisasterShock, PlagueShock } from "@hollow/sim-core/protocols";
 import type { ChronicleEvent } from "@hollow/sim-core/observe";
-
-// ---------------------------------------------------------------------------
-// Narrow, defensive field readers — a `ChronicleEvent`'s body fields are
-// `unknown` (the type is an open record), so every accessor below type-guards
-// rather than casting.
-// ---------------------------------------------------------------------------
 
 function num(ev: ChronicleEvent, key: string): number | undefined {
   const v = ev[key];
@@ -53,21 +23,11 @@ function numArr(ev: ChronicleEvent, key: string): number[] {
   return Array.isArray(v) ? v.filter((x): x is number => typeof x === "number") : [];
 }
 
-/** The nested `Shock` payload of an `ONT_SHOCK.*` event's body (see
- *  `protocols/shock.ts`'s `ShockAppliedBody` — the worker's chronicle
- *  capture spreads that body straight onto the `ChronicleEvent`, so `shock`
- *  is a nested object field, unlike every other flat field this module
- *  reads). Defensive, like every other reader here — a `ChronicleEvent`'s
- *  body shape is only as trustworthy as whatever the sim emits. */
 function shockField(ev: ChronicleEvent): Shock | undefined {
   const s = ev["shock"];
   if (s !== null && typeof s === "object" && "kind" in s) return s as Shock;
   return undefined;
 }
-
-// ---------------------------------------------------------------------------
-// chronicleCategory — coarse filter bucket, per the brief's category list.
-// ---------------------------------------------------------------------------
 
 export const CHRONICLE_CATEGORIES = [
   "births",
@@ -97,13 +57,8 @@ const ANTAG_ONTOLOGIES: ReadonlySet<string> = new Set([
   ONT_SOCIAL.RUMOR,
   ONT_SOCIAL.ATTACK,
 ]);
-/** Every environmental-shock ontology (chunk hollow-11b) — buckets into the
- *  same `"famine"` category as starvation-onset, see `chronicleCategory`. */
 const SHOCK_ONTOLOGIES: ReadonlySet<string> = new Set(Object.values(ONT_SHOCK));
 
-/** Buckets an ontology string into one of `CHRONICLE_CATEGORIES` — pure,
- *  total (every input maps to SOME category; `family.stage-changed` and any
- *  unrecognized ontology fall to `"other"`). */
 export function chronicleCategory(ontology: string): ChronicleCategory {
   if (ontology === ONT_FAMILY.BIRTH) return "births";
   if (ontology === ONT_FAMILY.DEATH) return "deaths";
@@ -116,16 +71,6 @@ export function chronicleCategory(ontology: string): ChronicleCategory {
   return "other";
 }
 
-// ---------------------------------------------------------------------------
-// chronicleEventActors — the agent id(s) a click on this event should jump
-// the camera to, primary actor first.
-// ---------------------------------------------------------------------------
-
-/** The agent id(s) this event concerns, primary actor first (empty for a
- *  pure-community event with no single agent, or an unrecognized ontology).
- *  Pure — reads only `ev`'s own fields, never touches live sim/render
- *  state (that's `main.ts`'s job once a caller has picked an id off this
- *  list). */
 export function chronicleEventActors(ev: ChronicleEvent): number[] {
   const o = ev.ontology;
   switch (o) {
@@ -179,14 +124,7 @@ export function chronicleEventActors(ev: ChronicleEvent): number[] {
   }
 }
 
-// ---------------------------------------------------------------------------
-// formatChronicleEvent — the human-readable line.
-// ---------------------------------------------------------------------------
-
 export interface ChronicleFormatOptions {
-  /** Same `ticksPerDay` the worker/sim were booted with — the year prefix
-   *  is `floor(tick / ticksPerDay)`, matching every other "year" derivation
-   *  in this client (e.g. `day-night.ts`'s header). */
   readonly ticksPerDay: number;
 }
 
@@ -201,9 +139,6 @@ function causeLabel(cause: string | undefined): string {
   return "unknown cause";
 }
 
-/** "a"/"an" — only the three life stages (`child`/`adult`/`elder`) are ever
- *  passed in, but this stays a general vowel check rather than a lookup
- *  table so it doesn't silently go stale if a stage name changes. */
 function article(word: string): string {
   return /^[aeiou]/i.test(word) ? "an" : "a";
 }
@@ -343,11 +278,6 @@ function bodyLine(ev: ChronicleEvent): string {
   }
 }
 
-/** One chronicle line for `ev`, e.g. `"Y12  Bram gifts food to Ada"` — a
- *  `"Y<year>  "` prefix (year = `floor(tick / ticksPerDay)`) followed by an
- *  ontology-specific, agent-named body line. Pure/total: every ontology this
- *  client's chronicle can receive is handled; anything else falls back to a
- *  plain `"Event: <ontology>"` body rather than throwing. */
 export function formatChronicleEvent(ev: ChronicleEvent, opts: ChronicleFormatOptions): string {
   const year = opts.ticksPerDay > 0 ? Math.floor(ev.tick / opts.ticksPerDay) : 0;
   return `Y${year}  ${bodyLine(ev)}`;

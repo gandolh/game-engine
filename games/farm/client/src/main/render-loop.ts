@@ -64,7 +64,6 @@ const HELD_TOOL_FRAME: Record<string, string> = { "tool/can": "tool/can-held" };
 export interface RenderLoopDeps {
   client: SimClient;
   renderer: RendererLike;
-  /** The shared frame profile (corpus brief 05); its timers are this loop's sub-timers. */
   profile: FrameProfile;
   keyboard: Keyboard;
   particles: ParticleSystem;
@@ -77,26 +76,17 @@ export interface RenderLoopDeps {
   ticksPerDay: number;
   ambient: AmbientLayer;
   juice: JuiceLayer;
-  /** The shared in-canvas @engine/ui host (surface + per-root dispatchers/mirrors). */
   uiHost: UIHost;
-  /** Current share-status text for the game-over panel (host owns the clipboard side effect). */
   getShareStatus: () => string;
   onFirstFrame?: () => void;
 }
 
-/** A draw loop paced by the display: `start()` it once, `stop()` it to cancel the pending frame. */
 export interface FrameLoop {
   start(): void;
   stop(): void;
   readonly running: boolean;
 }
 
-/**
- * One `frame(nowMs)` per `requestAnimationFrame` callback, with the callback's timestamp, and nothing
- * between callbacks (corpus brief 08, which reverted brief 84's `setTimeout(renderFrame, 0)`). The next
- * frame is requested after this one is drawn, so a frame that throws ends the loop, as before. `start()`
- * while running does nothing, so only one loop ever runs.
- */
 export function animationFrameLoop(
   frame: (nowMs: number) => void,
   request: (cb: (ts: number) => void) => number = (cb) => requestAnimationFrame(cb),
@@ -146,9 +136,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     getShareStatus,
   } = deps;
 
-  // Connection-lost banner (review item 19): onConnectionLost previously had no registered
-  // caller, so a dropped WebSocket froze the game with no visible feedback. No auto-reconnect
-  // this wave — this only makes the failure visible.
   const connectionLostBanner = document.createElement("div");
   connectionLostBanner.textContent = "Connection lost — reload the page to reconnect.";
   connectionLostBanner.style.cssText = [
@@ -172,9 +159,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
   });
 
   let firstFrameSignaled = false;
-  // Only the panel refs render-loop.ts itself still touches directly (hotkeys, the *Ctl wrapper
-  // casts) are destructured here — every panel renderUiPanels drives now reads straight off the
-  // `panels` bundle it's passed each frame (see render-ui-panels.ts).
   const {
     overlay,
     rightColumn,
@@ -189,15 +173,10 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
 
   const inspectCtl = inspectPanel as typeof inspectPanel & { setVisible(v: boolean): void };
 
-  // Diegetic HUD summon: J toggles the notice-board + standings-post from their world anchors to a
-  // screen-centred readout (todo decision #7 — in-world home + summon-on-demand).
   let hudSummoned = false;
 
-  // Pip's-farm marker — folded into the widget tree as a custom escape-hatch node (built once;
-  // per-frame it takes the live camera/zoom/time via setFrame, then lays out + renders like a panel).
   const pipMarker = createPipFarmMarker();
 
-  // The panels expose leaderboard/game-over open state via a wrapper the builder attached.
   const leaderboardCtl = leaderboard as typeof leaderboard & {
     setOpen(v: boolean): void;
     isOpen(): boolean;
@@ -208,9 +187,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     isOpen(): boolean;
   };
 
-  // Wheel over the scrollable right column scrolls the panel under the cursor instead of zooming
-  // the world. Capture-phase so it precedes the world's zoom handler; consume only when a panel
-  // actually took it.
   canvas.addEventListener(
     "wheel",
     (e) => {
@@ -225,16 +201,9 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     { capture: true, passive: false },
   );
 
-  /** The previous frame's animation-frame timestamp; `null` before the first frame. */
   let lastFrameMs: number | null = null;
   let gameOverShown = false;
-  // Layout caches: relayout a fixed-content panel on canvas-size change even when refresh() is
-  // unchanged (its screen anchor depends on canvas dimensions).
   const layoutCache = createLayoutCache();
-  // Keys typed BEFORE the first game frame (home-screen seed input, loading screen) accumulate
-  // in Keyboard.justPressed — nothing calls endFrame() until this loop runs — and would fire
-  // hotkeys (E/J/Tab + the panel toggles) spuriously on frame 1, write-through persisting bogus
-  // panel state. Drained once at the top of the first frame.
   let staleInputDrained = false;
 
   const spawnRainSplash = (wx: number, wy: number): void => {
@@ -279,25 +248,19 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     }
   };
 
-  // The shared profile's named timers (brief 05); a disabled profile records nothing.
   const frameProfiler = profile.timers;
   if (PROFILE_ENABLED) {
-    // Ask the renderer to time its screen-space UI flush (brief 118: the glyph-tint
-    // cost hides under render.endFrame, invisible to the panels sub-timer).
     renderer.profileUi = true;
     client.setProfiling(true);
     client.onProfile((_tick, report) => overlay.setWorkerReport(report));
 
     (window as unknown as { __frameProfile?: () => unknown }).__frameProfile = () => frameProfiler.report();
 
-    // Farm's export fields before the shared schema (run, display, camera, worker profile) ride along
-    // under `extra.farm`; the overlay shows the shared frame stats and carries the export button.
     profile.setSeed(seed);
     profile.setExtra(() => {
       const extra: Record<string, unknown> = {
         farm: farmProfileExtra({ overlay, camera: renderer.camera, context: { seed, maxDays, ticksPerDay } }),
       };
-      // `?tilechunks` (brief 21 spike): what the chunk pass holds and what its build cost. Absent without the flag.
       const chunks = tileChunkProfile();
       if (chunks !== null) {
         const { chunks: built, instances, decorInstances, bufferBytes, buildMs } = chunks.stats;
@@ -309,9 +272,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     profile.start();
   }
 
-  // A still right-click uses the selected tool on the tile under it. Pointer events (brief 35): a
-  // right press is a `pointerdown`, or — when another button is already down — a `pointermove`
-  // with `button` 2 (pointer events send one pointerdown per gesture); its release likewise.
   let clickStartX = 0;
   let clickStartY = 0;
   let rightDown = false;
@@ -327,7 +287,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     rightDown = false;
     if (!client.owner) return;
 
-    // Moved past the click slop: that was no click.
     if (pastSlop(e.clientX - clickStartX, e.clientY - clickStartY, clickSlopPx(e.pointerType))) return;
 
     const cam = _camera;
@@ -373,14 +332,12 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     canvas.style.cursor = url ? `url(${url}) 16 16, crosshair` : "crosshair";
   }
 
-  /** Draws one frame. `nowMs` is the animation frame's timestamp, aligned to the display. */
   function renderFrame(nowMs: number): void {
     if (!staleInputDrained) {
       staleInputDrained = true;
       keyboard.endFrame();
     }
     profile.beginFrame();
-    // Clamped to 0.1 s so the first frame after a hidden tab doesn't jump.
     const dt = lastFrameMs === null ? 0 : Math.min(Math.max(0, nowMs - lastFrameMs) / 1000, 0.1);
     lastFrameMs = nowMs;
 
@@ -585,10 +542,8 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
       }
 
       if (keyboard.justPressed("Tab")) leaderboardCtl.toggle();
-      if (keyboard.justPressed("KeyJ")) hudSummoned = !hudSummoned; // summon/dismiss diegetic HUD
+      if (keyboard.justPressed("KeyJ")) hudSummoned = !hudSummoned;
 
-      // Collapsible HUD panels (brief 117) — each toggles its own PanelPrefs entry + restructures
-      // its tree; the layout blocks below react to the next refresh()/toggleOpen() signal.
       if (keyboard.justPressed("KeyR")) relationshipMatrix.toggleOpen();
       if (keyboard.justPressed("KeyG")) wealthToggle.toggleOpen();
       if (keyboard.justPressed("KeyF")) rightColumn.toggleSection("observer");
@@ -635,8 +590,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
       ambient.pushSprites(renderer);
     });
 
-    // setCloudOptions is required on RendererLike (one backend), so no capability
-    // guard is needed. Options are CONSUMED each frame — re-set every frame.
     const wSnap = client.latestSnapshot()?.weather;
     const condition = wSnap?.condition ?? "normal";
     let cloudCoverage: number;
@@ -669,13 +622,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
       gameOverCtl.setOpen(true);
     }
 
-    // In-canvas UI: submit the whole @engine/ui layer through the shared surface BEFORE endFrame()
-    // (the renderer flushes the UI draw-list inside endFrame, painting it over the world). Each
-    // panel's refresh() returns whether LAYOUT-AFFECTING content changed; gate the expensive
-    // computeLayout + a11y-mirror reconcile behind it (content changes at sim-tick rate, not frame
-    // rate). renderTree re-submits the (already laid-out) tree EVERY frame; drawIcons/drawGhost run
-    // after renderTree (they need up-to-date rects) and before surface.end(). This mirrors the
-    // Citadel main.ts UI-driving block (one surface, many roots, each anchored independently).
     frameProfiler.time("panels", () => {
       renderUiPanels(panels, {
         surface: uiHost.surface,
@@ -706,9 +652,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     if (PROFILE_ENABLED && renderer.lastUiFlush !== undefined) {
       frameProfiler.add("ui.flush", renderer.lastUiFlush.ms);
     }
-    // sweep-05: draw-group coalescing counters. `draw.groups` is the MAIN sprite
-    // pass only; `draw.ghostGroups` is the separate occluder-redraw pass, kept
-    // apart so it can't inflate the groups/sprites ratio this exists to measure.
     if (PROFILE_ENABLED && renderer.lastDrawStats !== undefined) {
       frameProfiler.add("draw.ghostGroups", renderer.lastDrawStats.ghostGroups);
       frameProfiler.add("draw.sprites", renderer.lastDrawStats.sprites);
@@ -716,7 +659,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
       frameProfiler.add("render.ghost", renderer.lastDrawStats.ghostMs);
       frameProfiler.add("draw.atlases", renderer.lastDrawStats.atlases);
     }
-    // `?tilechunks` (brief 21 spike): the chunk pass's CPU ms and GL draws this frame. Absent without the flag.
     const chunks = PROFILE_ENABLED ? tileChunkProfile() : null;
     if (chunks !== null) {
       frameProfiler.add("render.tileChunks", chunks.stats.lastMs);
@@ -725,8 +667,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
 
     overlay.update({ tick: client.tick, alpha: 0, entityCount: client.entityCount });
 
-    // The `frame` timer, the draw-group and UI-quad counters, the GL counters and the overlay's report
-    // all come from the shared profile (brief 05).
     profile.endFrame({ drawGroups: renderer.lastDrawStats?.groups, uiQuads: renderer.lastUiFlush?.quads });
   }
 

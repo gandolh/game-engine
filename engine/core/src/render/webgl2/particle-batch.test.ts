@@ -4,12 +4,6 @@ import { ParticleBatch } from "./particle-batch";
 import type { ViewUniform } from "../view-uniform";
 import type { ParticleSystem, GpuParticleView } from "../particles";
 
-// node's vitest env has no real WebGL2. Per project convention (mock GL objects,
-// never a real context — see ../webgpu/renderer.test.ts, ./program.test.ts,
-// ./gl-context.test.ts), this drives ParticleBatch against a fake
-// WebGL2RenderingContext wrapped in a real GlContext (via createGlContext +a
-// fake canvas), so `target.isLost()` behaves exactly as production code sees it.
-
 interface Call {
   fn: string;
   args: unknown[];
@@ -181,7 +175,6 @@ describe("ParticleBatch", () => {
     batch.draw(ctx, VIEW, makeParticles(many));
     const bufferDataCallsAfter = gl.calls.filter((c) => c.fn === "bufferData").length;
 
-    // Initial capacity is 256 < 300, so a grow must allocate a new buffer.
     expect(bufferDataCallsAfter).toBeGreaterThan(bufferDataCallsBefore);
     const drawCalls = gl.calls.filter((c) => c.fn === "drawArraysInstanced");
     expect(drawCalls[drawCalls.length - 1]?.args).toEqual([gl.TRIANGLES, 0, 6, 300]);
@@ -191,11 +184,6 @@ describe("ParticleBatch", () => {
     const { ctx, gl } = makeCtx();
     const batch = new ParticleBatch(ctx);
 
-    // Simulate context loss the same way GlContext exposes it in production:
-    // dispatch the DOM event it listens for is not available on this fake
-    // canvas (addEventListener is a no-op stub), so drive isLost() by casting
-    // — this test only needs to prove the *guard*, not GlContext's own loss
-    // wiring (that is ./gl-context.test.ts's job).
     vi.spyOn(ctx, "isLost").mockReturnValue(true);
 
     batch.draw(ctx, VIEW, makeParticles([{ x: 0, y: 0, size: 1, shape: "rect", r: 1, g: 1, b: 1, alpha: 1 }]));

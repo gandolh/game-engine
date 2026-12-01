@@ -34,7 +34,7 @@ describe("LineageRegistry", () => {
     expect(reg.get(1)!.deathTick).toBe(500);
     expect(reg.get(1)!.deathCause).toBe("oldAge");
 
-    reg.markDeath(999, 500, "starvation"); // no-op, no throw
+    reg.markDeath(999, 500, "starvation");
     expect(reg.get(999)).toBeUndefined();
   });
 
@@ -55,7 +55,7 @@ describe("LineageRegistry", () => {
       reg.record({ id: 2, genome: fakeGenome(), parents: null, birthTick: 0 });
       reg.record({ id: 3, genome: fakeGenome(), parents: null, birthTick: 0 });
       reg.record({ id: 10, genome: fakeGenome(), parents: [1, 2], birthTick: 10 });
-      reg.record({ id: 11, genome: fakeGenome(), parents: [1, 3], birthTick: 10 }); // half-sibling (shares parent 1)
+      reg.record({ id: 11, genome: fakeGenome(), parents: [1, 3], birthTick: 10 });
       expect(reg.areCloseKin(10, 11)).toBe(true);
     });
 
@@ -74,7 +74,7 @@ describe("LineageRegistry", () => {
       reg.record({ id: 10, genome: fakeGenome(), parents: [1, 2], birthTick: 10 });
       reg.record({ id: 11, genome: fakeGenome(), parents: null, birthTick: 10 });
       reg.record({ id: 20, genome: fakeGenome(), parents: [10, 11], birthTick: 20 });
-      expect(reg.areCloseKin(1, 20)).toBe(false); // grandparent/grandchild
+      expect(reg.areCloseKin(1, 20)).toBe(false);
     });
   });
 
@@ -88,12 +88,12 @@ describe("LineageRegistry", () => {
 
     it("reflects the deepest parent -> child -> grandchild chain", () => {
       const reg = new LineageRegistry();
-      reg.record({ id: 1, genome: fakeGenome(), parents: null, birthTick: 0 }); // gen 0
-      reg.record({ id: 2, genome: fakeGenome(), parents: null, birthTick: 0 }); // gen 0
-      reg.record({ id: 10, genome: fakeGenome(), parents: [1, 2], birthTick: 10 }); // gen 1
-      reg.record({ id: 11, genome: fakeGenome(), parents: null, birthTick: 10 }); // gen 0
+      reg.record({ id: 1, genome: fakeGenome(), parents: null, birthTick: 0 });
+      reg.record({ id: 2, genome: fakeGenome(), parents: null, birthTick: 0 });
+      reg.record({ id: 10, genome: fakeGenome(), parents: [1, 2], birthTick: 10 });
+      reg.record({ id: 11, genome: fakeGenome(), parents: null, birthTick: 10 });
       expect(reg.generationsOfDescent()).toBe(1);
-      reg.record({ id: 20, genome: fakeGenome(), parents: [10, 11], birthTick: 20 }); // gen 2
+      reg.record({ id: 20, genome: fakeGenome(), parents: [10, 11], birthTick: 20 });
       expect(reg.generationsOfDescent()).toBe(2);
     });
   });

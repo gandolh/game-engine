@@ -1,26 +1,3 @@
-/**
- * Farm Valley playback controls — Pause/Step/Skip/Speed + Help modal, rendered IN-CANVAS via
- * `@engine/ui`.
- *
- * Ports the old DOM `ui/playback-controls.ts` (`PlaybackControlsPanel`) onto the create/refresh
- * pattern established by `createResourceHud` (Citadel) / `createWorldClock` (Farm): a retained
- * widget tree built ONCE by {@link createPlaybackControls}, then `refresh(state)` re-binds button
- * labels/state each frame. Buttons are wired to `actions` — the SAME command path the old DOM
- * click handlers drove (mouse, keyboard via the dispatcher, and the a11y mirror all share it).
- *
- * The Help modal is a SECOND toggle-able root (mirrors Citadel's `SettingsModal` pattern): its
- * `getHelpRoot()` returns `null` while closed so the host's dispatcher/a11y-mirror pair for it is
- * inert, and returns the modal's `ContainerNode` while open. The `?` button toggles it; a Close
- * button and (by convention, wired by the host) Escape close it.
- *
- * ⚠️ Icon note: the DOM version used emoji glyphs (⏸ ⏭ ★) and non-ASCII bullets. `@engine/ui`'s
- * text stack (now the authored UNSCII pixel font) still only covers printable ASCII, so button
- * labels stay plain text ("Pause"/"Step"/"Skip") and the help modal's key-binding rows use the
- * literal key names. The `@engine/ui` icon set has no pause/step/skip glyphs (buildings/tools/
- * goods only), so there's nothing to swap the labels for yet.
- *
- * EDG32-only: every colour is an `EDG.*` constant.
- */
 import { EDG } from "@engine/core";
 import { box, button, label, panel } from "@engine/ui";
 import type { ButtonNode, ContainerNode, LabelNode } from "@engine/ui";
@@ -78,7 +55,6 @@ export interface PlaybackState {
   speed: number;
 }
 
-/** Callbacks into the host's command path — the SAME ones the old DOM handlers invoked. */
 export interface PlaybackActions {
   togglePause(): void;
   setSpeed(n: number): void;
@@ -86,25 +62,13 @@ export interface PlaybackActions {
   skipToHighlight(): void;
 }
 
-/** The retained playback-controls bar plus its (separately toggleable) Help modal. */
 export interface PlaybackControls {
-  /** The controls-bar root — pass to `computeLayout` / `renderTree` / `mirror.update`. */
   readonly root: ContainerNode;
-  /** Returns the help modal's root while open, or `null` while closed (a second UI root). */
   getHelpRoot(): ContainerNode | null;
-  /** Whether the help modal is currently open. */
   isHelpOpen(): boolean;
-  /** Open the help modal. */
   openHelp(): void;
-  /** Close the help modal. */
   closeHelp(): void;
-  /** Toggle the help modal. */
   toggleHelp(): void;
-  /**
-   * Re-bind button labels/state from the latest playback state. Call once per frame.
-   * Returns `true` when LAYOUT-AFFECTING content changed (the pause label flip); speed-highlight
-   * state changes don't affect layout and are not folded in.
-   */
   refresh(state: PlaybackState): boolean;
 }
 
@@ -144,7 +108,6 @@ function buildHelpModal(onClose: () => void): ContainerNode {
   return panel({ direction: "column", gap: 8, align: "stretch" }, [header, ...rows]);
 }
 
-/** Flip the pause button's label without disturbing its interaction state. */
 function setPauseLabel(btn: ButtonNode, paused: boolean): boolean {
   const text = paused ? "Resume" : "Pause";
   if (btn.label === text) return false;
@@ -152,7 +115,6 @@ function setPauseLabel(btn: ButtonNode, paused: boolean): boolean {
   return true;
 }
 
-/** Mark a speed button as the active speed (pressed look) or release it, per resource-hud's pattern. */
 function setSpeedActive(btn: ButtonNode, isActive: boolean): void {
   if (isActive) {
     if (btn.state === "normal") btn.state = "active";
@@ -161,10 +123,6 @@ function setSpeedActive(btn: ButtonNode, isActive: boolean): void {
   }
 }
 
-/**
- * Build the retained playback-controls widget tree (+ help modal). The tree is created once;
- * `refresh` mutates it per frame (no re-allocation).
- */
 export function createPlaybackControls(actions: PlaybackActions): PlaybackControls {
   let helpOpen = false;
 

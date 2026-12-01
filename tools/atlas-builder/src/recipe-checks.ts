@@ -1,24 +1,8 @@
-/**
- * Recipe checks (corpus brief 11): three habits pixel artists rely on, checked over every recipe's character
- * grid. The rules are borrowed from sprite-gen's `pixel-draw` (G5, G6, G8), not its code.
- *
- * - `lone-pixel`: an opaque pixel with no opaque pixel among its eight neighbours. Tiles are exempt: they
- *   repeat and may sparkle.
- * - `corners`: the four corner pixels of a frame are transparent. Tiles are exempt.
- * - `floor-row` and `height`: the frames of one set (the same name up to the last segment, such as one
- *   farmer's poses) stand on one floor row, and their opaque heights stay within a pixel of each other.
- *   Frames are compared with the set's frames of the same size only: a 24 px walk and a 16 px action pose
- *   are drawn at different scales, so their rows don't line up. The most common floor and height are the
- *   reference; a frame off it is reported.
- *
- * A frame that breaks a rule on purpose goes on its recipe package's allowlist, with a reason.
- */
 import type { AtlasRecipe, RecipeAllowance, RecipeRule, Rgba } from "./config";
 
 export interface RecipeFinding {
   rule: RecipeRule;
   frame: string;
-  /** The pixel the finding is about, from the frame's top-left. */
   x: number;
   y: number;
   detail: string;
@@ -26,7 +10,6 @@ export interface RecipeFinding {
 
 const isTile = (name: string): boolean => name.startsWith("tile/");
 
-/** The set a frame belongs to: its name up to the last segment. */
 function setOf(name: string): string {
   const cut = name.lastIndexOf("/");
   return cut < 0 ? name : name.slice(0, cut);
@@ -39,7 +22,6 @@ function opaqueAt(r: AtlasRecipe, opaque: Opaque, x: number, y: number): boolean
   return row !== undefined && x >= 0 && x < row.length && opaque(row.charAt(x));
 }
 
-/** `lone-pixel` and `corners` for one frame. */
 export function checkFrame(r: AtlasRecipe, opaque: Opaque): RecipeFinding[] {
   if (isTile(r.name)) return [];
   const findings: RecipeFinding[] = [];
@@ -69,7 +51,6 @@ export function checkFrame(r: AtlasRecipe, opaque: Opaque): RecipeFinding[] {
   return findings;
 }
 
-/** The first and last rows holding an opaque pixel, or `null` for an empty frame. */
 function opaqueRows(r: AtlasRecipe, opaque: Opaque): { top: number; bottom: number } | null {
   let top = -1;
   let bottom = -1;
@@ -85,7 +66,6 @@ function opaqueRows(r: AtlasRecipe, opaque: Opaque): { top: number; bottom: numb
   return top < 0 ? null : { top, bottom };
 }
 
-/** The most common value; on a tie, the one seen first. */
 function mode(values: readonly number[]): number {
   const counts = new Map<number, number>();
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
@@ -94,7 +74,6 @@ function mode(values: readonly number[]): number {
   return best;
 }
 
-/** `floor-row` and `height` across the frames of each set of two or more, frame size by frame size. */
 export function checkSets(recipes: readonly AtlasRecipe[], opaque: Opaque): RecipeFinding[] {
   const sets = new Map<string, AtlasRecipe[]>();
   for (const r of recipes) {
@@ -108,7 +87,6 @@ export function checkSets(recipes: readonly AtlasRecipe[], opaque: Opaque): Reci
   for (const frames of sets.values()) {
     const measured = frames.flatMap((r) => {
       const rows = opaqueRows(r, opaque);
-      // The floor is counted from the frame's bottom edge, so frames of different sizes compare.
       return rows === null
         ? []
         : [{ r, floor: r.pixels.length - 1 - rows.bottom, bottom: rows.bottom, height: rows.bottom - rows.top + 1 }];
@@ -140,7 +118,6 @@ export function checkSets(recipes: readonly AtlasRecipe[], opaque: Opaque): Reci
   return findings;
 }
 
-/** Every finding over a game's recipes. `swatches` says which characters are opaque (alpha above 0). */
 export function checkRecipes(
   recipes: readonly AtlasRecipe[],
   swatches: Readonly<Record<string, Rgba>>,
@@ -149,14 +126,12 @@ export function checkRecipes(
   return [...recipes.flatMap((r) => checkFrame(r, opaque)), ...checkSets(recipes, opaque)];
 }
 
-/** Whether an allowance covers a finding: the same rule, and the frame itself or `its-set/*`. */
 export function isAllowed(finding: RecipeFinding, allow: readonly RecipeAllowance[]): boolean {
   return allow.some(
     (a) => a.rule === finding.rule && (a.frame === finding.frame || a.frame === `${setOf(finding.frame)}/*`),
   );
 }
 
-/** One line per finding: the frame, the rule, the pixel and what is wrong. */
 export function formatFinding(f: RecipeFinding): string {
   return `${f.frame}: ${f.rule} at (${f.x}, ${f.y}): ${f.detail}`;
 }

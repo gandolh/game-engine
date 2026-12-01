@@ -70,14 +70,9 @@ describe("crossoverGenomes — heritability (chunk hollow-05)", () => {
       ) {
         hairMatches++;
       }
-      // Always a valid role from the palette-role arrays, mutation or not.
       expect(SKIN_TONE_ROLES).toContain(child.appearance.skinTone);
       expect(HAIR_TONE_ROLES).toContain(child.appearance.hairTone);
     }
-    // MUTATION_ROLE_FLIP_PROBABILITY is small (0.05) -- the vast majority
-    // should match a parent; a generous 0.8 floor absorbs sampling noise
-    // without being so loose it'd pass if crossover were broken (e.g.
-    // always returning a random unrelated role).
     expect(skinMatches / N).toBeGreaterThan(0.8);
     expect(hairMatches / N).toBeGreaterThan(0.8);
   });

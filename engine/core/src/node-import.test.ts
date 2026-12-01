@@ -4,14 +4,6 @@ import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
-// audit-19: nothing enforced decisions.md's "the WebGL2 renderer must be imported
-// DYNAMICALLY" constraint — the corpus records that this broke every Node consumer
-// once already, and "typecheck plus 689 passing tests did not catch it" (both run
-// under a bundler-aware resolver, which is exactly what hides the bug). This file
-// drives the import through `tsx`, the same loader every real Node consumer starts
-// with (`tsx src/index.ts` in all 7 tool/server start scripts) — see
-// engine/core/src/node-import-check.ts for the script that gets run.
-
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../../..");
 const scriptPath = path.join(here, "node-import-check.ts");
@@ -19,7 +11,6 @@ const tsxBin = path.join(repoRoot, "node_modules", ".bin", "tsx");
 
 describe("Node-context import smoke test (audit-19)", () => {
   it("resolves @engine/core and @engine/core/render through tsx, with no bundler in the loop", () => {
-    // Fail loud here rather than let spawnSync produce a cryptic ENOENT below.
     expect(
       fs.existsSync(tsxBin),
       `tsx binary not found at ${tsxBin} — every Node consumer (both game servers, ` +
@@ -67,8 +58,6 @@ describe("Node-context import smoke test (audit-19)", () => {
       .split("\n")
       .filter((line) => !line.trim().startsWith("//") && line.includes("webgl2/"));
 
-    // Guard against this check silently going stale if webgl2 is ever relocated/renamed
-    // out from under it.
     expect(webgl2Lines.length).toBeGreaterThan(0);
 
     for (const line of webgl2Lines) {

@@ -1,4 +1,3 @@
-/** Barrel for the six SCENARIO fixtures (grow/starve/siege/sack/fire/disease). */
 export { findClear, findStone, findConnectedStone, link } from "./helpers";
 export { buildGrowScenario } from "./grow";
 export { buildStarveScenario } from "./starve";

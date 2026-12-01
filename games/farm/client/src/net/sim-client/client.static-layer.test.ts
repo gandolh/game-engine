@@ -4,9 +4,6 @@ import { encodeStaticLayer } from "@farm/sim-core/protocol";
 import type { SimStaticLayerMsg } from "@farm/sim-core/protocol";
 import { SimClient } from "./client";
 
-// Corpus brief 34: the static layer arrives as a tile grid, and the client hands the bake the sprite list it was
-// packed from.
-
 function makeClient(): { client: SimClient; deliver: (data: unknown) => void } {
   const ws = {
     onopen: null as (() => void) | null,

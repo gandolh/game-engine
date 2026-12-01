@@ -32,7 +32,6 @@ export interface ComputeLayoutOptions {
   height?: number;
 }
 
-/** Intrinsic (content) size of a node in px, before grow/stretch redistribution. */
 interface Intrinsic {
   width: number;
   height: number;
@@ -48,43 +47,24 @@ function gapOf(node: UINode, theme: Theme): number {
   return node.layout.gap ?? theme.gap;
 }
 function paddingOf(node: UINode, theme: Theme): Padding {
-  // Containers AND buttons default to the theme padding (a button needs breathing room
-  // around its label, and the render walk centres the label in a theme-padding box — both
-  // passes must agree or the label overflows a text-tight background). Labels are bare text.
   const padded = isContainer(node) || node.kind === "button";
   return resolvePadding(node.layout.padding, padded ? theme.padding : 0);
 }
 
-/** Intrinsic text size of a label/button's string at its resolved scale. */
-/**
- * Intrinsic size of `text`. When `maxWidth` is given the text WRAPS to it, so the box grows
- * taller instead of running off the side of its panel — the width is then the widest resulting
- * line (never more than `maxWidth`), not the unwrapped single-line measure.
- */
 function textSize(text: string, scale: number, maxWidth?: number): Intrinsic {
   if (maxWidth === undefined) {
-    // `layoutText` splits on explicit `\n`; its `width` is the WIDEST resulting line and its
-    // `height` covers every line. A multi-line label/button (e.g. an observer farmer row, or the
-    // wrapped weather forecast) must be measured by that per-line width — NOT `measureText`, which
-    // ignores `\n` and counts the whole string as one line, inflating a 6-line row to ~6× its true
-    // width and dragging the whole panel wider (the "Farmers panel exceeds width" report). Height
-    // already used `layoutText`; this makes width agree.
     const l = layoutText(text, { scale });
     return { width: l.width, height: l.height };
   }
-  // Wrapped: `TextLayout.width` is already the widest resulting LINE, so the box takes the
-  // wrapped width (never more than maxWidth) and grows in height instead.
   const l = layoutText(text, { scale, maxWidth });
   return { width: Math.min(l.width, maxWidth), height: l.height };
 }
 
-/** Intrinsic size of an icon at its resolved scale: a square `ICON_SIZE * scale` box. */
 function iconSize(scale: number): Intrinsic {
   const s = ICON_SIZE * scale;
   return { width: s, height: s };
 }
 
-/** Pass 1: compute and cache each node's intrinsic size; returns this node's. */
 function measureNode(node: UINode, theme: Theme, cache: Map<number, Intrinsic>): Intrinsic {
   let size: Intrinsic;
 
@@ -97,26 +77,18 @@ function measureNode(node: UINode, theme: Theme, cache: Map<number, Intrinsic>):
   } else if (node.kind === "button") {
     const scale = node.scale ?? theme.textScale;
     const pad = paddingOf(node, theme);
-    // An icon button sizes from the icon's square box instead of the (still-required, but
-    // visually hidden) label text — see `ButtonNode.icon` / the render walk in `../widget/render`.
     const t = node.icon ? iconSize(scale) : textSize(node.label, scale);
     size = {
       width: t.width + pad.left + pad.right,
       height: t.height + pad.top + pad.bottom,
     };
   } else if (node.kind === "custom") {
-    // A custom-draw leaf has no intrinsic content size — it is sized entirely by `layout.width`/
-    // `height` (applied by the fixed-size override below) or by a parent `grow`/`align:"stretch"`.
     size = { width: 0, height: 0 };
   } else if (node.kind === "slider") {
-    // A slider has no intrinsic *width* (a value range is dimensionless) — fall back to a sensible
-    // default unless pinned via `width`/`grow`. Its intrinsic height is the default track height.
     size = { width: SLIDER_DEFAULT_WIDTH, height: SLIDER_DEFAULT_HEIGHT };
   } else if (node.kind === "checkbox") {
-    // A checkbox is a square box (as tall as one line of label text) plus, when labelled, a gap
-    // and the inline label. The render walk uses the same box-size/gap math, so they must agree.
     const scale = node.scale ?? theme.textScale;
-    const lineH = textSize("M", scale).height; // representative single-line height
+    const lineH = textSize("M", scale).height;
     const boxSize = lineH;
     let width = boxSize;
     let height = boxSize;
@@ -127,7 +99,6 @@ function measureNode(node: UINode, theme: Theme, cache: Map<number, Intrinsic>):
     }
     size = { width, height };
   } else {
-    // Container: pack children intrinsically.
     const pad = paddingOf(node, theme);
     const gap = gapOf(node, theme);
     const dir = dirOf(node);
@@ -135,8 +106,6 @@ function measureNode(node: UINode, theme: Theme, cache: Map<number, Intrinsic>):
     let cross = 0;
     let count = 0;
     for (const child of node.children) {
-      // Always measure (fills the cache for `arrange`), but overlay children are OUT of flow — they
-      // contribute nothing to the parent's intrinsic size (see `LayoutProps.overlay`).
       const c = measureNode(child, theme, cache);
       if (child.layout.overlay) continue;
       const cMain = dir === "row" ? c.width : c.height;
@@ -154,7 +123,6 @@ function measureNode(node: UINode, theme: Theme, cache: Map<number, Intrinsic>):
     };
   }
 
-  // Fixed sizes override intrinsic on each axis.
   if (node.layout.width !== undefined) size.width = node.layout.width;
   if (node.layout.height !== undefined) size.height = node.layout.height;
 
@@ -162,7 +130,6 @@ function measureNode(node: UINode, theme: Theme, cache: Map<number, Intrinsic>):
   return size;
 }
 
-/** Pass 2: place `node` at (x,y) with the given outer size, then recurse into children. */
 function arrange(
   node: UINode,
   x: number,
@@ -188,11 +155,8 @@ function arrange(
   const mainAvail = dir === "row" ? innerW : innerH;
   const crossAvail = dir === "row" ? innerH : innerW;
 
-  // Split flow (normal) children from overlay children. Overlay children are placed separately
-  // (filling the inner box) and never enter the main-axis packing / gap accounting.
   const flow = node.children.filter((c) => !c.layout.overlay);
 
-  // Sum intrinsic main sizes + total grow weight (flow children only).
   let usedMain = 0;
   let totalGrow = 0;
   const n = flow.length;
@@ -214,7 +178,6 @@ function arrange(
     if (totalGrow > 0 && grow > 0) childMain += (leftover * grow) / totalGrow;
 
     const childCrossIntrinsic = dir === "row" ? ci.height : ci.width;
-    // Cross-axis size + offset from alignment.
     let childCross = childCrossIntrinsic;
     let crossOffset = 0;
     if (align === "stretch") {
@@ -223,7 +186,7 @@ function arrange(
       crossOffset = (crossAvail - childCrossIntrinsic) / 2;
     } else if (align === "end") {
       crossOffset = crossAvail - childCrossIntrinsic;
-    } // "start" → 0
+    }
 
     let cx: number;
     let cy: number;
@@ -245,10 +208,6 @@ function arrange(
     cursor += childMain + gap;
   }
 
-  // Overlay children: out of flow — fill the parent's inner content box (honouring any pinned
-  // width/height), so they can paint over the flow siblings without shifting them. Arranged after
-  // the flow pass; `renderTree` paints children in array order, so an overlay declared LAST draws
-  // on top.
   for (const child of node.children) {
     if (!child.layout.overlay) continue;
     const ow = child.layout.width ?? innerW;

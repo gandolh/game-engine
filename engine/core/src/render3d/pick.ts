@@ -1,8 +1,3 @@
-/**
- * Screen → world ray casting + intersection tests, for click-to-inspect style
- * picking against a 3D scene. Pure math; no DOM (the caller supplies pixel
- * coordinates + viewport size already resolved from whatever input event).
- */
 import type { Vec3 } from "./types";
 import { cross, dot, normalize, sub } from "./geometry";
 import { invert, transformPoint, type Mat4 } from "./mat4";
@@ -42,7 +37,6 @@ export function rayIntersectAABB(ray: Ray, min: Vec3, max: Vec3): number | null 
     const lo = min[axis] as number;
     const hi = max[axis] as number;
     if (Math.abs(d) < 1e-12) {
-      // Ray parallel to this slab: miss unless origin is within it.
       if (o < lo || o > hi) return null;
       continue;
     }

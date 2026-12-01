@@ -80,7 +80,6 @@ export function deliberateHoarder(farmer: GameEntity, ctx: DeliberateContext): v
     deliberateTill(farmer, occupied, 1, 3);
   }
   const features = (farmer.beliefs.data.tileFeatures as TileFeature[] | undefined) ?? [];
-  // Skill-gated non-farm lean (shared valuation): mild diversifier.
   const focus = nonFarmFocus(farmer, TEMPERAMENT.hoarder!);
   const gb = gatherBias(focus, 1, 9);
   deliberateResourceGather(farmer, features, gb.maxActions, gb.priority, gb.preferKind);
@@ -228,9 +227,6 @@ export function deliberateHoarder(farmer: GameEntity, ctx: DeliberateContext): v
     deliberateHarborContract(farmer, openContracts, tol, reserve, 5, -2);
   }
 
-  // Festival is pushed BEFORE tavern (both -2, stable sort) so a farmer whose
-  // tavern-visit day coincides with a festival heads to the podium, not the
-  // tavern — see FESTIVAL_FRONT_PRIORITY's doc comment in watering/social.ts.
   deliberateFestivalGather(farmer, FESTIVAL_FRONT_PRIORITY);
   deliberateTavernGather(farmer, -2);
   deliberateSleep(farmer);

@@ -20,6 +20,5 @@ engine/ui/src/text/glyphs/unscii16.ts
 .turbo/
 
 # Not source.
-media/
 inspirations/
 package-lock.json

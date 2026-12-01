@@ -1,16 +1,7 @@
-/**
- * Seasonal cycle for Citadel. The year is divided into four equal seasons;
- * the grain multiplier models seasonal crop yields.
- */
-
 export type Season = "spring" | "summer" | "autumn" | "winter";
 
 const SEASON_ORDER: readonly Season[] = ["spring", "summer", "autumn", "winter"];
 
-/**
- * Return the season for a given (0-based) day, given the number of days in a
- * year. Days wrap modulo the year length; each season is one quarter.
- */
 export function getSeason(day: number, daysPerYear: number): Season {
   if (daysPerYear <= 0) return "spring";
   const perSeason = daysPerYear / 4;
@@ -19,7 +10,6 @@ export function getSeason(day: number, daysPerYear: number): Season {
   return SEASON_ORDER[idx]!;
 }
 
-/** Grain yield multiplier per season. */
 export function grainMultiplier(season: Season): number {
   switch (season) {
     case "spring":

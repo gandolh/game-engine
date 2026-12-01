@@ -1,17 +1,3 @@
-/**
- * `shock-panel.ts` — the director's environmental-shock DOM bar (chunk
- * hollow-11b): Famine/Boom/Disaster/Plague buttons, each backed by a small
- * param control (resource kind, magnitude/factor, window length, plague
- * need/rate) initialized to `shock-form.ts`'s sane per-kind defaults. Firing
- * a shock never mutates sim state directly — it only calls
- * `callbacks.onFireShock(shock)`, which `main.ts` wires to the worker's
- * `{type:"shock", shock}` message (the ONLY path that calls
- * `sim.scheduleShock`, see `worker/sim-worker.ts`'s header) — this module
- * has no worker access at all.
- *
- * Palette purity: every color is set via inline `style.color`/`background`
- * from a `HOLLOW_PAL.*` role, same idiom as `export-panel.ts`.
- */
 import type { ResourceKind } from "@hollow/sim-core/world";
 import type { ShockKind } from "@hollow/sim-core/protocols";
 import { HOLLOW_PAL } from "./render/hollow-palette";
@@ -37,9 +23,6 @@ function el(tag: string, className: string, text?: string): HTMLElement {
   return node;
 }
 
-/** Builds the (unattached) shock control bar. Starts on the first
- *  `SHOCK_KINDS` entry ("famine") with `defaultShockFormState`'s sane
- *  defaults. */
 export function createShockPanel(callbacks: ShockPanelCallbacks): HTMLElement {
   let form: ShockFormState = defaultShockFormState();
 
@@ -127,11 +110,6 @@ export function createShockPanel(callbacks: ShockPanelCallbacks): HTMLElement {
       btn.style.background = active ? HOLLOW_PAL.rust : HOLLOW_PAL.navy;
       btn.setAttribute("aria-pressed", String(active));
     }
-    // Disaster has no window/magnitude — plague uses need/amount instead of
-    // factor; keep every control visible/editable regardless (simpler,
-    // documented in shock-form.ts's header: unused fields for the current
-    // kind are just ignored by `buildShock`), only hide plague-only rows for
-    // non-plague kinds and factor/duration for disaster, to reduce clutter.
     factorRow.style.display = form.kind === "disaster" ? "none" : "";
     durationRow.style.display = form.kind === "disaster" ? "none" : "";
     needRow.style.display = form.kind === "plague" ? "" : "none";

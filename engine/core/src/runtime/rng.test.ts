@@ -104,27 +104,6 @@ describe("Rng (mulberry32)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Golden vectors — audit-45
-//
-// Every other test in this file is SELF-REFERENTIAL: it compares two live
-// instances of the same code. `CHECK_DETERMINISM=1` has the same shape — it runs
-// one seed twice in one build. Those prove REPRODUCIBILITY. They cannot prove
-// STABILITY, so the mulberry32 constant, the FNV-1a constants in `fork`, or the
-// `nextU32()` call inside `fork` that advances the PARENT stream could all be
-// changed or "tidied away" with the whole suite staying green.
-//
-// The numbers below are hardcoded output of the implementation as it stands.
-// They are the only thing in the repo pinning the actual stream.
-//
-// IF THESE FAIL, THE FIX IS ALMOST NEVER TO UPDATE THE NUMBERS. Every Citadel
-// save replays through this stream (seed + event-sourced input log), every Farm
-// scenario and every balance figure in corpus/wiki/economy.md is downstream of
-// it, and all four games re-baseline at once. A red golden test means: either
-// revert the change to rng.ts, or make re-baselining the four games an explicit,
-// recorded decision and regenerate these on purpose.
-// ---------------------------------------------------------------------------
-
 describe("golden vectors (stability, not just reproducibility)", () => {
   it("createRng(42) emits the pinned first 8 u32 values", () => {
     const r = createRng(42);
@@ -151,9 +130,6 @@ describe("golden vectors (stability, not just reproducibility)", () => {
   });
 
   it("fork() consumes a draw from the PARENT stream", () => {
-    // Documented, order-sensitive, and load-bearing: reordering fork calls
-    // re-rolls every run downstream of them. Carried only by a comment in
-    // rng.ts until now.
     const r = createRng(9);
     r.fork("a");
     expect(r.nextU32()).toBe(3655922532);

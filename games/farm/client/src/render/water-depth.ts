@@ -1,6 +1,5 @@
 import { EDG } from "@engine/core";
 import { oceanDepthAt, COAST_DEPTH_MAX } from "@farm/sim-core/render-systems";
-// audit-61: was a byte-identical private copy of ground-noise.ts's hash2, in the same package.
 import { hash2 } from "@engine/core/render";
 import { tileSpan } from "./tile-span";
 import type { TileRegionPx } from "./tile-span";

@@ -1,13 +1,3 @@
-/**
- * audit-43 — the hardening `@farm/server` has and `@citadel/server` never got.
- *
- * Citadel MP is deprecated (decision #21) and nothing hosts it, so none of this is currently
- * reachable. That is exactly why it is worth pinning: `wiki/citadel-mp-deprecated.md` is the record
- * of what must be true before MP could ever be exposed, and a hazard recorded only in a closed
- * audit is a hazard that gets re-found. Nothing here revives MP.
- *
- * Each gap below is a place Citadel DIVERGED from the Farm server that got it right.
- */
 import { describe, it, expect, vi } from "vitest";
 import { CitadelSimHost } from "./sim-host";
 import type { WorkerInbound } from "@citadel/sim-core/snapshot";
@@ -22,9 +12,6 @@ function bootedHost(): { host: CitadelSimHost; peer0: ReturnType<CitadelSimHost[
 describe("audit-43 #1 — speed is clamped to the same ceiling Farm uses", () => {
   it("clamps an absurd multiplier instead of taking it literally", () => {
     const { host, peer0 } = bootedHost();
-    // `speed` is a SYNCHRONOUS loop count inside setInterval, so an unbounded value is unbounded
-    // work in one callback. The host-only check is no defence: `attach` makes the FIRST peer the
-    // host, so on a public box the attacker simply connects first.
     host.handleInbound(peer0, { type: "speed", multiplier: 1e9 });
     expect(host.speedMultiplier).toBe(8);
 
@@ -54,7 +41,6 @@ describe("audit-43 #2 — malformed frames neither throw nor change state", () =
     ["empty object", {}],
     ["null", null],
     ["unknown type", { type: "sudo-win" }],
-    // The specific unguarded deref: `msg.command.type` with no `command`.
     ["command with no command", { type: "command" }],
     ["command with a null command", { type: "command", command: null }],
     ["command with a typeless command", { type: "command", command: {} }],
@@ -80,8 +66,6 @@ describe("audit-43 #2 — malformed frames neither throw nor change state", () =
   }
 
   it("a throwing system halts the room instead of taking the process down", () => {
-    // Farm has had this since audit-17; Citadel's `step()` called `scheduler.tick` bare, so one
-    // throw from any system inside the interval callback ended the whole server.
     const { host } = bootedHost();
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     host.simResult!.scheduler.add({
@@ -108,8 +92,6 @@ describe("audit-43 #3 — an oversized drag is refused before it reaches the tic
     host.handleInbound(peer0, { type: "command", command: { type: "placeRoad", payload: { tiles } } });
     host.step();
 
-    // `placeDragged` loops the payload with no length check of its own, so one frame controlled
-    // how much work the tick did.
     expect(host.simResult!.state.commandLog.length).toBe(before);
   });
 
@@ -144,9 +126,6 @@ describe("audit-43 #4 — PlayerState does not grow without bound", () => {
 
     host.detach(peer);
 
-    // `nextPlayerId` only incremented and `ensurePlayer` only pushed, so every connect used to
-    // leave an entry FOREVER — `reset()` fires only when the room fully empties, and ~89 sim-core
-    // call sites iterate this array.
     expect(host.simResult!.state.players.length).toBe(before);
   });
 
@@ -163,9 +142,6 @@ describe("audit-43 #4 — PlayerState does not grow without bound", () => {
   });
 
   it("a peer that BUILT something keeps its PlayerState — orphaning a settlement is worse", () => {
-    // The prune is deliberately safe-only: buildings and villagers carry the owner's id, so a
-    // player with holdings is never removed. The unbounded case (connect, leave, built nothing) is
-    // exactly the prunable one.
     const { host } = bootedHost();
     const peer = host.attach(() => {});
     const myId = host.simResult!.state.players.at(-1)!.id;

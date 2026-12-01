@@ -34,21 +34,17 @@ function pushDayStart(station: GameEntity, day: number): void {
   });
 }
 
-/** Run one festival where exactly two farmers tie on quality AND count. */
 function runTiedFestival(seed: number): number {
   const world = new World<GameEntity>();
   const bus = new MessageBus();
   const { day: D, crop } = firstFestivalDay();
 
   const station = spawnWeatherStation(world);
-  // Two entrants, equal quality (normal) and equal count → a genuine tie.
   spawnFarmerWithCrop(world, "Amy", crop, 5);
   spawnFarmerWithCrop(world, "Bob", crop, 5);
 
   const sys = new FestivalSystem(bus, world, createRng(seed), TICKS_PER_DAY);
 
-  // Run every festival day so submissions are captured across the whole
-  // (multi-day) window, then one more day to trigger the single resolution.
   let cursor = D;
   while (festivalForDay(cursor) !== null) {
     pushDayStart(station, cursor);
@@ -60,7 +56,6 @@ function runTiedFestival(seed: number): number {
     cursor += 1;
   }
 
-  // Day after the last festival day: resolve the contest.
   const resolveDay = cursor + 1;
   pushDayStart(station, resolveDay);
   sys.run({ tick: resolveDay * TICKS_PER_DAY });
@@ -80,9 +75,6 @@ describe("FestivalSystem — tie-break", () => {
     for (let seed = 1; seed <= 40; seed += 1) {
       winners.add(runTiedFestival(seed));
     }
-    // Pre-fix the drawn value was discarded and lowest id always won → one
-    // distinct winner. With the draw actually consulted, both tied entrants
-    // win for some seeds → two distinct winners.
     expect(winners.size).toBe(2);
     expect(winners.has(-1)).toBe(false);
   });

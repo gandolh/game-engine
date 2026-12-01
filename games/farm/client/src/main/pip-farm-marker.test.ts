@@ -38,7 +38,6 @@ describe("pipFarmWorldAnchor", () => {
     expect(anchor.wy).toBe(region.bounds.minY * TILE);
     expect(anchor.wx).toBe(((region.bounds.minX + region.bounds.maxX + 1) / 2) * TILE);
 
-    // Sanity: the anchor's x falls within the plot's horizontal span (not off to one side).
     expect(anchor.wx).toBeGreaterThanOrEqual(region.bounds.minX * TILE);
     expect(anchor.wx).toBeLessThanOrEqual(region.bounds.maxX * TILE + TILE);
   });

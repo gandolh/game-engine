@@ -7,25 +7,10 @@ import type { ChoiceProblem, Grade, MathTopic, Problem, TypedProblem } from "./t
 const GRADES: readonly Grade[] = [1, 2, 3, 4];
 const RELATIONS = ["<", ">", "="] as const;
 
-/** Pull the numbers embedded in a prompt/choice-prompt (works for every topic's prompt shape). */
 function numbersIn(text: string): number[] {
   return (text.match(/-?\d+/g) ?? []).map(Number);
 }
 
-/**
- * Per-topic independent checks. A TABLE, not an if/else chain, for one reason: the chain had no
- * terminal `else`, so any topic it did not recognise fell through with **zero assertions** while
- * still reporting a green test named "... and the math checks out" (audit-55). Because
- * `verifyProblem` is driven from a loop over `TOPICS_FOR_GRADE`, adding a generator automatically
- * minted new tests that checked no math at all.
- *
- * Every check must RE-DERIVE the answer from the prompt. Reading `p.answer` back from the generator
- * and comparing it to itself is the failure mode this helper exists to prevent — in this game a
- * wrong answer is a wrong thing taught to a child.
- *
- * Keys here are pinned against `Object.keys(GENERATORS)` by the meta-test below, so a new generator
- * cannot ship without a new independent check.
- */
 const INDEPENDENT_CHECKS: Record<MathTopic, (p: Problem) => void> = {
   addition: (p) => {
     const [x, y] = numbersIn(p.prompt);
@@ -35,7 +20,7 @@ const INDEPENDENT_CHECKS: Record<MathTopic, (p: Problem) => void> = {
   subtraction: (p) => {
     const [x, y] = numbersIn(p.prompt);
     expect(p.kind).toBe("typed");
-    expect(x!).toBeGreaterThanOrEqual(y!); // a >= b, non-negative
+    expect(x!).toBeGreaterThanOrEqual(y!);
     expect((p as TypedProblem).answer).toBe(x! - y!);
     expect((p as TypedProblem).answer).toBeGreaterThanOrEqual(0);
   },
@@ -43,7 +28,7 @@ const INDEPENDENT_CHECKS: Record<MathTopic, (p: Problem) => void> = {
     const [x, y] = numbersIn(p.prompt);
     expect(p.kind).toBe("typed");
     expect((p as TypedProblem).answer).toBe(x! * y!);
-    expect((p as TypedProblem).answer).toBeLessThanOrEqual(9999); // brief: cap product/sum <= 9999
+    expect((p as TypedProblem).answer).toBeLessThanOrEqual(9999);
   },
   comparison: (p) => {
     const [x, y] = numbersIn(p.prompt);
@@ -56,15 +41,11 @@ const INDEPENDENT_CHECKS: Record<MathTopic, (p: Problem) => void> = {
   },
 };
 
-/** Independently re-derive and verify a generated `Problem` — never trusts the generator's own
- * `answer`/`answerIndex`, per the M2 brief's A7: "compute independently". */
 function verifyProblem(p: Problem): void {
   const [x, y] = numbersIn(p.prompt);
   expect(x).toBeDefined();
   expect(y).toBeDefined();
 
-  // Deliberately a lookup that CAN miss, even though the Record's type says it cannot: a widened
-  // `MathTopic` union reaches here at runtime long before anyone runs `tsc`.
   const check = (INDEPENDENT_CHECKS as Partial<Record<string, (p: Problem) => void>>)[p.topic];
   if (check === undefined) {
     throw new Error(
@@ -76,9 +57,6 @@ function verifyProblem(p: Problem): void {
 }
 
 describe("verifyProblem is coupled to GENERATORS (audit-55)", () => {
-  // THE test of this brief. The terminal throw in `verifyProblem` only fires when a new topic
-  // happens to be exercised; this fires the moment the generator table and the checker table
-  // disagree, which is the instant the gap opens.
   it("has an independent check for exactly the topics GENERATORS produces", () => {
     expect(Object.keys(INDEPENDENT_CHECKS).sort()).toEqual(Object.keys(GENERATORS).sort());
   });
@@ -124,7 +102,7 @@ describe("GENERATORS — determinism + independently-verified correctness, per (
       it(`${topic} @ grade ${grade}: same seed ⇒ same problem, and the math checks out`, () => {
         const a = GENERATORS[topic](createRng(1000 + grade * 7), grade);
         const b = GENERATORS[topic](createRng(1000 + grade * 7), grade);
-        expect(a).toEqual(b); // determinism: identical seed ⇒ identical problem
+        expect(a).toEqual(b);
         expect(a.grade).toBe(grade);
         expect(a.topic).toBe(topic);
         expect(a.teach.length).toBeGreaterThan(0);
@@ -200,10 +178,6 @@ describe("multiplication ranges per grade", () => {
   });
 });
 
-// =================================================================================================
-// M5 slice 2 (corpus/todos/2026-07-23-mathquest-M5-i18n-toggle.md) — locale localizes WORDS only.
-// =================================================================================================
-
 describe("GENERATORS — locale localizes words only, never numbers/rng consumption", () => {
   it("omitting locale is byte-identical to explicitly passing 'ro' (default), for every topic", () => {
     for (const grade of GRADES) {
@@ -221,14 +195,13 @@ describe("GENERATORS — locale localizes words only, never numbers/rng consumpt
         const ro = GENERATORS[topic](createRng(7000 + grade), grade, "ro");
         const en = GENERATORS[topic](createRng(7000 + grade), grade, "en");
 
-        // Same numbers embedded in the prompt (operands are drawn BEFORE locale ever formats text).
         expect(numbersIn(en.prompt)).toEqual(numbersIn(ro.prompt));
 
         if (ro.kind === "typed" && en.kind === "typed") {
-          expect(en.answer).toBe(ro.answer); // locale-independent (never crosses the boundary anyway)
+          expect(en.answer).toBe(ro.answer);
         } else if (ro.kind === "choice" && en.kind === "choice") {
           expect(en.answerIndex).toBe(ro.answerIndex);
-          expect(en.choices).toEqual(ro.choices); // "<"/">"/"=" are symbolic, not translated
+          expect(en.choices).toEqual(ro.choices);
         } else {
           throw new Error("locale must never change a problem's kind");
         }
@@ -247,9 +220,6 @@ describe("GENERATORS — locale localizes words only, never numbers/rng consumpt
   });
 
   it("addition/subtraction/comparison EN teach text differs from RO at least once per grade (a real translation)", () => {
-    // Multiplication's teach text is ONLY locale-dependent in its "times table" branch (both
-    // operands <=10) — exercised separately below, since grades 3/4's operand ranges rarely/never
-    // land there (see `multiplicationTeach`'s doc), so it's excluded from this generic sweep.
     const topics: readonly MathTopic[] = ["addition", "subtraction", "comparison"];
     for (const grade of GRADES) {
       for (const topic of topics) {
@@ -266,7 +236,6 @@ describe("GENERATORS — locale localizes words only, never numbers/rng consumpt
   });
 
   it("multiplication's 'times table' teach tag is locale-specific ('tabla înmulțirii' vs 'times table')", () => {
-    // Grade 2 with small operands (<=10 and <=10) always hits the "table fact" branch.
     const ro = GENERATORS.multiplication(createRng(1), 2, "ro");
     const en = GENERATORS.multiplication(createRng(1), 2, "en");
     expect(ro.teach).toContain("tabla înmulțirii");
@@ -302,19 +271,7 @@ describe("comparison — choices + answerIndex", () => {
   });
 });
 
-/**
- * playtest-03 (2026-09-20) — the comparison teach card must REASON about the pair it was given.
- *
- * The place-value fallback ("compară cifrele de la stânga la dreapta") used to catch every
- * same-digit-count pair, including single digits, where it is true and says nothing. Grade 1 draws
- * from 1..10, so that was ~72% of its comparison problems.
- *
- * These assertions pin the BRANCH by operand shape rather than the exact sentence, so the wording
- * can be improved without rewriting the test — but a pair can never again fall into a branch whose
- * reasoning does not apply to it.
- */
 describe("comparisonTeach — the worked step fits the numbers (playtest-03)", () => {
-  /** Drive the generator until it yields the operand shape we want to inspect. */
   function comparisonWith(pred: (a: number, b: number) => boolean, locale?: "ro" | "en"): Problem {
     for (let seed = 1; seed < 8000; seed++) {
       for (const grade of GRADES) {
@@ -340,7 +297,6 @@ describe("comparisonTeach — the worked step fits the numbers (playtest-03)", (
     const gap = Math.abs(a - b);
     expect(p.teach).toContain(String(gap));
     expect(p.teach).toContain("mai mare");
-    // The rule that does not apply must not be quoted at them.
     expect(p.teach).not.toContain("compară cifrele");
     expect(p.teach).not.toContain("cifre decât");
   });

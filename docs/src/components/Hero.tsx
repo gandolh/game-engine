@@ -1,22 +1,3 @@
-/**
- * Hero — the stand-in for Starlight's `template: splash` + `hero:` frontmatter.
- * Put it at the top of `src/pages/index.mdx` (a page, so no docs sidebar —
- * which is what splash meant):
- *
- *   import Hero from '@site/src/components/Hero'
- *   <Hero
- *     title="ImbatranimOS"
- *     tagline={<>One <code>docker run</code>. A real Alpine userland.</>}
- *     actions={[
- *       { text: 'Take the tour', link: '/tour/', variant: 'primary' },
- *       { text: 'Architecture', link: '/architecture/', variant: 'minimal' },
- *     ]}
- *   />
- *
- * Starlight's `variant` maps onto Infima buttons: primary → button--primary,
- * secondary → button--secondary, minimal → a plain link. Starlight's `icon`
- * has no equivalent and is dropped. Styling hooks are `.doc-hero*`.
- */
 import type { ReactNode } from 'react'
 import Link from '@docusaurus/Link'
 import Heading from '@theme/Heading'

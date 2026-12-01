@@ -2,9 +2,6 @@ import { describe, it, expect, afterEach } from "vitest";
 import { showUnsupportedNotice } from "@engine/core";
 import { HOLLOW_PAL } from "./render/hollow-palette";
 
-/** jsdom normalizes a hex colour assigned via `style.color = "#rrggbb"` to
- *  `rgb(r, g, b)` on read-back — this mirrors that normalization so
- *  assertions can compare against the real HOLLOW_PAL hex values directly. */
 function hexToRgb(hex: string): string {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
@@ -12,23 +9,6 @@ function hexToRgb(hex: string): string {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-/**
- * Proves the wiring `mount.ts` uses for `startHollowApp`'s
- * `onRendererUnavailable` callback: `showUnsupportedNotice(appEl, { text:
- * HOLLOW_PAL.cream, background: HOLLOW_PAL.ink, border: HOLLOW_PAL.rust },
- * message, "hollow-renderer-unavailable")`.
- *
- * Mounting the whole app needs a Worker and WebGL2 (`os-entry.test.ts` fakes
- * the first and goes without the second), so this exercises the exact call
- * `mount.ts` makes on its own, with Hollow's real palette values and
- * the real message `render3d/app.ts` passes when `createDevice3d` throws
- * (see `app.ts`'s `onRendererUnavailable` call site), against the real
- * shared helper. This is the regression test for audit-27: before the fix,
- * Hollow hand-rolled this overlay with a comment claiming it fires "when the
- * WebGPU renderer can't start" — stale since the 2026-08-18 WebGL2-only
- * migration deleted WebGPU. The assertion that matters most is that the
- * rendered text never mentions WebGPU.
- */
 describe("Hollow renderer-unavailable notice (audit-27)", () => {
   afterEach(() => {
     document.body.innerHTML = "";
@@ -38,7 +18,6 @@ describe("Hollow renderer-unavailable notice (audit-27)", () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
 
-    // The actual message app.ts's onRendererUnavailable passes today.
     const message =
       "3D rendering could not start — WebGL2 is unavailable in this browser. This is " +
       "usually caused by disabled hardware acceleration or running inside a VM/sandbox " +
@@ -59,9 +38,6 @@ describe("Hollow renderer-unavailable notice (audit-27)", () => {
     expect(overlay!.textContent).toBeTruthy();
     expect(overlay!.textContent).toContain("WebGL2");
     expect(overlay!.textContent).not.toContain("WebGPU");
-    // jsdom's CSSStyleDeclaration normalizes hex colours to rgb(...) on
-    // read-back, so compare against the same normalization rather than the
-    // raw hex literal.
     expect(overlay!.style.color).toBe(hexToRgb(HOLLOW_PAL.cream));
     expect(overlay!.style.background).toBe(hexToRgb(HOLLOW_PAL.ink));
     expect(overlay!.style.borderColor).toBe(hexToRgb(HOLLOW_PAL.rust));
@@ -79,8 +55,6 @@ describe("Hollow renderer-unavailable notice (audit-27)", () => {
   });
 
   it("never uses a raw hex literal — colours come from HOLLOW_PAL roles", () => {
-    // Guards against a future edit reintroducing a raw hex here; the repo-wide
-    // palette guard test (@engine/core -- palette) also enforces this.
     expect(HOLLOW_PAL.cream).toMatch(/^#[0-9a-f]{6}$/);
     expect(HOLLOW_PAL.ink).toMatch(/^#[0-9a-f]{6}$/);
     expect(HOLLOW_PAL.rust).toMatch(/^#[0-9a-f]{6}$/);

@@ -1,17 +1,3 @@
-/**
- * The prompt-keyed response cache (chunk hollow-13), tested at two altitudes:
- *
- *  - direct unit tests on `deriveCacheKey` and `createReplayingRationalizer`
- *    (no sim), pinning down exactly what is and isn't part of the key, and
- *    the FIFO-per-key + explicit-miss behavior the header in `cache.ts`
- *    argues for; and
- *  - a full `bootstrapHollowSim` round trip — record a run through the
- *    stub, replay it from the recording, and prove the replay is
- *    byte-identical to the recorded run AND never touches the wrapped
- *    provider again. Reuses the `run()`/`PROFILE` shape from
- *    `seam.test.ts` (duplicated here rather than imported: that file has no
- *    exports and this chunk must not edit it).
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapHollowSim, type HollowSimOptions } from "../sim-bootstrap";
 import { createStubRationalizer } from "./stub";
@@ -24,8 +10,6 @@ import {
   isCacheMissError,
   type RationalizerCacheData,
 } from "./cache";
-
-// ── direct unit tests (no sim) ─────────────────────────────────────────────
 
 function makeRequest(overrides: Partial<RationalizerRequest> = {}): RationalizerRequest {
   return {
@@ -99,8 +83,8 @@ describe("deriveCacheKey", () => {
 describe("createReplayingRationalizer", () => {
   it("serves recorded responses FIFO per key, echoes the request verbatim, and misses explicitly once the queue is empty", () => {
     const reqA = makeRequest({ agentId: 1 });
-    const reqB = makeRequest({ agentId: 2 }); // identical content, different agent -> SAME key by design
-    const reqC = makeRequest({ agentId: 3, tick: 555 }); // identical content again -> same key, third occurrence
+    const reqB = makeRequest({ agentId: 2 });
+    const reqC = makeRequest({ agentId: 3, tick: 555 });
     const key = deriveCacheKey(reqA);
     const data: RationalizerCacheData = {
       version: 1,
@@ -115,11 +99,11 @@ describe("createReplayingRationalizer", () => {
 
     replay.submit(reqA);
     replay.submit(reqB);
-    replay.submit(reqC); // the queue for `key` only had two entries
+    replay.submit(reqC);
     const results = replay.poll();
 
     expect(results).toHaveLength(3);
-    expect(results[0]?.request).toBe(reqA); // echoed verbatim, not a copy
+    expect(results[0]?.request).toBe(reqA);
     expect(results[0]?.response).toEqual({ choiceIndex: 0, rationale: "first" });
     expect(results[0]?.error).toBeUndefined();
     expect(results[1]?.request).toBe(reqB);
@@ -130,7 +114,6 @@ describe("createReplayingRationalizer", () => {
     expect(replay.missCount).toBe(1);
     expect(replay.missedKeys).toEqual([key]);
 
-    // poll() drains — nothing left to hand back a second time.
     expect(replay.poll()).toHaveLength(0);
   });
 
@@ -151,10 +134,6 @@ describe("createReplayingRationalizer", () => {
   });
 });
 
-// ── full-sim round trip ─────────────────────────────────────────────────────
-
-/** Same shrunk research profile as seam.test.ts — small population, short
- *  run (constrained hardware: CLAUDE.md). */
 const PROFILE: HollowSimOptions = {
   seed: 1,
   population: 20,
@@ -197,20 +176,12 @@ function run(rationalizer?: Rationalizer, ticks = TICKS): RunOutput {
   return { trace: frames.join("\n"), decisions };
 }
 
-/** Same "always pick the last candidate" trick seam.test.ts uses to get a mix
- *  of adopted/kept-default/rejected outcomes rather than an all-agreeing run
- *  — duplicated on purpose (see file header). */
 function contrarianStub(): Rationalizer {
   return createStubRationalizer({
     respond: (req) => ({ choiceIndex: req.candidates.length - 1, rationale: "I prefer the other one" }),
   });
 }
 
-/** Wraps a rationalizer with a `submit` counter, so a test can prove
- *  replay NEVER reaches back into whatever was recorded from — a plain
- *  reference count is not observable through `createReplayingRationalizer`
- *  (it holds no wrapped provider at all), so the guard has to sit on the
- *  provider that was recorded FROM, checked again after replay finishes. */
 function countingRationalizer(inner: Rationalizer): Rationalizer & { readonly submitCount: number } {
   let count = 0;
   return {
@@ -243,24 +214,16 @@ describe("record -> replay reproduces a run byte-identically", () => {
     const recorder = createRecordingRationalizer(wrapped);
 
     const recorded = run(recorder);
-    expect(recorded.decisions.length).toBeGreaterThan(0); // the seam actually fired
-    expect(recorded.decisions.some((d) => d.outcome === "adopted")).toBe(true); // a real, non-trivial run
+    expect(recorded.decisions.length).toBeGreaterThan(0);
+    expect(recorded.decisions.some((d) => d.outcome === "adopted")).toBe(true);
     const submitsAfterRecording = wrapped.submitCount;
     expect(submitsAfterRecording).toBeGreaterThan(0);
 
-    // Serialize and deserialize — proves the snapshot really is plain JSON,
-    // not e.g. a Map that happens to survive in-process.
     const roundTripped: RationalizerCacheData = JSON.parse(JSON.stringify(recorder.snapshot()));
 
-    // Same provider name as the recording, so the replayed decision log
-    // matches the recorded one field-for-field (a real CLI replay would do
-    // the same, to keep chronicle attribution consistent across a
-    // record/replay pair of runs).
     const replay = createReplayingRationalizer(roundTripped, { name: wrapped.name });
     const replayed = run(replay);
 
-    // The spy that would catch a replay secretly falling back to the network:
-    // the SAME wrapped instance, still sitting at its post-recording count.
     expect(wrapped.submitCount).toBe(submitsAfterRecording);
 
     expect(replayed.trace).toBe(recorded.trace);
@@ -277,17 +240,12 @@ describe("a cache miss in replay is explicit, safe, and falls back to the BDI de
 
     const result = run(replay);
 
-    expect(result.decisions.length).toBeGreaterThan(0); // consultations were still attempted
+    expect(result.decisions.length).toBeGreaterThan(0);
     for (const d of result.decisions) {
       expect(d.outcome).toBe("rejected");
       expect(d.reason).toBe("provider-error");
     }
-    // Every submitted request misses (the cache is empty), but not every miss
-    // necessarily surfaces as a logged decision — an answer the seam parks
-    // and the agent never lives to reconsult before `requestTimeoutTicks`
-    // expires unclaimed with no decision recorded at all (seam.ts's
-    // `expire`). So misses is an upper bound on decisions, not an equality.
     expect(replay.missCount).toBeGreaterThanOrEqual(result.decisions.length);
-    expect(result.trace).toBe(off.trace); // falling back to BDI default == seam off
+    expect(result.trace).toBe(off.trace);
   });
 });

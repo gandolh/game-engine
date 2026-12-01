@@ -1,7 +1,6 @@
 import type { PathfinderGrid } from "@engine/core";
 import { REGIONS, ROADS, WORLD_WIDTH, WORLD_HEIGHT, forEachLandTile } from "./regions";
 
-/** Row-major Uint8Array (WORLD_WIDTH×WORLD_HEIGHT): 0 = walkable, 1 = blocked. Build once at startup. */
 export function buildWalkableGrid(): PathfinderGrid {
   const cells = new Uint8Array(WORLD_WIDTH * WORLD_HEIGHT);
   cells.fill(1);

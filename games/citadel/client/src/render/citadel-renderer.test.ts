@@ -1,11 +1,3 @@
-/**
- * Pure-function tests for the citadel WebGPU renderer module.
- *
- * These never instantiate the GPU renderer (jsdom has no WebGPU). They exercise
- * the pure helpers: building→quad color/footprint mapping, terrain color
- * coverage, the packed-tint encoding, and the Camera2D screen→tile transform
- * that placement-state depends on (the highest-risk surface).
- */
 import { describe, it, expect } from "vitest";
 import { rgbOf } from "@engine/core";
 import { CITADEL_PAL as EDG } from "./citadel-palette";
@@ -70,7 +62,6 @@ import {
 } from "./citadel-renderer";
 import { GHOST_ALPHA, spriteAlphaOf } from "./quads";
 
-/** Brief 110: tests run against the solo 96×96 world's projection. */
 const iso = makeIso(96, 96);
 import { glowAlphaForMood, houseAlphaForMood } from "./citadel-fx";
 import { FRAME_ROAD, FRAME_BRIDGE } from "./sprites/recipes";
@@ -107,8 +98,6 @@ describe("packTint", () => {
   });
 
   it("returns an unsigned 32-bit int (top bit set stays positive)", () => {
-    // A fully-opaque white-ish tint packs a top bit set (e.g. 0xebede9ff),
-    // which would read as negative without >>>0.
     expect(packTint(EDG.white)).toBeGreaterThan(0);
   });
 });
@@ -143,7 +132,7 @@ describe("buildingQuad", () => {
     expect(q.x).toBe(5 * TILE_SIZE + inset);
     expect(q.width).toBe(TILE_SIZE - inset * 2);
     expect(q.tintRgba).toBe(packTint(EDG.navy));
-    expect(q.frame).toBeUndefined(); // tinted box → default px frame
+    expect(q.frame).toBeUndefined();
   });
 
   it("draws a gate slightly inset in gold on the px frame", () => {
@@ -182,19 +171,14 @@ describe("villagerQuad / raiderQuad / ghostQuad", () => {
   it("colors a villager by job (not FSM state) and centers a small quad", () => {
     const v: VillagerSnapshot = { id: 1, x: 4, y: 6, fsm: "work", carryGood: null, job: "farmer", mood: 40 };
     const q = villagerQuad(v);
-    // Tint is driven by job ("farmer" → EDG.greenMid), not FSM state.
     expect(q.tintRgba).toBe(packTint(VILLAGER_JOB_COLORS["farmer"]));
-    // art-05: a farmer now reads by SILHOUETTE too — its static frame is the
-    // role-accessory body `vil/farmer`, not the plain `vil/person`.
     expect(q.frame).toBe("vil/farmer");
-    const size = TILE_SIZE * 1.1; // sized up for the 32×32 iso figure
+    const size = TILE_SIZE * 1.1;
     expect(q.width).toBe(size);
-    // Centered on the tile center.
     expect(q.x).toBeCloseTo(4 * TILE_SIZE + TILE_SIZE / 2 - size / 2);
   });
 
   it("a job with no role accessory falls back to the plain vil/person body", () => {
-    // miller has no iconographic prop → plain body (reads by tint alone).
     const v: VillagerSnapshot = { id: 2, x: 0, y: 0, fsm: "idle", carryGood: null, job: "miller", mood: 40 };
     expect(villagerQuad(v).frame).toBe("vil/person");
   });
@@ -203,17 +187,13 @@ describe("villagerQuad / raiderQuad / ghostQuad", () => {
     const weak: RaiderSnapshot = { id: 1, x: 0, y: 0, strength: 6 };
     const strong: RaiderSnapshot = { id: 2, x: 0, y: 0, strength: 60 };
     expect(weak.strength).toBeLessThan(strong.strength);
-    // Bigger raid → bigger footprint (size still scales with strength).
     expect(raiderQuad(weak).width).toBeLessThan(raiderQuad(strong).width);
     expect(raiderQuad(strong).frame).toBe("raider");
-    // Silhouette legibility: a weak raider is narrow red; an elite (≥50) reads as
-    // a taller crimson champion — shape + tint communicate the tier, not just size.
     expect(raiderQuad(weak).tintRgba).toBe(packTint(EDG.red));
-    expect(raiderQuad(strong).tintRgba).toBe(packTint(EDG.crimson)); // elite
-    // Elite is taller-than-it-is-wide; a mid "strong" raider is broader than tall.
+    expect(raiderQuad(strong).tintRgba).toBe(packTint(EDG.crimson));
     const elite = raiderQuad(strong);
     expect(elite.height).toBeGreaterThan(elite.width);
-    const broad = raiderQuad({ id: 3, x: 0, y: 0, strength: 35 }); // "strong" tier
+    const broad = raiderQuad({ id: 3, x: 0, y: 0, strength: 35 });
     expect(broad.width).toBeGreaterThan(broad.height);
   });
 
@@ -227,7 +207,7 @@ describe("villagerQuad / raiderQuad / ghostQuad", () => {
   it("tints the ghost green when valid, red when invalid, both translucent", () => {
     const valid = ghostQuad(2, 2, 2, 2, true);
     const invalid = ghostQuad(2, 2, 2, 2, false);
-    expect(valid.tintRgba & 0xff).toBeLessThan(0xff); // translucent
+    expect(valid.tintRgba & 0xff).toBeLessThan(0xff);
     expect(valid.tintRgba >>> 8).toBe(packTint(EDG.green) >>> 8);
     expect(invalid.tintRgba >>> 8).toBe(packTint(EDG.red) >>> 8);
     expect(valid.width).toBe(2 * TILE_SIZE);
@@ -245,7 +225,6 @@ describe("TERRAIN_COLORS", () => {
     ];
     for (const t of allTypes) {
       expect(TERRAIN_COLORS[t]).toBeDefined();
-      // Must be a real hex string (route through EDG) — rgbOf parses it.
       expect(() => rgbOf(TERRAIN_COLORS[t])).not.toThrow();
     }
   });
@@ -259,13 +238,6 @@ describe("BUILDING_COLORS", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Camera2D screen→tile transform (the placement-state math). Forward transform
-// (world→screen device px), mirroring webgpu/renderer.ts endFrame:
-//   sx = canvasW / worldUnitsX; left = centerX - worldUnitsX/2
-//   screen = world * sx - left * sx
-// We assert screenToTile inverts it: a tile center round-trips to that tile.
-// ---------------------------------------------------------------------------
 describe("screenToWorld / screenToTile (placement transform)", () => {
   function worldToScreen(t: CameraTransform, worldX: number, worldY: number): { sx: number; sy: number } {
     const scaleX = t.canvasW / t.worldUnitsX;
@@ -275,8 +247,6 @@ describe("screenToWorld / screenToTile (placement transform)", () => {
     return { sx: (worldX - left) * scaleX, sy: (worldY - top) * scaleY };
   }
 
-  // A concrete camera state: world centered, units cover the whole world, a
-  // 800x800 device-px canvas (square, matches the square world so no stretch).
   const transform: CameraTransform = {
     centerX: iso.worldPxW / 2,
     centerY: iso.worldPxH / 2,
@@ -302,7 +272,7 @@ describe("screenToWorld / screenToTile (placement transform)", () => {
       [95, 95],
       [48, 48],
     ] as const) {
-      const c = iso.tileCenterToIso(tileX, tileY); // iso world-px of the diamond centre
+      const c = iso.tileCenterToIso(tileX, tileY);
       const { sx, sy } = worldToScreen(transform, c.x, c.y);
       const { tx, ty } = screenToTile(iso, transform, sx, sy);
       expect([tx, ty]).toEqual([tileX, tileY]);
@@ -312,8 +282,6 @@ describe("screenToWorld / screenToTile (placement transform)", () => {
   it("respects pan: panning the iso camera shifts which tile a fixed screen point hits", () => {
     const mid = { sx: 400, sy: 400 };
     const atCenter = screenToTile(iso, transform, mid.sx, mid.sy);
-    // Pan the camera by one tile's worth of +X iso world-px (= one diamond step
-    // along the tileX-minus-tileY axis): the picked tile must change.
     const panned: CameraTransform = { ...transform, centerX: transform.centerX + ISO_TILE_W };
     const afterPan = screenToTile(iso, panned, mid.sx, mid.sy);
     expect([afterPan.tx, afterPan.ty]).not.toEqual([atCenter.tx, atCenter.ty]);
@@ -323,20 +291,13 @@ describe("screenToWorld / screenToTile (placement transform)", () => {
     const zoomed: CameraTransform = { ...transform, worldUnitsX: iso.worldPxW / 2, worldUnitsY: iso.worldPxH / 2 };
     const a = screenToWorld(transform, 0, 0);
     const b = screenToWorld(zoomed, 0, 0);
-    // Zoomed-in: top-left screen corner is closer to center (fewer world units
-    // span the same canvas), so its world coord is larger (less negative-left).
     expect(b.worldX).toBeGreaterThan(a.worldX);
   });
 
   it("world dimensions are the iso world extents", () => {
-    // Brief 110: the camera frames the ISO extents of the world it was built for.
     expect(iso.worldPxW).toBe((96 + 96) * (ISO_TILE_W / 2));
   });
 });
-
-// ---------------------------------------------------------------------------
-// Brief 11 — adjacency autotiling
-// ---------------------------------------------------------------------------
 
 describe("neighbourMask", () => {
   it("isolated tile has mask 0 (no neighbours)", () => {
@@ -364,17 +325,8 @@ describe("neighbourMask", () => {
     expect(neighbourMask(5, 5, set)).toBe(DIR_N | DIR_E | DIR_S | DIR_W);
   });
 
-  // Brief 110 / decision #22. `tileKey` used to pack with `ty*WORLD_WIDTH + tx`,
-  // which is NOT injective over the coords neighbourMask actually probes: it asks
-  // about `tx+1` on the east edge and `tx-1` on the west edge, which fall OUTSIDE
-  // the grid and wrap onto a real tile in the adjacent row.
-  //   ty*W + W       === (ty+1)*W + 0      -> east edge sees column 0, next row
-  //   ty*W + (-1)    === (ty-1)*W + (W-1)  -> west edge sees the last column, prev row
-  // Both assertions below FAIL under the old width-strided packing. A fixed stride
-  // wider than any world sends those probes to columns no tile ever occupies.
   it("east-edge tile does not wrap onto column 0 of the next row", () => {
     const eastEdge = WORLD_WIDTH - 1;
-    // A lone road at the east edge, and an unrelated road at (0, ty+1).
     const set = new Set<number>([tileKey(eastEdge, 5), tileKey(0, 6)]);
     expect(neighbourMask(eastEdge, 5, set)).toBe(0);
   });
@@ -390,7 +342,6 @@ describe("neighbourMask", () => {
   });
 });
 
-/** Does the quad set contain a quad strictly above the tile's vertical center? */
 function hasArm(quads: QuadSpec[], tileX: number, tileY: number, dir: number): boolean {
   const px = tileX * TILE_SIZE;
   const py = tileY * TILE_SIZE;
@@ -399,7 +350,6 @@ function hasArm(quads: QuadSpec[], tileX: number, tileY: number, dir: number): b
   return quads.some((q) => {
     const qcx = q.x + q.width / 2;
     const qcy = q.y + q.height / 2;
-    // Only consider quads whose center lies within the queried tile.
     if (qcx < px || qcx >= px + TILE_SIZE || qcy < py || qcy >= py + TILE_SIZE) return false;
     switch (dir) {
       case DIR_N:
@@ -420,7 +370,6 @@ describe("autotileQuads", () => {
   it("isolated tile (mask 0) emits only a centered block, no arms", () => {
     const q = autotileQuads(3, 3, 0, EDG.navy, 0.5);
     expect(q).toHaveLength(1);
-    // The single quad is centered in the tile.
     const c = q[0]!;
     expect(c.x + c.width / 2).toBeCloseTo(3 * TILE_SIZE + TILE_SIZE / 2);
     expect(c.y + c.height / 2).toBeCloseTo(3 * TILE_SIZE + TILE_SIZE / 2);
@@ -428,7 +377,7 @@ describe("autotileQuads", () => {
 
   it("vertical straight (N|S) emits center + N arm + S arm, no E/W", () => {
     const q = autotileQuads(3, 3, DIR_N | DIR_S, EDG.navy, 0.5);
-    expect(q).toHaveLength(3); // center + 2 arms
+    expect(q).toHaveLength(3);
     expect(hasArm(q, 3, 3, DIR_N)).toBe(true);
     expect(hasArm(q, 3, 3, DIR_S)).toBe(true);
     expect(hasArm(q, 3, 3, DIR_E)).toBe(false);
@@ -476,23 +425,19 @@ describe("networkQuads", () => {
       building({ type: "road", x: 3, y: 2, w: 1, h: 1 }),
     ];
     const q = networkQuads(buildings);
-    // Left road (2,2) connects East; right road (3,2) connects West.
     expect(hasArm(q, 2, 2, DIR_E)).toBe(true);
     expect(hasArm(q, 3, 2, DIR_W)).toBe(true);
   });
 
   it("a wall run continues THROUGH a gate (gate counts as wall neighbour)", () => {
-    // wall(5,5) - gate(5,6) - wall(5,7): the walls should each connect toward the gate.
     const buildings: BuildingSnapshot[] = [
       building({ type: "wall", x: 5, y: 5, w: 1, h: 1 }),
       building({ type: "gate", x: 5, y: 6, w: 1, h: 1 }),
       building({ type: "wall", x: 5, y: 7, w: 1, h: 1 }),
     ];
     const q = networkQuads(buildings);
-    // Top wall connects South (toward the gate); bottom wall connects North.
     expect(hasArm(q, 5, 5, DIR_S)).toBe(true);
     expect(hasArm(q, 5, 7, DIR_N)).toBe(true);
-    // The gate tile itself emits no wall autotile quads (drawn by buildingQuad).
     const gateBlock = q.filter(
       (qq) => qq.x >= 5 * TILE_SIZE && qq.x < 6 * TILE_SIZE && qq.y >= 6 * TILE_SIZE && qq.y < 7 * TILE_SIZE,
     );
@@ -505,7 +450,6 @@ describe("networkQuads", () => {
       building({ type: "wall", x: 3, y: 2, w: 1, h: 1 }),
     ];
     const q = networkQuads(buildings);
-    // Road at (2,2) should NOT have an East arm (its E neighbour is a wall).
     expect(hasArm(q, 2, 2, DIR_E)).toBe(false);
   });
 });
@@ -513,18 +457,17 @@ describe("networkQuads", () => {
 describe("isoNetworkTiles (iso diamond road/wall tiles)", () => {
   it("emits one tile per road/wall cell with the right band; gates excluded", () => {
     const buildings: BuildingSnapshot[] = [
-      building({ type: "road", x: 2, y: 2, w: 2, h: 1 }), // 2 road cells
-      building({ type: "wall", x: 5, y: 5, w: 1, h: 1 }), // 1 wall cell
-      building({ type: "gate", x: 5, y: 6, w: 1, h: 1 }), // excluded (drawn by buildingQuad)
-      building({ type: "house", x: 9, y: 9, w: 1, h: 1 }), // not a network type
+      building({ type: "road", x: 2, y: 2, w: 2, h: 1 }),
+      building({ type: "wall", x: 5, y: 5, w: 1, h: 1 }),
+      building({ type: "gate", x: 5, y: 6, w: 1, h: 1 }),
+      building({ type: "house", x: 9, y: 9, w: 1, h: 1 }),
     ];
     const tiles = isoNetworkTiles(buildings);
-    expect(tiles).toHaveLength(3); // 2 road + 1 wall
+    expect(tiles).toHaveLength(3);
     const roads = tiles.filter((t) => t.band < 0.7);
     const walls = tiles.filter((t) => t.band >= 0.7);
     expect(roads).toHaveLength(2);
     expect(walls).toHaveLength(1);
-    // No gate/house tiles leak in.
     expect(tiles.some((t) => t.tx === 5 && t.ty === 6)).toBe(false);
     expect(tiles.some((t) => t.tx === 9 && t.ty === 9)).toBe(false);
   });
@@ -539,20 +482,14 @@ describe("isoNetworkTiles (iso diamond road/wall tiles)", () => {
     const road = tiles.find((t) => t.type === "road");
     const bridge = tiles.find((t) => t.type === "bridge");
     const wall = tiles.find((t) => t.type === "wall");
-    // Road + bridge carry their textured frames and fill the whole tile (band 1).
     expect(road?.frame).toBe(FRAME_ROAD);
     expect(road?.band).toBe(1);
     expect(bridge?.frame).toBe(FRAME_BRIDGE);
     expect(bridge?.band).toBe(1);
-    // Walls stay solid-tinted (no frame), banded.
     expect(wall?.frame).toBeUndefined();
     expect(wall?.band).toBeGreaterThan(0.7);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Brief 13 — sub-tile terrain dither
-// ---------------------------------------------------------------------------
 
 const EDG_HEXES = new Set(Object.values(EDG).map((h) => String(h).toLowerCase()));
 
@@ -583,9 +520,6 @@ describe("ditherClusters", () => {
     TerrainType.Stone,
     TerrainType.Rough,
   ];
-  // Structural (count/color/bounds) properties don't depend on the hillshade
-  // bias, so a flat sampler is enough here — the bias itself is exercised on a
-  // synthetic ridge in hillshade.test.ts (agreement with `landformFill`).
   const flatSampler = (): number => 0.5;
 
   it("is deterministic: identical cluster set across calls", () => {
@@ -656,16 +590,12 @@ describe("DITHER_ACCENTS", () => {
       const a = ditherAccents(t);
       expect(EDG_HEXES.has(a.dark.toLowerCase())).toBe(true);
       expect(EDG_HEXES.has(a.light.toLowerCase())).toBe(true);
-      // dark and light differ.
       expect(a.dark).not.toBe(a.light);
     }
-    // Record-level coverage too.
     expect(Object.keys(DITHER_ACCENTS).length).toBe(5);
   });
 });
 
-// Set of packed-RGB (top 24 bits) for every EDG color — lets us assert a quad's
-// tint resolves to an EDG hue regardless of its alpha byte.
 const EDG_RGB24 = new Set(
   Object.values(EDG).map((h) => {
     const [r, g, b] = rgbOf(String(h));
@@ -694,7 +624,6 @@ describe("wearFactor (brief 24)", () => {
     const b = building({ type: "house", x: 0, y: 0, w: 1, h: 1, burning: true });
     expect(wearFactor(b, 0)).toBeCloseTo(0.4, 5);
     expect(wearFactor(b, 4000)).toBeCloseTo(1, 5);
-    // Monotonic in clock; clamped at 1.
     expect(wearFactor(b, 2000)).toBeGreaterThan(wearFactor(b, 0));
     expect(wearFactor(b, 999999)).toBeCloseTo(1, 5);
   });
@@ -711,7 +640,6 @@ describe("wearOverlayQuads (brief 24)", () => {
     const b = building({ type: "house", x: 2, y: 3, w: 2, h: 2, burning: true });
     const quads = wearOverlayQuads(b, wearFactor(b, 4000));
     expect(quads.length).toBeGreaterThanOrEqual(1);
-    // First quad is the full-footprint soot wash, translucent.
     const soot = quads[0]!;
     expect(soot.x).toBe(2 * TILE_SIZE);
     expect(soot.y).toBe(3 * TILE_SIZE);
@@ -723,10 +651,10 @@ describe("wearOverlayQuads (brief 24)", () => {
 
   it("adds cracked-edge accents only past a moderate factor", () => {
     const b = building({ type: "house", x: 0, y: 0, w: 1, h: 1, burning: true });
-    const low = wearOverlayQuads(b, 0.3); // below crack threshold
-    const high = wearOverlayQuads(b, 0.9); // above
-    expect(low.length).toBe(1); // soot only
-    expect(high.length).toBeGreaterThan(1); // soot + cracks
+    const low = wearOverlayQuads(b, 0.3);
+    const high = wearOverlayQuads(b, 0.9);
+    expect(low.length).toBe(1);
+    expect(high.length).toBeGreaterThan(1);
   });
 
   it("uses only EDG colors", () => {
@@ -741,7 +669,7 @@ describe("clusterBuildings (brief 12)", () => {
   it("groups two orthogonally-adjacent houses into one cluster", () => {
     const houses = [
       building({ type: "house", x: 0, y: 0, w: 1, h: 1 }),
-      building({ type: "house", x: 1, y: 0, w: 1, h: 1 }), // east neighbour
+      building({ type: "house", x: 1, y: 0, w: 1, h: 1 }),
     ];
     const clusters = clusterBuildings(houses, "house");
     expect(clusters.length).toBe(1);
@@ -752,7 +680,7 @@ describe("clusterBuildings (brief 12)", () => {
   it("leaves diagonally-touching (non-orthogonal) houses as separate clusters", () => {
     const houses = [
       building({ type: "house", x: 0, y: 0, w: 1, h: 1 }),
-      building({ type: "house", x: 1, y: 1, w: 1, h: 1 }), // only corner-touching
+      building({ type: "house", x: 1, y: 1, w: 1, h: 1 }),
     ];
     const clusters = clusterBuildings(houses, "house");
     expect(clusters.length).toBe(2);
@@ -762,10 +690,9 @@ describe("clusterBuildings (brief 12)", () => {
     const houses = [
       building({ type: "house", x: 0, y: 0, w: 1, h: 1 }),
       building({ type: "house", x: 5, y: 5, w: 1, h: 1 }),
-      building({ type: "house", x: 5, y: 6, w: 1, h: 1 }), // adjacent to the 2nd
+      building({ type: "house", x: 5, y: 6, w: 1, h: 1 }),
     ];
     const clusters = clusterBuildings(houses, "house");
-    // {h0} alone, {h1,h2} together → 2 components.
     expect(clusters.length).toBe(2);
     const sizes = clusters.map((c) => c.members.length).sort();
     expect(sizes).toEqual([1, 2]);
@@ -774,7 +701,7 @@ describe("clusterBuildings (brief 12)", () => {
   it("ignores non-house building types entirely", () => {
     const buildings = [
       building({ type: "house", x: 0, y: 0, w: 1, h: 1 }),
-      building({ type: "farm", x: 1, y: 0, w: 1, h: 1 }), // adjacent but wrong type
+      building({ type: "farm", x: 1, y: 0, w: 1, h: 1 }),
       building({ type: "mill", x: 0, y: 1, w: 1, h: 1 }),
     ];
     const clusters = clusterBuildings(buildings, "house");
@@ -791,7 +718,6 @@ describe("clusterBuildings (brief 12)", () => {
     const clusters = clusterBuildings(houses, "house");
     expect(clusters.length).toBe(1);
     expect(clusters[0]!.members.length).toBe(3);
-    // Bounding region spans x:[2,4) y:[2,4).
     expect(clusters[0]!.minTx).toBe(2);
     expect(clusters[0]!.minTy).toBe(2);
     expect(clusters[0]!.maxTx).toBe(4);
@@ -813,9 +739,7 @@ describe("clusterBorderQuads (brief 12)", () => {
     ];
     const [cluster] = clusterBuildings(houses, "house");
     const quads = clusterBorderQuads(cluster!);
-    // top + bottom + left + right border bands, no union fill.
     expect(quads.length).toBe(4);
-    // All tinted boxes → default px frame (no sprite frame set).
     for (const q of quads) expect(q.frame).toBeUndefined();
   });
 
@@ -831,45 +755,31 @@ describe("clusterBorderQuads (brief 12)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Phase A cozy pivot — mood→render wiring (brief 15)
-// ---------------------------------------------------------------------------
-
 describe("pushScene mood wiring", () => {
   it("a high-mood house receives a warm glow quad pushed with alpha > 0", () => {
-    // Record all pushed quads to assert the mood wiring.
     const pushed: Sprite[] = [];
     const fakeRenderer: RendererLike = {
       push: (sprite: Sprite) => pushed.push(sprite),
     } as unknown as RendererLike;
 
-    // High-mood house: should emit a glow quad.
     const highMood = building({ type: "house", x: 5, y: 5, w: 1, h: 1, mood: 90 });
     const scene: SceneInput = { buildings: [highMood], villagers: [], raiders: [] };
 
-    // Compute expected glow alpha using the imported helper.
     const expectedGlowAlpha = glowAlphaForMood(90);
 
-    // Push the scene with the fake renderer.
     pushScene(fakeRenderer, iso, scene);
 
-    // Assert: at least one quad is a gold-tinted glow quad (the house sprite
-    // itself will also be pushed, so we look for the extra glow).
-    // The glow is tinted with EDG.gold at an alpha proportional to the mood.
     const glowQuads = pushed.filter((s) => {
-      // Glow quads are tinted gold. Extract RGB24 from the tintRgba.
       const rgb24 = rgb24Of(s.tintRgba);
       const goldRgb24 = rgb24Of(packTint(EDG.gold));
       const glowAlpha = alphaOf(s.tintRgba);
-      // Glow quad: gold tint + positive alpha (and the house sprite at full opaque).
       return rgb24 === goldRgb24 && glowAlpha > 0 && glowAlpha < 0xff;
     });
 
     expect(glowQuads.length).toBeGreaterThan(0);
-    // Verify the alpha is in the ballpark of the expected mood glow.
     const firstGlow = glowQuads[0]!;
     const glowAlpha = alphaOf(firstGlow.tintRgba) / 0xff;
-    expect(glowAlpha).toBeCloseTo(expectedGlowAlpha, 1); // within ~2% tolerance
+    expect(glowAlpha).toBeCloseTo(expectedGlowAlpha, 1);
   });
 
   it("a neglected house has no warm glow quad and a dimmer sprite", () => {
@@ -878,7 +788,6 @@ describe("pushScene mood wiring", () => {
       push: (sprite: Sprite) => pushed.push(sprite),
     } as unknown as RendererLike;
 
-    // Low-mood house: no glow, dimmer sprite.
     const lowMood = building({ type: "house", x: 5, y: 5, w: 1, h: 1, mood: 10 });
     const scene: SceneInput = { buildings: [lowMood], villagers: [], raiders: [] };
 
@@ -887,7 +796,6 @@ describe("pushScene mood wiring", () => {
 
     pushScene(fakeRenderer, iso, scene);
 
-    // Assert: no glow quad (glow alpha should be 0 for low-mood houses).
     expect(expectedGlowAlpha).toBe(0);
     const glowQuads = pushed.filter((s) => {
       const rgb24 = rgb24Of(s.tintRgba);
@@ -897,16 +805,12 @@ describe("pushScene mood wiring", () => {
     });
     expect(glowQuads.length).toBe(0);
 
-    // Find the house sprite quad (the building sprite itself, not the glow or shadow).
-    // It should have a reduced alpha compared to a high-mood house.
     const houseSprites = pushed.filter((s) => {
-      // House sprite carries the house frame ("bld/house").
       return s.frame === "bld/house";
     });
     expect(houseSprites.length).toBeGreaterThan(0);
     const houseSprite = houseSprites[0]!;
-    // The sprite's alpha should match the mood-based dim factor.
-    const spriteAlpha = houseSprite.alpha ?? 1; // default to 1 if not set
+    const spriteAlpha = houseSprite.alpha ?? 1;
     expect(spriteAlpha).toBeCloseTo(expectedHouseAlpha, 2);
   });
 
@@ -916,13 +820,11 @@ describe("pushScene mood wiring", () => {
       push: (sprite: Sprite) => pushed.push(sprite),
     } as unknown as RendererLike;
 
-    // High-mood house.
     const highMood = building({ type: "house", x: 0, y: 0, w: 1, h: 1, mood: 90 });
     pushScene(fakeRenderer, iso, { buildings: [highMood], villagers: [], raiders: [] });
     const highHouseSprites = pushed.filter((s) => s.frame === "bld/house");
     const highAlpha = highHouseSprites[0]?.alpha ?? 1;
 
-    // Clear and test low-mood.
     pushed.length = 0;
     const lowMood = building({ type: "house", x: 0, y: 0, w: 1, h: 1, mood: 10 });
     pushScene(fakeRenderer, iso, { buildings: [lowMood], villagers: [], raiders: [] });
@@ -934,10 +836,6 @@ describe("pushScene mood wiring", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Brief 104 item 2 — villager L/R sprite facing flip
-// ---------------------------------------------------------------------------
-
 describe("pushScene villager facing flip (brief 104 item 2)", () => {
   it("flips to face the tracked screen-space heading, with hysteresis against near-vertical/idle jitter", () => {
     const pushed: Sprite[] = [];
@@ -945,48 +843,30 @@ describe("pushScene villager facing flip (brief 104 item 2)", () => {
       push: (sprite: Sprite) => pushed.push(sprite),
     } as unknown as RendererLike;
 
-    // A unique id, never used by another test — the heading tracker is a
-    // module-level singleton shared across this whole test file.
     const v: VillagerSnapshot = { id: 9001, x: 10, y: 10, fsm: "walkToWork", carryGood: null, job: "farmer", mood: 40 };
     const scene: SceneInput = { buildings: [], villagers: [v], raiders: [] };
 
-    // Frame 1: first-ever sample for this id (no prior heading) — default
-    // (unflipped) facing.
     pushed.length = 0;
     pushScene(fakeRenderer, iso, scene, { villagerPos: () => ({ x: 10, y: 10 }) });
     expect(pushed[0]!.flipX).toBe(false);
 
-    // Frame 2: step +2 tiles in world X (tileY unchanged) — in this iso
-    // projection (screenX = (tileX - tileY) * ISO_HW) that's purely a
-    // screen-RIGHT move. Should commit to the default (unflipped) facing.
     pushed.length = 0;
     pushScene(fakeRenderer, iso, scene, { villagerPos: () => ({ x: 12, y: 10 }) });
     expect(pushed[0]!.flipX).toBe(false);
 
-    // Frame 3: step -4 tiles in world X — a clear screen-LEFT move. Should flip.
     pushed.length = 0;
     pushScene(fakeRenderer, iso, scene, { villagerPos: () => ({ x: 8, y: 10 }) });
     expect(pushed[0]!.flipX).toBe(true);
 
-    // Frame 4: step +1 tile in BOTH world X and Y. In this iso projection that
-    // is a pure screen-DOWN move (screenX delta = (dtx - dty) * ISO_HW = 0) —
-    // the horizontal component never clears the deadzone, so the tracker must
-    // HOLD the left-facing from frame 3 rather than snapping back to default.
     pushed.length = 0;
     pushScene(fakeRenderer, iso, scene, { villagerPos: () => ({ x: 9, y: 11 }) });
     expect(pushed[0]!.flipX).toBe(true);
 
-    // Frame 5: idle (no position change at all) — must hold the last facing,
-    // never flip a stationary figure spuriously.
     pushed.length = 0;
     pushScene(fakeRenderer, iso, scene, { villagerPos: () => ({ x: 9, y: 11 }) });
     expect(pushed[0]!.flipX).toBe(true);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Brief 105 scope 1 — ambient crowd honesty (dimmed below full opacity)
-// ---------------------------------------------------------------------------
 
 describe("pushAmbientCrowd (brief 105 crowd honesty)", () => {
   it("draws every pedestrian at AMBIENT_CROWD_ALPHA, strictly below full opacity", () => {
@@ -1021,14 +901,8 @@ describe("pushAmbientCrowd (brief 105 crowd honesty)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 2026-07-15 fix — placement coverage highlight must draw UNDER buildings.
-// ---------------------------------------------------------------------------
-
 describe("service catchment layering (placement coverage draws under buildings)", () => {
   it("pins LAYER_COVERAGE below the shared building/villager/raider entity layer", () => {
-    // The whole bug was the coverage wash sitting ABOVE the entity layer (it
-    // used to be 38, just under the ghost at 40). Buildings must now win.
     expect(LAYER_COVERAGE).toBeLessThan(LAYER_ENTITY);
   });
 
@@ -1043,7 +917,6 @@ describe("service catchment layering (placement coverage draws under buildings)"
       push: (sprite: Sprite) => pushed.push(sprite),
     } as unknown as RendererLike;
 
-    // A chapel (has a service radius) sitting inside its own catchment.
     const chapel = building({ type: "chapel", x: 5, y: 5, w: 1, h: 1 });
     pushScene(fakeRenderer, iso, { buildings: [chapel], villagers: [], raiders: [] });
     expect(pushed.length).toBeGreaterThan(0);
@@ -1070,18 +943,6 @@ describe("service catchment layering (placement coverage draws under buildings)"
   });
 });
 
-// ---------------------------------------------------------------------------
-// Rendered translucency (regression, 2026-08-23)
-//
-// Citadel authors flat ground quads by packing their alpha into the TINT
-// (`packTint(hex, alpha)`), but the engine's sprite path takes RGB from the tint
-// and alpha from the sprite's own `alpha` field — a tint's alpha byte never
-// reaches the GPU. Every quad below therefore rendered FULLY OPAQUE while the
-// existing tests, which assert on `tintRgba`, stayed green.
-//
-// These assert the value that actually renders. They fail on the pre-fix code
-// (every alpha was a literal 1).
-// ---------------------------------------------------------------------------
 describe("flat quads render at the alpha they are authored with", () => {
   const collect = (): { pushed: Sprite[]; renderer: RendererLike } => {
     const pushed: Sprite[] = [];
@@ -1127,15 +988,9 @@ describe("flat quads render at the alpha they are authored with", () => {
   it("leaves an opaque tint (the default 0xff) alone — roads and bridges are unaffected", () => {
     expect(spriteAlphaOf(packTint(EDG.white))).toBe(1);
     expect(spriteAlphaOf(undefined)).toBe(1);
-    // A quad's own alpha still composes with the tint's (mood dim × glow alpha).
     expect(spriteAlphaOf(packTint(EDG.gold, 0x80), 0.5)).toBeCloseTo(0.5 * (0x80 / 255), 5);
   });
 });
-
-// ---------------------------------------------------------------------------
-// audit-13 — per-snapshot memoization (network autotiling + house clustering)
-// and camera-window culling.
-// ---------------------------------------------------------------------------
 
 describe("pushNetworks memoizes on the buildings array identity (audit-13)", () => {
   it("a newly-built adjacent road (a NEW buildings array) fuses into the run instead of staying stale", () => {
@@ -1146,9 +1001,6 @@ describe("pushNetworks memoizes on the buildings array identity (audit-13)", () 
     const beforeCount = pushed.filter((s) => s.layer === LAYER_NETWORK).length;
 
     pushed.length = 0;
-    // A brand-new array (a real snapshot never reuses the old reference) with
-    // an added neighbouring road tile — must produce the fused two-tile run's
-    // extra arm quads, not the stale single-tile memo.
     pushNetworks(renderer, iso, [
       building({ type: "road", x: 2, y: 2, w: 1, h: 1 }),
       building({ type: "road", x: 3, y: 2, w: 1, h: 1 }),
@@ -1166,7 +1018,7 @@ describe("pushNetworks memoizes on the buildings array identity (audit-13)", () 
     expect(pushed.some((s) => s.layer === LAYER_NETWORK)).toBe(true);
 
     pushed.length = 0;
-    pushNetworks(renderer, iso, []); // demolished — a fresh empty array, not a mutation
+    pushNetworks(renderer, iso, []);
     expect(pushed.some((s) => s.layer === LAYER_NETWORK)).toBe(false);
   });
 
@@ -1179,7 +1031,7 @@ describe("pushNetworks memoizes on the buildings array identity (audit-13)", () 
     const first = pushed.filter((s) => s.layer === LAYER_NETWORK).length;
 
     pushed.length = 0;
-    pushNetworks(renderer, iso, buildings); // SAME reference as the sim would reuse across frames
+    pushNetworks(renderer, iso, buildings);
     const second = pushed.filter((s) => s.layer === LAYER_NETWORK).length;
 
     expect(second).toBe(first);
@@ -1199,8 +1051,6 @@ describe("pushScene house clustering memoizes on the buildings array identity (a
     });
     pushed.length = 0;
 
-    // A brand-new array adding a neighbour — the memo must re-derive the
-    // cluster, or the second house (never seen by the stale cache) wouldn't draw.
     pushScene(renderer, iso, {
       buildings: [
         building({ type: "house", x: 10, y: 10, w: 1, h: 1 }),
@@ -1224,7 +1074,7 @@ describe("pushScene house clustering memoizes on the buildings array identity (a
     expect(pushed.some((s) => s.frame === "bld/house")).toBe(true);
 
     pushed.length = 0;
-    pushScene(renderer, iso, { buildings: [], villagers: [], raiders: [] }); // demolished
+    pushScene(renderer, iso, { buildings: [], villagers: [], raiders: [] });
     expect(pushed.some((s) => s.frame === "bld/house")).toBe(false);
   });
 });
@@ -1240,9 +1090,6 @@ describe("pushScene culls off-screen buildings against the visible tile window (
     pushScene(renderer, iso, scene, undefined, undefined, 0, elsewhere);
     expect(pushed.some((s) => s.frame === "bld/house")).toBe(false);
 
-    // Same `scene.buildings` ARRAY reference (a cache hit on the memoized
-    // clustering) but a window that now covers (90,90) — proves the per-call
-    // cull isn't itself stuck/memoized alongside the cluster derivation.
     pushed.length = 0;
     const backInView: TileWindow = { minTx: 85, minTy: 85, maxTx: 95, maxTy: 95 };
     pushScene(renderer, iso, scene, undefined, undefined, 0, backInView);
@@ -1252,11 +1099,6 @@ describe("pushScene culls off-screen buildings against the visible tile window (
   it("keeps a building whose ORIGIN tile is outside the window but whose footprint still overlaps it", () => {
     const pushed: Sprite[] = [];
     const renderer: RendererLike = { push: (s: Sprite) => pushed.push(s) } as unknown as RendererLike;
-    // A 3×3 keep at origin (6,6) covers tiles (6..8, 6..8). A window starting
-    // at (8,8) does NOT contain the origin tile (6,6) — a naive "is the
-    // origin tile in the window" cull would wrongly drop this building — but
-    // DOES overlap the footprint's far corner tile (8,8), so the full-AABB
-    // check must keep it.
     const keep = building({ type: "keep", x: 6, y: 6, w: 3, h: 3 });
     const scene: SceneInput = { buildings: [keep], villagers: [], raiders: [] };
     const w: TileWindow = { minTx: 8, minTy: 8, maxTx: 15, maxTy: 15 };

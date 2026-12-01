@@ -3,12 +3,6 @@ import { generateWorld, regionMaskAt, forEachLandTile, WORLD_WIDTH, WORLD_HEIGHT
 import { forcedCoreTiles } from "./region-setup/anchors";
 import type { RegionDef } from "./regions";
 
-/**
- * Brief 92/93 accept-check: over many seeds, the FULLY generated world must
- * satisfy every layout invariant. This is the gate for "any seed produces a
- * playable, connected map." Determinism per seed is checked in regions.test.ts.
- */
-
 const SEEDS = Array.from({ length: 30 }, (_, i) => (0x51ed0000 ^ (i * 0x9e3779b1)) >>> 0);
 
 function gap(a: RegionDef["bounds"], b: RegionDef["bounds"]): number {
@@ -17,7 +11,6 @@ function gap(a: RegionDef["bounds"], b: RegionDef["bounds"]): number {
   return Math.max(gx, gy);
 }
 
-/** BFS over land+road tiles from the village center; returns reachable mask. */
 function reachableFromVillage(w: ReturnType<typeof generateWorld>): Uint8Array {
   const walk = new Uint8Array(WORLD_WIDTH * WORLD_HEIGHT);
   for (const r of w.regions)
@@ -142,7 +135,6 @@ describe("generateWorld — multi-seed properties", () => {
           land++;
         });
       const cov = land / (WORLD_WIDTH * WORLD_HEIGHT);
-      // Carve shaves a little off the rect coverage, so allow a touch under 0.55.
       expect(cov, `seed ${seed} coverage ${(cov * 100).toFixed(1)}%`).toBeGreaterThan(0.45);
       expect(cov, `seed ${seed} coverage ${(cov * 100).toFixed(1)}%`).toBeLessThan(0.68);
     }

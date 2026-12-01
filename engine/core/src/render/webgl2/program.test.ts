@@ -1,15 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { compileProgram, uniformLocations, setupAttrib, createVao, type AttribSpec } from "./program";
 
-// node's vitest env has no real WebGL2. Per the project convention (see
-// ../webgpu/renderer.test.ts's fake device/canvas), compileProgram is
-// exercised against a mock GL object rather than a real context.
-//
-// GL constant values below don't need to match the spec's actual numeric
-// values — the fake object treats them as opaque tokens, and compileProgram
-// never inspects their numeric identity, only equality with gl.VERTEX_SHADER
-// etc. which the fake also defines.
-
 interface FakeShader {
   __kind: "shader";
   type: number;
@@ -95,7 +86,7 @@ describe("compileProgram", () => {
 
   it("throws with the info log and line-numbered source when a shader fails to compile", () => {
     const gl = makeFakeGl({
-      shaderCompiles: (source) => !source.includes("void main() { gl_Position"), // fail the vertex shader
+      shaderCompiles: (source) => !source.includes("void main() { gl_Position"),
       programLinks: true,
       shaderLog: "ERROR: 0:2: 'foo' : undeclared identifier",
     });
@@ -112,7 +103,6 @@ describe("compileProgram", () => {
     expect(message).toContain("blit");
     expect(message).toContain("vertex");
     expect(message).toContain("undeclared identifier");
-    // Line-numbered source: line 1 of VERT prefixed with "   1 | ".
     expect(message).toContain("1 | #version 300 es");
     expect(message).toContain("2 | void main()");
   });

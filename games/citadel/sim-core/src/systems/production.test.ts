@@ -1,17 +1,3 @@
-/**
- * Cozy-pivot Phase B, Chunk 2 — happiness → productivity floor.
- *
- * Two layers:
- *   1. `productivityFactor` is a pure ramp: floor at h=0, 1.0 at h=100, monotonic,
- *      never below the floor.
- *   2. ProductionSystem scales a building's per-cycle output by the LOCAL
- *      happiness signal (the assigned worker's home-house mood), falling back to
- *      the per-player happiness when no worker/home resolves — and never to 0.
- *
- * The integration tests drive ProductionSystem directly with hand-set runtime
- * state (the same pattern as the stockpile-pressure test in economy.test.ts), so
- * nothing else mutates the buffer and the happiness factor is isolated.
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapSim } from "../sim-bootstrap";
 import { ProductionSystem, productivityFactor } from "./production";
@@ -22,7 +8,6 @@ import type { VillagerComponent } from "../entities/villager";
 const SEED = 0xc17ade1;
 const TICKS_PER_DAY = 20;
 
-/** A fully-formed villager component with sensible inert defaults. */
 function makeVillager(over: Partial<VillagerComponent>): VillagerComponent {
   return {
     id: 0,
@@ -44,13 +29,6 @@ function makeVillager(over: Partial<VillagerComponent>): VillagerComponent {
   };
 }
 
-/**
- * Spawn a connected, worker-staffed WOODCUTTER at a fixed centre and return its
- * id. Woodcutter is deliberate: output 2/cycle and NO seasonal multiplier, so the
- * happiness factor is the only modifier on the base output (a farm would have the
- * grain-season multiplier muddy the assertions). ProductionSystem does not check
- * terrain, so spawning one directly is fine.
- */
 function spawnWoodcutter(state: SimState, x: number, y: number): number {
   const e = state.buildingWorld.spawn({
     building: { type: "woodcutter", x, y, w: 2, h: 2, ownerId: 0 },
@@ -59,13 +37,12 @@ function spawnWoodcutter(state: SimState, x: number, y: number): number {
     outputBuffer: 0,
     workerCount: 1,
     connected: true,
-    productionTick: -1000, // a full cycle already elapsed → fires immediately
+    productionTick: -1000,
     level: 1,
   });
   return e.id!;
 }
 
-/** Run a single fired production cycle and return the building's accumulated output. */
 function outputAfterOneCycle(state: SimState, buildingId: number): number {
   const prod = new ProductionSystem(state);
   prod.run({ tick: 0 });
@@ -102,34 +79,26 @@ describe("productivityFactor — pure happiness ramp", () => {
 describe("ProductionSystem — happiness scales output to a floor (never 0)", () => {
   it("a low-happiness town produces LESS than a high-happiness one, but STILL > 0", () => {
     const def = getProductionDef("woodcutter")!;
-    const base = effectiveOutputPerCycle(def, 1); // 2 wood/cycle at L1
+    const base = effectiveOutputPerCycle(def, 1);
 
-    // High happiness via per-player fallback (no villagers → no local signal).
     const hi = bootstrapSim({ seed: SEED, ticksPerDay: TICKS_PER_DAY }).state;
     hi.players[0]!.happiness = 100;
     const hiB = spawnWoodcutter(hi, 14, 14);
     const hiOut = outputAfterOneCycle(hi, hiB);
 
-    // Low happiness via the same fallback path.
     const lo = bootstrapSim({ seed: SEED, ticksPerDay: TICKS_PER_DAY }).state;
     lo.players[0]!.happiness = 0;
     const loB = spawnWoodcutter(lo, 14, 14);
     const loOut = outputAfterOneCycle(lo, loB);
 
-    expect(hiOut).toBe(base); // h=100 → factor 1.0 → full output
-    expect(loOut).toBeLessThan(hiOut); // unhappy town slows down
-    expect(loOut).toBeGreaterThan(0); // but the floor holds — never 0
-    expect(loOut).toBe(Math.floor(base * 0.6)); // 2 × 0.6 = 1.2 → 1
+    expect(hiOut).toBe(base);
+    expect(loOut).toBeLessThan(hiOut);
+    expect(loOut).toBeGreaterThan(0);
+    expect(loOut).toBe(Math.floor(base * 0.6));
   });
 });
 
 describe("ProductionSystem — autonomous town-hall work-hours output lift (cozy-pivot Phase G)", () => {
-  /**
-   * Spawn a connected, staffed BAKERY at L3 (effective output 6 flour→bread/cycle)
-   * and return its id. L3 output 6 is chosen so the +20% town-hall lift crosses an
-   * integer boundary (6 → floor(6×1.2)=7), making the placement bonus observable
-   * (a base-2/3 producer floors the lift away — same as the old workHours decree).
-   */
   function spawnBakeryL3(state: SimState, x: number, y: number): number {
     const e = state.buildingWorld.spawn({
       building: { type: "bakery", x, y, w: 2, h: 2, ownerId: 0 },
@@ -138,7 +107,7 @@ describe("ProductionSystem — autonomous town-hall work-hours output lift (cozy
       outputBuffer: 0,
       workerCount: 1,
       connected: true,
-      productionTick: -1000, // fire immediately
+      productionTick: -1000,
       level: 3,
     });
     return e.id!;
@@ -151,15 +120,13 @@ describe("ProductionSystem — autonomous town-hall work-hours output lift (cozy
   }
 
   it("a producer within a town hall's radius outputs MORE than one out of range", () => {
-    // WITH a town hall adjacent (its 3×3 centre near the bakery, dist ≤ 10).
     const covered = bootstrapSim({ seed: SEED, ticksPerDay: TICKS_PER_DAY }).state;
-    covered.players[0]!.happiness = 100; // isolate the town-hall lift from the throttle
-    covered.players[0]!.stockpiles.flour = 100; // keep the converter fed
-    const cId = spawnBakeryL3(covered, 20, 20); // centre (21,21)
-    placeTownHall(covered, 22, 20); // centre (23,21) → dist 2 ≤ 10
+    covered.players[0]!.happiness = 100;
+    covered.players[0]!.stockpiles.flour = 100;
+    const cId = spawnBakeryL3(covered, 20, 20);
+    placeTownHall(covered, 22, 20);
     const cOut = outputAfterOneCycle(covered, cId);
 
-    // WITHOUT any town hall.
     const bare = bootstrapSim({ seed: SEED, ticksPerDay: TICKS_PER_DAY }).state;
     bare.players[0]!.happiness = 100;
     bare.players[0]!.stockpiles.flour = 100;
@@ -167,9 +134,9 @@ describe("ProductionSystem — autonomous town-hall work-hours output lift (cozy
     const bOut = outputAfterOneCycle(bare, bId);
 
     const def = getProductionDef("bakery")!;
-    const base = effectiveOutputPerCycle(def, 3); // 6
-    expect(bOut).toBe(base); // 6, no lift
-    expect(cOut).toBe(Math.floor(base * 1.2)); // floor(6×1.2)=7, lifted
+    const base = effectiveOutputPerCycle(def, 3);
+    expect(bOut).toBe(base);
+    expect(cOut).toBe(Math.floor(base * 1.2));
     expect(cOut).toBeGreaterThan(bOut);
   });
 
@@ -177,10 +144,10 @@ describe("ProductionSystem — autonomous town-hall work-hours output lift (cozy
     const state = bootstrapSim({ seed: SEED, ticksPerDay: TICKS_PER_DAY }).state;
     state.players[0]!.happiness = 100;
     state.players[0]!.stockpiles.flour = 100;
-    const id = spawnBakeryL3(state, 20, 20); // centre (21,21)
-    placeTownHall(state, 60, 60); // far away → no coverage
+    const id = spawnBakeryL3(state, 20, 20);
+    placeTownHall(state, 60, 60);
     const out = outputAfterOneCycle(state, id);
-    expect(out).toBe(effectiveOutputPerCycle(getProductionDef("bakery")!, 3)); // 6, unlifted
+    expect(out).toBe(effectiveOutputPerCycle(getProductionDef("bakery")!, 3));
   });
 });
 
@@ -190,13 +157,12 @@ describe("ProductionSystem — local (home-house mood) preferred over player hap
     const base = effectiveOutputPerCycle(def, 1);
 
     const state = bootstrapSim({ seed: SEED, ticksPerDay: TICKS_PER_DAY }).state;
-    state.players[0]!.happiness = 0; // player-wide is miserable...
+    state.players[0]!.happiness = 0;
 
     const farmId = spawnWoodcutter(state, 14, 14);
-    const farmCx = 14 + 1; // centre of a 2×2 at (14,14)
+    const farmCx = 14 + 1;
     const farmCy = 14 + 1;
 
-    // A house with HIGH mood, and a villager living there who works the farm.
     const house = state.buildingWorld.spawn({
       building: { type: "house", x: 5, y: 5, w: 2, h: 2, ownerId: 0 },
     });
@@ -208,7 +174,7 @@ describe("ProductionSystem — local (home-house mood) preferred over player hap
       connected: true,
       productionTick: 0,
       level: 1,
-      mood: 100, // ...but this worker's home is thriving
+      mood: 100,
     });
     state.villagerWorld.spawn({
       villager: makeVillager({
@@ -220,7 +186,6 @@ describe("ProductionSystem — local (home-house mood) preferred over player hap
     });
 
     const out = outputAfterOneCycle(state, farmId);
-    // Local mood 100 wins over player happiness 0 → full output, not the floor.
     expect(out).toBe(base);
   });
 
@@ -229,12 +194,11 @@ describe("ProductionSystem — local (home-house mood) preferred over player hap
     const base = effectiveOutputPerCycle(def, 1);
 
     const state = bootstrapSim({ seed: SEED, ticksPerDay: TICKS_PER_DAY }).state;
-    state.players[0]!.happiness = 100; // high player-wide happiness
-    // No villager assigned to this building → no local signal → fallback path.
+    state.players[0]!.happiness = 100;
     const farmId = spawnWoodcutter(state, 14, 14);
 
     const out = outputAfterOneCycle(state, farmId);
-    expect(out).toBe(base); // fallback to player happiness 100 → full output
+    expect(out).toBe(base);
   });
 
   it("local low mood drags output below the player-happiness rate (and never to 0)", () => {
@@ -242,7 +206,7 @@ describe("ProductionSystem — local (home-house mood) preferred over player hap
     const base = effectiveOutputPerCycle(def, 1);
 
     const state = bootstrapSim({ seed: SEED, ticksPerDay: TICKS_PER_DAY }).state;
-    state.players[0]!.happiness = 100; // player-wide is great...
+    state.players[0]!.happiness = 100;
 
     const farmId = spawnWoodcutter(state, 14, 14);
     const farmCx = 14 + 1;
@@ -257,14 +221,14 @@ describe("ProductionSystem — local (home-house mood) preferred over player hap
       connected: true,
       productionTick: 0,
       level: 1,
-      mood: 0, // ...but this worker's home is miserable
+      mood: 0,
     });
     state.villagerWorld.spawn({
       villager: makeVillager({ homeX: 6, homeY: 6, workX: farmCx, workY: farmCy }),
     });
 
     const out = outputAfterOneCycle(state, farmId);
-    expect(out).toBe(Math.floor(base * 0.6)); // local mood 0 → floor, not 1.0
+    expect(out).toBe(Math.floor(base * 0.6));
     expect(out).toBeGreaterThan(0);
     expect(out).toBeLessThan(base);
   });

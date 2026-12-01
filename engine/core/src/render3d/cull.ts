@@ -1,12 +1,3 @@
-/**
- * Frustum culling for the 3D scene renderer (corpus brief 19). Pure functions over typed arrays, no GPU
- * handle, so every line is unit-tested. The renderer calls {@link cullInstances} on each draw call's packed
- * instance rows (see `packInstances` in `buffers.ts`) and uploads only the rows that survive.
- *
- * Conservative by design: a sphere is dropped only when it lies fully behind one plane. Anything uncertain
- * (a degenerate matrix, a NaN) is kept, because an instance popping at the frame's edge is worse than one
- * wasted draw.
- */
 import type { Mat4 } from "./mat4";
 import type { Mesh } from "./types";
 import { FLOATS_PER_INSTANCE } from "./buffers";
@@ -24,7 +15,6 @@ export type FrustumPlanes = Float32Array;
 
 export const FRUSTUM_PLANE_FLOATS = 24;
 
-/** Slack added to every sphere radius so float error at a plane never drops a visible instance. */
 const RADIUS_SLACK = 1e-3;
 
 /** The centre of the mesh's bounding box and the distance to its farthest vertex: a sphere that holds every vertex. */
@@ -66,10 +56,8 @@ export function extractFrustumPlanes(
   out: FrustumPlanes = new Float32Array(FRUSTUM_PLANE_FLOATS),
 ): FrustumPlanes {
   const m = viewProj;
-  // Column-major: row r is (m[r], m[4 + r], m[8 + r], m[12 + r]).
   const row = (r: number, k: number): number => m[k * 4 + r] ?? 0;
   const write = (plane: number, sign: number, r: number): void => {
-    // plane = row3 + sign * row r   (sign 0 means row r alone, used by the near plane)
     let a: number, b: number, c: number, d: number;
     if (sign === 0) {
       a = row(r, 0);
@@ -90,12 +78,12 @@ export function extractFrustumPlanes(
     out[o + 2] = c * inv;
     out[o + 3] = d * inv;
   };
-  write(0, 1, 0); // left:   w + x >= 0
-  write(1, -1, 0); // right:  w - x >= 0
-  write(2, 1, 1); // bottom: w + y >= 0
-  write(3, -1, 1); // top:    w - y >= 0
-  write(4, 0, 2); // near:   z >= 0
-  write(5, -1, 2); // far:    w - z >= 0
+  write(0, 1, 0);
+  write(1, -1, 0);
+  write(2, 1, 1);
+  write(3, -1, 1);
+  write(4, 0, 2);
+  write(5, -1, 2);
   return out;
 }
 
@@ -126,7 +114,6 @@ export function cullInstances(
   let kept = 0;
   for (let i = 0; i < count; i++) {
     const o = i * FLOATS_PER_INSTANCE;
-    // Model matrix, column-major: columns at o, o+4, o+8, translation at o+12.
     const m0 = src[o] ?? 0,
       m1 = src[o + 1] ?? 0,
       m2 = src[o + 2] ?? 0;

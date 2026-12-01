@@ -23,8 +23,6 @@ describe("buildInspectDetail", () => {
     expect(Array.isArray(detail!.relationships)).toBe(true);
     expect(detail!.genome.appearance.skinTone.length).toBeGreaterThan(0);
 
-    // A read-only inspect must not perturb the sim: a second identical tick
-    // sequence from a fresh identically-seeded sim matches this one exactly.
     const replay = bootstrapHollowSim({ seed: 1, ticksPerDay: 20, population: 5 });
     for (let i = 0; i < 5; i++) replay.tick();
     expect(replay.getSnapshot()).toEqual(sim.getSnapshot());
@@ -41,10 +39,6 @@ describe("buildInspectDetail", () => {
     sim.tick();
 
     const victimId = sim.getSnapshot().agents[0]!.id;
-    // Simulate death the way HollowLifecycleSystem does (despawn + lineage
-    // markDeath) without running a full starvation/old-age scenario — this
-    // test is exercising buildInspectDetail's DEAD branch, not the
-    // lifecycle system itself (which has its own tests in sim-core).
     for (const entity of sim.world.query("agent")) {
       if (entity.id === victimId) {
         sim.world.despawn(entity);

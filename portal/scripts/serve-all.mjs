@@ -1,16 +1,3 @@
-// Serve the built portal and the four built games from ONE origin, the way production does, so
-// the portal's frames are same-origin: /games/ (portal/dist), /farm-valley/, /citadel/, /hollow/,
-// /mathquest/ (each game's client/dist, built with its *_BASE), and Farm's sim socket at
-// /farm-valley/sim, proxied to the Farm server on :8787 (start it with `npm run server`).
-//
-//   PORT=8090 node scripts/serve-all.mjs
-//
-// Build first (from the repo root):
-//   FARM_VALLEY_BASE=/farm-valley/ npm run build -w @farm/client
-//   CITADEL_BASE=/citadel/ npm run build -w @citadel/client
-//   HOLLOW_BASE=/hollow/ npm run build -w @hollow/client
-//   MATHQUEST_BASE=/mathquest/ npm run build -w @mathquest/client
-//   PORTAL_BASE=/games/ npm run build -w @game-engine/portal
 import { createServer } from "node:http";
 import { connect } from "node:net";
 import { createReadStream, existsSync, statSync } from "node:fs";
@@ -66,7 +53,6 @@ const server = createServer((req, res) => {
     res.writeHead(403).end();
     return;
   }
-  // A path with no file is a page of the single-page app: serve its index, as the deploy does.
   if (!existsSync(file) || statSync(file).isDirectory()) file = join(dir, "index.html");
   if (!existsSync(file)) {
     res.writeHead(404, { "content-type": "text/plain" }).end("not built");
@@ -76,7 +62,6 @@ const server = createServer((req, res) => {
   createReadStream(file).pipe(res);
 });
 
-// Farm's socket: forward the upgrade to the sim server with the prefix stripped, then pipe both ways.
 server.on("upgrade", (req, socket, head) => {
   if (!(req.url ?? "").startsWith(SIM_PATH)) {
     socket.destroy();

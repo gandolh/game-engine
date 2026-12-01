@@ -6,13 +6,6 @@ import { WORLD_WIDTH, setActiveWorld, generateWorld, WORLD_GEN_SEED, type Genera
 import { PORTS, portLaneTiles, isPortDockTile, nearestPort, portAtDockTile } from "./ports";
 
 describe("port network geometry", () => {
-  // Pin the default world at TEST time (not collection time) so this suite is
-  // independent of run order — another file may install a runtime world via
-  // setActiveWorld/bootstrapSim, and grids must be built against the same world
-  // the lazy port/lane derivations see.
-  // beforeEach (not beforeAll): vitest runs sim-core with isolate:false, so the
-  // shared world singleton can be swapped by another file BETWEEN this suite's
-  // tests. Re-pin + rebuild grids before EVERY test so each is self-consistent.
   let land: ReturnType<typeof buildWalkableGrid>;
   let boat: ReturnType<typeof buildBoatGrid>;
   beforeEach(() => {

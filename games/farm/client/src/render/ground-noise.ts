@@ -1,10 +1,6 @@
 import { EDG } from "@engine/core/render";
 
-// `hash2`, `valueNoise2d` and `fbm` moved to `@engine/core/render` (audit-61). `hash2` was
-// byte-identical in two files of THIS package alone (here and `water-depth.ts`). Re-exported so
-// this module's existing importers are unaffected.
 export { hash2, valueNoise2d, fbm } from "@engine/core/render";
-// ...and imported for this module's own use below.
 import { fbm } from "@engine/core/render";
 import { tileSpan } from "./tile-span";
 import type { TileRegionPx } from "./tile-span";

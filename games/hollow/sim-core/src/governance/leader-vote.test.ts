@@ -1,15 +1,3 @@
-/**
- * hollow-17: the rationalizer's second site, the leader's `shareRate` vote.
- *
- * Exercised over the real `HollowGovernanceSystem` and a real
- * `RationalizerSeam`, on a hand-built world (the same harness shape as
- * `governance-system.test.ts`), with the governance interval at 1 so every
- * step is a pass. Each step drains the seam first, as `HollowDeliberateSystem`
- * does once per tick before the GOVERNANCE stage runs.
- *
- * The decision being tested is in corpus/wiki/decisions.md → Hollow — the
- * LLM-rationalizer seam (hollow-17).
- */
 import { describe, it, expect } from "vitest";
 import { World, MessageBus, type SimContext } from "@engine/core";
 import { makeNeed } from "@engine/core/agent";
@@ -49,7 +37,6 @@ function spawn(world: World<HollowEntity>, g: Genome): Agent {
   } satisfies HollowEntity) as Agent;
 }
 
-/** Always answers with the stance at `index` (0 low, 1 own, 2 high). */
 function always(index: number): Rationalizer {
   return createStubRationalizer({
     name: `always-${String(index)}`,
@@ -57,17 +44,11 @@ function always(index: number): Rationalizer {
   });
 }
 
-/** Records every request it is handed, and never answers. */
 function recorder(): Rationalizer & { requests: RationalizerRequest[] } {
   const requests: RationalizerRequest[] = [];
   return { name: "recorder", requests, submit: (r) => void requests.push(r), poll: () => [] };
 }
 
-/**
- * A three-member community led by A. A is loyal and unselfish (prefers a high
- * share rate); B and C are greedy (prefer a low one), so the vote is live from
- * the first pass. B and C trust A, which makes A the leader.
- */
 function harness(provider: Rationalizer | null) {
   const world = new World<HollowEntity>();
   const bus = new MessageBus();
@@ -101,7 +82,6 @@ function harness(provider: Rationalizer | null) {
       if (seam) decisions.push(...seam.drainDecisions());
       tick++;
     },
-    /** The shareRate after each of `n` steps. */
     shareRates(n: number): number[] {
       const out: number[] = [];
       for (let i = 0; i < n; i++) {
@@ -142,7 +122,6 @@ describe("hollow-17 — the leader's shareRate vote through the rationalizer", (
     );
     expect(req.candidates[req.bdiChoiceIndex]!.data["stance"]).toBe("own");
     expect(req.decision).toMatchObject({ norm: "shareRate", memberCount: 3 });
-    // The voters A is weighed against are the community, not passers-by.
     expect(req.relationships.map((r) => r.peerId)).toEqual([h.b.id, h.c.id]);
   });
 
@@ -155,25 +134,18 @@ describe("hollow-17 — the leader's shareRate vote through the rationalizer", (
 
     expect(low.decisions.some((d) => d.outcome === "adopted")).toBe(true);
     expect(high.decisions.some((d) => d.outcome === "adopted")).toBe(true);
-    // Adopted from the second pass on (an answer is claimed a pass later).
     for (let i = 0; i < off.length; i++) {
       expect(lowRates[i]!).toBeLessThanOrEqual(off[i]! + 1e-12);
       expect(highRates[i]!).toBeGreaterThanOrEqual(off[i]! - 1e-12);
     }
-    // The norm here climbs at the per-pass cap (`NORM_VOTE_STEP`) already, so
-    // a leader voting `high` cannot move it faster: adopted, and no change.
-    // Adoption means the vote was cast differently, not that the norm moved.
-    // Voting against the drift does slow it.
     expect(lowRates).not.toEqual(off);
     expect(highRates).toEqual(off);
-    // Every adopted choice is a vote, never anything else.
     for (const d of [...low.decisions, ...high.decisions]) expect(d.chosenKind).toBe(SHARE_RATE_VOTE_KIND);
   });
 
   it("an answer reasoned by one leader is never cast by the next", () => {
     const h = harness(always(2));
-    h.step(); // A leads; a request goes out as A.
-    // Leadership passes to B before A's answer can be claimed.
+    h.step();
     h.a.relationships!.byId.set(h.b.id, 0.99);
     h.c.relationships!.byId.set(h.b.id, 0.99);
     h.c.relationships!.byId.set(h.a.id, 0.1);
@@ -186,10 +158,10 @@ describe("hollow-17 — the leader's shareRate vote through the rationalizer", (
 
   it("an answer whose community stops being consulted is recorded as expired, not dropped", () => {
     const h = harness(always(2));
-    h.step(); // request issued at tick 0, answered on the next drain
+    h.step();
     h.registry.removeMember(h.community.id, h.c.id);
-    h.registry.removeMember(h.community.id, h.b.id); // one member left: no more votes to cast
-    for (let i = 0; i < 4; i++) h.step(); // two intervals pass
+    h.registry.removeMember(h.community.id, h.b.id);
+    for (let i = 0; i < 4; i++) h.step();
     expect(h.decisions).toEqual([
       expect.objectContaining({ site: "governance-vote", outcome: "rejected", reason: "expired", agentId: h.a.id }),
     ]);

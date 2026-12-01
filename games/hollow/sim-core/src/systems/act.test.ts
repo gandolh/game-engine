@@ -1,11 +1,3 @@
-/**
- * Real-structure tests for `HollowActSystem`'s chunk-hollow-06a addition:
- * the `material` skill's yield bonus + practice wiring in `runWork` (see
- * this file's own header comment and social/constants.ts's `SKILL_YIELD_
- * BONUS`/`PRACTICE_RATE` derivations). Mirrors world/resources.test.ts's
- * and community/dynamics.test.ts's "drive the real production class over a
- * hand-built World" harness pattern.
- */
 import { describe, it, expect } from "vitest";
 import { World, createRng } from "@engine/core";
 import { makeNeed } from "@engine/core/agent";
@@ -24,12 +16,6 @@ function flatGenome(materialAptitude: number): Genome {
   };
 }
 
-/** A worker standing exactly on a material node (no travel needed), with a
- *  `wealth` need whose `max` is deliberately huge so it never caps out
- *  within a test's tick budget — that would otherwise pop the `work`
- *  intention and stop practice, since nothing here re-arms/re-plans
- *  (that's PerceiveSystem/DeliberateSystem's job, out of scope for this
- *  isolated-system test). */
 function spawnWorker(
   world: World<HollowEntity>,
   nodeId: number,
@@ -70,13 +56,7 @@ describe("HollowActSystem's runWork: material skill -> production wiring (chunk 
 
     const zeroWealth = zeroSkill.needs!.byKind[NEED_WEALTH]!.value;
     const highWealth = highSkill.needs!.byKind[NEED_WEALTH]!.value;
-    // Both start at wealth 0; the tick's replenishment IS `harvested *
-    // WEALTH_PER_MATERIAL_UNIT` (runWork immediately converts the harvest
-    // into need-replenishment, see act.ts), so comparing wealth after one
-    // tick is exactly comparing harvested amounts.
     expect(highWealth).toBeGreaterThan(zeroWealth);
-    // Exact expected values (not just "greater than") -- proves the precise
-    // SKILL_YIELD_BONUS wiring, not an accidental difference.
     expect(zeroWealth).toBeCloseTo(MATERIAL_HARVEST_PER_TICK * WEALTH_PER_MATERIAL_UNIT, 6);
     expect(highWealth).toBeCloseTo(MATERIAL_HARVEST_PER_TICK * 1.5 * WEALTH_PER_MATERIAL_UNIT, 6);
   });
@@ -101,11 +81,10 @@ describe("HollowActSystem's runWork: material skill -> production wiring (chunk 
     for (let tick = 0; tick < 100; tick++) {
       act.run({ tick });
       const current = worker.skills!.byKind["material"]!;
-      expect(current).toBeGreaterThanOrEqual(previous); // monotonically non-decreasing
-      expect(current).toBeLessThanOrEqual(cap); // never exceeds the aptitude cap
+      expect(current).toBeGreaterThanOrEqual(previous);
+      expect(current).toBeLessThanOrEqual(cap);
       previous = current;
     }
-    // Real progress happened, and it's converged close to (but not past) the cap.
     expect(previous).toBeGreaterThan(0.5);
     expect(previous).toBeLessThanOrEqual(cap);
   });
@@ -129,11 +108,10 @@ describe("HollowActSystem's runWork: material skill -> production wiring (chunk 
       inventory: { goods: {} },
       fsm: { current: "ACT", enteredTick: 0 },
       intentions: { queue: [{ kind: "work", data: { nodeId: node.id }, priority: 10 }] },
-      // No `skills`, no `genome` -- pre-hollow-06a hand-built entity shape.
     } satisfies HollowEntity) as Agent;
 
     expect(() => act.run({ tick: 0 })).not.toThrow();
     const wealth = worker.needs!.byKind[NEED_WEALTH]!.value;
-    expect(wealth).toBeCloseTo(MATERIAL_HARVEST_PER_TICK * WEALTH_PER_MATERIAL_UNIT, 6); // no skill bonus without a `skills` component
+    expect(wealth).toBeCloseTo(MATERIAL_HARVEST_PER_TICK * WEALTH_PER_MATERIAL_UNIT, 6);
   });
 });

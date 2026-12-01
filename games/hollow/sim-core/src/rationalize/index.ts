@@ -1,12 +1,3 @@
-/**
- * The LLM-rationalizer seam (chunk hollow-13) — public surface.
- *
- * OFF BY DEFAULT: nothing here runs unless `HollowSimOptions.rationalizer` is
- * set. With that option absent, `agents/villager.ts` takes its pre-hollow-13
- * path verbatim — no request built, no allocation, no `Rng` draw, byte-
- * identical output. See `types.ts` for the anchoring contract and why the
- * provider interface is submit/poll rather than async/await.
- */
 export type {
   Rationalizer,
   RationalizerRequest,

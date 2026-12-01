@@ -1,27 +1,15 @@
-/**
- * The PNG input of `recipe-import` (corpus brief 23). One input reader per format: each turns a file into a
- * grid of swatch characters, and `import.ts` turns a grid into recipe-file text. `grid.ts` is the second reader,
- * for sprite-gen's `grid.txt` (brief 13).
- */
 import { PNG } from "pngjs";
 import type { AtlasConfig } from "@tool/atlas-builder";
 
 export interface RecipeGrid {
   width: number;
   height: number;
-  /** One string per row, top to bottom. */
   rows: string[];
 }
 
 const hex = (r: number, g: number, b: number): string =>
   "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
 
-/**
- * Reads an indexed or RGBA PNG into swatch characters by exact colour. Fully transparent pixels are `.`. A
- * pixel whose colour is not in the game's swatch table (or is partly transparent) is refused, by position
- * and colour. A colour that two swatches share becomes the character the recipe it replaces used there
- * (`previous`), else the first in the table, as the palette guard resolves it.
- */
 export function readPngGrid(config: AtlasConfig, png: Buffer, previous?: readonly string[]): RecipeGrid {
   const img = PNG.sync.read(png);
   const byColour = new Map<string, string[]>();

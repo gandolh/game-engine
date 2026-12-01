@@ -15,21 +15,11 @@ import {
 } from "../../protocols/market";
 import { PERFORMATIVE } from "../../protocols/performatives";
 
-/**
- * An offer as the wall actually holds it (brief 98). On top of the wire-format
- * {@link MarketOffer} it carries:
- *  - `escrow`: the quality tiers the wall took OFF the seller's inventory when
- *    the offer was posted. The wall — not the seller — owns that stock until the
- *    offer is bought, cancelled, or expires, so an offer can never oversell and
- *    two racing buyers can never be paid out of the same crops.
- *  - `postedTick`: for the TTL sweep that keeps `offersById` bounded.
- */
 interface WallOffer extends MarketOffer {
   escrow: CropQualityCounts;
   postedTick: number;
 }
 
-/** An offer nobody bought is swept back to its seller after this many days. */
 export const OFFER_TTL_DAYS = 3;
 const DEFAULT_TICKS_PER_DAY = 1200;
 
@@ -69,8 +59,6 @@ export class MarketSystem implements System {
   }
 
   run(ctx: SimContext): void {
-    // Sweep first, unconditionally: the wall must stay bounded even on ticks
-    // where nobody messages it (brief 98 — `offersById` used to grow all run).
     this.sweepExpiredOffers(ctx);
 
     const wall = firstEntity(this.world, "marketWall", "inbox");
@@ -105,21 +93,10 @@ export class MarketSystem implements System {
     }
   }
 
-  /** Read-only view of a live offer (used by the seller-side settlement system). */
   getOffer(offerId: string): Readonly<MarketOffer> | undefined {
     return this.offersById.get(offerId);
   }
 
-  /**
-   * Settle a forwarded BUY_REQUEST on the seller's behalf: all-or-nothing on the
-   * offer, at the offer's OWN price (never the price the buyer claimed — a stale
-   * belief must not be able to invent value). Moves the escrowed stock (tier for
-   * tier) onto the buyer and the coin onto the seller, then retires the offer.
-   *
-   * Returns the settlement, or `null` if it could not close (offer gone, buyer or
-   * seller missing, buyer can't cover the full price) — in which case nothing is
-   * mutated and the offer stays on the wall.
-   */
   settleBuy(offerId: string, buyerId: number): MarketSettlement | null {
     const offer = this.offersById.get(offerId);
     if (!offer) return null;
@@ -172,8 +149,6 @@ export class MarketSystem implements System {
     }
     if (offer.quantity <= 0 || offer.pricePerUnit < 0) return;
 
-    // Escrow: take the goods off the seller NOW (brief 98). A posted offer the
-    // seller cannot cover simply never exists, so the wall can never oversell.
     const { taken, tiers } = debitCropDetailed(seller.inventory, offer.crop, offer.quantity);
     if (taken <= 0) return;
 
@@ -198,7 +173,6 @@ export class MarketSystem implements System {
     const offers: MarketOffer[] = [];
     for (const o of this.offersById.values()) {
       if (cropFilter && o.crop !== cropFilter) continue;
-      // Wire copy: escrow/postedTick are the wall's private bookkeeping.
       offers.push({
         offerId: o.offerId,
         sellerId: o.sellerId,
@@ -267,16 +241,9 @@ export class MarketSystem implements System {
   private handleTradeCompleted(msg: AgentMessage): void {
     const body = msg.body as { offerId?: string };
     if (!body.offerId) return;
-    // settleBuy already retired the offer; this is the idempotent wall-side
-    // bookkeeping (and the hook trust/event-feed snoop off the wall inbox).
     this.offersById.delete(body.offerId);
   }
 
-  /**
-   * TTL sweep: an offer nobody bought within OFFER_TTL_DAYS is retired and its
-   * escrowed stock handed back to the seller. Without this the wall would hoard
-   * both offer records and real crops for the whole run.
-   */
   private sweepExpiredOffers(ctx: SimContext): void {
     if (this.offersById.size === 0) return;
     let expired: string[] | undefined;
@@ -293,7 +260,6 @@ export class MarketSystem implements System {
     }
   }
 
-  /** Hand escrowed stock back to the seller, tier for tier. */
   private refund(offer: WallOffer): void {
     const seller = findById(this.world, offer.sellerId, "farmer", "inventory");
     if (!seller?.inventory) return;

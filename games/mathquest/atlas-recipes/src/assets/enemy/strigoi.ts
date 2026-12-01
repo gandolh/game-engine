@@ -1,7 +1,5 @@
 import type { PixelRecipe } from "../../types";
 
-/** The Strigoi, a pale undead in a ragged cloak, facing left: the agent's drawing the owner picked in the blind
- *  trial of 2026-11-28. 32 px pixel art, lit from the top-left. */
 const recipe: PixelRecipe = {
   name: "enemy/strigoi",
   size: 32,

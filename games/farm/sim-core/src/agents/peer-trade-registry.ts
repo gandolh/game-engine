@@ -27,9 +27,6 @@ interface PeerTradeHooks {
   respondCrop?: RespondPeerOfferFn;
 }
 
-// A second personality-keyed registry (peer-trade hooks), built on the engine's
-// generic registry. The stored value is the hooks bundle rather than a
-// deliberator fn. Label preserves the original duplicate-registration message.
 const registry = createRegistry<PeerTradeHooks>("Peer-trade hooks");
 
 export function registerPeerTradeHooks(personality: string, hooks: PeerTradeHooks): void {

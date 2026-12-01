@@ -1,14 +1,3 @@
-/**
- * Genetics — draws a founder's genome from scratch (`randomGenome`,
- * population.ts) or a child's genome by crossover+mutation of both parents
- * (`crossoverGenomes`, family/reproduction-system.ts).
- *
- * Determinism: both functions draw from a caller-supplied `Rng` in a FIXED
- * order (BEHAVIOR_GENES, then APTITUDE_SKILLS, then height, build,
- * skinTone, hairTone — always that order, components/genome.ts's const
- * arrays) so two calls with the same `Rng` state produce byte-identical
- * genomes regardless of caller.
- */
 import type { Rng } from "@engine/core";
 import {
   BEHAVIOR_GENES,
@@ -26,8 +15,6 @@ import {
 } from "../components";
 import { MUTATION_STEP_BOUND, MUTATION_ROLE_FLIP_PROBABILITY } from "./constants";
 
-/** A fresh, uniformly-random genome — used only for FOUNDERS (population.ts).
- *  Children always go through `crossoverGenomes` instead. */
 export function randomGenome(rng: Rng): Genome {
   const behavior: Record<string, number> = {};
   for (const gene of BEHAVIOR_GENES) behavior[gene] = rng.range(GENE_MIN, GENE_MAX);
@@ -45,9 +32,6 @@ export function randomGenome(rng: Rng): Genome {
   return { behavior, aptitude, appearance };
 }
 
-/** Per-gene blend of two parent values (random weight, so the child isn't
- *  always exactly the midpoint) plus a small bounded mutation step, clamped
- *  to [min, max]. */
 function blendContinuousGene(a: number, b: number, rng: Rng, min: number, max: number): number {
   const w = rng.nextFloat();
   const blended = a * w + b * (1 - w);
@@ -55,8 +39,6 @@ function blendContinuousGene(a: number, b: number, rng: Rng, min: number, max: n
   return Math.max(min, Math.min(max, mutated));
 }
 
-/** Picks one parent's categorical value (50/50), with a rare mutation
- *  role-flip to a DIFFERENT role from `roles`. */
 function pickCategoricalGene<T extends string>(a: T, b: T, roles: readonly T[], rng: Rng): T {
   const picked = rng.nextFloat() < 0.5 ? a : b;
   if (rng.nextFloat() < MUTATION_ROLE_FLIP_PROBABILITY) {
@@ -66,8 +48,6 @@ function pickCategoricalGene<T extends string>(a: T, b: T, roles: readonly T[], 
   return picked;
 }
 
-/** Crossover + mutation of two parent genomes into a child genome — see
- *  this file's header for the determinism/draw-order note. */
 export function crossoverGenomes(parentA: Genome, parentB: Genome, rng: Rng): Genome {
   const behavior: Record<string, number> = {};
   for (const gene of BEHAVIOR_GENES) {

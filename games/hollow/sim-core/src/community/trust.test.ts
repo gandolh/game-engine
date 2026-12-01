@@ -11,8 +11,8 @@ describe("mutualTrust", () => {
   it("averages both directed scores, defaulting to neutral when unset", () => {
     const a = entity(1);
     const b = entity(2);
-    expect(mutualTrust(a, b)).toBe(0.5); // both unset -> neutral/neutral average
-    applyRelationshipDelta(a.relationships, 2, 0.3); // a->b = 0.8
+    expect(mutualTrust(a, b)).toBe(0.5);
+    applyRelationshipDelta(a.relationships, 2, 0.3);
     expect(mutualTrust(a, b)).toBeCloseTo((0.8 + 0.5) / 2);
   });
 });
@@ -52,7 +52,6 @@ describe("density", () => {
   });
 
   it("computes edges / possible pairs", () => {
-    // 3 ids -> 3 possible pairs; only one qualifies.
     const hasEdge = (a: number, b: number): boolean => a === 1 && b === 2;
     expect(density([1, 2, 3], hasEdge)).toBeCloseTo(1 / 3);
   });

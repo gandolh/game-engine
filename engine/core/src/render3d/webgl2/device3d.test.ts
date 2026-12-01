@@ -1,17 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { createGlDevice3d, GlDevice3d } from "./device3d";
 
-// node's vitest env has no real WebGL2 / DOM. Follows the stub style of
-// ../../render/webgl2/gl-context.test.ts's FakeCanvas/FakeGl, extended with
-// `enable`/`getParameter` since GlDevice3d.create() calls those directly
-// (DEPTH_TEST/CULL_FACE enable + the MAX_UNIFORM_BLOCK_SIZE query).
-//
-// Real browsers return the SAME context object from every `getContext`
-// call for a given (canvas, type) pair regardless of the attrs passed on
-// later calls — this fake mirrors that by always returning `_gl` for
-// "webgl2", independent of which attributes object was passed, which is
-// exactly the behavior `device3d.ts`'s pre-warm trick relies on.
-
 interface FakeGl {
   enableCalls: number[];
   DEPTH_TEST: number;
@@ -106,10 +95,6 @@ describe("createGlDevice3d", () => {
 
     createGlDevice3d(canvas as unknown as HTMLCanvasElement);
 
-    // If the pre-warm call and createGlContext's internal call produced two
-    // different GlContext wrappers around two different underlying
-    // contexts, listeners would be registered twice per event. Exactly one
-    // GlContext was constructed, so exactly one pair of listeners exists.
     expect(canvas.listenerCount("webglcontextlost")).toBe(1);
     expect(canvas.listenerCount("webglcontextrestored")).toBe(1);
   });

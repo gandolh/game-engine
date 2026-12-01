@@ -1,6 +1,5 @@
 import type { AudioContextLike, AudioEngineOptions, PlayOptions, SoundSpec } from "./types";
 
-/** Floor for exponential ramps — Web Audio rejects a target of exactly 0. */
 const SILENCE = 0.0001;
 
 const DEFAULT_MAX_VOICES = 16;
@@ -12,10 +11,6 @@ interface Voice {
   readonly endsAt: number;
 }
 
-/**
- * Feature-detect Web Audio. Node and jsdom have none, so we return null and the engine
- * degrades to a silent stub rather than throwing at construction.
- */
 function createDefaultContext(): AudioContextLike | null {
   const g = globalThis as {
     AudioContext?: new () => AudioContextLike;
@@ -55,7 +50,7 @@ export class AudioEngine {
     try {
       ctx = opts?.contextFactory !== undefined ? opts.contextFactory() : createDefaultContext();
     } catch {
-      ctx = null; // no Web Audio (or the ctor refused) — stay silent instead of failing the client
+      ctx = null;
     }
     this._ctx = ctx;
 
@@ -78,7 +73,7 @@ export class AudioEngine {
     const master = this._master;
     if (ctx === null || master === null) return false;
     if (this._muted) return false;
-    if (ctx.state !== "running") return false; // pre-unlock: build nothing
+    if (ctx.state !== "running") return false;
 
     const spec = this._sounds.get(id);
     if (spec === undefined) return false;
@@ -157,7 +152,7 @@ export class AudioEngine {
 
     const peak = Math.max(SILENCE, clamp01((spec.gain ?? 1) * gainScale));
     voiceGain.gain.setValueAtTime(peak, now);
-    voiceGain.gain.exponentialRampToValueAtTime(SILENCE, now + durSec); // decay to avoid an end-of-voice click
+    voiceGain.gain.exponentialRampToValueAtTime(SILENCE, now + durSec);
 
     osc.connect(voiceGain);
     osc.start(now);
@@ -173,7 +168,7 @@ export class AudioEngine {
     pitch: number,
     gainScale: number,
   ): Voice {
-    const rate = pitch > 0 ? pitch : 1; // rate 0 would stall the source forever (onended never fires)
+    const rate = pitch > 0 ? pitch : 1;
     const src = ctx.createBufferSource();
     src.buffer = spec.buffer;
     src.playbackRate.setValueAtTime(rate, now);

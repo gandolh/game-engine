@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { dayNightPhase, dayNightFromPhase, simDayPhaseWash } from "./day-night";
 import { dayPhase } from "@hollow/sim-core/world";
 
-const TICKS_PER_DAY = 200; // the real sim default (main.ts's TICKS_PER_DAY)
+const TICKS_PER_DAY = 200;
 
 describe("dayNightPhase", () => {
   it("is deterministic and in [0, 1)", () => {
@@ -75,8 +75,6 @@ describe("simDayPhaseWash", () => {
   });
 
   it("reads bright throughout the WORK phase (straddles dayNightFromPhase's noon hump)", () => {
-    // dayPhase's WORK spans day-fraction [.15, .7) — sample its start,
-    // middle, and end tick and confirm dayNight never drops far from noon.
     for (const frac of [0.15, 0.4, 0.69]) {
       const tick = frac * TICKS_PER_DAY;
       expect(dayPhase(tick, TICKS_PER_DAY).phase).toBe("work");
@@ -93,7 +91,7 @@ describe("simDayPhaseWash", () => {
     const startDayNight = dayNightFromPhase(simDayPhaseWash(gatherStartTick, TICKS_PER_DAY)).dayNight;
     const endDayNight = dayNightFromPhase(simDayPhaseWash(gatherEndTick, TICKS_PER_DAY)).dayNight;
     expect(endDayNight).toBeLessThan(startDayNight);
-    expect(endDayNight).toBeLessThan(0.2); // reads as genuinely dark by gather's end
+    expect(endDayNight).toBeLessThan(0.2);
   });
 
   it("stays dark throughout SLEEP (night)", () => {
@@ -108,8 +106,6 @@ describe("simDayPhaseWash", () => {
   it("never jumps at a phase boundary — the day wraps continuously", () => {
     const justBeforeMidnight = simDayPhaseWash(TICKS_PER_DAY - 0.001, TICKS_PER_DAY);
     const justAfterMidnight = simDayPhaseWash(TICKS_PER_DAY, TICKS_PER_DAY);
-    // Compare on a circular scale: the gap should be tiny, not ~1 (a wrap
-    // discontinuity) or some other large jump.
     const rawDelta = Math.abs(justAfterMidnight - justBeforeMidnight);
     const circularDelta = Math.min(rawDelta, 1 - rawDelta);
     expect(circularDelta).toBeLessThan(0.01);

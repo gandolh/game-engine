@@ -1,22 +1,3 @@
-/**
- * ArmySystem (Citadel 32) — PvP armies.
- *
- * A launch-attack command (handled in sim-bootstrap) spawns an ArmyState at the
- * attacker's town-hall, auto-pathed (via the one authoritative pathfinder, brief
- * 31) to a targeted enemy building. This system marches each army along its path
- * and, on arrival, resolves it with the SHARED siege math generalized to PvP:
- * attacker army strength vs the defender's defensiveStrength. No unit micro —
- * you target, the sim resolves.
- *
- * Destroying a player's TOWN-HALL eliminates them (generalizes the shipped
- * "keep sacked = game over"). Last player standing wins.
- *
- * MP-only: solo never issues launchAttack, so `state.armies` stays empty and this
- * system is a no-op (solo determinism intact). Resolution RNG is the seeded
- * `state.rng.fork('army-<id>')` — no Math.random/Date.now.
- *
- * Stage: "armies" (after siege-resolve).
- */
 import type { System, SimContext } from "@engine/core";
 import type { SimState, PlayerState } from "../sim-state";
 import { pushEvent, playerById, releaseWorkersAt } from "../sim-state";
@@ -25,17 +6,12 @@ import type { BuildingEntity } from "../entities/building";
 import { computeDefensiveStrength, resolveSiege } from "./siege-resolution";
 import { scaleTicks } from "../pacing";
 
-// One tile every 3 ticks (matches raiders), authored at BASELINE_TICKS_PER_DAY and
-// re-denominated to the sim's ticksPerDay (see raider-movement.ts). Frozen path
-// (armies are off by default, decision #23) — scaled for consistency with raiders.
 const MOVE_INTERVAL = 3;
 
-/** On or orthogonally adjacent to the (footprint expanded by 1) rectangle. */
 function tileTouchesFootprint(tx: number, ty: number, bx: number, by: number, bw: number, bh: number): boolean {
   return tx >= bx - 1 && tx <= bx + bw && ty >= by - 1 && ty <= by + bh;
 }
 
-/** The defender's building whose footprint covers (x,y), or null. */
 function findTargetBuilding(state: SimState, x: number, y: number, ownerId: number): BuildingEntity | null {
   for (const entity of state.buildingWorld.query("building")) {
     const b = entity.building;
@@ -45,7 +21,6 @@ function findTargetBuilding(state: SimState, x: number, y: number, ownerId: numb
   return null;
 }
 
-/** Despawn a building + release its grid state, crediting the owner's per-player fields. */
 function destroyBuilding(state: SimState, entity: BuildingEntity, owner: PlayerState): void {
   const b = entity.building;
   const prod = getProductionDef(b.type);
@@ -67,7 +42,6 @@ function destroyBuilding(state: SimState, entity: BuildingEntity, owner: PlayerS
     owner.popCap = Math.max(0, owner.popCap - effectiveHousingCapacity(prod, rs?.level ?? 1));
   }
   if (prod?.isKeep === true) owner.keepPosition = null;
-  // Re-idle any villager stationed at the destroyed building before despawn.
   releaseWorkersAt(state, b.x, b.y, b.w, b.h);
   if (entity.id !== undefined) state.buildingState.delete(entity.id);
   state.buildingWorld.despawn(entity);
@@ -85,7 +59,7 @@ export class ArmySystem implements System {
 
   run(ctx: SimContext): void {
     const state = this.state;
-    if (state.armies.length === 0) return; // solo no-op
+    if (state.armies.length === 0) return;
 
     const move = ctx.tick % scaleTicks(MOVE_INTERVAL, state.ticksPerDay) === 0;
     const toRemove: number[] = [];
@@ -108,7 +82,6 @@ export class ArmySystem implements System {
 
       const target = findTargetBuilding(state, army.targetX, army.targetY, army.targetPlayerId);
       if (target === null) {
-        // Target already gone (demolished / destroyed by another army). Disband.
         army.resolved = true;
         pushEvent(state, `Day ${state.day + 1}: an army from player ${army.attackerId} found its target already gone.`);
         toRemove.push(i);
@@ -154,8 +127,6 @@ export class ArmySystem implements System {
           );
         }
       } else {
-        // "damage": a town hall holds (only a full sack topples it); other
-        // buildings fall.
         if (isTownHall) {
           pushEvent(
             state,

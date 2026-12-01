@@ -22,7 +22,6 @@ import { showFaultBanner } from "./fault-banner";
 const MAX_LERP_DIST_PX = 2 * 16;
 const MAX_LERP_DIST_SQ = MAX_LERP_DIST_PX * MAX_LERP_DIST_PX;
 
-/** The static layer a `static-layer` message carries, its sprites decoded from the tile grid (corpus brief 34). */
 interface StaticLayer {
   sprites: Sprite[];
   worldWidthPx: number;
@@ -125,21 +124,11 @@ export class SimClient {
         this.isOwner = msg.owner;
         this.attachCallback?.(msg.owner);
       } else if (msg.type === "rejected") {
-        // audit-42: the server refused a frame (malformed, or an `init` it will not serve).
-        // NON-terminal — the socket stays open — so this is a console warning, not a banner.
-        // Surfaced rather than swallowed: silently dropping a refused `init` is what would leave
-        // the client waiting forever on an `attach` that is never coming.
         console.warn(
           `[sim-client] server rejected ${msg.forType ?? "a message"} (${msg.code}` +
             `${msg.field !== undefined ? `, field "${msg.field}"` : ""}): ${msg.message}`,
         );
       } else if (msg.type === "fault") {
-        // Terminal: the server halted the run mid-tick rather than advance
-        // onto a world state no clean tick could have produced (see
-        // decisions.md, "Farm sim-host tick-fault policy"). No further
-        // messages follow — the last snapshot already received is the last
-        // known good state. Callers should show this as "run crashed",
-        // never as a frozen/stalled screen.
         this.faultInfo = { tick: msg.tick, message: msg.message };
         showFaultBanner(msg.tick, msg.message);
         this.faultCallback?.(msg.tick, msg.message);
@@ -248,7 +237,6 @@ export class SimClient {
     this.attachCallback = cb;
   }
 
-  /** Fires once, if ever, when the server halts a run on a tick fault. */
   onFault(cb: (tick: number, message: string) => void): void {
     this.faultCallback = cb;
   }
@@ -257,7 +245,6 @@ export class SimClient {
     return this.isOwner;
   }
 
-  /** True once the server has reported a tick fault; the run is dead. */
   get faulted(): boolean {
     return this.faultInfo !== null;
   }

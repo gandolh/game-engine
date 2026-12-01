@@ -1,7 +1,3 @@
-# Farm Valley's sim server. Build context is the repo root (..).
-#
-# Caddy proxies the single URL /farm-valley/sim to this container's port; the
-# game's static files are served from disk, not from here.
 services:
   farm-valley-sim:
     build:

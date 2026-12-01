@@ -45,7 +45,6 @@
   margin-top: 0.3rem;
 }
 
-/* EDG32 green ramp: lighter at the top, deepest at the load-bearing kernel. */
 .depth3 .tag { background: #8fd98a; color: #17171a; }
 .depth2 .tag { background: #63c74d; color: #17171a; }
 .depth1 .tag { background: #3e8948; }

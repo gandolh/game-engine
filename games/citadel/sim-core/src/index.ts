@@ -2,9 +2,6 @@ export { bootstrapSim, loadFromSave } from "./sim-bootstrap";
 export type { CitadelSimOptions, CitadelSimResult } from "./sim-bootstrap";
 export { computeTier, tierAtLeast, TierSystem, TIER_ORDER, TIER_THRESHOLDS, TIER_LOCK } from "./systems/tiers";
 export type { SettlementTier } from "./systems/tiers";
-// `findCoreBox` (+ its dims) is the guaranteed-buildable core the terrain generator repairs into
-// every map and `seedFoundingTown` anchors on. Brief 103: the Challenge ruleset has NO seeded town,
-// so the client uses it to open the camera on land the player can actually found on.
 export {
   generateTerrain,
   isWalkable,

@@ -1,27 +1,9 @@
-/*
- * Hollow client styles. Every rule is scoped under `.hollow-root`, the element
- * `mount.ts` creates inside whatever container it is given: the standalone
- * page's `#app`, or a desktop window's content element when Hollow runs as an
- * ImbatranimOS marketplace app. Nothing here may style `html`, `body` or the
- * page around the container, and nothing is `position: fixed` — the overlays
- * are absolute within `.hollow-root`, so they stay inside a window. The
- * standalone page's own sizing lives in `page.css`. `mount.ts` injects this
- * file as a `<style>` inside the root (`?inline`), because the desktop loads
- * only the built module, never a stylesheet beside it.
- *
- * Layout/sizing only: CSS can't import the TS palette module, so palette
- * purity (CLAUDE.md) is upheld by setting colours inline from `HOLLOW_PAL`
- * (the root's background and text colour in `mount.ts`, each panel's in its
- * own module).
- *
- * The research-instrument left rail (`#hollow-left-rail`, chunk hollow-10b) is
- * an absolutely positioned OVERLAY, not a flex sibling of the scene canvas —
- * the canvas keeps `width:100%; height:100%` of the root, so `app.ts`'s
- * `ResizeObserver` (which reads `canvas.clientWidth/Height`) never sees a
- * shrunk canvas.
- */
 .hollow-root,
-.hollow-root * { box-sizing: border-box; margin: 0; padding: 0; }
+.hollow-root * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 .hollow-root {
   position: relative;
   width: 100%;
@@ -33,8 +15,6 @@
   display: block;
   width: 100%;
   height: 100%;
-  /* The scene takes every touch as pointer events (brief 35): the browser neither scrolls nor
-     zooms the page under a finger, nor cancels the press to do so. */
   touch-action: none;
 }
 
@@ -152,14 +132,6 @@
   cursor: pointer;
 }
 
-/*
- * Chunk hollow-11b — director-role UI: a top-right overlay
- * (`#hollow-director-bar`, holding the time-control + shock panels + the
- * Share button) alongside a pre-run authoring overlay covering the whole
- * root (`.hollow-setup-panel`). Same "absolutely positioned DOM overlay beside
- * the canvas" convention as `#hollow-left-rail` above; every color is set
- * inline from `HOLLOW_PAL` by each panel's own TS module.
- */
 .hollow-root #hollow-director-bar {
   position: absolute;
   top: 0;
@@ -260,9 +232,6 @@
   position: absolute;
   inset: 0;
   overflow-y: auto;
-  /* Extra bottom padding so the Start button is never the element the panel clips (playtest-05):
-     at a 577px-tall window Start sat at y=555..591 and lost its bottom 14px, which is a poor first
-     impression for a primary action even though the panel scrolls. */
   padding: 24px 24px 48px;
   font-size: 13px;
   z-index: 10;
@@ -290,9 +259,6 @@
   margin-bottom: 4px;
 }
 .hollow-root .hollow-setup-label {
-  /* FIXED width, not a minimum (playtest-05): with `min-width` a longer label such as
-     "material regen/tick" pushed its own input further right than its neighbours', so the input
-     column stepped raggedly down the form. A fixed basis lines every field up. */
   flex: 0 0 152px;
 }
 .hollow-root .hollow-setup-archetype-row {
@@ -321,13 +287,6 @@
   margin-top: 12px;
   font-size: 14px;
   padding: 10px 20px;
-  /* STICKY, so the primary action is always visible (playtest-05). The form is taller than a short
-     window and the panel scrolls, but on first paint Start sat half-clipped at the bottom edge with
-     no scrollbar cue — and expanding a "Tune genes" panel pushed it 200px below the fold. Extra
-     bottom padding on the panel alone only makes it *reachable* by scrolling; sticking it to the
-     scroll container's bottom edge makes it visible from the start. It is the last child of
-     `.hollow-setup-panel`, which is the scroller, so this needs no wrapper. Opaque gold on ink, so
-     content passing behind it does not bleed through. */
   position: sticky;
   bottom: 8px;
 }

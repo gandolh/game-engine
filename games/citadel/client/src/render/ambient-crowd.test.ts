@@ -1,7 +1,3 @@
-/**
- * Tests for the ambient crowd layer (brief 18): density-by-tier (monotonic),
- * pool cap, siege hide, and a guard that the source has no Math.random.
- */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -134,16 +130,11 @@ describe("CitadelAmbientCrowd", () => {
     crowd.update(0.016, mkSnapshot("Town", 200));
     const quads = crowd.quads();
     expect(quads.length).toBeGreaterThan(1);
-    // Every pedestrian shares ONE base sprite...
     for (const q of quads) expect(q.frame).toBe(FRAME_PEDESTRIAN);
-    // ...but the clothing tint varies across the crowd (not all identical).
     expect(new Set(quads.map((q) => q.tintRgba)).size).toBeGreaterThan(1);
   });
 
   it("keeps pedestrians on road-tile centers (walks only on paths)", () => {
-    // 200 roads laid out as rows of 90 cells → a connected grid. After many
-    // steps, every pedestrian's foot should sit on a road-tile center (modulo
-    // the in-flight bob on the Y axis), never off the path.
     const crowd = new CitadelAmbientCrowd(123);
     const snap = mkSnapshot("Town", 200);
     const roadCenters = new Set<string>();
@@ -151,18 +142,12 @@ describe("CitadelAmbientCrowd", () => {
       roadCenters.add(`${(b.x + 0.5) * TILE_SIZE},${(b.y + 0.5) * TILE_SIZE}`);
     }
     for (let i = 0; i < 40; i++) crowd.update(0.05, snap);
-    // Sample positions across a full second; a pedestrian mid-step is moving in a
-    // straight line BETWEEN two adjacent road centers, so its segment endpoints
-    // are always road centers. Verify the snapped-to tiles are all roads by
-    // checking that each X aligns to a tile center column on the road grid.
     for (const q of crowd.quads()) {
       const col = q.x / TILE_SIZE - 0.5;
       const row = q.y / TILE_SIZE - 0.5;
-      // Either currently between integer tiles (moving) or exactly on one; in
-      // both cases the X must be within the road grid's column range [0, 90).
       expect(col).toBeGreaterThanOrEqual(-0.001);
       expect(col).toBeLessThan(90);
-      expect(row).toBeGreaterThanOrEqual(-1); // small bob can lift it < 1 tile
+      expect(row).toBeGreaterThanOrEqual(-1);
     }
   });
 
@@ -170,8 +155,6 @@ describe("CitadelAmbientCrowd", () => {
     const crowd = new CitadelAmbientCrowd(123);
     const snap = mkSnapshot("Town", 200);
     crowd.update(0.016, snap);
-    // Capture a moving pedestrian's Y across a few frames at the same X (i.e.
-    // walking horizontally): the bob should make the Y wobble, not stay flat.
     const ys: number[] = [];
     for (let i = 0; i < 8; i++) {
       crowd.update(0.03, snap);
@@ -205,10 +188,6 @@ describe("no Math.random in citadel ambient-crowd source", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Brief 105 scope 1 — ambient crowd honesty (shrunk silhouette)
-// ---------------------------------------------------------------------------
-
 describe("PED_SIZE (brief 105 crowd honesty)", () => {
   it("draws pedestrians strictly smaller than the pre-brief-105 0.8-tile size", () => {
     const crowd = new CitadelAmbientCrowd(123);
@@ -216,13 +195,9 @@ describe("PED_SIZE (brief 105 crowd honesty)", () => {
     const q = crowd.quads()[0]!;
     expect(q.width).toBe(TILE_SIZE * 0.6);
     expect(q.width).toBeLessThan(TILE_SIZE * 0.8);
-    expect(q.height).toBe(q.width); // square billboard
+    expect(q.height).toBe(q.width);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Brief 104 item 4 — cadence parity with villagers
-// ---------------------------------------------------------------------------
 
 describe("walk-cycle cadence parity with villagers (brief 104 item 4)", () => {
   it("no longer carries its own bob constants — routes through the shared gaitOffset helper", () => {
@@ -233,15 +208,9 @@ describe("walk-cycle cadence parity with villagers (brief 104 item 4)", () => {
   });
 
   it("bobs a moving pedestrian by exactly gaitOffset(walkTime, poolIndex, true)", () => {
-    // A single-row road corridor (mkSnapshot lays roads out in rows of 90, so
-    // fewer than 90 tiles is one row): the pedestrian's tile-Y never changes,
-    // so its un-bobbed foot Y is a fixed baseline for the whole run, letting us
-    // isolate the bob term exactly. Pool index 0 is always the first spawned
-    // (the spawn loop fills the pool array in order), so `crowd.quads()[0]`
-    // is always id 0 in `gaitOffset`'s terms.
     const crowd = new CitadelAmbientCrowd(123);
-    const snap = mkSnapshot("Hamlet", 40); // single row, 40 connected tiles — never an isolated stub
-    const baselineY = 0.5 * TILE_SIZE; // row 0 tile-center Y
+    const snap = mkSnapshot("Hamlet", 40);
+    const baselineY = 0.5 * TILE_SIZE;
 
     let walkTime = 0;
     for (const dt of [0.016, 0.03, 0.05, 0.02, 0.04]) {

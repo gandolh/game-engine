@@ -48,8 +48,6 @@ describe("staticBlitRect — whole-world region is the pre-windowing identity", 
   });
 
   it("clamps a visible rect that runs past the world to the texture bounds", () => {
-    // The renderer already clamps vis to the logical world, but prove the
-    // region clamp matches: a rect to the world edge stays src == dst.
     const blit = staticBlitRect(600, 460, 640, 480, full);
     expect(blit).toEqual({
       srcX: 600,
@@ -65,11 +63,9 @@ describe("staticBlitRect — whole-world region is the pre-windowing identity", 
 });
 
 describe("staticBlitRect — windowed sub-region", () => {
-  // A 256-px window of a big world, baked with its top-left at world (1000, 2000).
   const region = { originX: 1000, originY: 2000, width: 256, height: 256 } as const;
 
   it("offsets the source rect by the region origin (dst stays in world space)", () => {
-    // Camera fully inside the window: src is window-local, dst is world.
     const blit = staticBlitRect(1050, 2050, 1150, 2150, region);
     expect(blit).toEqual({
       srcX: 50,
@@ -84,12 +80,8 @@ describe("staticBlitRect — windowed sub-region", () => {
   });
 
   it("clamps the visible rect to the baked window (trailing margin not yet baked)", () => {
-    // Camera has panned so the visible rect extends past the baked window's
-    // right/bottom edge — the blit shrinks to the window, leaving the un-baked
-    // margin uncovered until the next re-bake.
     const blit = staticBlitRect(1200, 2200, 1400, 2400, region);
     expect(blit).toEqual({
-      // window right/bottom edge = 1256 / 2256
       srcX: 200,
       srcY: 200,
       srcW: 56,

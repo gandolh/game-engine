@@ -28,9 +28,9 @@ describe("relationship primitives", () => {
 
   it("clamps to the scale bounds", () => {
     const l = ledger();
-    applyRelationshipDelta(l, 1, 5); // way over max
+    applyRelationshipDelta(l, 1, 5);
     expect(l.byId.get(1)).toBe(UNIT_TRUST_SCALE.max);
-    applyRelationshipDelta(l, 2, -5); // way under min
+    applyRelationshipDelta(l, 2, -5);
     expect(l.byId.get(2)).toBe(UNIT_TRUST_SCALE.min);
   });
 

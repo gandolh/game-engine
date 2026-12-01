@@ -77,7 +77,6 @@ describe("OrbitCamera.pan", () => {
     const cam = new OrbitCamera(baseConfig({ target: [0, 0, 0], yaw: 0, pitch: 0 }));
     const before = cam.target;
     cam.pan(1, 0);
-    // At yaw=0,pitch=0, direction=[1,0,0]; right = normalize(cross([0,0,1],[1,0,0])) = [0,1,0].
     expect(cam.target[0]).toBeCloseTo(before[0]);
     expect(cam.target[1]).toBeCloseTo(before[1] + 1);
     expect(cam.target[2]).toBeCloseTo(before[2]);
@@ -99,7 +98,6 @@ describe("OrbitCamera matrices", () => {
     const proj = cam.projMatrix(16 / 9);
     expect(view).toHaveLength(16);
     expect(proj).toHaveLength(16);
-    // proj[11] === -1 is the WebGPU perspective signature (see mat4.perspective).
     expect(proj[11]).toBeCloseTo(-1);
   });
 });
@@ -117,7 +115,6 @@ describe("OrbitCamera.pan target bounds", () => {
     cam.pan(-1000, -1000);
     expect(cam.target[0]).toBeGreaterThanOrEqual(0);
     expect(cam.target[1]).toBeLessThanOrEqual(10);
-    // yaw=0: right is +y; a big right pan lands exactly on the y limit.
     const c2 = new OrbitCamera(baseConfig({ target: [5, 5, 0], targetBounds: bounds }));
     c2.pan(1000, 0);
     expect(c2.target[1]).toBe(10);
@@ -142,7 +139,6 @@ describe("OrbitCamera.pan target bounds", () => {
     const cam = new OrbitCamera(baseConfig({ target: [5, 5, 1], yaw: 0, pitch: Math.PI / 4, targetBounds: bounds }));
     cam.pan(0, 1);
     expect(cam.target[2]).toBe(1);
-    // yaw=0: the eye is on +x, so screen-up moves the target toward -x.
     expect(cam.target[0]).toBeCloseTo(4);
     expect(cam.target[1]).toBeCloseTo(5);
   });

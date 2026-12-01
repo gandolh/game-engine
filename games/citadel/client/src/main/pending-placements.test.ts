@@ -30,7 +30,7 @@ describe("pending placements (brief 35): the stamp a placement shows until the s
     const p = new PendingPlacements();
     const well = building("well", 1, 1);
     const town = [well];
-    expect(p.withPending(town)).toBe(town); // nothing pending: the same array, no copy
+    expect(p.withPending(town)).toBe(town);
 
     p.add("house", 10, 12, 2, 2, 1000, 0);
     const [first, stamp] = p.withPending(town);
@@ -45,7 +45,7 @@ describe("pending placements (brief 35): the stamp a placement shows until the s
     p.add("house", 10, 12, 2, 2, 1000, 0);
     const stamp = p.current[0]?.snapshot;
 
-    expect(p.sync([building("well", 1, 1)], 1040)).toEqual([]); // not yet
+    expect(p.sync([building("well", 1, 1)], 1040)).toEqual([]);
     expect(p.current).toHaveLength(1);
 
     const confirmed = p.sync([building("well", 1, 1), building("house", 10, 12)], 1060);

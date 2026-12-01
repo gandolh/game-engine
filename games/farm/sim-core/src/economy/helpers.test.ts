@@ -23,7 +23,6 @@ describe("debitCrop", () => {
 
     expect(taken).toBe(4);
     expect(inv.crops.wheat).toBe(2);
-    // silver (3) drained first, then 1 from normal — matches crops[] exactly.
     const q = inv.cropQuality!.wheat!;
     expect(q).toEqual({ normal: 1, silver: 0, gold: 1 });
     expect(q.normal + q.silver + q.gold).toBe(inv.crops.wheat);
@@ -38,7 +37,6 @@ describe("debitCrop", () => {
     debitCrop(inv, "wheat", 4, "gold");
 
     const q = inv.cropQuality!.wheat!;
-    // gold (3) drained first, then 1 from silver.
     expect(q).toEqual({ normal: 1, silver: 0, gold: 0 });
     expect(q.normal + q.silver + q.gold).toBe(inv.crops.wheat);
   });

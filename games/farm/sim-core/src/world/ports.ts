@@ -4,21 +4,11 @@ export interface Port {
   id: "port-fishing-isle" | "port-fishing-isle-2" | "port-casino";
   isle: RegionId;
   dock: { x: number; y: number };
-  /**
-   * A short run of open-ocean tiles seaward of the dock. Boats moor on lane[0];
-   * décor avoids these tiles. With the open-ocean boat grid (brief 93) lanes are
-   * NOT used for navigation — boats path freely over all open water.
-   */
   lane: ReadonlyArray<{ x: number; y: number }>;
 }
 
 type Vec = { x: number; y: number };
 
-/**
- * Ports are derived from the GENERATED isle/casino positions (brief 93): the
- * dock sits on the island edge that faces the most open ocean, and the lane is a
- * short seaward stub. Computed lazily and rebuilt on world swap.
- */
 let _ports: readonly Port[] | undefined;
 let _portLaneSet: ReadonlySet<string> | undefined;
 
@@ -30,7 +20,6 @@ onWorldSwap(invalidatePortsCache);
 
 type Rect = { minX: number; minY: number; maxX: number; maxY: number };
 
-/** Counts open-ocean tiles just outside a given side of the bounds (seaward-ness). */
 function oceanOnSide(b: Rect, side: "N" | "S" | "E" | "W"): number {
   let n = 0;
   if (side === "N" || side === "S") {
@@ -43,7 +32,6 @@ function oceanOnSide(b: Rect, side: "N" | "S" | "E" | "W"): number {
   return n;
 }
 
-/** Builds a port whose dock faces the island's most-open-ocean side. */
 function portForIsle(id: Port["id"], isle: RegionId): Port {
   const b = getRegion(isle).bounds;
   const sides: Array<"N" | "S" | "E" | "W"> = ["S", "N", "E", "W"];
@@ -61,10 +49,6 @@ function portForIsle(id: Port["id"], isle: RegionId): Port {
   const outward: Vec =
     best === "N" ? { x: 0, y: -1 } : best === "S" ? { x: 0, y: 1 } : best === "E" ? { x: 1, y: 0 } : { x: -1, y: 0 };
 
-  // Scan the chosen side for a dock: an island LAND edge tile whose seaward
-  // neighbour is OPEN OCEAN. Prefer the candidate nearest the side midpoint
-  // (deterministic) so the dock sits centrally where it can. This avoids putting
-  // the dock on a carved corner or facing a neighbouring island.
   const edgeTiles: Vec[] = [];
   if (best === "N" || best === "S") {
     const y = best === "N" ? b.minY : b.maxY;
@@ -81,7 +65,6 @@ function portForIsle(id: Port["id"], isle: RegionId): Port {
   let dock: Vec = edgeTiles[0]!;
   for (const e of edgeTiles) {
     const onLand = regionAt(e.x, e.y) === isle;
-    // Seaward neighbour must be OPEN OCEAN — not land and not a bridge/road deck.
     if (onLand && isOpenOcean(e.x + outward.x, e.y + outward.y)) {
       dock = e;
       break;
@@ -92,7 +75,7 @@ function portForIsle(id: Port["id"], isle: RegionId): Port {
   for (let i = 1; i <= 2; i++) {
     const lx = dock.x + outward.x * i;
     const ly = dock.y + outward.y * i;
-    if (!isOpenOcean(lx, ly)) break; // lane is open ocean only (not land, not bridge)
+    if (!isOpenOcean(lx, ly)) break;
     lane.push({ x: lx, y: ly });
   }
   return { id, isle, dock, lane };

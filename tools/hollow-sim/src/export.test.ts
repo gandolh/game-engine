@@ -11,8 +11,8 @@ import {
   summaryJson,
   type MetricsRow,
 } from "./export";
-import { createChronicle } from "./chronicle";
-import type { ChronicleEvent } from "./chronicle";
+import { createChronicle } from "@hollow/sim-core/observe";
+import type { ChronicleEvent } from "@hollow/sim-core/observe";
 import type { LineageEntry } from "@hollow/sim-core/lineage";
 import type { RunSummary } from "./run-core";
 
@@ -59,14 +59,14 @@ describe("metricsCsv", () => {
   it("renders integer columns as plain integers and float columns to 4 fixed decimals", () => {
     const csv = metricsCsv([row()]);
     const lines = csv.trim().split("\n");
-    expect(lines.length).toBe(2); // header + one data row
+    expect(lines.length).toBe(2);
     const cells = lines[1]!.split(",");
     const colIndex = (name: string) => METRICS_COLUMNS.indexOf(name);
     expect(cells[colIndex("tick")]).toBe("100");
     expect(cells[colIndex("population")]).toBe("24");
     expect(cells[colIndex("community_mean_size")]).toBe("3.3333");
     expect(cells[colIndex("mean_pairwise_trust")]).toBe("0.5123");
-    expect(cells[colIndex("wealth_gini")]).toBe("0.1001"); // rounds, doesn't truncate
+    expect(cells[colIndex("wealth_gini")]).toBe("0.1001");
   });
 
   it("is byte-identical across two calls with the same input (determinism)", () => {
@@ -109,7 +109,6 @@ describe("eventsJsonl", () => {
     expect(lines).toHaveLength(2);
     expect(JSON.parse(lines[0]!)).toEqual(events[0]);
     expect(JSON.parse(lines[1]!)).toEqual(events[1]);
-    // Key order: tick, then ontology, then the rest — verify literally, not just via equality.
     expect(lines[0]!.startsWith('{"tick":5,"ontology":"family.birth"')).toBe(true);
   });
 });
@@ -136,10 +135,6 @@ function dispatchTick(bus: MessageBus): void {
   bus.notifySubscribers();
 }
 
-/** Sends+dispatches one `ONT_SOCIAL.GIFT` event at `tick`, tagged with `seq`
- *  (in the `from` field) — mirrors `chronicle.test.ts`'s helper of the same
- *  shape, kept local here since this test drives the chronicle through the
- *  CLI's own `./chronicle` re-export, not the sim-core module directly. */
 function sendGift(bus: MessageBus, tick: number, seq: number): void {
   bus.send(
     {
@@ -168,19 +163,15 @@ describe("summaryJson", () => {
     () => {
       const bus = new MessageBus();
       const cap = 5;
-      const chronicle = createChronicle(bus, cap); // CLI's own cap arg, NOT CHRONICLE_CAP
+      const chronicle = createChronicle(bus, cap);
 
       const totalPushed = 12;
       for (let i = 0; i < totalPushed; i++) sendGift(bus, i, i);
 
-      // The chronicle itself is honest about what it dropped...
       const expectedDropped = totalPushed - cap;
       expect(chronicle.droppedCount()).toBe(expectedDropped);
       expect(chronicle.events().length).toBe(cap);
 
-      // ...and that exact number is what ends up in the exported artifact,
-      // exactly as `runResearch` wires `chronicle.droppedCount()` into
-      // `RunSummary.droppedEventCount` (see run-core.ts).
       const summary = makeSummary({ droppedEventCount: chronicle.droppedCount() });
       const json = summaryJson(summary);
       const parsed = JSON.parse(json) as RunSummary;

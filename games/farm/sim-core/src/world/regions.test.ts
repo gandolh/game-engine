@@ -26,8 +26,6 @@ import {
 } from "./regions";
 import { forcedCoreTiles } from "./region-setup/anchors";
 
-// Reset the active world to the default seed before each test (other suites may
-// have swapped it via setActiveWorld / bootstrapSim).
 function useDefaultWorld() {
   setActiveWorld(generateWorld(WORLD_GEN_SEED));
 }
@@ -185,8 +183,6 @@ describe("region masks", () => {
   });
 
   it("light carve: most islands are notched (not perfect rects), few all-land", () => {
-    // Brief 93: rect islands with carved corners. Expect the majority to have at
-    // least one carved (0) tile, but they stay mostly-land (rect silhouette).
     let carved = 0;
     for (const region of REGIONS) {
       if (region.mask!.some((v) => v === 0)) carved++;

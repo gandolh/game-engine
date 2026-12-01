@@ -1,13 +1,3 @@
-/**
- * Tests for the villager job→color map in quads.ts.
- *
- * Verifies:
- *   1. `VILLAGER_JOB_COLORS` is total — every VillagerJob value has a color.
- *   2. All mapped colors are valid EDG32 hex strings (palette guard in-unit).
- *   3. Every two distinct jobs have distinct tints (no accidental aliasing).
- *   4. `villagerQuad` applies the job tint (not the FSM tint).
- *   5. An unrecognised job string falls back gracefully (white, not a crash).
- */
 import { describe, it, expect } from "vitest";
 import { rgbOf } from "@engine/core";
 import { CITADEL_PAL as EDG } from "./citadel-palette";
@@ -38,7 +28,6 @@ describe("VILLAGER_JOB_COLORS — totality and palette cleanliness", () => {
   });
 
   it("two different jobs get different tints (no accidental aliasing)", () => {
-    // Build a map of hex → job[] so collisions are easy to report.
     const byHex: Map<string, string[]> = new Map();
     for (const job of ALL_VILLAGER_JOBS) {
       const hex = VILLAGER_JOB_COLORS[job];
@@ -62,8 +51,6 @@ describe("villagerQuad — job-driven tint", () => {
   }
 
   it("applies the job tint, not the FSM tint", () => {
-    // farmer walks to work: old code would give EDG.yellow (walkToWork FSM);
-    // new code gives EDG.greenMid (farmer job).
     const q = villagerQuad(villager("farmer", "walkToWork"));
     expect(q.tintRgba).toBe(packTint(VILLAGER_JOB_COLORS["farmer"]));
   });
@@ -114,7 +101,7 @@ describe("dusk-lit building frames (mesh @lit night art)", () => {
   }
 
   const DAY = 0;
-  const NIGHT = 0.9; // nightFactorOf(dayFraction 0.9) ≈ 0.905, past the 0.45 lit threshold
+  const NIGHT = 0.9;
 
   it("picks the `@lit` frame at night and the day frame by day", () => {
     for (const type of LIT_BUILDING_TYPES) {
@@ -124,9 +111,6 @@ describe("dusk-lit building frames (mesh @lit night art)", () => {
   });
 
   it("every frame the renderer asks for at night EXISTS as mesh art", () => {
-    // The regression this closes: the @lit frames used to resolve to char recipes
-    // while the day frames were meshes, so those four buildings silently reverted
-    // to the old art style at dusk. Selection and art must agree.
     for (const type of LIT_BUILDING_TYPES) {
       const frame = buildingQuad(building(type), undefined, NIGHT).frame!;
       expect(MESH_OVERRIDES.has(frame), `${frame} is mesh-rendered`).toBe(true);

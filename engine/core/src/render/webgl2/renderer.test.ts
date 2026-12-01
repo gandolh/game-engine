@@ -1,21 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-/**
- * These tests pin the parts of `WebGl2Renderer.endFrame` that are easy to get
- * plausibly wrong and hard to notice: **the order the passes draw in**, the
- * consume-each-frame cloud contract, the UI draw-list reset, and the
- * `useGpuEffects` / `instanceof RainField` branch.
- *
- * The passes themselves are mocked. That is deliberate: simulating enough of a
- * `WebGL2RenderingContext` to reach real draw calls would test the fake more than the
- * renderer, whereas the renderer's actual job here is orchestration — which pass runs,
- * in which order, under which condition. Each pass has its own unit tests against a
- * mock GL, and brief 09 verifies the composed result in a real browser.
- */
-
-// `order` = per-frame DRAW sequence (order assertions). `life` = lifecycle events
-// (constructions, bakes, uploads) — kept separate so instrumenting recovery does not
-// pollute the strict draw-order assertions.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the mocked GL context's shape is private to this file
 const rec = vi.hoisted(() => ({ order: [] as string[], life: [] as string[], contexts: [] as any[] }));
 
@@ -81,8 +65,6 @@ vi.mock("./gl-atlas-store", () => ({
       out.u1 = 1;
       out.v1 = 1;
     }
-    // One stable texture per id, except the two "page:" sheets, which share their page's texture as the
-    // sheets of a runtime page do (corpus brief 10).
     private readonly textures = new Map<string, object>();
     texture(id: string): object {
       const key = id.startsWith("page:") ? "page" : id;
@@ -158,7 +140,6 @@ vi.mock("./static-layer-pass", () => ({
   },
 }));
 
-// The tile-chunk spike (corpus brief 21); its own tests are ./tile-chunk-pass.test.ts.
 vi.mock("./tile-chunk-pass", () => ({
   TileChunkPass: class {
     built = false;
@@ -239,7 +220,6 @@ vi.mock("./cloud-shadow-pass", () => ({
 vi.mock("./overlay-light-pass", () => ({
   OverlayLightPass: class {
     draw(overlay: unknown): void {
-      // Mirrors the real pass: a no-op when no LightOverlay was supplied.
       if (overlay === undefined) return;
       rec.order.push("overlayLight");
     }
@@ -271,10 +251,6 @@ vi.mock("../ui-draw", () => ({
   },
 }));
 
-// The screen-space UI pass (sweep-04). Mocked like every other pass: what this
-// file pins is WHEN the renderer packs and draws it relative to the rest of the
-// frame, and which of the two UI paths it chooses. The packing arithmetic and the
-// group coalescing are the real pass's own unit tests (./ui-quad-pass.test.ts).
 vi.mock("./ui-quad-pass", () => ({
   UiQuadPass: class {
     groups = 0;
@@ -309,8 +285,6 @@ vi.mock("./ui-quad-pass", () => ({
   }),
 }));
 
-// A stand-in RainField so `instanceof` resolves against the same module the renderer
-// imports. Avoids depending on the real field's config shape.
 vi.mock("../rain-field", () => ({
   RainField: class {
     count = 0;
@@ -371,11 +345,6 @@ function makeRenderer(): WebGl2Renderer {
   return r;
 }
 
-/**
- * Build the mocked RainField. `vi.mock` does not change TYPES, so `RainField` still
- * has the real class's zero-arg constructor signature here — set `count` after
- * construction rather than passing it in.
- */
 function makeRain(count: number): WeatherLike {
   const field = new RainField() as unknown as { count: number };
   field.count = count;
@@ -460,9 +429,6 @@ describe("WebGl2Renderer sprite draw-group hoist (sweep-05)", () => {
   it("brackets ALL of this frame's draw groups with exactly one beginPass/endPass, however many groups the queue produces", () => {
     const r = makeRenderer();
     r.beginFrame();
-    // Same layer/sortY-adjacent sprites with alternating atlasId force three
-    // separate groups out of the coalescing loop (a, b, a) — compareSprite
-    // doesn't know atlases exist, which is exactly sweep-05's premise.
     r.push(makeSprite({ atlasId: "a", y: 0 }));
     r.push(makeSprite({ atlasId: "b", y: 1 }));
     r.push(makeSprite({ atlasId: "a", y: 2 }));
@@ -470,7 +436,6 @@ describe("WebGl2Renderer sprite draw-group hoist (sweep-05)", () => {
 
     expect(rec.order.filter((s) => s === "sprite.beginPass")).toHaveLength(1);
     expect(rec.order.filter((s) => s === "sprite.endPass")).toHaveLength(1);
-    // Three draw groups (a, b, a) -> three drawRange calls, bracketed once.
     expect(rec.order.filter((s) => s === "sprites")).toHaveLength(3);
     expect(rec.order.indexOf("sprite.beginPass")).toBeLessThan(rec.order.indexOf("sprites"));
     expect(rec.order.lastIndexOf("sprite.endPass")).toBeGreaterThan(rec.order.lastIndexOf("sprites"));
@@ -560,9 +525,9 @@ describe("WebGl2Renderer draw-group profiling seam (sweep-05)", () => {
     r.endFrame();
 
     expect(r.lastDrawStats.sprites).toBe(3);
-    expect(r.lastDrawStats.groups).toBe(3); // a, b, a — three groups, two atlases
+    expect(r.lastDrawStats.groups).toBe(3);
     expect(r.lastDrawStats.atlases).toBe(2);
-    expect(r.lastDrawStats.ghostGroups).toBe(0); // no occludable sprites pushed
+    expect(r.lastDrawStats.ghostGroups).toBe(0);
   });
 
   it("runs one group across sheets that share a texture, and counts textures, not sheet ids (brief 10)", () => {
@@ -575,7 +540,7 @@ describe("WebGl2Renderer draw-group profiling seam (sweep-05)", () => {
     r.push(makeSprite({ atlasId: "c", y: 3 }));
     r.endFrame();
 
-    expect(r.lastDrawStats.groups).toBe(2); // page (a, b, a), then c
+    expect(r.lastDrawStats.groups).toBe(2);
     expect(r.lastDrawStats.atlases).toBe(2);
     expect(rec.order.filter((s) => s === "sprites")).toHaveLength(2);
   });
@@ -632,9 +597,7 @@ describe("WebGl2Renderer effect branching", () => {
     r.push(makeSprite());
     r.endFrame(undefined, undefined, custom);
 
-    // The GPU weather pass must NOT claim it...
     expect(rec.order).not.toContain("weather");
-    // ...it draws on the overlay, under the world transform.
     expect(rec.order).toContain("overlay.worldTransform");
     expect(rec.order).toContain("custom.cpuDraw");
   });
@@ -665,16 +628,11 @@ describe("WebGl2Renderer UI draw-list (sweep-04: instanced, on the GL canvas)", 
     r.endUI();
     r.endFrame({ color: "#000000", alpha: 0.5 });
 
-    // The CPU rasterizer must not run at all on this path.
     expect(rec.order).not.toContain("uiQuad");
 
-    // Packed into the shared instance buffer before anything is drawn...
     expect(rec.order.indexOf("ui.pack")).toBeGreaterThanOrEqual(0);
     expect(rec.order.indexOf("ui.pack")).toBeLessThan(rec.order.indexOf("clear"));
-    // ...and drawn after the day/night wash, which is where the old CPU flush
-    // sat in the composite.
     expect(rec.order.indexOf("tint")).toBeLessThan(rec.order.indexOf("ui.draw"));
-    // Last thing on the GL canvas: nothing GL-side happens after it.
     expect(rec.order.indexOf("ui.draw")).toBeLessThan(rec.order.indexOf("overlay.beginFrame"));
     expect(rec.order[rec.order.length - 1]).toBe("overlay.beginFrame");
   });
@@ -694,9 +652,6 @@ describe("WebGl2Renderer UI draw-list (sweep-04: instanced, on the GL canvas)", 
   });
 
   it("falls back to the CPU flush when the 2D overlay also paints, so UI is never buried under it", () => {
-    // Overlay2D is CSS-stacked ABOVE the GL canvas. A non-RainField WeatherLike
-    // paints on it, so the UI has to stay on that same canvas (drawn after the
-    // weather) rather than moving down to the GL one.
     const r = makeRenderer();
     const custom: WeatherLike = {
       count: 2,
@@ -772,7 +727,6 @@ describe("WebGl2Renderer UI draw-list (sweep-04: instanced, on the GL canvas)", 
     r.endFrame();
     expect(rec.order).toContain("ui.draw");
 
-    // Frame 2: no beginUI, no pushUI. The stale quad must be gone.
     rec.order.length = 0;
     r.beginFrame();
     r.push(makeSprite());
@@ -853,10 +807,8 @@ describe("WebGl2Renderer context-loss recovery", () => {
     rec.life.length = 0;
     ctx().simulateLossAndRestore();
 
-    // Passes rebuilt...
     expect(rec.life).toContain("staticPass.ctor");
     expect(rec.life).toContain("waterPass.ctor");
-    // ...and the retained atlas re-uploaded into the fresh store.
     expect(rec.life).toContain("atlas.add");
   });
 
@@ -869,8 +821,6 @@ describe("WebGl2Renderer context-loss recovery", () => {
     rec.life.length = 0;
     ctx().simulateLossAndRestore();
 
-    // This is the whole point: GPU state cannot be read back, so recovery must
-    // REPLAY the CPU inputs. Without this the world renders empty after a tab sleep.
     expect(rec.life).toContain("staticPass.bake");
     expect(rec.life).toContain("waterPass.bakePattern");
     expect(rec.life).toContain("waterPass.setScroll");
@@ -903,7 +853,6 @@ describe("WebGl2Renderer context-loss recovery", () => {
     r.beginFrame();
     r.push(makeSprite());
     r.endFrame();
-    // A black-canvas-forever bug would show up here as no draws at all.
     expect(rec.order).toContain("sprites");
     expect(rec.order).toContain("water");
     expect(rec.order).toContain("static");

@@ -1,13 +1,3 @@
-// Chooses the rationalizer a CLI run uses, and owns the cache's file I/O.
-//
-// `@hollow/sim-core` is deliberately node:fs-free (it also runs in a browser
-// Worker), so the record/replay cache serialises to a plain JSON value and the
-// reading and writing of that value lives here — the same split as every other
-// artifact this tool exports.
-//
-// OFF is the default and means the seam is never constructed at all, so a
-// normal `npm run sim:hollow` stays byte-deterministic (hollow-13).
-
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { mkdirSync } from "node:fs";
@@ -28,11 +18,8 @@ export interface SelectRationalizerEnv {
 }
 
 export interface SelectedRationalizer {
-  /** `null` means the seam stays OFF — the sim is untouched. */
   readonly rationalizer: Rationalizer | null;
-  /** Called after the run; writes the recording when in record mode. */
   readonly finish: () => void;
-  /** One line for the run summary, or null when the seam is off. */
   readonly note: string | null;
 }
 
@@ -42,14 +29,7 @@ function readCache(path: string): RationalizerCacheData {
   return JSON.parse(readFileSync(path, "utf8")) as RationalizerCacheData;
 }
 
-/**
- * Resolve the seam from env. Never throws for an ordinary misconfiguration —
- * a research run that cannot reach a provider should fall back to the BDI
- * substrate and SAY so, not die.
- */
 export function selectRationalizer(env: SelectRationalizerEnv): SelectedRationalizer {
-  // Replay first: it answers from a recording and must never construct a
-  // provider (that is the whole point of deterministic replay).
   if (env.cachePath !== undefined && env.cacheMode === "replay") {
     const replay = createReplayingRationalizer(readCache(env.cachePath), { name: "replay" });
     return {
@@ -69,13 +49,6 @@ export function selectRationalizer(env: SelectRationalizerEnv): SelectedRational
   if (env.kind === "stub") {
     base = createStubRationalizer();
   } else if (env.kind === "contrarian") {
-    // Diagnostic provider: always picks a candidate OTHER than the BDI
-    // default, so the adoption path — the only path where the seam actually
-    // changes the world — can be exercised end-to-end without spending money
-    // on a live provider. `stub` agrees by construction, so a stub run is
-    // byte-identical to seam OFF and proves only that nothing broke; `claude`
-    // costs real money. Neither can show adoption working in a CLI run.
-    // Not a research profile: the choice is arbitrary, not reasoned.
     base = createStubRationalizer({
       name: "contrarian",
       respond: (req) => ({

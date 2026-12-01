@@ -94,12 +94,10 @@ export function checkPlacement(
   buildable: (tx: number, ty: number) => boolean,
   adjacency?: (fp: Footprint, occ: OccupancyGrid) => boolean,
 ): PlacementResult {
-  // 1. Bounds check
   if (fp.x < 0 || fp.y < 0 || fp.x + fp.w > occ.width || fp.y + fp.h > occ.height) {
     return { valid: false, reason: "out of bounds" };
   }
 
-  // 2 & 3. Per-tile checks
   for (let dy = 0; dy < fp.h; dy++) {
     for (let dx = 0; dx < fp.w; dx++) {
       const tx = fp.x + dx;
@@ -113,7 +111,6 @@ export function checkPlacement(
     }
   }
 
-  // 4. Adjacency hook
   if (adjacency !== undefined && !adjacency(fp, occ)) {
     return { valid: false, reason: "adjacency check failed" };
   }

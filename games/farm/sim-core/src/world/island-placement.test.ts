@@ -3,20 +3,14 @@ import { placeIslands, bspLeaves, gapOk, GAP, COVERAGE_MIN, COVERAGE_MAX, type R
 import { createRng } from "@engine/core";
 import { WORLD_WIDTH, WORLD_HEIGHT, type RegionId } from "./regions";
 
-/**
- * A representative spec set roughly matching the real region inventory:
- * ~21 farms (fixed area, varied aspect), ~21 ranches (smaller fixed area),
- * ~31 landmark/special (target area). Total ~73 regions.
- */
 function buildSpecs(): RegionSpec[] {
   const specs: RegionSpec[] = [];
-  const FARM_AREA = 400; // 20x20-ish, factorable into many aspects
-  const RANCH_AREA = 144; // 12x12
+  const FARM_AREA = 400;
+  const RANCH_AREA = 144;
   for (let i = 0; i < 21; i++) {
     specs.push({ id: `farm-${i}` as RegionId, kind: "farm", area: FARM_AREA, minSide: 14, maxAspect: 2.5 });
     specs.push({ id: `ranch-${i}` as RegionId, kind: "ranch", area: RANCH_AREA, minSide: 10, maxAspect: 2 });
   }
-  // 31 special/landmark regions with a spread of target areas.
   const specialIds = [
     "village",
     "blacksmith",
@@ -63,10 +57,9 @@ describe("bspLeaves", () => {
     for (const seed of SEEDS.slice(0, 8)) {
       const a = bspLeaves(createRng(seed).fork("bsp"), 73);
       const b = bspLeaves(createRng(seed).fork("bsp"), 73);
-      expect(a).toEqual(b); // determinism
+      expect(a).toEqual(b);
       expect(a.length).toBeLessThanOrEqual(73);
-      expect(a.length).toBeGreaterThan(60); // should comfortably fit 73 on 240x240
-      // Leaves partition the map: total area == map area, no overlaps.
+      expect(a.length).toBeGreaterThan(60);
       let total = 0;
       for (const l of a) total += (l.maxX - l.minX + 1) * (l.maxY - l.minY + 1);
       expect(total).toBe(WORLD_WIDTH * WORLD_HEIGHT);
@@ -122,9 +115,8 @@ describe("placeIslands — multi-seed properties", () => {
       for (const f of farms) {
         const w = f.bounds.maxX - f.bounds.minX + 1;
         const h = f.bounds.maxY - f.bounds.minY + 1;
-        expect(w * h).toBe(400); // fixed area
+        expect(w * h).toBe(400);
       }
-      // Across all farms, more than one distinct aspect should appear.
       const aspects = new Set(
         farms.map((f) => {
           const w = f.bounds.maxX - f.bounds.minX + 1;
@@ -141,7 +133,6 @@ describe("placeIslands — multi-seed properties", () => {
       const r = placeIslands(seed, specs);
       if (r.coverage >= COVERAGE_MIN && r.coverage <= COVERAGE_MAX) inBand++;
     }
-    // Soft target: the vast majority of seeds should hit the band.
     expect(inBand).toBeGreaterThanOrEqual(SEEDS.length * 0.8);
   });
 });

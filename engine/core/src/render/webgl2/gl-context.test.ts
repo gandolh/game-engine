@@ -1,11 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { createGlContext, GlContext } from "./gl-context";
 
-// node's vitest env has no real WebGL2 / DOM. Following the project pattern
-// (../webgpu/renderer.test.ts's FakeCanvasElement), this stubs just the
-// canvas + fake GL surface GlContext touches: getContext, addEventListener/
-// removeEventListener for the loss/restore events, and viewport/getExtension.
-
 interface FakeGl {
   viewportCalls: Array<[number, number, number, number]>;
   viewport: (x: number, y: number, w: number, h: number) => void;
@@ -82,7 +77,7 @@ describe("GlContext#resize", () => {
   it("scales CSS pixels by devicePixelRatio (clamped to 2) and sets canvas + viewport", () => {
     const originalDpr = (globalThis as { window?: { devicePixelRatio?: number } }).window?.devicePixelRatio;
     (globalThis as unknown as { window: { devicePixelRatio: number } }).window = {
-      devicePixelRatio: 3, // above the MAX_DPR=2 clamp
+      devicePixelRatio: 3,
     };
 
     const gl = makeFakeGl();
@@ -91,7 +86,7 @@ describe("GlContext#resize", () => {
 
     ctx.resize(100, 50);
 
-    expect(canvas.width).toBe(200); // 100 * clamp(3, 2) = 200
+    expect(canvas.width).toBe(200);
     expect(canvas.height).toBe(100);
     expect(gl.viewportCalls).toEqual([[0, 0, 200, 100]]);
 
@@ -178,7 +173,6 @@ describe("GlContext context loss/restore", () => {
     ctx.resize(10, 10);
 
     expect(gl.viewportCalls).toEqual([]);
-    // Canvas backing-store dimensions still track CSS size even while lost.
     expect(canvas.width).toBe(10);
     expect(canvas.height).toBe(10);
   });

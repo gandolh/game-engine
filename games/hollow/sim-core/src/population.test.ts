@@ -25,11 +25,9 @@ describe("spawnPopulation", () => {
       expect(agent.agent.gy).toBeLessThan(GRID_SIZE);
       expect(agent.agent.moveTarget).toBeNull();
 
-      // Every need starts full (makeNeed defaults value to max).
       for (const kind of [NEED_FOOD, NEED_REST, NEED_WEALTH, NEED_SAFETY, NEED_BELONGING]) {
         expect(needFraction(agent.needs.byKind[kind]!)).toBe(1);
       }
-      // Stubs never decay.
       expect(agent.needs.byKind[NEED_SAFETY]!.decayPerTick).toBe(0);
       expect(agent.needs.byKind[NEED_BELONGING]!.decayPerTick).toBe(0);
 
@@ -44,7 +42,6 @@ describe("spawnPopulation", () => {
     spawnPopulation(world, createRng(22), { population: 20, lineage: new LineageRegistry() });
     const rates = [...world.query("needs")].map((a) => a.needs.byKind[NEED_FOOD]!.decayPerTick);
 
-    // Not every agent got the exact same rate (jitter is real, not a no-op).
     expect(new Set(rates).size).toBeGreaterThan(1);
     for (const r of rates) {
       expect(r).toBeGreaterThanOrEqual(FOOD_DECAY_PER_TICK * 0.85);
@@ -86,9 +83,6 @@ describe("spawnPopulation", () => {
       expect(agent.lifecycle.stage).toBe("adult");
       expect(agent.lifecycle.birthTick).toBe(0);
       expect(agent.lifecycle.ageTicks).toBeGreaterThanOrEqual(STAGE_CHILD_ADULT_TICKS);
-      // Only the FIRST HALF of the adult band (population.ts's header) —
-      // a stronger bound than the full band, proving the safety-margin
-      // restriction is real, not just "somewhere before elder".
       const halfBand = STAGE_CHILD_ADULT_TICKS + (STAGE_ADULT_ELDER_TICKS - STAGE_CHILD_ADULT_TICKS) / 2;
       expect(agent.lifecycle.ageTicks).toBeLessThan(halfBand);
       expect(agent.householdId).toBeNull();
@@ -99,7 +93,6 @@ describe("spawnPopulation", () => {
       expect(lineageEntry!.genome).toBe(agent.genome);
     }
 
-    // Not every founder got the exact same genome (real randomness).
     const heights = agents.map((a) => a.genome.appearance.height);
     expect(new Set(heights).size).toBeGreaterThan(1);
   });

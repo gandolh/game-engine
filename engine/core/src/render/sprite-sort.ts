@@ -1,6 +1,6 @@
 import type { Sprite } from "./sprite-types";
 
-const DIGITS = 8; // y's four bytes, then the layer's four: least significant key first
+const DIGITS = 8;
 const BUCKETS = 256;
 
 /**
@@ -73,13 +73,12 @@ export class SpriteSorter {
       const layer = layerKey[i] as number;
       const y = yKey[i] as number;
       for (let k = 0; k < 2; k += 1) {
-        // `+ 0` turns -0 into +0: the comparator calls them equal.
         f32[0] = (k === 0 ? layer : y) + 0;
         const bits = u32[0] as number;
         const c = (bits >>> 31 === 1 ? ~bits : bits | 0x80000000) >>> 0;
         if (k === 0) layerCoarse[i] = c;
         else yCoarse[i] = c;
-        const base = (1 - k) * 4 * BUCKETS; // y's digits are 0-3, the layer's 4-7
+        const base = (1 - k) * 4 * BUCKETS;
         const c0 = base + (c & 255);
         const c1 = base + BUCKETS + ((c >>> 8) & 255);
         const c2 = base + 2 * BUCKETS + ((c >>> 16) & 255);
@@ -95,8 +94,6 @@ export class SpriteSorter {
     let dst = this._b;
     for (let i = 0; i < n; i += 1) src[i] = i;
 
-    // Push order is often close to sorted already, runs of tiles in row order. Try the exact insertion
-    // pass on it first, with a budget of shifts so a shuffled frame costs little before the radix sort.
     if (this._insertionPass(src, n, n * 2)) {
       this._gather(queue, src, n);
       return;
@@ -108,7 +105,7 @@ export class SpriteSorter {
       const keys = d < 4 ? yCoarse : layerCoarse;
       const shift = (d & 3) * 8;
       const firstDigit = ((keys[src[0] as number] as number) >>> shift) & 255;
-      if (counts[base + firstDigit] === n) continue; // every sprite has the same digit
+      if (counts[base + firstDigit] === n) continue;
       let sum = 0;
       for (let b = 0; b < BUCKETS; b += 1) {
         const c = counts[base + b] as number;
@@ -134,7 +131,6 @@ export class SpriteSorter {
     const scratch = this._scratch;
     for (let i = 0; i < n; i += 1) scratch[i] = queue[perm[i] as number] as Sprite;
     for (let i = 0; i < n; i += 1) queue[i] = scratch[i] as Sprite;
-    // Don't keep sprites alive past the frame.
     scratch.length = 0;
   }
 

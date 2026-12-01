@@ -1,12 +1,3 @@
-/**
- * The real Claude-backed `Rationalizer` (hollow-13, chunk 4).
- *
- * ZERO NETWORK CALLS in this suite — every test injects a mock
- * `AnthropicMessagesClient`, and `noNetworkGuard` below additionally stubs
- * `globalThis.fetch` to throw if anything in this file ever reaches it, so
- * a future test that forgets to inject a mock fails loudly instead of
- * quietly making a real (billed) request.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
 import { validateRationalizerResponse, type RationalizerRequest } from "@hollow/sim-core/rationalize";
@@ -18,7 +9,6 @@ import {
   type AnthropicMessagesClient,
 } from "./claude-rationalizer";
 
-// ── no-network guard, for the whole file ──────────────────────────────────
 let fetchSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(() => {
@@ -29,8 +19,6 @@ afterEach(() => {
   expect(fetchSpy).not.toHaveBeenCalled();
   fetchSpy.mockRestore();
 });
-
-// ── fixtures ───────────────────────────────────────────────────────────────
 
 function makeRequest(overrides: Partial<RationalizerRequest> = {}): RationalizerRequest {
   return {
@@ -64,10 +52,6 @@ function makeRequest(overrides: Partial<RationalizerRequest> = {}): Rationalizer
   };
 }
 
-/** A minimal, valid `Anthropic.Message` carrying a single text block. Only
- *  the fields this file actually reads (`content[].type`/`.text`) matter;
- *  the rest of the SDK's `Message` shape is asserted away via `unknown` so
- *  this fixture doesn't have to track every field the SDK adds over time. */
 function fakeMessage(text: string): Anthropic.Message {
   return {
     id: "msg_test",
@@ -91,9 +75,6 @@ function deferred<T>(): { promise: Promise<T>; resolve: (v: T) => void; reject: 
   return { promise, resolve, reject };
 }
 
-/** Drains pending microtasks AND the macrotask the mocked promise settles
- *  on, so an awaited `submit` -> `client.messages.create` -> `deliver` chain
- *  has fully landed in the mailbox before the test polls it. */
 function flush(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -101,8 +82,6 @@ function flush(): Promise<void> {
 function makeClient(create: AnthropicMessagesClient["messages"]["create"]): AnthropicMessagesClient {
   return { messages: { create } };
 }
-
-// ── tests ────────────────────────────────────────────────────────────────
 
 describe("createClaudeRationalizer", () => {
   it("throws synchronously on an empty API key (fail loudly at construction)", () => {
@@ -122,9 +101,9 @@ describe("createClaudeRationalizer", () => {
 
     const returned = rationalizer.submit(makeRequest());
 
-    expect(returned).toBeUndefined(); // returns immediately, no await
+    expect(returned).toBeUndefined();
     expect(create).toHaveBeenCalledTimes(1);
-    expect(rationalizer.poll()).toEqual([]); // nothing delivered yet — still in flight
+    expect(rationalizer.poll()).toEqual([]);
   });
 
   it("delivers a well-formed answer through poll once the request resolves", async () => {
@@ -140,22 +119,17 @@ describe("createClaudeRationalizer", () => {
 
     expect(results).toHaveLength(1);
     expect(results[0]?.error).toBeUndefined();
-    expect(results[0]?.request).toBe(request); // the harness's own object, echoed verbatim
+    expect(results[0]?.request).toBe(request);
     expect(results[0]?.response).toEqual({ choiceIndex: 1, rationale: "the gift closes a debt" });
 
-    // sanity: the call actually used structured outputs + the default model
     const params = create.mock.calls[0]?.[0] as { model: string; output_config?: { format?: { type: string } } };
     expect(params.model).toBe(DEFAULT_MODEL);
     expect(params.output_config?.format?.type).toBe("json_schema");
 
-    // and poll() only delivers once
     expect(rationalizer.poll()).toEqual([]);
   });
 
   it("passes a malformed answer through as unknown, unmodified — sim-core rejects it, this file does not", async () => {
-    // Valid JSON, wrong shape (choiceIndex is a string) — a real model
-    // deviating from the schema, or the schema being satisfied in a way
-    // the sim's stricter validator still rejects.
     const create = vi
       .fn()
       .mockResolvedValue(fakeMessage(JSON.stringify({ choiceIndex: "not-an-index", rationale: "oops" })));
@@ -166,11 +140,8 @@ describe("createClaudeRationalizer", () => {
     const [result] = rationalizer.poll();
 
     expect(result?.error).toBeUndefined();
-    // Handed over verbatim — not coerced, not dropped, not "fixed up".
     expect(result?.response).toEqual({ choiceIndex: "not-an-index", rationale: "oops" });
 
-    // Prove the downstream consequence: sim-core's OWN validator (owned by
-    // @hollow/sim-core, never edited here) rejects this shape.
     const outcome = validateRationalizerResponse(result?.response, 2);
     expect(outcome.accepted).toBe(false);
     if (!outcome.accepted) expect(outcome.reason).toBe("malformed");
@@ -214,17 +185,17 @@ describe("createClaudeRationalizer", () => {
   });
 
   it("caps concurrent in-flight requests and DROPS (not queues) over the cap", () => {
-    const { promise } = deferred<Anthropic.Message>(); // never resolves during this test
+    const { promise } = deferred<Anthropic.Message>();
     const create = vi.fn().mockReturnValue(promise);
     const rationalizer = createClaudeRationalizer({ apiKey: "test-key", maxInFlight: 1, client: makeClient(create) });
 
     rationalizer.submit(makeRequest({ agentId: 1 }));
-    rationalizer.submit(makeRequest({ agentId: 2 })); // over the cap of 1
+    rationalizer.submit(makeRequest({ agentId: 2 }));
 
-    expect(create).toHaveBeenCalledTimes(1); // the second never reached the network at all
+    expect(create).toHaveBeenCalledTimes(1);
 
     const results = rationalizer.poll();
-    expect(results).toHaveLength(1); // only the dropped one is settled yet
+    expect(results).toHaveLength(1);
     expect(results[0]?.request.agentId).toBe(2);
     expect(results[0]?.error).toMatch(/dropped/);
     expect(results[0]?.error).toMatch(/1 in flight/);
@@ -237,10 +208,10 @@ describe("createClaudeRationalizer", () => {
     const rationalizer = createClaudeRationalizer({ apiKey: "test-key", maxInFlight: 1, client: makeClient(create) });
 
     rationalizer.submit(makeRequest({ agentId: 1 }));
-    await flush(); // first request settles, freeing the slot
+    await flush();
     rationalizer.poll();
 
-    rationalizer.submit(makeRequest({ agentId: 2 })); // should NOT be dropped now
+    rationalizer.submit(makeRequest({ agentId: 2 }));
     expect(create).toHaveBeenCalledTimes(2);
     await flush();
     const results = rationalizer.poll();
@@ -255,8 +226,8 @@ describe("createClaudeRationalizer", () => {
     for (let i = 0; i < DEFAULT_MAX_IN_FLIGHT; i++) rationalizer.submit(makeRequest({ agentId: i }));
     expect(create).toHaveBeenCalledTimes(DEFAULT_MAX_IN_FLIGHT);
 
-    rationalizer.submit(makeRequest({ agentId: 999 })); // one over
-    expect(create).toHaveBeenCalledTimes(DEFAULT_MAX_IN_FLIGHT); // not called again
+    rationalizer.submit(makeRequest({ agentId: 999 }));
+    expect(create).toHaveBeenCalledTimes(DEFAULT_MAX_IN_FLIGHT);
     const results = rationalizer.poll();
     expect(results).toHaveLength(1);
     expect(results[0]?.request.agentId).toBe(999);
@@ -285,8 +256,6 @@ describe("createClaudeRationalizer", () => {
     const params = create.mock.calls[0]?.[0] as { messages: Array<{ content: string }> };
     const sentText = params.messages[0]?.content ?? "";
     const sentPayload = JSON.parse(sentText) as Record<string, unknown>;
-    // Only decision-relevant fields — no candidateFingerprint (a bookkeeping
-    // hash), no agentId/tick (not needed for the choice itself).
     expect(Object.keys(sentPayload).sort()).toEqual(
       ["bdiDefaultIndex", "beliefs", "candidates", "genome", "needs", "relationships", "standing"].sort(),
     );

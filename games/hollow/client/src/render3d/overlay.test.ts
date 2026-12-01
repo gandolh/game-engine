@@ -65,11 +65,6 @@ describe("occupationColorRole", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// drawAgentOverlay — driven with a plain mock OverlayCtx (jsdom has no real
-// 2D canvas rendering, per this module's header).
-// ---------------------------------------------------------------------------
-
 function overheadViewProj(width: number, height: number): Mat4 {
   const view = lookAt([0, 0, 10], [0, 0, 0], [0, 1, 0]);
   const proj = perspective(Math.PI / 3, width / height, 0.1, 100);
@@ -176,9 +171,7 @@ describe("drawAgentOverlay", () => {
       showJobs: false,
       selectedAgentId: null,
     });
-    // name text drawn
     expect(ctx.fillTexts.length).toBe(1);
-    // a bar background + a bar fill = two fillRect calls
     expect(ctx.calls.filter((c) => c === "fillRect")).toHaveLength(2);
   });
 
@@ -230,8 +223,6 @@ describe("drawAgentOverlay", () => {
       selectedAgentId: null,
     });
     expect(ctx.fillTexts).toContain("C");
-    // The badge's colored background is an extra fillRect beyond the
-    // idle/tags-off baseline (which draws none).
     expect(ctx.calls.filter((c) => c === "fillRect").length).toBeGreaterThan(0);
   });
 
@@ -269,7 +260,6 @@ describe("drawAgentOverlay", () => {
       showJobs: true,
       selectedAgentId: null,
     });
-    // Job letter + agent name = two distinct fillText calls.
     expect(ctx.fillTexts).toContain("T");
     expect(ctx.fillTexts.length).toBe(2);
   });

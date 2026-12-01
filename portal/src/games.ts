@@ -1,24 +1,10 @@
-/**
- * The games the portal lists: the four games of this repo, nothing from elsewhere. Each plays
- * from its own deployed path, framed by the portal (corpus portal.md).
- */
 export interface Game {
-  /** URL segment of its play page under the portal: `/games/<id>/`. */
   readonly id: string;
   readonly title: string;
-  /** One line under the card's title. */
   readonly pitch: string;
-  /** A short paragraph under the game on its play page. */
   readonly description: string;
-  /** The game's own deployed path, framed by the play page. */
   readonly path: string;
-  /**
-   * Whether it is playable on a phone or tablet. Every game here needs a 1280×640 viewport
-   * (corpus decisions.md → *Minimum supported viewport*), so none is yet; a game that is opens
-   * on any screen.
-   */
   readonly playsOnPhones: boolean;
-  /** The card's 4:3 art, under `public/cards/`. */
   readonly card: string;
 }
 

@@ -60,10 +60,6 @@ describe("per-farm ranch islands", () => {
   });
 
   it("every ranch is reachable from its farm over the bridge graph", () => {
-    // Brief 93: ranches are placed islands connected by the world's overlap
-    // bridge graph — not by a dedicated farm↔ranch bridge. The requirement is
-    // that a farmer can WALK from a farm to its ranch, i.e. they share a walkable
-    // component (proven below). This replaces the old direct-edge assertion.
     _resetComponentMap();
     for (const farmId of farmIds) {
       const ranchId = ranchForFarm(farmId)!;
@@ -88,9 +84,6 @@ describe("per-farm ranch islands", () => {
   });
 
   it("every ranch LAND tile is walkable and regionAt === its ranch id", () => {
-    // Ranches are organic masks now: only the mask LAND tiles are the ranch.
-    // Each must be in-world and resolve to its id; every ranch must keep a
-    // substantial land body (its forced core + carved blob).
     for (const id of ranchIds) {
       const region = REGIONS.find((r) => r.id === id)!;
       let land = 0;

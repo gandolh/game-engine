@@ -1,12 +1,3 @@
-// Smoke test for @engine/ui, installed from its tarball alongside @engine/core (ui depends on
-// core@0.1.0 and must resolve it from the sibling file: install, not the registry).
-//
-// Only import the /widget, /layout, /theme subpaths in plain Node. Do NOT import the package
-// root or /render here: /render pulls in `?raw` .wgsl shader imports, which are a Vite/bundler
-// convention (raw-text loader) that plain Node's ESM loader does not understand — those need a
-// bundler, not a Node smoke. /a11y needs a DOM (jsdom) to mirror nodes into; skipped here rather
-// than pulling in a jsdom dependency just for this fixture.
-
 import assert from "node:assert/strict";
 import { panel, label, button } from "@engine/ui/widget";
 import { computeLayout } from "@engine/ui/layout";

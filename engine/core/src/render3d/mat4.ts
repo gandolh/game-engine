@@ -1,14 +1,3 @@
-/**
- * Column-major 4x4 matrix math (WebGPU/WGSL convention: a `mat4x4<f32>` is
- * four columns; a `Float32Array` of length 16 lays them out column-by-column,
- * i.e. `data[col*4 + row]`). This is the layout 08b (the WebGPU render layer)
- * uploads directly as a uniform, so no transpose is needed at the GPU boundary.
- *
- * Right-handed view space (camera looks down -z), WebGPU/D3D clip-space depth
- * range z ∈ [0, 1] (NOT OpenGL's [-1, 1] — see {@link perspective}).
- *
- * Pure + deterministic: no RNG, no clock, no globals.
- */
 import type { Vec3 } from "./types";
 import { cross, dot, normalize, sub } from "./geometry";
 
@@ -80,7 +69,6 @@ export function perspective(fovyRadians: number, aspect: number, near: number, f
 export function lookAt(eye: Vec3, target: Vec3, up: Vec3): Mat4 {
   const zAxis = normalize(sub(eye, target));
   let xAxis = normalize(cross(up, zAxis));
-  // Degenerate guard: up parallel to zAxis (looking straight along `up`).
   if (xAxis[0] === 0 && xAxis[1] === 0 && xAxis[2] === 0) {
     xAxis = normalize(cross([0, 0, 1], zAxis));
   }

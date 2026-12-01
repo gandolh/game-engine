@@ -1,14 +1,3 @@
-/**
- * audit-52 — the spatial map's accessibility mirror.
- *
- * MateQuest is a children's educational game whose UI is entirely in-canvas, so the DOM mirror IS
- * the screen reader — there is no fallback markup behind it. When M3.1 replaced the flexbox map
- * with the custom-drawn spatial map, the map's mirror was dropped, leaving the roguelike's ONE
- * strategic decision reachable only by sighted pointer or by memorising the `1`..`9` bindings.
- *
- * These assert what the mirror SAYS, not merely that it exists. A mirror listing nine unlabelled
- * buttons passes an automated check and helps nobody.
- */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { createRng } from "@engine/core";
 import { generateMap } from "@mathquest/sim-core";
@@ -67,7 +56,6 @@ describe("map mirror", () => {
 
     expect(buttons()).toHaveLength(run.reachableIds.length);
     expect(run.reachableIds.length).toBeGreaterThan(0);
-    // Not every node on the map — only the ones that are actually a choice right now.
     expect(buttons().length).toBeLessThan(run.map.nodes.length);
   });
 
@@ -87,7 +75,6 @@ describe("map mirror", () => {
         expect(text, `node ${String(node.id)} grade`).toContain(strings.gradeLabel[node.grade]);
       }
       expect(text, "zone").toContain(strings.zoneName[node.zone]);
-      // The 1-based index a player would press.
       expect(text).toContain(String(i + 1));
     });
   });
@@ -124,9 +111,6 @@ describe("map mirror", () => {
   });
 
   it("numbers the buttons in the SAME order the 1..9 keys use", () => {
-    // The order comes from `mapScreen.reachableOrder`, which is what the key handler indexes into.
-    // A mirror that numbered them differently would actively mislead, so the order is passed IN
-    // rather than re-derived.
     const run = makeRun();
     const order = [...run.reachableIds].reverse();
     mirror.update(run, getStrings("ro"), order);
@@ -166,7 +150,6 @@ describe("map mirror", () => {
 
     expect(region.style.position).toBe("absolute");
     expect(region.style.clipPath).toBe("inset(50%)");
-    // display:none / visibility:hidden would ALSO remove it from AT and the tab order.
     expect(region.style.display).not.toBe("none");
     expect(region.style.visibility).not.toBe("hidden");
   });
@@ -180,8 +163,6 @@ describe("map mirror", () => {
   });
 
   it("re-rendering an unchanged model does not churn the DOM", () => {
-    // aria-live announces changes; rebuilding identical nodes every frame would make a screen
-    // reader chatter continuously.
     const run = makeRun();
     mirror.update(run, getStrings("ro"), run.reachableIds);
     const first = buttons()[0]!;

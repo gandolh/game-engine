@@ -1,24 +1,3 @@
-/**
- * audit-61 — the CPU port of the shader noise agrees with the shader.
- *
- * `cloud.frag.glsl` computes `hash21`/`valueNoise`/`fbm3` on the GPU; Citadel's ground bake needs
- * the SAME field on the CPU so the ground it dithers matches the sky drawn over it. Before this,
- * the two were kept in step by a comment — `terrain-dither.ts` said the port was "VERBATIM" and
- * nothing checked it. Edit the shader's noise and Citadel's bake silently desyncs from the sky,
- * with every test still green. That is a correctness coupling maintained by prose.
- *
- * ## What this can and cannot prove
- *
- * It CANNOT assert bit-equal outputs: GLSL evaluates `sin` and `fract` at `highp` float32 with
- * implementation-defined precision, while this runs in float64, so the last digits will differ on
- * any real GPU. Chasing that would test the driver, not the port.
- *
- * What it CAN prove — and what actually broke in practice — is that the two are the SAME RECIPE:
- * the same magic constants, the same octave count, the same normaliser, the same smoothing
- * polynomial. Every realistic desync is someone editing one of those numbers in one place. So this
- * reads the real `.glsl` file off disk and checks it against the TypeScript module's exported
- * constants, plus the structural markers.
- */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,7 +8,6 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 const GLSL_PATH = join(HERE, "webgl2", "shaders", "cloud.frag.glsl");
 const SRC = readFileSync(GLSL_PATH, "utf8");
 
-/** The shader's noise block only — so an unrelated constant elsewhere cannot satisfy a check. */
 function noiseBlock(): string {
   const start = SRC.indexOf("float hash21(");
   const end = SRC.indexOf("void main(");
@@ -66,8 +44,6 @@ describe("hash21 — the CPU port uses the shader's constants", () => {
   });
 
   it("the TS port really is fract(sin(...)), including for negative coordinates", () => {
-    // `fract` is `x - floor(x)`, NOT `%` — they differ in sign for negatives, and getting that
-    // wrong is silent (the noise just looks slightly different on one side of the origin).
     for (const [x, y] of [
       [0, 0],
       [1, 0],
@@ -99,8 +75,6 @@ describe("valueNoise — same cubic-Hermite smoothing", () => {
   });
 
   it("the TS port reduces to the raw hash exactly at a lattice point", () => {
-    // At integer coords the fractional part is 0, so smoothing weights are 0 and only corner A
-    // contributes. If the port's corner ordering or smoothing were wrong, this would drift.
     for (const [x, y] of [
       [0, 0],
       [3, 5],
@@ -132,8 +106,6 @@ describe("fbm3 — same octaves and normaliser", () => {
   });
 
   it("the normaliser really is the sum of the octave amplitudes", () => {
-    // 0.5 + 0.25 + 0.125 = 0.875. Pinning the ARITHMETIC, so changing the octave count without
-    // changing the normaliser is caught rather than quietly rescaling the field.
     let sum = 0;
     let amp = 0.5;
     for (let o = 0; o < SHADER_NOISE_CONSTANTS.octaves; o++) {

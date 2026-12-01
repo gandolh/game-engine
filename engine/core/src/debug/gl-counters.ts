@@ -55,7 +55,6 @@ export function bytesPerPixel(gl: WebGL2RenderingContext, format: number, type: 
   return channels * size;
 }
 
-/** Width and height of an image source (bitmap, canvas, image, image data or video frame). */
 function sourceSize(source: unknown): { w: number; h: number } {
   if (typeof source !== "object" || source === null) return { w: 0, h: 0 };
   const s = source as {

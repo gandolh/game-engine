@@ -4,17 +4,10 @@ import type { GameEntity, CropKind, Inventory } from "./components";
 import { setupFarmer, type FarmerSpec } from "./world-setup";
 import { CROP_SELL_PRICE } from "./economy";
 
-// setupFarmer always spawns the `inventory` component; this narrows the
-// optional-on-GameEntity type for the test assertions below.
 function inv(farmer: GameEntity): Inventory {
   if (!farmer.inventory) throw new Error("expected farmer to have an inventory");
   return farmer.inventory;
 }
-
-// Brief 2026-07-16 (farm-starting-crop-surplus): every farmer must spawn
-// holding 1-2 units of a sellable crop so OFFER_CROP peer trades have stock
-// to close against in days 1-15 (brief 70 found the binding constraint was
-// `no-stock`, not gold — so starting gold must stay untouched here).
 
 function makeSpec(name: string, personality: FarmerSpec["personality"] = "conservative"): FarmerSpec {
   return {
@@ -49,8 +42,6 @@ describe("starting crop surplus", () => {
     const crop = stocked[0]!;
     expect(CROP_SELL_PRICE[crop]).toBeGreaterThan(0);
 
-    // banked via bankHarvest, so cropQuality tracks it as normal-quality stock
-    // in lockstep with crops[]
     expect(inv(farmer).cropQuality?.[crop]?.normal).toBe(crops[crop]);
   });
 
@@ -83,9 +74,6 @@ describe("starting crop surplus", () => {
       return `${crop}:${crops[crop]}`;
     });
 
-    // Not all farmers should land on the identical crop+qty pick under a
-    // shared seed — the per-farmer Rng fork (`starting-surplus:${name}`)
-    // should diversify the pick.
     expect(new Set(surpluses).size).toBeGreaterThan(1);
   });
 

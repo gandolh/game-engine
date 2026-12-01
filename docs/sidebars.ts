@@ -1,10 +1,5 @@
 import type { SidebarsConfig } from '@docusaurus/plugin-content-docs'
 
-// Ported from the Starlight sidebar (same groups, labels and order). Doc items
-// are checked at build time: an entry for a page that does not exist fails the
-// build instead of rendering a dead link. Doc ids are paths under docs/ without
-// the extension (docs/wiki/status.md → 'wiki/status'). The synced corpus pages
-// not listed here are still built and reachable by link and search, as before.
 const sidebars: SidebarsConfig = {
   docs: [
     {
@@ -12,7 +7,6 @@ const sidebars: SidebarsConfig = {
       label: 'Start here',
       collapsible: false,
       items: [
-        // The landing is src/pages/index.mdx, a page (no sidebar, like splash).
         { type: 'link', label: 'Overview', href: '/' },
         { type: 'doc', id: 'architecture', label: 'The engine' },
         { type: 'doc', id: 'patterns', label: 'Patterns & techniques' },

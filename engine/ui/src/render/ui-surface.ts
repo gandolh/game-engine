@@ -1,25 +1,5 @@
 import type { RendererLike, UIQuad } from "@engine/core/render";
 
-/**
- * `UISurface` — the `@engine/ui` framework's thin handle over a backend renderer's
- * screen-space UI draw seam (`RendererLike.beginUI/pushUI/endUI`).
- *
- * It is deliberately backend-agnostic: it neither knows nor cares whether the
- * underlying `RendererLike` is the WebGL2 backend. UI submitted
- * through it draws ON TOP of the world scene in **screen pixels** (origin top-left),
- * unaffected by the world `Camera2D`. See `RendererLike.beginUI` for the lifecycle and
- * `UIQuad` for coordinate/colour semantics.
- *
- * Typical per-frame usage by higher UI chunks:
- *
- *   surface.begin();
- *   surface.rect(8, 8, 120, 32, EDG.darkBrown, 0.85);   // solid panel
- *   surface.sprite(12, 12, 24, 24, "ui", "icon/coin");  // textured icon
- *   surface.end();
- *
- * The accumulated draw-list is flushed by the renderer inside its own `endFrame()`.
- */
-/** A quad record the surface reuses, with every optional field present so a reuse can clear it. */
 interface PooledQuad {
   x: number;
   y: number;
@@ -84,7 +64,6 @@ export class UISurface {
       q.alpha = alpha;
     }
     this.poolLen += 1;
-    // The renderer reads the optional fields with `!== undefined`, so an explicit undefined means "omitted".
     this.renderer.pushUI(q as UIQuad);
   }
 

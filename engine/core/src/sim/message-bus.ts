@@ -56,10 +56,6 @@ export class MessageBus {
   private auditCurrent: StageAuditState | null = null;
 
   send<K extends string>(message: OutgoingMessage<K>, tickIssued: number): void {
-    // QueuedMessage stores bodies as the untyped fallback shape (heterogeneous
-    // ontologies share one queue); BodyFor<K> is always structurally assignable
-    // to it, so this cast just erases the per-call literal type, it asserts
-    // nothing unsound.
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the rule misses that the compiler needs it: without it BodyFor<K> does not narrow to the queue's untyped body
     this.inflight.push({ ...message, tickIssued } as QueuedMessage);
     if (this.auditEnabled && this.auditCurrent !== null) {
@@ -157,10 +153,5 @@ export class MessageBus {
  */
 export function bodyOf<K extends Ontology>(msg: AgentMessage, ontology: K): OntologyBodies[K] | null {
   if (msg.ontology !== ontology) return null;
-  // Single, centralized cast: `msg.body` is `Record<string, unknown>` on the
-  // wire (an inbox holds messages of many ontologies), but the discriminant
-  // check above guarantees this particular message was sent through the
-  // generic `send<K>()`, which only accepts `OntologyBodies[K]`-shaped bodies
-  // for this ontology.
   return msg.body as unknown as OntologyBodies[K];
 }

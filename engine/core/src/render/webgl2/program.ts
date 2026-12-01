@@ -1,11 +1,3 @@
-// program.ts — GLSL ES 3.00 shader/program compilation + the small VAO /
-// instanced-attribute helpers every WebGL2 quad pass (briefs 03/04/06/07)
-// reuses instead of reinventing.
-//
-// Sibling of ../webgpu/gpu-context.ts's pipeline-creation responsibilities,
-// but WebGL2 has no upfront pipeline object — compile+link is the moment
-// errors surface, so that is where the readable-error investment goes.
-
 /**
  * Compile a vertex + fragment shader pair, link them into a program, and
  * throw a single readable error on ANY failure (shader compile OR program
@@ -53,7 +45,6 @@ export function compileProgram(
     );
   }
 
-  // Linked successfully — the shader objects are no longer needed standalone.
   gl.deleteShader(vertShader);
   gl.deleteShader(fragShader);
 
@@ -88,7 +79,6 @@ function compileShader(
   return shader;
 }
 
-/** Prefix each line with its 1-based line number, right-aligned to 4 columns. */
 function numberedSource(src: string): string {
   return src
     .split("\n")

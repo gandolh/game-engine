@@ -1,11 +1,3 @@
-/**
- * Citadel 33 (per-player PvE RNG independence) + 34 (gift/transfer).
- *
- * 33: raiders + hazards are already per-player (brief 28). This asserts the
- * remaining acceptance — adding a second player does NOT perturb player 0's raid
- * schedule (each player has an independent seeded raid stream; player 0 keeps the
- * legacy stream). 34: a one-way gift moves goods sender→recipient.
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapSim } from "../sim-bootstrap";
 import { makePlayerState } from "../sim-state";
@@ -13,7 +5,6 @@ import type { CitadelSimResult } from "../sim-bootstrap";
 
 const TPD = 20;
 
-/** Bootstrap with N players, each given a keep anchor (so raids spawn per player). */
 function bootKeeps(nPlayers: number): CitadelSimResult {
   const sim = bootstrapSim({ seed: 1, ticksPerDay: TPD, worldWidth: 96, worldHeight: 96 });
   for (let i = 1; i < nPlayers; i++) sim.state.players.push(makePlayerState(i));
@@ -26,7 +17,6 @@ function bootKeeps(nPlayers: number): CitadelSimResult {
   return sim;
 }
 
-/** Player 0's raid-count trace over `days` (the schedule fingerprint). */
 function p0RaidTrace(sim: CitadelSimResult, days: number): string {
   const trace: number[] = [];
   for (let t = 0; t < days * TPD; t++) {
@@ -41,7 +31,6 @@ describe("Citadel 33 — per-player PvE RNG independence", () => {
     const solo = p0RaidTrace(bootKeeps(1), 25);
     const withRival = p0RaidTrace(bootKeeps(2), 25);
     expect(withRival).toBe(solo);
-    // sanity: raids actually happened in the window
     expect(solo).toMatch(/[1-9]/);
   });
 
@@ -66,13 +55,11 @@ describe("Citadel 34 — gift / transfer", () => {
     expect(p0.stockpiles.wood).toBe(4);
     expect(p1.stockpiles.wood).toBe(6);
 
-    // Unaffordable → rejected, no change.
     sim.commands.enqueue({ type: "gift", payload: { to: 1, good: "wood", amount: 99 } });
     sim.scheduler.tick({ tick: 1 });
     expect(p0.stockpiles.wood).toBe(4);
     expect(p1.stockpiles.wood).toBe(6);
 
-    // Self-gift → rejected.
     sim.commands.enqueue({ type: "gift", payload: { to: 0, good: "wood", amount: 1 } });
     sim.scheduler.tick({ tick: 2 });
     expect(p0.stockpiles.wood).toBe(4);

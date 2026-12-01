@@ -1,13 +1,3 @@
-// water-pass.ts — WebGL2 sibling of ../webgpu/static-layer-pass.ts's `WaterPass`.
-//
-// Animated water: a scrolling pattern fill (bakePattern) plus a procedural swell/ripple/glint
-// fragment pass, with a depth mask and a `zoomedOut` (sx < 1) branch threaded through — all of it
-// ported behaviour-for-behaviour from ../webgpu/shaders/water.wgsl. See that file's header comment
-// for the full task history of what got added/removed from the shader; this is a backend port, not
-// a redesign, so dormant plumbing (see ./shaders/water.frag.glsl's header) is preserved as dormant.
-//
-// `assertTextureWithinLimits` lives in ./static-layer-pass.ts — imported here, not duplicated.
-
 import type { GlContext } from "./gl-context";
 import { compileProgram, uniformLocations } from "./program";
 import type { LoadedAtlasImage } from "../../assets/loader";
@@ -35,13 +25,6 @@ const WATER_GLINT = hexToRgb(EDG.cyan);
 const WATER_FOAM = hexToRgb(EDG.white);
 const WATER_CAUSTICS = hexToRgb(EDG.cyan);
 
-/**
- * Upload a canvas-shaped image source as an RGBA8 texture with the given wrap mode, nearest
- * filtered. See ./static-layer-pass.ts's `uploadImageTexture` for why `UNPACK_FLIP_Y_WEBGL` is
- * set false (source top at V=0). Duplicated here (not imported) because that helper is not
- * exported — two small near-identical upload paths in sibling files is cheaper than widening
- * ./static-layer-pass.ts's public surface for a private helper.
- */
 function uploadPatternTexture(
   gl: WebGL2RenderingContext,
   source: OffscreenCanvas | HTMLCanvasElement,
@@ -55,22 +38,12 @@ function uploadPatternTexture(
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  // The scrolling pattern is the one texture in this port that needs REPEAT — WebGL2 allows REPEAT
-  // on NPOT textures (unlike WebGL1), and the baked size here comes from atlas frame dims, which are
-  // not guaranteed power-of-two. Every other texture in this port is CLAMP_TO_EDGE.
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
   gl.bindTexture(gl.TEXTURE_2D, null);
   return tex;
 }
 
-/**
- * Upload the depth mask as a single-channel R8 texture. Raw `Uint8Array` upload (not a canvas), so
- * `UNPACK_FLIP_Y_WEBGL` is left false (row order here is caller-defined tilesX×tilesY, not an image
- * convention, and this texture is currently unsampled by the shader — see the frag shader header).
- * `UNPACK_ALIGNMENT` is set to 1 for the duration of the call: the default of 4 would misinterpret
- * the row stride for any `tilesX` not a multiple of 4, corrupting the mask.
- */
 function uploadDepthTexture(gl: WebGL2RenderingContext, data: Uint8Array, w: number, h: number): WebGLTexture {
   const tex = gl.createTexture();
   if (!tex) throw new Error('webgl2: gl.createTexture() returned null for "water depth mask"');
@@ -78,8 +51,6 @@ function uploadDepthTexture(gl: WebGL2RenderingContext, data: Uint8Array, w: num
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-  // Linear + clamp-to-edge, matching the WGSL original's samplerDepth (open ocean → 0 at the edge,
-  // no wrap-around into the opposite shore).
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -125,9 +96,6 @@ export class WaterPass {
   private worldHeightPx = 0;
   private tilePx = 0;
 
-  // See StaticLayerPass.setView's doc comment — same rationale: WebGL2 has no bind-group
-  // equivalent to share a view uniform for free, so `draw`'s `_view` param stays unused and this
-  // method is the explicit per-frame stand-in.
   private viewScaleX = 0;
   private viewScaleY = 0;
   private viewOffsetX = 0;
@@ -239,9 +207,6 @@ export class WaterPass {
     gl.uniform4f(u.u_shallowColor, WATER_SHALLOW[0], WATER_SHALLOW[1], WATER_SHALLOW[2], 1.0);
     gl.uniform4f(u.u_glintColor, WATER_GLINT[0], WATER_GLINT[1], WATER_GLINT[2], 1.0);
 
-    // Dormant plumbing (see ./shaders/water.frag.glsl's header) — set for parity even though the
-    // shader doesn't read these today. `zoomedOut` lands here as `u_useLinear`, matching the WGSL
-    // original's `data[10] = zoomedOut ? 1.0 : 0.0`.
     if (u.u_scroll) gl.uniform4f(u.u_scroll, this.scrollX, this.scrollY, this.swellScrollX, this.swellScrollY);
     if (u.u_tileSize) gl.uniform1f(u.u_tileSize, this.tileSize);
     if (u.u_useLinear) gl.uniform1f(u.u_useLinear, zoomedOut ? 1.0 : 0.0);
@@ -268,9 +233,6 @@ export class WaterPass {
       gl.uniform1i(u.u_depthMask, 1);
     }
 
-    // Premultiplied-alpha blend, matching the WGSL original's pipeline blend state. No depth test —
-    // this context is created with depth:false on purpose; the "depth mask" here is a texture/
-    // uniform (shore-proximity data), unrelated to a GL depth buffer.
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

@@ -1,15 +1,9 @@
-/**
- * Citadel 35 — multi-writer host. Verifies the transport-agnostic core without
- * real sockets: each peer's commands route to its OWN player, snapshots fan out
- * per-peer, and a late joiner gets current state + a player slot.
- */
 import { describe, it, expect } from "vitest";
 import { CitadelSimHost } from "./sim-host";
 import type { WorkerOutbound } from "@citadel/sim-core/snapshot";
 import type { TerrainGrid } from "@citadel/sim-core/world/terrain";
 import { TerrainType } from "@citadel/sim-core/world/terrain";
 
-/** An all-grass w×h footprint near (sx, sy). */
 function findGrass(t: TerrainGrid, w: number, h: number, sx: number, sy: number): { x: number; y: number } {
   for (let r = 0; r < 40; r++) {
     for (let dy = -r; dy <= r; dy++) {
@@ -60,8 +54,8 @@ describe("Citadel 35 — CitadelSimHost (multi-writer)", () => {
     const halls = [...host.simResult!.world.query("building")].filter((e) => e.building.type === "town-hall");
     expect(halls.length).toBe(2);
     const owners = new Map(halls.map((h) => [h.building.ownerId, h.building]));
-    expect(owners.get(0)).toMatchObject({ x: s0.x, y: s0.y }); // peer 0 → player 0
-    expect(owners.get(1)).toMatchObject({ x: s1.x, y: s1.y }); // peer 1 → player 1
+    expect(owners.get(0)).toMatchObject({ x: s0.x, y: s0.y });
+    expect(owners.get(1)).toMatchObject({ x: s1.x, y: s1.y });
 
     expect(p0msgs.some((m) => m.type === "ready")).toBe(true);
     expect(p1msgs.some((m) => m.type === "ready")).toBe(true);

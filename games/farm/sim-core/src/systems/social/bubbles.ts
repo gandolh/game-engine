@@ -9,14 +9,10 @@ export const BUBBLE_COUNT = 5;
 function ringTilesFor(isleId: (typeof FISHING_ISLE_IDS)[number]): Array<{ x: number; y: number }> {
   const b = getRegion(isleId).bounds;
   const out: Array<{ x: number; y: number }> = [];
-  // Organic masks: the isle perimeter is no longer the bounds rect. A candidate
-  // ocean tile (non-walkable) belongs to the ring if any of its 4 neighbours is
-  // a LAND tile of this isle. Walk the expanded bounds, y-outer then x-inner for
-  // a deterministic order.
   const isIsleLand = (x: number, y: number): boolean => regionAt(x, y) === isleId;
   for (let y = b.minY - 1; y <= b.maxY + 1; y++) {
     for (let x = b.minX - 1; x <= b.maxX + 1; x++) {
-      if (isWalkable(x, y)) continue; // only ocean tiles can hold a fishing spot
+      if (isWalkable(x, y)) continue;
 
       const touchesIsle = isIsleLand(x - 1, y) || isIsleLand(x + 1, y) || isIsleLand(x, y - 1) || isIsleLand(x, y + 1);
       if (touchesIsle) out.push({ x, y });

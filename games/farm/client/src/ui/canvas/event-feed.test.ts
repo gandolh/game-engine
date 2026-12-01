@@ -4,7 +4,6 @@ import { createEventFeed, EVENT_FEED_CAP } from "./event-feed";
 import type { EventFeedRow } from "./event-feed";
 import type { LabelNode, UINode } from "@engine/ui";
 
-/** Collect every label's text (in pre-order) whose text is non-empty. */
 function labelTexts(node: UINode, out: LabelNode[] = []): LabelNode[] {
   if (node.kind === "label" && node.text.length > 0) out.push(node);
   for (const child of node.children) labelTexts(child, out);
@@ -60,7 +59,6 @@ describe("createEventFeed", () => {
 
     const lines = labelTexts(feed.root).filter((l) => l.text.includes("event "));
     expect(lines.length).toBeLessThanOrEqual(EVENT_FEED_CAP);
-    // The oldest events (below the cap window) must not appear.
     expect(lines.some((l) => l.text.includes("event 0"))).toBe(false);
   });
 

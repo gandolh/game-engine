@@ -13,7 +13,7 @@ describe("needs primitives", () => {
     const n = makeNeed({ value: 5, decayPerTick: 2 });
     decayNeed(n);
     expect(n.value).toBe(3);
-    decayNeed(n, 10); // would go negative
+    decayNeed(n, 10);
     expect(n.value).toBe(0);
     expect(needIsDepleted(n)).toBe(true);
   });
@@ -45,13 +45,13 @@ describe("createNeedsDecaySystem", () => {
       },
     });
     const b = world.spawn({ needs: { byKind: { food: makeNeed({ value: 1, decayPerTick: 5 }) } } });
-    world.spawn({}); // no needs component — untouched
+    world.spawn({});
 
     const sys = createNeedsDecaySystem(world, { component: "needs", needsOf: (e) => e.needs });
     sys.run({ tick: 0 });
 
     expect(a.needs!.byKind.food!.value).toBe(7);
     expect(a.needs!.byKind.rest!.value).toBe(7);
-    expect(b.needs!.byKind.food!.value).toBe(0); // clamped at min
+    expect(b.needs!.byKind.food!.value).toBe(0);
   });
 });

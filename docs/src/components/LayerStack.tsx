@@ -1,8 +1,3 @@
-/**
- * The four-layer dependency rule, drawn. Each layer depends only downward; the
- * engine never imports a game and no game imports another.
- * Light-only, literal colours in LayerStack.module.css. Greens are EDG32 roles.
- */
 import clsx from 'clsx'
 import styles from './LayerStack.module.css'
 

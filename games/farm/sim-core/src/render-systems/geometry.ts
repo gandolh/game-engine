@@ -258,9 +258,6 @@ function computeCliffs(): readonly CliffTile[] {
     if (!reg) continue;
     const { minX, maxX, minY, maxY } = reg.bounds;
 
-    // Organic masks don't fill the bounds rect, so the bottom land edge varies
-    // per column. For each column find the LOWEST land tile y (scan up from
-    // maxY) and place cliff rows just below it. Columns with no land are skipped.
     for (let tx = minX; tx <= maxX; tx++) {
       let lowestLandY = -1;
       for (let ty = maxY; ty >= minY; ty--) {
@@ -269,7 +266,7 @@ function computeCliffs(): readonly CliffTile[] {
           break;
         }
       }
-      if (lowestLandY < 0) continue; // no land in this column
+      if (lowestLandY < 0) continue;
       for (let row = 0; row < rows; row++) {
         const ty = lowestLandY + 1 + row;
         if (ty >= WORLD_HEIGHT) continue;
@@ -586,19 +583,10 @@ interface BigStructure {
 }
 
 function bakedAt(frame: string, x: number, y: number, wPx: number, hPx: number): BigStructure {
-  // Scale design coords, then snap the base tile onto real mask land so the
-  // structure never floats on a carved-out ocean tile (organic masks, brief 91).
   const t = snapPropToLand(scaleAroundNearestIsland({ x, y }));
   return { frame, baseTileX: t.x, baseTileY: t.y, wPx, hPx };
 }
 
-/**
- * Anchors a baked structure to a region that can SCATTER per seed (its authored
- * design coords are no longer reliable). Places the base at the region's centre
- * (offset by dx/dy tiles), snapped onto the region's own mask land so the
- * structure follows the island wherever it lands. Use for landmark set-pieces on
- * non-pinned regions (volcano, weather-station, big-tree, ring).
- */
 function bakedOnRegion(
   frame: string,
   regionId: RegionId,
@@ -637,9 +625,6 @@ export const BIG_STRUCTURES: ReadonlyArray<BigStructure> = [
   bakedOnRegion("decoration/ring-ropes", "ring", -2, -3, 32, 16),
   bakedOnRegion("decoration/ring-ropes", "ring", -2, 4, 32, 16),
 
-  // Per-farm cottage base (maxX-2, maxY-1). This tile is pinned as forced-core
-  // land by anchors.ts (forcedCoreTiles), so the organic mask never carves it
-  // out — no mask-aware snap needed here.
   ...REGIONS.filter((r) => r.kind === "farm").map((r): BigStructure => ({
     frame: farmCottageFrame(r.id),
     baseTileX: r.bounds.maxX - 2,

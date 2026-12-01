@@ -58,8 +58,8 @@ describe("the phone and tablet warning", () => {
     expect(canPlayHere(false, 1280, 640)).toBe(true);
     expect(canPlayHere(false, 1279, 640)).toBe(false);
     expect(canPlayHere(false, 1280, 639)).toBe(false);
-    expect(canPlayHere(false, 412, 915)).toBe(false); // an Android phone
-    expect(canPlayHere(false, 1366, 1024)).toBe(true); // a large tablet held sideways
+    expect(canPlayHere(false, 412, 915)).toBe(false);
+    expect(canPlayHere(false, 1366, 1024)).toBe(true);
   });
 
   it("never shows for a game that plays on phones, and says the owner's sentence", () => {

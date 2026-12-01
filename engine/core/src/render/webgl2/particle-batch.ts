@@ -1,17 +1,3 @@
-// particle-batch.ts — instanced particle pipeline, WebGL2 port of
-// ../webgpu/particle-batch.ts. See ./shaders/particle.{vert,frag}.glsl for the
-// shader-side half of this port and their doc comments for the byte layout /
-// view-uniform convention (unchanged from the WGSL original).
-//
-// WebGPU's `draw(pass: GPURenderPassEncoder, particles: ParticleSystem)` relied on
-// a view bind group already set on the pass by the renderer before any pass drew
-// (`pass.setBindGroup(0, viewBindGroup)`, once per frame). WebGL2 has no pass-encoder/
-// bind-group equivalent — GL state is global, not scoped to a "pass" object — so
-// this port's `draw` takes the per-frame `ViewUniform` explicitly as a second
-// argument instead of relying on an implicit shared binding. See this file's
-// module doc in the brief handoff for why (no wave-2 sibling brief had committed a
-// shared-view-UBO convention at the time this was written).
-
 import vertSrc from "./shaders/particle.vert.glsl?raw";
 import fragSrc from "./shaders/particle.frag.glsl?raw";
 import type { GlContext } from "./gl-context";
@@ -28,8 +14,6 @@ const SHAPE_ID_CIRCLE = 0.0;
 const SHAPE_ID_RECT = 1.0;
 const SHAPE_ID_STAR = 2.0;
 
-// Attribute locations — must match the `layout(location = N)` declarations in
-// particle.vert.glsl.
 const LOC_CENTER = 0;
 const LOC_SIZE = 1;
 const LOC_SHAPE_ID = 2;
@@ -104,11 +88,6 @@ export class ParticleBatch {
     gl.uniform2f(this.uniforms.u_scale, view.scaleX, view.scaleY);
     gl.uniform2f(this.uniforms.u_offset, view.offsetX, view.offsetY);
 
-    // Blend: literal translation of particle.wgsl's blend descriptor —
-    //   color: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" }
-    //   alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" }
-    // i.e. standard premultiplied-alpha "over" compositing on BOTH channels — not
-    // additive (additive would be dstFactor "one" with no alpha attenuation).
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

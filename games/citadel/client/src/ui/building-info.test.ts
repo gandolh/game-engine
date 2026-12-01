@@ -1,9 +1,3 @@
-/**
- * Tests for building-info.ts — the pure data module for the "inspect a building" panel.
- *
- * Arithmetic is derived from the real PRODUCTION_DEFS so these tests stay correct
- * even if the defs change (they'll catch the drift).
- */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it, expect } from "vitest";
@@ -19,24 +13,12 @@ import {
   getGoodsFlow,
 } from "./building-info";
 
-// ---------------------------------------------------------------------------
-// Cycle-display baseline must equal the sim's scaling baseline
-// ---------------------------------------------------------------------------
-
 describe("TICKS_PER_DAY — cycle-display baseline", () => {
   it("equals @citadel/sim-core's BASELINE_TICKS_PER_DAY", () => {
-    // The panel's cycles/day is computed off the AUTHORING baseline (BASELINE_TICKS_PER_DAY),
-    // NOT the game's live ticksPerDay: the sim scales ticksPerCycle by ticksPerDay/BASELINE
-    // (effectiveTicksPerCycle), so actual cycles/day = BASELINE/ticksPerCycle, invariant to day
-    // length. Slowing the day (main/constants.ts TICKS_PER_DAY, now 1200) must therefore NOT move
-    // the display denominator — that is exactly this baseline, so it stays pinned to the sim's.
     expect(TICKS_PER_DAY).toBe(BASELINE_TICKS_PER_DAY);
   });
 
   it("the game's day length (main/constants.ts) is a whole multiple of the baseline", () => {
-    // scaleTicks re-denominates with Math.round; keeping the game ticksPerDay an integer multiple
-    // of BASELINE means every per-tick constant scales to a whole number (no rounding drift), and
-    // cycles/day stays exact. Guards against a future ticksPerDay that isn't a clean multiple.
     const constantsPath = resolve(process.cwd(), "src/main/constants.ts");
     const src = readFileSync(constantsPath, "utf8");
     const m = src.match(/const\s+TICKS_PER_DAY\s*=\s*(\d+)\s*;/);
@@ -46,10 +28,6 @@ describe("TICKS_PER_DAY — cycle-display baseline", () => {
     expect(gameTicksPerDay).toBeGreaterThanOrEqual(BASELINE_TICKS_PER_DAY);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Coverage: every building type in PRODUCTION_DEFS must have a description
-// ---------------------------------------------------------------------------
 
 describe("BUILDING_DESCRIPTIONS — coverage", () => {
   it("has a description for every building type in PRODUCTION_DEFS", () => {
@@ -76,13 +54,6 @@ describe("BUILDING_DESCRIPTIONS — coverage", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Disease counterplay legibility (brief 102): the well and healer copy must
-// name the sickness effect the parallel sim chunk lands (well coverage
-// fraction multiplies disease onset down to ×0.5; healer: onset ×0.25, spread
-// slowed, faster recovery), phrased diegetic-cozy rather than as raw numbers.
-// ---------------------------------------------------------------------------
-
 describe("BUILDING_DESCRIPTIONS — disease counterplay copy", () => {
   it("well's description mentions covered homes getting sick less often", () => {
     expect(BUILDING_DESCRIPTIONS["well"]).toContain("Covered homes also fall sick less often");
@@ -98,13 +69,7 @@ describe("BUILDING_DESCRIPTIONS — disease counterplay copy", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// productionRatePerDay — arithmetic derived from PRODUCTION_DEFS
-// ---------------------------------------------------------------------------
-
 describe("productionRatePerDay — bakery", () => {
-  // bakery: outputPerCycle=3, ticksPerCycle=10 → cyclesPerDay=2, outputPerDay=6
-  // inputPerCycle=1, inputPerDay=2; level=1 (no multiplier)
   it("returns correct rate at level 1", () => {
     const def = PRODUCTION_DEFS["bakery"]!;
     const cyclesPerDay = TICKS_PER_DAY / def.ticksPerCycle;
@@ -117,10 +82,8 @@ describe("productionRatePerDay — bakery", () => {
   it("scales output correctly at level 2 (×1.5, floored per cycle); input unchanged", () => {
     const def = PRODUCTION_DEFS["bakery"]!;
     const cyclesPerDay = TICKS_PER_DAY / def.ticksPerCycle;
-    // L2 multiplier = 1.5; floor(3 * 1.5) = 4 per cycle
     const outputPerCycle = Math.floor(def.outputPerCycle * 1.5);
     const expectedOut = outputPerCycle * cyclesPerDay;
-    // Input does NOT scale with level (FIX 3): raw inputPerCycle × cyclesPerDay.
     const expectedIn = def.inputPerCycle * cyclesPerDay;
     const result = productionRatePerDay("bakery", 2);
     expect(result).toBe(`${expectedIn} ${def.inputGood} → ${expectedOut} ${def.outputGood}/day`);
@@ -131,7 +94,6 @@ describe("productionRatePerDay — bakery", () => {
     const cyclesPerDay = TICKS_PER_DAY / def.ticksPerCycle;
     const outputPerCycle = Math.floor(def.outputPerCycle * 2);
     const expectedOut = outputPerCycle * cyclesPerDay;
-    // Input does NOT scale with level (FIX 3): raw inputPerCycle × cyclesPerDay.
     const expectedIn = def.inputPerCycle * cyclesPerDay;
     const result = productionRatePerDay("bakery", 3);
     expect(result).toBe(`${expectedIn} ${def.inputGood} → ${expectedOut} ${def.outputGood}/day`);
@@ -139,26 +101,20 @@ describe("productionRatePerDay — bakery", () => {
 });
 
 describe("productionRatePerDay — input/day is constant across levels (FIX 3)", () => {
-  // The sim (production.ts) draws raw def.inputPerCycle from the stockpile each cycle with NO
-  // level multiplier — only OUTPUT scales. So a converter's input/day must stay constant across
-  // levels while output/day grows. Earlier the panel multiplied the input by the level too,
-  // overstating it (e.g. a L3 bakery claiming it eats 4 flour/day when the sim eats 2).
   for (const type of ["mill", "bakery", "sawmill", "smith"] as const) {
     it(`${type}: input/day is the same at L1/L2/L3 while output/day scales`, () => {
       const def = PRODUCTION_DEFS[type]!;
       const cyclesPerDay = TICKS_PER_DAY / def.ticksPerCycle;
-      const expectedInputPerDay = def.inputPerCycle * cyclesPerDay; // NO level multiplier
+      const expectedInputPerDay = def.inputPerCycle * cyclesPerDay;
 
       const d1 = getProductionDetails(type, 1)!;
       const d2 = getProductionDetails(type, 2)!;
       const d3 = getProductionDetails(type, 3)!;
 
-      // Input is flat across levels and matches the raw per-cycle draw.
       expect(d1.inputPerDay).toBe(expectedInputPerDay);
       expect(d2.inputPerDay).toBe(expectedInputPerDay);
       expect(d3.inputPerDay).toBe(expectedInputPerDay);
 
-      // Output still scales up with level (L3 > L1).
       expect(d3.outputPerDay).toBeGreaterThan(d1.outputPerDay);
     });
   }
@@ -187,11 +143,6 @@ describe("productionRatePerDay — sawmill", () => {
 });
 
 describe("productionRatePerDay — farm (seasonal grain multiplier)", () => {
-  // farm: outputPerCycle=3, ticksPerCycle=10 → cyclesPerDay=2
-  // summer: grainMult=1.0 → floor(3×1.0)=3 × 2 = 6 grain/day
-  // spring: grainMult=0.5 → floor(3×0.5)=1 × 2 = 2 grain/day
-  // autumn: grainMult=1.2 → floor(3×1.2)=3 × 2 = 6 grain/day
-  // winter: grainMult=0.5 → floor(3×0.5)=1 × 2 = 2 grain/day (cozy pivot: winter floors food, never zero)
   it("produces 6 grain/day in summer at level 1", () => {
     const def = PRODUCTION_DEFS["farm"]!;
     const cyclesPerDay = TICKS_PER_DAY / def.ticksPerCycle;
@@ -227,7 +178,6 @@ describe("productionRatePerDay — farm (seasonal grain multiplier)", () => {
   it("scales with level in summer: level 3 doubles output", () => {
     const def = PRODUCTION_DEFS["farm"]!;
     const cyclesPerDay = TICKS_PER_DAY / def.ticksPerCycle;
-    // L3 multiplier = 2 → effectiveOutputPerCycle = floor(3*2)=6; then seasonal: floor(6*1.0)=6
     const effectiveCycleOutput = Math.floor(def.outputPerCycle * 2);
     const expected = Math.floor(effectiveCycleOutput * 1.0) * cyclesPerDay;
     const result = productionRatePerDay("farm", 3, "summer");
@@ -273,10 +223,6 @@ describe("productionRatePerDay — services return undefined", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// getProductionDetails — structured output
-// ---------------------------------------------------------------------------
-
 describe("getProductionDetails", () => {
   it("returns correct structure for bakery at level 1", () => {
     const def = PRODUCTION_DEFS["bakery"]!;
@@ -304,10 +250,6 @@ describe("getProductionDetails", () => {
     expect(details!.season).toBe("summer");
   });
 });
-
-// ---------------------------------------------------------------------------
-// isServiceBuilding / getServiceRadius / getServiceRect
-// ---------------------------------------------------------------------------
 
 describe("isServiceBuilding", () => {
   it("returns true for all types in SERVICE_RADII", () => {
@@ -343,7 +285,6 @@ describe("getServiceRadius", () => {
   });
 
   it("returns undefined for a rect-based service (well)", () => {
-    // well uses SERVICE_RECTS, not SERVICE_RADII
     expect(getServiceRadius("well")).toBeUndefined();
   });
 
@@ -369,10 +310,6 @@ describe("getServiceRect", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// getGoodsFlow
-// ---------------------------------------------------------------------------
-
 describe("getGoodsFlow", () => {
   it("returns correct flow for bakery (flour → bread)", () => {
     const flow = getGoodsFlow("bakery");
@@ -397,10 +334,6 @@ describe("getGoodsFlow", () => {
     expect(getGoodsFlow("nonexistent")).toBeUndefined();
   });
 });
-
-// ---------------------------------------------------------------------------
-// woodcutter, quarry, mine — no-input production
-// ---------------------------------------------------------------------------
 
 describe("productionRatePerDay — no-input production buildings", () => {
   it("woodcutter: no input prefix in string", () => {

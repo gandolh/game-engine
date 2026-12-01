@@ -1,12 +1,3 @@
-/**
- * Small end-to-end proof that `MetricsSampler` — the class extracted out
- * of `tools/hollow-sim/src/run-core.ts`'s inline `sampleRow` closure
- * (chunk hollow-10a) — produces the same shape/behavior standalone against
- * a real `bootstrapHollowSim()` + `createChronicle()` pair, without going
- * through the CLI at all. Deliberately tiny (default profile, ~60 ticks) —
- * NOT a multi-thousand-tick sweep (see `feedback_sim_resource_limits` /
- * CLAUDE.md's "keep runs small" convention).
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapHollowSim } from "../sim-bootstrap";
 import { createChronicle } from "./chronicle";
@@ -39,8 +30,7 @@ describe("MetricsSampler", () => {
       if (tick % 20 === 0) rows.push(sampler.sample(sim, chronicle, tick / 20));
     }
 
-    expect(rows.length).toBe(4); // years 0..3
-    // Every window's cumulative sum must reconcile with the final cumulative reads.
+    expect(rows.length).toBe(4);
     const finalSnap = sim.getSnapshot();
     const birthsWindowSum = rows.reduce((s, r) => s + r.births_window, 0);
     expect(birthsWindowSum).toBe(finalSnap.bornCount);

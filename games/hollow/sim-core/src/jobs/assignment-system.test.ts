@@ -1,12 +1,3 @@
-/**
- * Component-level tests for chunk hollow-14b's `HollowJobAssignmentSystem`,
- * exercising the real production class directly over a hand-built World
- * (mirroring `governance/governance-system.test.ts`'s harness pattern) —
- * this lets each scenario engineer a specific genome/stockpile configuration
- * without the villager deliberator's own movement muddying the exact
- * mechanism under test. See `../sim-bootstrap.jobs.test.ts` for the
- * full-sim-level wiring + stockpile-growth + determinism tests.
- */
 import { describe, it, expect } from "vitest";
 import { World, MessageBus } from "@engine/core";
 import type { HollowEntity, Genome } from "../components";
@@ -79,15 +70,13 @@ describe("HollowJobAssignmentSystem — role-fit assignment (chunk hollow-14b)",
 
     const foodGatherer = spawnAgent(h.world, makeGenome({ food: 1, material: 0.1 }));
     const materialGatherer = spawnAgent(h.world, makeGenome({ food: 0.1, material: 1 }));
-    // material apt 0.8 + curiosity 1 beats a pure material fit of 0.8 itself
-    // via crafter's 0.7*material + 0.3*curiosity blend (0.7*0.8 + 0.3*1 = 0.86).
     const crafter = spawnAgent(h.world, makeGenome({ food: 0.1, material: 0.8 }, { curiosity: 1 }));
     const teacher = spawnAgent(h.world, makeGenome({}, { curiosity: 1, sociability: 1, loyalty: 0.1 }));
     const caretaker = spawnAgent(h.world, makeGenome({}, { curiosity: 0.1, sociability: 1, loyalty: 1 }));
 
     h.step();
 
-    expect(h.registry).toBeDefined(); // (loners aren't in any community — nothing to look up there)
+    expect(h.registry).toBeDefined();
     const roleOf = (a: Agent): string => a.occupation!.role;
     expect(roleOf(foodGatherer)).toBe("food-gatherer");
     expect(roleOf(materialGatherer)).toBe("material-gatherer");
@@ -95,7 +84,6 @@ describe("HollowJobAssignmentSystem — role-fit assignment (chunk hollow-14b)",
     expect(roleOf(teacher)).toBe("teacher");
     expect(roleOf(caretaker)).toBe("caretaker");
 
-    // Every agent moved OFF "unassigned" exactly once this pass.
     expect(h.events.length).toBe(5);
     for (const e of h.events) {
       const body = e.body as unknown as RoleChangedBody;
@@ -111,19 +99,17 @@ describe("HollowJobAssignmentSystem — role-fit assignment (chunk hollow-14b)",
     expect(h.events.length).toBe(1);
     h.step();
     h.step();
-    expect(h.events.length).toBe(1); // still just the one, original assignment
+    expect(h.events.length).toBe(1);
   });
 
   it("a LED community's food shortage nudges a borderline material-leaning member toward food-gatherer", () => {
     const h = makeJobsHarness();
-    // Slightly material-leaning: pure aptitude alone picks material-gatherer
-    // (material fit 0.6 > food fit 0.5, and clears crafter's blended 0.57).
     const member = spawnAgent(h.world, makeGenome({ food: 0.5, material: 0.6 }));
     const community = h.registry.form([member.id], [], 0);
     member.communityId = community.id;
-    community.leaderId = member.id; // a LED community -- demand applies
-    community.stockpile[GOOD_FOOD] = 0; // critically short
-    community.stockpile[GOOD_MATERIALS] = 50; // ample -- material demand term is 0
+    community.leaderId = member.id;
+    community.stockpile[GOOD_FOOD] = 0;
+    community.stockpile[GOOD_MATERIALS] = 50;
 
     h.step();
     expect(member.occupation!.role).toBe("food-gatherer");
@@ -134,12 +120,11 @@ describe("HollowJobAssignmentSystem — role-fit assignment (chunk hollow-14b)",
     const member = spawnAgent(h.world, makeGenome({ food: 0.5, material: 0.6 }));
     const community = h.registry.form([member.id], [], 0);
     member.communityId = community.id;
-    // leaderId left null -- no governance pass has ever run for this community yet.
     community.stockpile[GOOD_FOOD] = 0;
     community.stockpile[GOOD_MATERIALS] = 50;
 
     h.step();
-    expect(member.occupation!.role).toBe("material-gatherer"); // pure aptitude, demand ignored
+    expect(member.occupation!.role).toBe("material-gatherer");
   });
 
   it("a material shortage in a LED community symmetrically nudges a borderline food-leaning member toward material-gatherer", () => {
@@ -158,11 +143,11 @@ describe("HollowJobAssignmentSystem — role-fit assignment (chunk hollow-14b)",
   it("is periodic: with intervalTicks > 1, assignment only runs on the configured cadence", () => {
     const h = makeJobsHarness({ intervalTicks: 3 });
     const member = spawnAgent(h.world, makeGenome({ food: 1, material: 0.1 }));
-    h.step(); // tick 0 -- 0 % 3 === 0, runs immediately
+    h.step();
     expect(member.occupation!.role).toBe("food-gatherer");
     expect(h.events.length).toBe(1);
-    h.step(); // tick 1 -- no-op
-    h.step(); // tick 2 -- no-op
+    h.step();
+    h.step();
     expect(h.events.length).toBe(1);
   });
 });

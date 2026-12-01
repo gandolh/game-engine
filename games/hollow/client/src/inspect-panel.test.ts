@@ -117,11 +117,6 @@ describe("renderInspectPanel", () => {
 });
 
 describe("governance is visible in the client (audit-63)", () => {
-  // hollow-12 (governance) and hollow-15 (mortality/care) were sim-core + chronicle only: the
-  // snapshot shipped `leaderId` and a full `standing` Record every tick with NO reader anywhere in
-  // the client, and the inspect payload carried two of the three norms. So two of Hollow's six
-  // milestones were readable only by exporting CSV and opening it elsewhere — in the app whose
-  // stated purpose is observing them.
   function textOf(detail: InspectDetail): string {
     const panel = renderInspectPanel(detail, { onClose: vi.fn(), onToggleFollow: vi.fn(), isFollowing: false });
     return panel.textContent ?? "";

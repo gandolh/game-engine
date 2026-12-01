@@ -1,23 +1,3 @@
-/**
- * `dashboard-panel.ts` — the live metrics dashboard DOM panel (chunk
- * hollow-10b). Reads `research-store.ts`'s accumulated rows on mount
- * (`getMetrics()`) and redraws EVERY chart from the full series each time a
- * new row arrives (`onMetricsRow()`) — once per sim-year, never per render
- * frame (see `research-store.ts`'s header: one row per
- * `tick % ticksPerDay === 0` boundary). The canvases themselves are built
- * once; only their contents (and each legend's current-value text) are
- * refreshed on a new row — no DOM rebuild.
- *
- * Chart selection covers every metric the brief calls out: population;
- * births_window; deaths by cause; community_count + community_mean_size;
- * mean_pairwise_trust; wealth_gini; coop_window vs antag_window; and a
- * representative slice of gene drift (not all 7 `BEHAVIOR_GENES` — "a few"
- * per the brief — to keep the panel compact).
- *
- * Palette purity: every legend/heading color is a `HOLLOW_PAL.*` role (inline
- * style, same idiom as `inspect-panel.ts`); chart line colors are threaded
- * as `HOLLOW_PAL` role NAMES into `chart-draw.ts`, which resolves them.
- */
 import { HOLLOW_PAL } from "./render/hollow-palette";
 import { getMetrics, onMetricsRow } from "./research-store";
 import { metricSeries, formatMetricValue } from "./metrics-data";
@@ -25,8 +5,6 @@ import { drawLineChart, type ChartSeries } from "./chart-draw";
 
 export interface DashboardPanel {
   readonly el: HTMLElement;
-  /** Unsubscribes from the research store — see `ChroniclePanel.dispose`'s
-   *  doc for why this exists even though no production caller uses it yet. */
   dispose(): void;
 }
 
@@ -76,9 +54,6 @@ const CHART_CONFIGS: readonly ChartConfig[] = [
       { column: "antag_window", label: "antagonistic", colorRole: "red" },
     ],
   },
-  // audit-63: hollow-12 (governance/feuds) and hollow-15 (mortality/care) were readable ONLY by
-  // exporting CSV and opening it elsewhere — in a project whose stated purpose is a research
-  // instrument. The sampler already produced both of these; nothing plotted them.
   {
     title: "Feuds & disease (per window)",
     series: [
@@ -112,9 +87,6 @@ interface ChartHandle {
   readonly legendValueEls: readonly HTMLElement[];
 }
 
-/** Builds the (unattached) dashboard panel DOM tree, wired live to
- *  `research-store.ts`. Renders whatever's already accumulated on mount,
- *  then redraws on every subsequent `onMetricsRow` sample. */
 export function createDashboardPanel(): DashboardPanel {
   const root = el("div", "hollow-dashboard-panel");
   root.style.background = HOLLOW_PAL.ink;

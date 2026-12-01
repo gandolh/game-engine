@@ -1,15 +1,8 @@
-/**
- * Brief 35 — "MateQuest doesn't take the input" (the owner, 2026-11-29). The Playwright loop in
- * corpus/verify/2026-12-01-click-acts-at-once/ found it on the built game: a press, a 2 px move and a release on
- * Atacă or on a keypad digit pressed the button and did nothing (the dispatcher took any movement for a drag).
- * These are the loop's gestures against a REAL `@engine/ui` dispatcher and button tree, kept as the regression.
- */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { button, computeLayout, createInputDispatcher, panel } from "@engine/ui";
 import type { ButtonNode, InputDispatcher } from "@engine/ui";
 import { attachCanvasInput, type CanvasInput, type CanvasInputHost } from "./canvas-input";
 
-/** A pointer event as a browser sends it: a move has `button` -1. */
 function pointer(type: string, x: number, y: number, pointerType = "mouse"): PointerEvent {
   return new PointerEvent(type, {
     clientX: x,
@@ -36,7 +29,6 @@ describe("canvas input — a tap acts (brief 35)", () => {
     mapHover: ReturnType<typeof vi.fn<At>>;
   };
   let input: CanvasInput;
-  /** The keypad digit's centre: the tree is laid out at (100, 100), the button 60×40. */
   const DX = 130;
   const DY = 120;
 
@@ -90,12 +82,12 @@ describe("canvas input — a tap acts (brief 35)", () => {
   it("jitter: a press, a 2 px move and a release on a keypad digit types it", () => {
     tap(DX, DY, 2);
     expect(typed).toBe(1);
-    expect(digit.state).toBe("hover"); // released over it, not left pressed
+    expect(digit.state).toBe("hover");
   });
 
   it("the digit is typed inside the release's own event, before any frame", () => {
     canvas.dispatchEvent(pointer("pointerdown", DX, DY));
-    expect(typed).toBe(0); // a press shows (the button goes down) but does not act yet
+    expect(typed).toBe(0);
     canvas.dispatchEvent(pointer("pointerup", DX, DY));
     expect(typed).toBe(1);
   });
@@ -158,9 +150,9 @@ describe("canvas input — a tap acts (brief 35)", () => {
   it("the press decides the owner: a map press whose screen changes before the release clicks nothing", () => {
     map = true;
     canvas.dispatchEvent(pointer("pointerdown", DX, DY));
-    map = false; // the node's snapshot arrived mid-press: the fight is up
+    map = false;
     canvas.dispatchEvent(pointer("pointerup", DX, DY));
     expect(host.mapClick).not.toHaveBeenCalled();
-    expect(typed).toBe(0); // and the widgets never saw a press, so the release is not a tap on them
+    expect(typed).toBe(0);
   });
 });

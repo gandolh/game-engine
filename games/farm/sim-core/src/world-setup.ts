@@ -25,20 +25,12 @@ const STARTING_TOOLS: Tool[] = [
   { kind: "fishing-rod", tier: "wooden", durability: Infinity },
 ];
 
-// Brief 2026-07-16 (farm-starting-crop-surplus): every farmer starts holding
-// 1-2 units of a sellable crop so OFFER_CROP peer trades have stock to close
-// against in days 1-15 — brief 70 measured the binding constraint as
-// `no-stock`, not gold, so this seeds inventory only and leaves starting
-// gold/encounter cadence untouched. All crop kinds are sellable
-// (CROP_SELL_PRICE covers every CropKind); variety + quantity are picked
-// per-farmer from a named Rng fork so the surplus is deterministic and
-// reproducible per seed.
 const SELLABLE_CROPS: CropKind[] = Object.keys(CROP_SELL_PRICE) as CropKind[];
 
 function seedStartingCropSurplus(inv: Inventory, spec: FarmerSpec, seed: number): void {
   const rng = createRng(seed).fork(`starting-surplus:${spec.name}`);
   const crop = rng.pick(SELLABLE_CROPS);
-  const qty = rng.int(1, 3); // 1 or 2 units — small enough not to distort day-1 wealth ordering
+  const qty = rng.int(1, 3);
   bankHarvest(inv, crop, qty, "normal");
 }
 

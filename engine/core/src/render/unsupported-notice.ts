@@ -62,7 +62,6 @@ export function showUnsupportedNotice(
 
   const box = document.createElement("div");
   box.id = id;
-  // whiteSpace: pre-line so the message's paragraph breaks survive without markup.
   box.textContent = message;
   box.style.position = "fixed";
   box.style.top = "50%";

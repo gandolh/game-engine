@@ -2,24 +2,10 @@ import type { CitadelCommand, TerrainGrid } from "@citadel/sim-core";
 import { findClear, link } from "./helpers";
 
 export function buildStarveScenario(terrain: TerrainGrid): CitadelCommand[] {
-  /**
-   * "Starve" scenario: 1 farm, 1 mill, 1 bakery — only enough to feed ~6 — and,
-   * since brief 100, deliberately BADLY LAID OUT.
-   *
-   * Each producer sits at the end of a long spoke from the storehouse. Everything is
-   * connected (production requires it), but a hauler's round trip eats most of a day,
-   * so output buffers back up: the service EWMA never clears the sustained-service
-   * band, the buildings earn no output bonus, and the buffer throttle pulls them
-   * toward the floor. That is the brief-100 downside and upside in one fixture — the
-   * town starves *because of how it was built*, not merely because it owns few farms.
-   *
-   * Placed short spokes, it survives comfortably on the service bonus (measured: pop 6
-   * and alive at day 40), which is exactly the point.
-   */
   const cx = Math.floor(terrain.width / 2) + 10;
   const cy = Math.floor(terrain.height / 2) + 10;
 
-  const SPOKE = 16; // long enough that a hauler round trip dominates the cycle
+  const SPOKE = 16;
 
   const store = findClear(terrain, 3, 2, cx, cy);
   const farm = findClear(terrain, 3, 3, store.x + SPOKE, store.y - 2);

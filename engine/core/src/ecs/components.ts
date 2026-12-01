@@ -28,7 +28,6 @@ export interface FsmState<S extends string = string> {
  * differs from `current`, so writing the state an agent is already in keeps its age true.
  */
 export function enterState<S extends string>(fsm: FsmState<S>, next: S, tick: number): void {
-  // The narrow cast is the only place that may write the readonly fields.
   const writable = fsm as { current: S; enteredTick: number };
   if (writable.current !== next) writable.enteredTick = tick;
   writable.current = next;

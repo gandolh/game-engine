@@ -1,8 +1,3 @@
-/**
- * Pure tests for the runtime-atlas rasterizer + shelf packer. These never touch
- * a canvas/GPU, so they run headlessly: they prove the atlas LAYOUT and pixels
- * are deterministic (byte-identical every boot) and well-formed.
- */
 import { describe, it, expect } from "vitest";
 import { rasterizeRecipe, packShelf, nextPow2, type PackItem } from "./rasterize";
 import { rgbOf, type PixelRect } from "@engine/core";
@@ -25,12 +20,9 @@ describe("rasterizeRecipe", () => {
     const out = rasterizeRecipe(r);
     expect(out.width).toBe(2);
     expect(out.rgba.length).toBe(2 * 2 * 4);
-    // (0,0) = white v → opaque white (Apollo value of the `white` role).
     const [wr, wg, wb] = rgbOf(CITADEL_PAL.white);
     expect([out.rgba[0], out.rgba[1], out.rgba[2], out.rgba[3]]).toEqual([wr, wg, wb, 255]);
-    // (1,0) = `.` → transparent.
     expect(out.rgba[7]).toBe(0);
-    // (1,1) = `#` black → opaque, non-white.
     expect(out.rgba[3 * 4 + 3]).toBe(255);
     expect(out.rgba[3 * 4]).toBeLessThan(255);
   });
@@ -79,7 +71,6 @@ describe("packShelf", () => {
       expect(r.y).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(p.width);
       expect(r.y + r.h).toBeLessThanOrEqual(p.height);
-      // matches the requested size
       const item = SAMPLE.find((i) => i.name === name)!;
       expect([r.w, r.h]).toEqual([item.width, item.height]);
     }

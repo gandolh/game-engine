@@ -3,10 +3,6 @@ import { skillLevel } from "@farm/sim-core/systems/skills";
 import { SKILL_KINDS, type GameEntity } from "@farm/sim-core/components";
 import { makePathfinder } from "../pathfinder";
 
-// 1200 = the sim's REAL default day length. Probing at a low tick rate (e.g. the
-// 20 t/d probe-70 used) is the documented trap: farmers barely travel, so any
-// travel-gated line (fishing excursions, forage zones) under-reports — see the
-// 2026-07-16 starting-crop-surplus closeout for the methodology finding.
 const SEEDS = [0xc0ffee, 1, 42];
 const TICKS_PER_DAY = 1200;
 const MAX_DAYS = 100;
@@ -14,9 +10,6 @@ const MAX_DAYS = 100;
 type Axis = "farming" | "foraging" | "fishing" | "mining";
 
 async function runSeed(seed: number): Promise<void> {
-  // WASM pathfinder — the JS fallback is NOT route-equivalent (documented
-  // gotcha) and cannot route some excursion targets, which starves the very
-  // travel-gated lines this probe measures. Run with PATHFINDER=wasm.
   const { world, scheduler } = bootstrapSim({
     seed,
     ticksPerDay: TICKS_PER_DAY,
@@ -31,7 +24,6 @@ async function runSeed(seed: number): Promise<void> {
   for (const f of world.query("farmer")) if (f.id !== undefined) byId.set(f.id, f);
 
   console.log(`\n================= SEED 0x${seed.toString(16)} =================`);
-  // Per-farmer skill sheet + wealth, sorted by wealth desc.
   const rows = board.slice().sort((a, b) => b.totalValue - a.totalValue);
 
   const nonFarmLeaders = new Set<string>();
@@ -48,13 +40,10 @@ async function runSeed(seed: number): Promise<void> {
       fishing: skillLevel(sk.fishing),
       mining: skillLevel(sk.mining),
     };
-    // dominant NON-farm line by xp
     const nonFarm: Axis[] = ["foraging", "fishing", "mining"];
     let topNon: Axis = "foraging";
     for (const a of nonFarm) if (sk[a] > sk[topNon]) topNon = a;
     const topNonLevel = levels[topNon];
-    // A farmer "leans non-farm" if their best non-farm line reached >=L3 and
-    // its xp is a meaningful fraction of their farming xp.
     const leansNonFarm = topNonLevel >= 3 && sk[topNon] >= 0.5 * sk.farming;
     if (leansNonFarm) {
       nonFarmLeaders.add(row.name);
@@ -69,7 +58,6 @@ async function runSeed(seed: number): Promise<void> {
 
   console.log(`  --- divergence: ${nonFarmLeaders.size} non-farm leaners; lines=${JSON.stringify(dominantLineCounts)}`);
   console.log(`  --- wealth top-5 non-farm lines: ${JSON.stringify(wealthDominanceTop5)}`);
-  // distinct skill sheets (by level tuple)
   const sheets = new Set<string>();
   for (const row of rows) {
     const f = byId.get(row.id);

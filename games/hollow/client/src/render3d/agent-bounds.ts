@@ -1,10 +1,3 @@
-/**
- * World-space AABB of an agent's mesh instance, without the per-frame cost of `instanceAABB` (corpus brief
- * 24): that function walks every vertex of the mesh (`boundsOf`) and allocates its 8 corners on each call, and
- * the profile ranked `boundsOf` first, at about a quarter of a frame's bytes. A mesh never changes, so its
- * local bounds are found once. The corner arithmetic below is `transformPoint`'s, term for term, so the
- * result equals `instanceAABB`'s exactly (the test compares them).
- */
 import { boundsOf, type Mat4, type Mesh, type Vec3 } from "@engine/core/render3d";
 
 export interface Aabb {
@@ -14,7 +7,6 @@ export interface Aabb {
 
 const boundsByMesh = new WeakMap<Mesh, Aabb>();
 
-/** A mesh's local bounds, computed on the first call and kept. */
 export function localBoundsOf(mesh: Mesh): Aabb {
   let bounds = boundsByMesh.get(mesh);
   if (!bounds) {
@@ -24,7 +16,6 @@ export function localBoundsOf(mesh: Mesh): Aabb {
   return bounds;
 }
 
-/** `instanceAABB(mesh, model)` with the mesh's bounds cached and no corner arrays. */
 export function cachedInstanceAABB(mesh: Mesh, model: Mat4): Aabb {
   const { min, max } = localBoundsOf(mesh);
   const m = model as ArrayLike<number>;

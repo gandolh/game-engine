@@ -1,7 +1,3 @@
-/**
- * `npm run atlas [-- <game id>…] [-- --force]`: cooks the registered games' atlases (corpus brief 09).
- * `FORCE=1` is the same as `--force`.
- */
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildAtlas } from "./cook";

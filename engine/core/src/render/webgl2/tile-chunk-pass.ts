@@ -1,23 +1,3 @@
-// tile-chunk-pass.ts — the tile-chunk spike (corpus brief 21): the static layer drawn from the atlas as
-// chunks of tiles, instead of one image baked on the CPU and uploaded.
-//
-// Tile engines (Godot's TileMap, Unity's Tilemap, Tiled renderers) build a static vertex buffer per chunk
-// of tiles and draw the chunks in view from the tile atlas, so the ground costs the atlas plus a few
-// kilobytes a chunk instead of an image the size of the world. Here a chunk is CHUNK_TILES × CHUNK_TILES
-// tiles: one instance buffer, built once per bake, holding one 24-byte instance per quad (layout in
-// ./shaders/tile-chunk.vert.glsl). A frame draws the chunks that touch the view, one instanced draw per
-// chunk (per texture run, when a chunk's sprites span textures).
-//
-// What a CPU bake's decorator painted over the tiles comes in as `TileChunkDecor` and is drawn as shader
-// terms, with no texture: a per-tile shade (multiply or screen), multiply bands along chosen tile edges,
-// and hashed speckles. Tiles with an opaque ground sprite carry the shade and the bands on their sprites;
-// the other tiles get one decoration quad, drawn after the chunk's sprites.
-//
-// Spike limits, by design: every sprite is assigned to the chunk and the tile under its centre, so a
-// sprite that overlaps a neighbouring chunk draws in its own chunk's order, not the global sort; rotation
-// must be whole quarter turns; sizes and atlas rects must be whole pixels. Farm's static sprites meet all
-// three. As in the CPU bake (../raster2d.ts `drawSprite`), sprite alpha is ignored.
-
 import type { GlContext } from "./gl-context";
 import type { GlAtlasStore } from "./gl-atlas-store";
 import { compileProgram, createVao, setupAttrib, uniformLocations } from "./program";
@@ -169,7 +149,6 @@ function writeInstance(view: DataView, index: number, i: Instance): void {
   view.setUint8(o + 23, i.speckle);
 }
 
-/** The decoration quads a chunk needs: tiles without ground that carry a shade or speckles. */
 function decorTiles(decor: TileChunkDecor, col: number, row: number): number[] {
   const out: number[] = [];
   const tx0 = col * CHUNK_TILES;
@@ -484,7 +463,6 @@ export class TileChunkPass {
     }
     const u = this.uniforms;
     if (!u) return;
-    // Uniforms are program state: the decoration's are set once per build, not per frame.
     gl.useProgram(this.program);
     gl.uniform1f(u.u_tile, input.tileSize);
     const d = input.decor;
@@ -532,13 +510,11 @@ export class TileChunkPass {
       if (!buffer) throw new Error("webgl2: gl.createBuffer() returned null for a tile chunk");
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, pc.data, gl.STATIC_DRAW);
-      // No base instance in WebGL2: each texture run gets a VAO whose attributes start at its first instance.
       const vaos = pc.segments.map((seg) =>
         createVao(gl, (g) => {
           g.bindBuffer(g.ARRAY_BUFFER, buffer);
           const base = seg.first * INSTANCE_BYTES;
           setupAttrib(g, { location: 0, size: 2, type: g.FLOAT, stride: INSTANCE_BYTES, offset: base, divisor: 1 });
-          // Integer attributes: see the vertex shader's header for why not float ones.
           const intAttrib = (location: number, size: number, type: number, offset: number): void => {
             g.enableVertexAttribArray(location);
             g.vertexAttribIPointer(location, size, type, INSTANCE_BYTES, base + offset);
@@ -576,7 +552,6 @@ export class TileChunkPass {
         gl.uniform4f(u.u_view, view.scaleX, view.scaleY, view.offsetX, view.offsetY);
         gl.activeTexture(gl.TEXTURE0);
         if (u.u_tex) gl.uniform1i(u.u_tex, 0);
-        // Premultiplied blend, as the static layer's blit draws.
         gl.enable(gl.BLEND);
         gl.blendEquation(gl.FUNC_ADD);
         gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

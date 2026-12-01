@@ -1,10 +1,3 @@
-/**
- * Regression coverage for the promoted serializers (chunk hollow-10a) —
- * adapted from `tools/hollow-sim/src/export.test.ts` (chunk hollow-07),
- * which still runs unchanged against these same functions via a re-export
- * shim. Kept here too so `@hollow/sim-core`'s own test run exercises the
- * code it now owns directly, not only transitively through the tool.
- */
 import { describe, it, expect } from "vitest";
 import { BEHAVIOR_GENES } from "../components";
 import { METRICS_COLUMNS, metricsCsv, metricsJson, eventsJsonl, lineageJson, type MetricsRow } from "./export";

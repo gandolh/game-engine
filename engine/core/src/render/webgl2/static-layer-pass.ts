@@ -1,12 +1,3 @@
-// static-layer-pass.ts — the static layer's GL pass: one texture, or a grid of patches.
-//
-// The CPU bake (createOffscreen + drawSprite, sorted + decorated onto an offscreen 2D canvas) is
-// backend-neutral (see ../raster2d.ts); this file uploads the result (gl.texImage2D) and blits the
-// visible sub-rect (an attributeless gl.drawArrays(TRIANGLE_STRIP, 0, 4)). The patch planning is
-// pure and lives in ../static-patches.ts.
-//
-// See ./shaders/static-layer.{vert,frag}.glsl for the shader half.
-
 import type { GlContext } from "./gl-context";
 import { compileProgram, uniformLocations } from "./program";
 import type { DecorateFn, Sprite } from "../renderer";
@@ -51,7 +42,6 @@ export function assertTextureWithinLimits(
   height: number,
   label = "texture",
 ): void {
-  // WebGL2's getParameter is loosely typed; MAX_TEXTURE_SIZE always returns a number.
   const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
   if (width > max || height > max) {
     throw new RangeError(
@@ -61,16 +51,6 @@ export function assertTextureWithinLimits(
   }
 }
 
-/**
- * Upload an image source as an RGBA8 texture, nearest-filtered, with the given wrap mode.
- *
- * Row 0 of the source (its top) must land at texture V=0, because every vertex shader here maps
- * V=0 to the world-top edge. That is WebGL's default for every source, so `UNPACK_FLIP_Y_WEBGL`
- * is set false here: it is context-global state, and with it on, a canvas source is stored
- * bottom row first. (It is ignored for an ImageBitmap, which is why the atlases never showed it.)
- * Until 2026-11-03 this set it true, and every baked static layer was drawn upside down under
- * correctly placed sprites. Test it in a browser, not against a mock: see static-layer-pass.test.ts.
- */
 function uploadImageTexture(
   gl: WebGL2RenderingContext,
   source: TexImageSource,
@@ -127,14 +107,11 @@ export class StaticLayerPass {
   private texture: WebGLTexture | null = null;
   private textureW = 0;
   private textureH = 0;
-  // World-px origin the baked texture covers (0,0 for a whole-world bake).
   private regionOriginX = 0;
   private regionOriginY = 0;
 
   private patched: Patched | null = null;
 
-  // The shared view uniform, set once per frame via `setView` (see the doc comment on that method
-  // for why this indirection exists instead of reading the `_view` param `draw` receives).
   private viewScaleX = 0;
   private viewScaleY = 0;
   private viewOffsetX = 0;
@@ -159,7 +136,6 @@ export class StaticLayerPass {
   /** The largest texture edge this layer may use: the device's, or the host's lower limit. */
   private limit(): number {
     const { gl } = this.ctx;
-    // WebGL2's getParameter is loosely typed; MAX_TEXTURE_SIZE always returns a number.
     const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
     return Math.min(max, this.textureLimit);
   }
@@ -309,8 +285,6 @@ export class StaticLayerPass {
     if (!this.texture || !this.program || !this.uniforms) return;
     if (target.isLost()) return;
     const { visL, visT, visR, visB } = visRect;
-    // Clamp the visible rect to the baked region (handles a windowed bake; a
-    // whole-world bake leaves src == dst == the visible rect, byte-identical).
     const blit = staticBlitRect(visL, visT, visR, visB, {
       originX: this.regionOriginX,
       originY: this.regionOriginY,
@@ -338,9 +312,6 @@ export class StaticLayerPass {
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     if (this.uniforms.u_tex) gl.uniform1i(this.uniforms.u_tex, 0);
 
-    // Premultiplied-alpha blend, matching the WGSL original's pipeline blend state
-    // ({srcFactor:"one", dstFactor:"one-minus-src-alpha"} on both color and alpha). No depth test —
-    // this context is created with depth:false on purpose (sprite order is CPU-sorted).
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -401,7 +372,7 @@ export class StaticLayerPass {
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const key of plan.visible) {
       const lp = p.live.get(key);
-      if (!lp) continue; // still loading
+      if (!lp) continue;
       const r = lp.rect;
       const blit = staticBlitRect(visL, visT, visR, visB, r);
       if (!blit) continue;
@@ -419,14 +390,6 @@ export class StaticLayerPass {
   }
 }
 
-/**
- * Bake the world rect `rect` onto a canvas of its size: the sprites that touch it in sort order,
- * then the decorator. Both draw in world coords; the context is translated so `rect`'s corner
- * lands at (0, 0). Neighbouring rects get identical pixels along their shared edge, because each
- * draws the same sprites with the same world-to-pixel mapping.
- *
- * `cull` false draws every sprite (the single-texture bake, whose rect holds them all anyway).
- */
 function bakeRegion(
   sorted: readonly Sprite[],
   atlases: Map<string, LoadedAtlasImage>,

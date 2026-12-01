@@ -1,7 +1,3 @@
-/**
- * MateQuest's atlas config for the cook in `tools/atlas-builder` (corpus brief 12). Its shape is the cook's
- * `AtlasConfig`, checked where the cook registers it; a game never imports the tool.
- */
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RECIPES } from "./index";
@@ -11,7 +7,6 @@ import type { PixelRecipe } from "./types";
 
 const SRC_DIR = dirname(fileURLToPath(import.meta.url));
 
-/** One `combat` sheet, checked against Resurrect-64 (MATE_PAL is a subset), written to the client's atlas. */
 export const ATLAS_CONFIG = {
   id: "mathquest",
   recipes: RECIPES,

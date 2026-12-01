@@ -30,9 +30,6 @@ function createBoundBuffer(gl: WebGL2RenderingContext, target: number, data: Buf
     throw new Error("webgl2: gl.createBuffer() returned null");
   }
   gl.bindBuffer(target, buffer);
-  // `bufferData`'s (target, ArrayBufferView, usage) and (target, GLsizeiptr,
-  // usage) overloads are both valid; TS's DOM lib types them as distinct
-  // overloads, not a union, so branch rather than pass `data` through as-is.
   if (typeof data === "number") {
     gl.bufferData(target, data, usage);
   } else {

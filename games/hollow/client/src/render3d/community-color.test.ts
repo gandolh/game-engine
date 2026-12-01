@@ -20,7 +20,6 @@ describe("communityColorRole", () => {
     for (let id = 0; id < n; id++) {
       expect(communityColorRole(id)).toBe(COMMUNITY_COLOR_ROLES[id]);
     }
-    // Wraps: id `n` reuses slot 0's role.
     expect(communityColorRole(n)).toBe(COMMUNITY_COLOR_ROLES[0]);
     expect(communityColorRole(n + 2)).toBe(COMMUNITY_COLOR_ROLES[2]);
   });

@@ -1,20 +1,3 @@
-/**
- * CPU-side data packing for the 3D scene renderer, and backend-agnostic by
- * design: a GPU cannot run headless in CI/dev sandboxes, so every byte of layout
- * logic that CAN be pure lives here as plain functions over typed arrays, with no
- * device or buffer handle involved. `webgl2/device3d.ts` / `webgl2/pipeline-cache.ts`
- * / `webgl2/renderer3d.ts` are thin GPU orchestration that calls into this file —
- * they stay typecheck-only, this file is unit-tested.
- *
- * Ordering contract (material-key -> index): a game builds an ORDERED list of
- * material-key strings, uploads the matching `Material[]` (same order) via
- * `SceneRenderer3D.setMaterials`, and derives a resolver with
- * `materialIndexMap(keys)` to pass into `packMesh`. Index `i` in the uploaded
- * material buffer == `keys[i]` == the i-th element of the `Material[]` passed
- * to `setMaterials`. There is no other synchronization between key strings
- * and GPU-side indices — get the two lists out of sync and materials render
- * wrong (not a crash), so keep them built from the same array.
- */
 import type { Mat4 } from "./mat4";
 import { transformPoint } from "./mat4";
 import { boundsOf } from "./geometry";
@@ -102,8 +85,6 @@ export function packMesh(
     vertices[base + 0] = p[0];
     vertices[base + 1] = p[1];
     vertices[base + 2] = p[2];
-    // vertices[base + 3] (materialIndex) defaults to 0; overwritten below the
-    // first time a triangle claims this vertex.
   }
 
   const assigned = new Uint8Array(vertexCount);

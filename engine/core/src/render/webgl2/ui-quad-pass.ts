@@ -1,47 +1,3 @@
-// ui-quad-pass.ts — the screen-space UI draw-list, on the GPU (sweep-04).
-//
-// WHAT THIS REPLACES. Until sweep-04 every UI quad — every glyph, icon
-// shade-mask, panel background and hotbar slot — was rasterized on the CPU, one
-// Canvas2D `drawImage` per quad, onto the second stacked `Overlay2D` canvas
-// (`drawUIQuad` in ../ui-draw.ts). Measured 2026-08-18 on Farm: `ui.flush`
-// 3.49 ms mean / 5.10 p95 at `ui.quads` mean 7,272, inside a `frame` whose p95
-// was 17.10 ms against a 16.6 ms budget. This module pushes the same
-// `_uiQueue` through the SAME instanced `SpriteBatch` the world already uses,
-// with a screen-space view — one `drawArraysInstanced` per run of same-texture
-// quads instead of one `drawImage` per quad.
-//
-// NOT a second renderer, and NOT a second shader: it packs into the caller's
-// existing `SpriteBatch` (so one buffer, one upload, one program) and draws its
-// own group range with its own `ViewUniform`. See `pack` and `draw` below.
-//
-// PIXEL FIDELITY — the thing that decides whether this is allowed to ship. The
-// UI is pixel art under a fixed palette, drawn on the CPU with
-// `imageSmoothingEnabled = false`. Four properties are what make the GPU path
-// produce the same pixels, and each is load-bearing:
-//
-//   1. NEAREST sampling. The atlas textures are created by ./gl-atlas-store.ts
-//      with `TEXTURE_MIN_FILTER`/`TEXTURE_MAG_FILTER = NEAREST` and
-//      `CLAMP_TO_EDGE`, no mipmaps — the same sheets, the same sampler state the
-//      world sprites already sample through. The white texel for solid quads
-//      (`whiteTexture()`) is given the identical state.
-//   2. The same destination rect. The CPU path drew into
-//      `[x*dpr, y*dpr] .. [(x+w)*dpr, (y+h)*dpr]`. `sprite.vert.glsl` centres a
-//      quad on `a_pos` with extent `a_size`, so `pack` emits
-//      `pos = (x + w/2)*dpr` and `size = w*dpr` — the identical rect, to the
-//      float.
-//   3. The same source rect. UVs come from `GlAtlasStore.uvInto()`, which is
-//      `uv()`'s own body — `frameRect()` over the sheet dimensions, the same
-//      rect the CPU path fed to `drawImage`'s source arguments.
-//   4. The same tint arithmetic. See the `WHITE` doc comment below for why the
-//      per-instance tint is equivalent to (not merely similar to) the CPU tint
-//      cache's multiply -> destination-in composite.
-//
-// COMPOSITE ORDER. This pass draws on the GL canvas, which sits one z-index
-// BELOW the `Overlay2D` canvas. The caller (renderer.ts's `endFrame`) therefore
-// only uses it on frames where the overlay paints nothing — otherwise it falls
-// back to the CPU flush, so UI never slips underneath CPU particles/weather.
-// That condition lives in `endFrame`, not here; do not "simplify" it away.
-
 import type { UIQuad } from "../renderer";
 import type { LoadedAtlasImage } from "../../assets/loader";
 import type { ViewUniform } from "../view-uniform";
@@ -49,22 +5,12 @@ import { rgbOf } from "../palette";
 import type { GlAtlasStore } from "./gl-atlas-store";
 import type { GlSpriteInstance, SpriteBatch } from "./sprite-batch";
 
-/** One coalesced run of consecutive same-texture UI instances. */
 interface UiDrawGroup {
   texture: WebGLTexture | null;
   first: number;
   count: number;
 }
 
-/**
- * Parsed palette colours, keyed by the hex string the quad carried.
- *
- * Not a memory risk and not a cache that can go stale: every game runs a FIXED
- * palette (EDG32 / Apollo-46 / Resurrect-64), so this map converges on a few
- * dozen entries in the first second and never grows again. It exists because
- * `pack` runs over thousands of quads per frame and `rgbOf` does a
- * `normalizeHex` + `parseInt` each time.
- */
 const rgbCache = new Map<string, readonly [number, number, number]>();
 
 function floatsOf(hex: string): readonly [number, number, number] {
@@ -76,36 +22,8 @@ function floatsOf(hex: string): readonly [number, number, number] {
   return parsed;
 }
 
-/**
- * The no-op tint: an untinted textured quad must come out byte-identical to the
- * atlas frame, which `tex.rgb * 1.0` and `tex.a * 1.0` give exactly.
- *
- * WHY THE PER-INSTANCE TINT IS EQUIVALENT TO THE CPU TINT CACHE, not just close.
- * `../ui-draw.ts` builds a tinted glyph by compositing on a transparent buffer:
- * draw the frame, `multiply` an opaque fill of the tint, then `destination-in`
- * the frame again to restore its alpha. Per the compositing spec, with an opaque
- * source that leaves unpremultiplied colour
- *
- *   co = (1 - a_frame) * C_tint + a_frame * C_frame * C_tint
- *
- * while `sprite.frag.glsl` computes `C_frame * C_tint`. Those agree wherever
- * `a_frame` is 1, and where `a_frame` is 0 the pixel is transparent under both.
- * Every tinted UI quad is a glyph or icon SHADE-MASK out of a pixel-art atlas —
- * binary alpha, no antialiased edges — so `a_frame` is only ever 0 or 1 and the
- * two expressions coincide. They also coincide for any alpha at all when the
- * frame is a white mask (`C_frame = 1` collapses both to `C_tint`), which is how
- * `@engine/ui` bakes its glyphs and icons.
- *
- * The frame's own alpha then multiplies the quad's `alpha` in both paths: the
- * CPU path never baked alpha into the cache and set it as `ctx.globalAlpha` at
- * draw time, and the shader does `tex.a * tint.a`.
- */
 const WHITE = [1, 1, 1] as const;
 
-// One-time warning per distinct message, mirroring ../ui-draw.ts's `warnMissing`:
-// a missing atlas or frame is a graceful skip, never a throw. Throwing here would
-// abort the rest of the frame's UI from inside `endFrame`, after the world frame
-// was already submitted.
 const warnedMessages = new Set<string>();
 function warnMissing(message: string): void {
   if (warnedMessages.has(message)) return;
@@ -147,9 +65,6 @@ export class UiQuadPass {
   /** Instances packed by the last `pack()` call (quads that were skipped do not count). */
   private _instanceCount = 0;
 
-  // Reused scratch instance — `SpriteBatch.add` copies field-by-field into its
-  // staging Float32Array, so one object serves every quad and the hot loop
-  // allocates nothing.
   private readonly _inst: GlSpriteInstance = {
     x: 0,
     y: 0,
@@ -225,7 +140,6 @@ export class UiQuadPass {
       const quad = quads[qi];
       if (quad === undefined) continue;
 
-      // Same three skips the CPU path takes, in the same order.
       const alpha = quad.alpha ?? 1;
       if (alpha <= 0 || quad.width <= 0 || quad.height <= 0) continue;
 
@@ -238,37 +152,28 @@ export class UiQuadPass {
           warnMissing(`uiQuadPass: atlas sheet "${quad.atlasId}" not loaded (frame "${quad.frame}")`);
           continue;
         }
-        // `uv()` -> `frameRect()` throws on an unknown frame; probe the manifest
-        // first so a missing frame is the same graceful skip as a missing atlas.
         if (atlas.manifest.frames[quad.frame] === undefined) {
           warnMissing(`uiQuadPass: frame "${quad.frame}" not in atlas "${quad.atlasId}"`);
           continue;
         }
-        // `uvInto`, not `uv`: this runs thousands of times per frame and `uv`
-        // would allocate a throwaway object for each one.
         store.uvInto(quad.atlasId, quad.frame, inst);
         texture = store.texture(quad.atlasId);
       } else if (quad.color !== undefined) {
-        // Solid-colour quad: a 1x1 white texel, tinted. See GlAtlasStore#whiteTexture.
         inst.u0 = 0;
         inst.v0 = 0;
         inst.u1 = 1;
         inst.v1 = 1;
         texture = store.whiteTexture();
       } else {
-        // Neither textured nor coloured — the CPU path drew nothing either.
         continue;
       }
 
-      // Indexed, not destructured: array destructuring makes an iterator object per quad.
       const rgb = quad.color !== undefined ? floatsOf(quad.color) : WHITE;
       inst.r = rgb[0];
       inst.g = rgb[1];
       inst.b = rgb[2];
       inst.a = alpha;
 
-      // Centre + extent, in device pixels. The corners land on exactly the
-      // `[x*dpr, (x+w)*dpr]` rect the CPU path's drawImage used.
       inst.x = (quad.x + quad.width / 2) * dpr;
       inst.y = (quad.y + quad.height / 2) * dpr;
       inst.w = quad.width * dpr;

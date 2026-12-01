@@ -172,8 +172,6 @@ describe("EventFeedSystem", () => {
     const cap = 8;
     const feed = new EventFeedSystem(world, fakeClock(0), undefined, undefined, cap);
 
-    // Feed far more distinct auction results than the cap; each contributes one
-    // `auction:<id>` dedup key. Without eviction `seen` would grow unbounded.
     for (let i = 0; i < cap + 50; i += 1) {
       wall.inbox!.messages.length = 0;
       push(wall, ONT_SHOP.AUCTION_RESULT, "world", {

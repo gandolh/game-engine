@@ -2,10 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import { SpriteBatch, type GlSpriteInstance } from "./sprite-batch";
 import type { ViewUniform } from "../view-uniform";
 
-// node's vitest env has no real WebGL2. Per the project convention (../webgpu/
-// renderer.test.ts's fake device, ./program.test.ts's fake GL), SpriteBatch is
-// exercised against a mock GL object rather than a real context.
-
 interface FakeBuffer {
   __kind: "buffer";
   size: number;
@@ -163,29 +159,9 @@ describe("SpriteBatch#begin/add", () => {
     batch.add(instance());
     batch.upload();
 
-    // Reach into the uploaded buffer via bufferSubData's captured data.
     const staging = (gl as unknown as { bufferSubData: ReturnType<typeof vi.fn> }).bufferSubData.mock
       .calls[0]![2] as Float32Array;
-    // Values round-trip through Float32Array, so expected values must go through
-    // the same f32 rounding (Math.fround) before comparison.
-    const expected = [
-      1,
-      2,
-      3,
-      4, // x,y,w,h
-      0.1,
-      0.2,
-      0.3,
-      0.4, // u0,v0,u1,v1
-      0.5,
-      0, // rotation, flipX
-      0.6,
-      0.7,
-      0.8,
-      0.9, // r,g,b,a
-      1.1,
-      1.2, // swayPhase, swayAmp
-    ].map(Math.fround);
+    const expected = [1, 2, 3, 4, 0.1, 0.2, 0.3, 0.4, 0.5, 0, 0.6, 0.7, 0.8, 0.9, 1.1, 1.2].map(Math.fround);
     expect(Array.from(staging.slice(0, 16))).toEqual(expected);
   });
 
@@ -200,7 +176,6 @@ describe("SpriteBatch#begin/add", () => {
     batch.upload();
     const staging = (gl as unknown as { bufferSubData: ReturnType<typeof vi.fn> }).bufferSubData.mock
       .calls[0]![2] as Float32Array;
-    // instance 0's x is preserved at float offset 0; instance 599's x at offset 599*16.
     expect(staging[0]).toBe(0);
     expect(staging[599 * 16]).toBe(599);
   });
@@ -220,7 +195,6 @@ describe("SpriteBatch#upload — growable GPU buffer", () => {
 
     batch.upload();
 
-    // capacity doubles 512 -> 1024
     expect(raw.bufferData).toHaveBeenCalledWith(raw.ARRAY_BUFFER, 1024 * 16 * 4, raw.DYNAMIC_DRAW);
     expect(deletedBuffers.length).toBe(1);
   });
@@ -270,7 +244,7 @@ describe("SpriteBatch#beginPass/drawRange/endPass (sweep-05 hoist)", () => {
     batch.setView(VIEW);
     for (let i = 0; i < 5; i++) batch.add(instance());
     batch.upload();
-    attribCalls.length = 0; // clear the constructor-time VAO setup calls
+    attribCalls.length = 0;
 
     const STRIDE = 16 * 4;
     const first = 3;
@@ -278,10 +252,8 @@ describe("SpriteBatch#beginPass/drawRange/endPass (sweep-05 hoist)", () => {
     batch.drawRange(gl, {}, first, 2);
     batch.endPass(gl);
 
-    // location 0 (a_pos) should have been re-pointed at first*STRIDE + 0.
     const posCall = attribCalls.find((c) => c.location === 0);
     expect(posCall?.offset).toBe(first * STRIDE + 0);
-    // location 6 (a_tint, vec4) at first*STRIDE + 40.
     const tintCall = attribCalls.find((c) => c.location === 6);
     expect(tintCall?.offset).toBe(first * STRIDE + 40);
   });
@@ -350,24 +322,19 @@ describe("SpriteBatch#beginPass/drawRange/endPass (sweep-05 hoist)", () => {
     batch.drawRange(gl, tex1, 2, 1);
     batch.endPass(gl);
 
-    // The invariant state is set exactly once, not once per group (3 groups here).
     expect(raw.useProgram).toHaveBeenCalledTimes(1);
     expect(raw.enable).toHaveBeenCalledTimes(1);
     expect(raw.blendEquationSeparate).toHaveBeenCalledTimes(1);
     expect(raw.blendFuncSeparate).toHaveBeenCalledTimes(1);
     expect(raw.activeTexture).toHaveBeenCalledTimes(1);
     expect(raw.uniform1i).toHaveBeenCalledTimes(1);
-    // bindVertexArray: once to bind (in beginPass), once to unbind (null, in endPass).
     expect(raw.bindVertexArray).toHaveBeenCalledTimes(2);
     const vaoCalls = (raw.bindVertexArray as ReturnType<typeof vi.fn>).mock.calls;
     expect(vaoCalls[0]?.[0]).not.toBeNull();
     expect(vaoCalls[1]?.[0]).toBeNull();
 
-    // Only bindTexture (per-group, one per drawRange call) varies.
     expect(raw.bindTexture).toHaveBeenCalledTimes(3);
 
-    // bindBuffer(ARRAY_BUFFER, instanceBuffer) is issued once in beginPass and
-    // once more (null) in endPass — not once per group.
     const bindBufferCallsAfter = (raw.bindBuffer as ReturnType<typeof vi.fn>).mock.calls.length;
     expect(bindBufferCallsAfter - bindBufferCallsBefore).toBe(2);
   });

@@ -23,7 +23,6 @@ export interface MarketShopFeature {
   marketWall: GameEntity;
   shopkeeper: GameEntity;
   marketSystem: MarketSystem;
-  /** Seller-side BUY_REQUEST consumer — must be scheduled in SNOOP (brief 98). */
   wallTradeSystem: WallTradeSystem;
   shopkeeperSystem: ShopkeeperSystem;
   auctionSystem: AuctionSystem;

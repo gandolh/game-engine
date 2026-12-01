@@ -61,14 +61,6 @@ export function deliberateSellFruit(farmer: GameEntity, priority: number): void 
   }
 }
 
-/**
- * Liquidation run-in (brief 98): stock listed on the wall is held in escrow, so
- * anything still unsold when the run ends is value the farmer never banks. Once
- * the clock is nearly out, pull your own listings back off the wall
- * (`sell-from-wall` → CANCEL_OFFER → the wall refunds the escrow) so the crops
- * land back in inventory and the normal sell path can turn them into gold.
- * Requires the seller to be in the village (the wall's cancel gate).
- */
 export function deliberateWallLiquidation(farmer: GameEntity, withinDays: number, priority: number): void {
   if (!farmer.intentions || !farmer.beliefs || !farmer.farmer) return;
   const daysRemaining = farmer.beliefs.data.daysRemaining as number | undefined;

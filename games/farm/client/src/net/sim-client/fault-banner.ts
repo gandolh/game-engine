@@ -1,15 +1,5 @@
 import { EDG } from "@engine/core/render";
 
-/**
- * Minimal, self-contained "this run crashed" banner. Deliberately does not
- * touch `main/render-loop.ts` (out of scope for audit-17 — see
- * corpus/wiki/decisions.md, "Farm sim-host tick-fault policy") or any of its
- * canvas UI panels: SimClient owns this directly so a viewer sees *something*
- * on a tick fault instead of a frozen screen, with no dependency on the
- * render loop still running (it may not be, if the fault also froze input).
- *
- * A no-op outside a DOM environment (SSR / headless tests).
- */
 export function showFaultBanner(tick: number, message: string): void {
   if (typeof document === "undefined") return;
 

@@ -30,9 +30,6 @@ export const CONTRACT_DEADLINE_DAYS: Record<"normal" | "silver" | "gold", number
   gold: 10,
 };
 
-// Size bands only apply to the "normal" reputation tier (see ContractSize
-// doc comment) — "large" reuses TIER_QTY[tier] / CONTRACT_REWARD_MULT[tier]
-// unchanged, so it is deliberately absent from these tables.
 type SmallOrMedium = Exclude<ContractSize, "large">;
 
 export const CONTRACT_SIZE_QTY: Record<SmallOrMedium, [number, number]> = {
@@ -40,15 +37,11 @@ export const CONTRACT_SIZE_QTY: Record<SmallOrMedium, [number, number]> = {
   medium: [3, 5],
 };
 
-// Reward multiplier for small/medium — smaller than CONTRACT_REWARD_MULT.normal
-// (2.0) but still strictly >1x, so the tier stays worth taking at all sizes.
 export const CONTRACT_SIZE_MULT: Record<SmallOrMedium, number> = {
   small: 1.3,
   medium: 1.6,
 };
 
-// Reputation payout scale relative to CONTRACT_REP_REWARD[tier] — a smaller
-// ask earns proportionally less reputation than a full-size delivery.
 export const CONTRACT_SIZE_REP_SCALE: Record<SmallOrMedium, number> = {
   small: 0.5,
   medium: 0.75,

@@ -71,7 +71,6 @@ async function main(): Promise<void> {
       );
     });
 
-    // Brief 98: the market wall's trade loop actually closes now — make it visible.
     let wallTrades = 0;
     bus.subscribeOntology(ONT_MARKET.TRADE_COMPLETED, (msg) => {
       const b = msg.body as unknown as {

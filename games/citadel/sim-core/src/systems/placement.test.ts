@@ -1,10 +1,3 @@
-/**
- * audit-23: placement-rejection tests that exercise `placeOne` / `placeDragged` /
- * `describeReject` / `actsAsKeepAnchor` directly against a hand-built `SimState` —
- * WITHOUT booting the whole sim (no scheduler, no systems, no command queue, no
- * `bootstrapSim` at all). Before the extraction this coverage was impossible: the
- * placement logic only existed as closures inside `bootstrapSim`.
- */
 import { describe, it, expect } from "vitest";
 import { World, OccupancyGrid, createRng, rebuildWalkable } from "@engine/core";
 import type { BuildingEntity } from "../entities/building";
@@ -23,12 +16,10 @@ import {
   rebakeWalkable,
 } from "./placement";
 
-/** A 32×32 all-grass terrain grid (TerrainType.Grass === 0, the zeroed default). */
 function makeTerrain(width = 32, height = 32): TerrainGrid {
   return { cells: new Uint8Array(width * height), width, height };
 }
 
-/** Minimal hand-built SimState — deliberately NOT going through bootstrapSim. */
 function makeState(width = 32, height = 32): SimState {
   return {
     width,
@@ -67,12 +58,10 @@ describe("placement (unit, no bootstrapSim)", () => {
       multiplayer: false,
     });
 
-    // "wall" is Village-tier-locked (TIER_LOCK); a fresh Hamlet player can't place it.
     const r = placeOne(ctx, "wall", 5, 5);
     expect(r).toBe("tier");
     expect(describeReject(state, "wall", r)).toContain("Village");
 
-    // Nothing was mutated on rejection.
     expect([...state.buildingWorld.query("building")]).toHaveLength(0);
     expect(state.occupancy.isOccupied(5, 5)).toBe(false);
     expect(state.buildingTiles.size).toBe(0);
@@ -89,7 +78,7 @@ describe("placement (unit, no bootstrapSim)", () => {
       multiplayer: false,
     });
 
-    const ok = placeOne(ctx, "house", 10, 10); // 2×2, no tier lock, no terrain req
+    const ok = placeOne(ctx, "house", 10, 10);
     expect(ok).toBe("ok");
     expect([...state.buildingWorld.query("building")]).toHaveLength(1);
     expect(state.buildingTiles.has(10 * state.width + 10)).toBe(true);
@@ -97,7 +86,6 @@ describe("placement (unit, no bootstrapSim)", () => {
     const rejected = placeOne(ctx, "house", 10, 10);
     expect(rejected).toBe("occupied");
     expect(describeReject(state, "house", rejected)).toContain("taken");
-    // The rejected attempt spawned nothing new.
     expect([...state.buildingWorld.query("building")]).toHaveLength(1);
   });
 
@@ -112,7 +100,7 @@ describe("placement (unit, no bootstrapSim)", () => {
       multiplayer: false,
     });
 
-    const r = placeOne(ctx, "house", state.width - 1, state.height - 1); // 2×2 footprint runs off the edge
+    const r = placeOne(ctx, "house", state.width - 1, state.height - 1);
     expect(r).toBe("bounds");
     expect(describeReject(state, "house", r)).toContain("off the map");
   });
@@ -149,7 +137,7 @@ describe("placement (unit, no bootstrapSim)", () => {
       { x: 2, y: 1 },
       { x: 3, y: 1 },
     ];
-    placeDragged(ctx, "wall", tiles); // Village-tier-locked, so every tile is rejected
+    placeDragged(ctx, "wall", tiles);
     expect(state.events).toHaveLength(1);
     expect(state.events[0]).toContain("3 walls need Village tier");
     expect([...state.buildingWorld.query("building")]).toHaveLength(0);
@@ -165,15 +153,6 @@ describe("placement (unit, no bootstrapSim)", () => {
 });
 
 describe("audit-10: rebakeWalkable patches in place instead of rebuilding the whole grid", () => {
-  /**
-   * `rebakeWalkable(ctx, mode, fp)` mutates `ctx.walkable` IN PLACE (see
-   * `patchWalkable`); the only case that reassigns the array to a new
-   * instance is the fp-less full rebuild (`createPlacementContext`'s initial
-   * bake). So "how many full rebuilds happened" is directly observable as
-   * "did `ctx.walkable`'s object identity ever change" — no spy/mock needed,
-   * and it can't be fooled by an implementation that still full-rebuilds but
-   * happens to produce the same values.
-   */
   it("a 60-tile road drag performs ZERO full-grid rebuilds — only per-tile in-place patches", () => {
     const state = makeState(80, 80);
     const terrain = makeTerrain(80, 80);
@@ -185,22 +164,15 @@ describe("audit-10: rebakeWalkable patches in place instead of rebuilding the wh
       multiplayer: false,
     });
 
-    const afterBootstrapBake = ctx.walkable; // the ONE full rebuild (createPlacementContext)
+    const afterBootstrapBake = ctx.walkable;
 
     const tiles = Array.from({ length: 60 }, (_v, i) => ({ x: i, y: 40 }));
     placeDragged(ctx, "road", tiles);
 
-    // Same array instance ⇒ every one of the 60 placements patched in place;
-    // rebakeWalkable's fp-less (full-rebuild) branch never ran during the drag.
     expect(ctx.walkable).toBe(afterBootstrapBake);
-    expect(state.buildingTiles.size).toBe(60); // the drag actually landed
+    expect(state.buildingTiles.size).toBe(60);
     for (const t of tiles) {
-      // `ctx.walkable` is the BUILD/obstacle grid (can another footprint go
-      // here?), not the villager-path grid (that's `villagerWalkable`, keyed
-      // off `roadGrid`/`buildingTiles`) — a placed road occupies its own tile
-      // like any other building, so it reads 0 here. Each tile got PATCHED to
-      // that correct value, which is what this test actually proves.
-      expect(ctx.walkable[t.y * state.width + t.x]).toBe(0); // road tile now occupied
+      expect(ctx.walkable[t.y * state.width + t.x]).toBe(0);
     }
   });
 
@@ -218,21 +190,9 @@ describe("audit-10: rebakeWalkable patches in place instead of rebuilding the wh
 
     expect(placeOne(ctx, "house", 10, 10)).toBe("ok");
     expect(ctx.walkable).toBe(afterBootstrapBake);
-    expect(ctx.walkable[10 * state.width + 10]).toBe(0); // now occupied
+    expect(ctx.walkable[10 * state.width + 10]).toBe(0);
   });
 
-  /**
-   * The safety argument for patch-in-place: for ANY sequence of placements/
-   * demolitions, the resulting `ctx.walkable` must be byte-identical to what
-   * a from-scratch full rebuild (the pre-audit-10 behaviour) would produce
-   * from the same final `occupancy` + `roadGrid` state. `isWalkableTile` is
-   * the widest predicate (terrain OR road/bridge) — since a buildable-terrain
-   * cell reads walkable under both `"buildable"` and `"roads"` regardless of
-   * roadGrid, and a non-buildable cell only differs when it was bridged (and
-   * bridges always patch under `"roads"`), comparing against a full
-   * `isWalkableTile` rebuild is a valid oracle no matter which mode patched
-   * which cell along the way.
-   */
   function assertMatchesFullRebuildOracle(state: SimState, terrain: TerrainGrid, ctx: { walkable: Uint8Array }): void {
     const oracle = rebuildWalkable(state.width, state.height, state.occupancy, (tx, ty) =>
       isWalkableTile(state, terrain, tx, ty),
@@ -251,7 +211,7 @@ describe("audit-10: rebakeWalkable patches in place instead of rebuilding the wh
       multiplayer: false,
     });
 
-    expect(placeOne(ctx, "house", 5, 5)).toBe("ok"); // 2×2, "buildable" mode
+    expect(placeOne(ctx, "house", 5, 5)).toBe("ok");
     placeDragged(ctx, "road", [
       { x: 10, y: 10 },
       { x: 11, y: 10 },
@@ -265,7 +225,6 @@ describe("audit-10: rebakeWalkable patches in place instead of rebuilding the wh
   it("patched grid matches the oracle for a bridge placement (the roads-mode path)", () => {
     const state = makeState(16, 16);
     const terrain = makeTerrain(16, 16);
-    // Carve a single water tile at (8,8) — isWaterTile/isWalkableTile both key off this.
     terrain.cells[8 * 16 + 8] = TerrainType.Water;
     const ctx = createPlacementContext({
       state,
@@ -275,11 +234,7 @@ describe("audit-10: rebakeWalkable patches in place instead of rebuilding the wh
       multiplayer: false,
     });
 
-    // A "road" command onto a water tile auto-decks into a bridge (placeOne's own rule).
     expect(placeOne(ctx, "road", 8, 8)).toBe("ok");
-    // Same obstacle-grid semantics as above: the bridge deck occupies its own
-    // tile (nothing else can be built on it), so `ctx.walkable` reads 0 here
-    // too — villager/raider crossability is a separate grid (`roadGrid`).
     expect(ctx.walkable[8 * 16 + 8]).toBe(0);
 
     assertMatchesFullRebuildOracle(state, terrain, ctx);
@@ -298,11 +253,8 @@ describe("audit-10: rebakeWalkable patches in place instead of rebuilding the wh
     });
 
     expect(placeOne(ctx, "house", 2, 2)).toBe("ok");
-    expect(placeOne(ctx, "road", 8, 8)).toBe("ok"); // becomes a bridge
+    expect(placeOne(ctx, "road", 8, 8)).toBe("ok");
 
-    // Demolish mirrors sim-bootstrap.ts's `demolish` handler exactly (same order:
-    // clear tile bookkeeping, clear the road-grid entry for a road/bridge, free
-    // occupancy, THEN rebakeWalkable through the real "roads"-mode + fp path).
     function demolish(x: number, y: number, w: number, h: number, isRoad: boolean): void {
       for (let dy = 0; dy < h; dy++) {
         for (let dx = 0; dx < w; dx++) state.buildingTiles.delete((y + dy) * state.width + (x + dx));
@@ -312,11 +264,11 @@ describe("audit-10: rebakeWalkable patches in place instead of rebuilding the wh
       state.occupancy.remove(freedFp);
       rebakeWalkable(ctx, "roads", freedFp);
     }
-    demolish(2, 2, 2, 2, false); // house
-    demolish(8, 8, 1, 1, true); // the bridge — must stop reading walkable (water, no more road)
+    demolish(2, 2, 2, 2, false);
+    demolish(8, 8, 1, 1, true);
 
-    expect(ctx.walkable[8 * 16 + 8]).toBe(0); // demolished bridge: water again, not walkable
-    expect(ctx.walkable[2 * 16 + 2]).toBe(1); // demolished house: bare grass, walkable again
+    expect(ctx.walkable[8 * 16 + 8]).toBe(0);
+    expect(ctx.walkable[2 * 16 + 2]).toBe(1);
 
     assertMatchesFullRebuildOracle(state, terrain, ctx);
   });

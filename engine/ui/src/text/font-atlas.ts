@@ -13,8 +13,6 @@ import { DEFAULT_FONT, type UiFont } from "./fonts";
  * (the deterministic part) is synchronous and lives in {@link bakeFontAtlas}.
  */
 export async function makeBakedFontAtlas(baked: BakedFont = bakeFontAtlas()): Promise<LoadedAtlasImage> {
-  // Copy into an ImageData-backed buffer. The bake's array may be typed as
-  // Uint8ClampedArray<ArrayBufferLike>; ImageData wants a plain ArrayBuffer-backed one.
   const image = new ImageData(baked.width, baked.height);
   image.data.set(baked.rgba);
   const bitmap = await createImageBitmap(image);

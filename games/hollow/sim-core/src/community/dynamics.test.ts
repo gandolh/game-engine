@@ -1,14 +1,3 @@
-/**
- * Real-structure tests for the community subsystem, exercising the actual
- * production classes (HollowTrustAccrualSystem, HollowCommunitySystem,
- * HollowBelongingSystem, CommunityRegistry) directly over a hand-built
- * World, rather than through the full villager-driven `bootstrapHollowSim`
- * — this lets scenarios engineer specific co-location patterns (who stands
- * where) without fighting the villager deliberator's own need-driven
- * movement, while still driving 100% real code (not stubs/mocks). See
- * sim-bootstrap.community.test.ts for the full-sim-level emergence +
- * determinism tests.
- */
 import { describe, it, expect } from "vitest";
 import { World, MessageBus, type SimContext } from "@engine/core";
 import { makeNeed } from "@engine/core/agent";
@@ -40,9 +29,6 @@ interface RecordedEvent {
   body: Record<string, unknown>;
 }
 
-/** Test-scale day length (mirrors sim-bootstrap.test.ts's convention) — the
- *  GATHER phase (`DAY_PHASE_BOUNDARIES`, `[0.7, 0.9)` of the day) spans
- *  ticks [14, 18) of every 20-tick day. */
 const TEST_TICKS_PER_DAY = 20;
 
 function makeHarness(opts?: CommunitySystemOptions, belongingOpts?: BelongingSystemOptions) {
@@ -110,18 +96,13 @@ describe("community FORM — crystallizes from a real high-trust cluster", () =>
 
   it("belonging replenishes for an agent AT THE HEARTH during GATHER, and decays for one that never attends — regardless of community membership (reworked chunk hollow-14c: hearth attendance, not raw membership, is the source)", () => {
     const h = makeHarness({ checkIntervalTicks: 50 });
-    // The attendee sits ON the hearth tile the whole run (a stand-in for
-    // "arrives every GATHER phase") — deliberately given NO community (this
-    // is the "hearth is the trust engine for loners too" case the brief
-    // calls out) to prove attendance alone drives replenishment, not
-    // membership. The skipper sits far away the whole run and never attends.
     const attendee = spawnAgent(h.world, HEARTH_TILE.gx, HEARTH_TILE.gy);
     const skipper = spawnAgent(h.world, 60, 60);
 
     expect(belongingOf(attendee)).toBe(50);
     expect(belongingOf(skipper)).toBe(50);
 
-    h.run(300); // 15 full 20-tick days — several GATHER windows each
+    h.run(300);
 
     expect(attendee.communityId).toBeNull();
     expect(skipper.communityId).toBeNull();
@@ -131,17 +112,13 @@ describe("community FORM — crystallizes from a real high-trust cluster", () =>
 
   it("even a COMMUNITY MEMBER decays if it skips the hearth during GATHER — membership alone no longer replenishes", () => {
     const h = makeHarness({ checkIntervalTicks: 50 });
-    // Co-located far from the hearth so this trio still crystallizes into a
-    // community (proving membership itself still emerges from proximity/
-    // trust, unaffected by hollow-14c) — but since they never attend the
-    // hearth, their belonging decays exactly like a loner's.
     const clustered = [1, 2, 3].map(() => spawnAgent(h.world, 8, 8));
 
     h.run(300);
 
     for (const a of clustered) {
-      expect(a.communityId).not.toBeNull(); // membership still forms
-      expect(belongingOf(a)).toBeLessThan(50); // but belonging still decays
+      expect(a.communityId).not.toBeNull();
+      expect(belongingOf(a)).toBeLessThan(50);
     }
   });
 });
@@ -149,21 +126,15 @@ describe("community FORM — crystallizes from a real high-trust cluster", () =>
 describe("community LEAVE + DISSOLVE — real defection from decayed trust", () => {
   it("two agents that stop participating individually defect (LEAVE) while the rest of the community survives", () => {
     const h = makeHarness({ checkIntervalTicks: 50 });
-    // 3 agents stay together the whole run; 2 more start together (so the
-    // group of 5 crystallizes as ONE community), then get moved far apart
-    // from everyone (including each other) so their trust decays back
-    // toward neutral and they individually fall below the LEAVE threshold.
     const core = [1, 2, 3].map(() => spawnAgent(h.world, 5, 5));
     const drifting = [spawnAgent(h.world, 5, 5), spawnAgent(h.world, 5, 5)];
 
-    h.run(100); // let all 5 crystallize into one community
+    h.run(100);
 
     const formedId = h.registry.all()[0]?.id;
     expect(formedId).toBeDefined();
     expect(h.registry.all()[0]!.members).toHaveLength(5);
 
-    // Send the drifting pair far away from the core AND from each other —
-    // they stop accruing trust with anyone at all.
     drifting[0]!.agent!.gx = 60;
     drifting[0]!.agent!.gy = 5;
     drifting[1]!.agent!.gx = 5;
@@ -182,33 +153,19 @@ describe("community LEAVE + DISSOLVE — real defection from decayed trust", () 
     expect(survivor).toBeDefined();
     expect(survivor!.members).toEqual(core.map((a) => a.id).sort((a, b) => a - b));
 
-    // No dissolve — 3 remaining members still clears minMembers (3).
     expect(h.events.some((e) => e.ontology === ONT_COMMUNITY.DISSOLVED)).toBe(false);
   });
 
   it("dropping below minMembers dissolves the community, reverting its stockpile evenly to the members still present at dissolution", () => {
     const h = makeHarness({ checkIntervalTicks: 50 });
-    // A minSize(3)-member community: A and B stay put together (their
-    // mutual trust keeps being reinforced), C alone drifts away — C's
-    // trust to A/B decays toward neutral and it individually defects
-    // (LEAVE). A's and B's own average trust to "the rest" stays
-    // comfortably above the leave threshold throughout (their trust to
-    // EACH OTHER stays maxed even as their trust to C decays), so they
-    // never defect themselves — but losing even one member from a
-    // minSize==minMembers==3 community drops it to 2, below the floor, so
-    // it DISSOLVEs anyway with exactly A and B "still present."
     const a = spawnAgent(h.world, 20, 20);
     const b = spawnAgent(h.world, 20, 20);
     const c = spawnAgent(h.world, 20, 20);
 
-    h.run(100); // crystallize as one 3-member community
+    h.run(100);
     const communityId = h.registry.all()[0]!.id;
     expect(h.registry.all()[0]!.members).toEqual([a.id, b.id, c.id].sort((x, y) => x - y));
 
-    // Seed a stockpile directly via the registry mutation hook (this chunk
-    // doesn't auto-wire harvest contributions — see community.ts's
-    // CommunityNorms.shareRate doc) so DISSOLVE's reversion arithmetic is
-    // exercised with something to actually redistribute.
     h.registry.contribute(communityId, "food", 10);
 
     c.agent!.gx = 60;
@@ -227,14 +184,10 @@ describe("community LEAVE + DISSOLVE — real defection from decayed trust", () 
 
     const dissolved = h.events.filter((e) => e.ontology === ONT_COMMUNITY.DISSOLVED);
     expect(dissolved).toHaveLength(1);
-    // The dissolve event reports the FULL former roster (including C, whose
-    // departure triggered it), not just who was still present.
     expect([...(dissolved[0]!.body.memberIds as number[])].sort((x, y) => x - y)).toEqual(
       [a.id, b.id, c.id].sort((x, y) => x - y),
     );
 
-    // 10 food split between the 2 members STILL PRESENT at dissolution (A
-    // and B) — C, having already left, gets none.
     expect(a.inventory!.goods.food).toBe(5);
     expect(b.inventory!.goods.food).toBe(5);
     expect(c.inventory!.goods.food ?? 0).toBe(0);
@@ -244,8 +197,6 @@ describe("community LEAVE + DISSOLVE — real defection from decayed trust", () 
 describe("community SPLIT — a fragmenting trust graph cleaves into two", () => {
   it("splits a 6-member community into two 3-member communities once the two halves stop interacting with each other", () => {
     const h = makeHarness({ checkIntervalTicks: 50 });
-    // All 6 co-locate first so the whole group crystallizes as ONE
-    // community with uniformly high mutual trust...
     const groupA = [1, 2, 3].map(() => spawnAgent(h.world, 5, 5));
     const groupB = [4, 5, 6].map(() => spawnAgent(h.world, 5, 5));
 
@@ -254,11 +205,6 @@ describe("community SPLIT — a fragmenting trust graph cleaves into two", () =>
     expect(originalId).toBeDefined();
     expect(h.registry.all()[0]!.members).toHaveLength(6);
 
-    // ...then the two halves separate for good: A stays put, B moves far
-    // away — A's internal trust (and B's) keeps being reinforced by
-    // ongoing co-location, while cross-group (A<->B) trust decays back
-    // toward neutral and eventually drops below the community-detection
-    // edge threshold, fragmenting the single dense graph into two.
     for (const a of groupB) {
       a.agent!.gx = 45;
       a.agent!.gy = 45;

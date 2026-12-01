@@ -7,9 +7,6 @@ import type { AnswerResponse, CombatSnapshot, Grade, MathTopic, ProblemView } fr
 import type { TopicMastery } from "../run/mastery";
 import { xpForSolve } from "../run/progression";
 
-/** Default fight: grade 1, full HP, vs the "combat" archetype (24 hp, intent 5-8) — the M1/M2
- * fight's exact numbers, now expressed as `CombatOpts` instead of module constants (M3 brief,
- * Part A0). */
 function makeCombat(seed: number, over: Partial<CombatOpts> = {}): Combat {
   return createCombat({
     rng: createRng(seed),
@@ -21,17 +18,14 @@ function makeCombat(seed: number, over: Partial<CombatOpts> = {}): Combat {
   });
 }
 
-/** Parse the two numbers embedded in ANY problem's prompt (works across all four M2 topics). */
 function numbersIn(text: string): number[] {
   return (text.match(/-?\d+/g) ?? []).map(Number);
 }
 
-/** Independently compute the CORRECT `AnswerResponse` for a `ProblemView` — never trusts the
- * sim's internal `answer`/`answerIndex` (which never crosses the boundary anyway). */
 function correctResponseFor(view: ProblemView): AnswerResponse {
   const [x, y] = numbersIn(view.prompt);
   if (view.kind === "typed") {
-    const value = view.topic === "addition" ? x! + y! : view.topic === "subtraction" ? x! - y! : x! * y!; // multiplication
+    const value = view.topic === "addition" ? x! + y! : view.topic === "subtraction" ? x! - y! : x! * y!;
     return { kind: "typed", value };
   }
   const relation = x! < y! ? "<" : x! > y! ? ">" : "=";
@@ -39,13 +33,11 @@ function correctResponseFor(view: ProblemView): AnswerResponse {
   return { kind: "choice", index };
 }
 
-/** A deliberately WRONG response derived from the correct one (never accidentally matches it). */
 function wrongResponse(correct: AnswerResponse): AnswerResponse {
   if (correct.kind === "typed") return { kind: "typed", value: correct.value + 1_000_000 };
   return { kind: "choice", index: (correct.index + 1) % 3 };
 }
 
-/** Drive `chooseAction` + `submitAnswer` with the CORRECT answer for the pending problem. */
 function actCorrectly(combat: Combat, action: "attack" | "heal" | "shield"): void {
   combat.chooseAction(action);
   const snap = combat.snapshot();
@@ -54,14 +46,12 @@ function actCorrectly(combat: Combat, action: "attack" | "heal" | "shield"): voi
   combat.submitAnswer(correctResponseFor(snap.problem!));
 }
 
-/** Drive `chooseAction` + `submitAnswer` with a deliberately WRONG answer, landing in `"teach"`. */
 function actWrong(combat: Combat, action: "attack" | "heal" | "shield"): void {
   combat.chooseAction(action);
   const snap = combat.snapshot();
   combat.submitAnswer(wrongResponse(correctResponseFor(snap.problem!)));
 }
 
-/** Find a fresh combat (some seed in `[1, limit]`) whose FIRST problem is of the given `kind`. */
 function findFirstProblemOfKind(kind: "typed" | "choice", limit = 200): { combat: Combat; view: ProblemView } {
   for (let seed = 1; seed <= limit; seed++) {
     const combat = makeCombat(seed);
@@ -111,7 +101,7 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     const snap = combat.snapshot();
     expect(snap.phase).toBe("await_answer");
     expect(snap.problem).not.toBeNull();
-    expect(["addition", "subtraction", "comparison"]).toContain(snap.problem!.topic); // grade 1 excludes ×
+    expect(["addition", "subtraction", "comparison"]).toContain(snap.problem!.topic);
     expect(snap.problem!.grade).toBe(1);
     if (snap.problem!.kind === "choice") expect(snap.problem!.choices.length).toBe(3);
   });
@@ -121,7 +111,7 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     combat.chooseAction("attack");
     expect(combat.snapshot().phase).toBe("await_answer");
     const before = combat.snapshot().problem;
-    combat.chooseAction("heal"); // no-op — still await_answer, same pending problem
+    combat.chooseAction("heal");
     expect(combat.snapshot().phase).toBe("await_answer");
     expect(combat.snapshot().problem).toEqual(before);
   });
@@ -129,7 +119,7 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
   it("submitAnswer is ignored outside await_answer", () => {
     const combat = makeCombat(4);
     expect(combat.snapshot().phase).toBe("await_action");
-    combat.submitAnswer({ kind: "typed", value: 42 }); // no pending problem — must be a no-op
+    combat.submitAnswer({ kind: "typed", value: 42 });
     const snap = combat.snapshot();
     expect(snap.phase).toBe("await_action");
     expect(snap.warrior.hp).toBe(WARRIOR_MAX_HP);
@@ -158,9 +148,9 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     expect(snap.teach).not.toBeNull();
     expect(snap.teach!.length).toBeGreaterThan(0);
     expect(snap.lastPlayer.kind).toBe("fizzle");
-    expect(snap.enemy.hp).toBe(ENEMY_ARCHETYPES.combat.maxHp); // fizzle — the attack never landed
-    expect(snap.warrior.hp).toBe(WARRIOR_MAX_HP); // enemy turn deferred — no hit yet
-    expect(snap.problem).toBeNull(); // the missed problem left await_answer, not shown mid-teach
+    expect(snap.enemy.hp).toBe(ENEMY_ARCHETYPES.combat.maxHp);
+    expect(snap.warrior.hp).toBe(WARRIOR_MAX_HP);
+    expect(snap.problem).toBeNull();
   });
 
   it("acknowledgeTeach() then applies the deferred enemy hit and clears teach", () => {
@@ -171,7 +161,7 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     combat.acknowledgeTeach();
     const after = combat.snapshot();
     expect(after.teach).toBeNull();
-    expect(after.warrior.hp).toBe(WARRIOR_MAX_HP - intent); // the hit lands only now
+    expect(after.warrior.hp).toBe(WARRIOR_MAX_HP - intent);
     expect(after.lastEnemy).toEqual({ kind: "enemy_hit", amount: intent, blocked: 0 });
     expect(after.phase).toBe("await_action");
   });
@@ -183,11 +173,11 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     combat.submitAnswer(wrongResponse(correctResponseFor(missed)));
     expect(combat.snapshot().phase).toBe("teach");
     combat.acknowledgeTeach();
-    expect(combat.snapshot().phase).toBe("await_action"); // WARRIOR_MAX_HP (30) survives one 5-8 hit easily
+    expect(combat.snapshot().phase).toBe("await_action");
 
     combat.chooseAction("attack");
     const requeued = combat.snapshot().problem!;
-    expect(requeued).toEqual(missed); // the SAME problem (topic/grade/prompt[/choices]), not a fresh draw
+    expect(requeued).toEqual(missed);
   });
 
   it("(re-queue) a re-queued problem answered RIGHT is not re-queued again", () => {
@@ -200,10 +190,9 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     combat.chooseAction("attack");
     const requeued = combat.snapshot().problem!;
     expect(requeued).toEqual(missed);
-    combat.submitAnswer(correctResponseFor(requeued)); // answer it correctly this time
+    combat.submitAnswer(correctResponseFor(requeued));
     expect(combat.snapshot().lastPlayer.kind).toBe("landed");
 
-    // Next turn's problem must NOT be the same missed problem again (queue was drained).
     if (combat.snapshot().phase === "await_action") {
       combat.chooseAction("attack");
       expect(combat.snapshot().problem).not.toEqual(missed);
@@ -219,11 +208,11 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
 
   it("(cue split) a correct non-killing heal shows lastPlayer=landed AND lastEnemy=enemy_hit in the SAME snapshot", () => {
     const combat = makeCombat(8);
-    actCorrectly(combat, "heal"); // heal never risks ending the fight early
+    actCorrectly(combat, "heal");
     const snap = combat.snapshot();
     expect(snap.lastPlayer.kind).toBe("landed");
     if (snap.lastPlayer.kind === "landed") expect(snap.lastPlayer.action).toBe("heal");
-    expect(snap.lastEnemy.kind).toBe("enemy_hit"); // the M1 overwrite bug is gone — both survive together
+    expect(snap.lastEnemy.kind).toBe("enemy_hit");
   });
 
   it("chooseAction resets lastEnemy to none so a stale enemy line doesn't linger into the next problem", () => {
@@ -262,22 +251,15 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
 
   it("(4a) enemy HP -> 0 ends the fight as won; result() reports it, no further enemy turn", () => {
     const combat = makeCombat(9);
-    // ENEMY_MAX_HP (24) / ATTACK_DAMAGE (8) = exactly 3 correct attacks.
     actCorrectly(combat, "attack");
     actCorrectly(combat, "attack");
-    expect(combat.snapshot().phase).toBe("await_action"); // still going after 2 hits (24-16=8 left)
+    expect(combat.snapshot().phase).toBe("await_action");
     expect(combat.result()).toBeNull();
     actCorrectly(combat, "attack");
     const snap = combat.snapshot();
     expect(snap.phase).toBe("won");
     expect(snap.enemy.hp).toBe(0);
     expect(snap.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE });
-    // Two non-lethal attacks each drew a return hit (5-8 each) before the 3rd, lethal one — so
-    // warriorHp is reduced, never negative, and matches the snapshot's own warrior.hp exactly.
-    // xpEarned (M4a): 3 correct attacks at grade 1 -> xpForSolve(1) * 3 = 3.
-    // M4c: `result()` also carries `topicOutcomes` (dedicated coverage below, in the "M4c
-    // topicOutcomes" describe block) — `toMatchObject` here keeps checking these THREE fields
-    // exactly without also having to hand-compute the per-topic breakdown for this test's script.
     expect(combat.result()).toMatchObject({ outcome: "won", warriorHp: snap.warrior.hp, xpEarned: 3 });
     expect(snap.warrior.hp).toBeLessThan(WARRIOR_MAX_HP);
     expect(snap.warrior.hp).toBeGreaterThan(0);
@@ -296,8 +278,7 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     expect(snap.phase).toBe("lost");
     expect(snap.warrior.hp).toBe(0);
     expect(guard).toBeLessThan(40);
-    // Always wrong (M4a): no correct solves -> xpEarned stays 0.
-    expect(combat.result()).toMatchObject({ outcome: "lost", warriorHp: 0, xpEarned: 0 }); // M4c: see topicOutcomes describe block
+    expect(combat.result()).toMatchObject({ outcome: "lost", warriorHp: 0, xpEarned: 0 });
   });
 
   it("chooseAction/submitAnswer/acknowledgeTeach are no-ops once the fight is over", () => {
@@ -388,7 +369,6 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
       if (snap.problem?.kind === "typed") sawTyped = true;
       if (snap.problem?.kind === "choice") sawChoice = true;
 
-      // Also check the teach-phase snapshot (wrong answer) for the same leak.
       const wrong = combat.snapshot().problem!;
       combat.submitAnswer(wrongResponse(correctResponseFor(wrong)));
       const teachSnap = combat.snapshot();
@@ -400,10 +380,6 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     expect(sawChoice).toBe(true);
   });
 });
-
-// =================================================================================================
-// M4b — math lifelines (corpus/todos/2026-07-23-mathquest-M4b-lifelines.md)
-// =================================================================================================
 
 describe("createCombat — M4b useLifeline('hint')", () => {
   it("returns true in await_answer and sets a non-empty snapshot.hint (null before)", () => {
@@ -440,13 +416,10 @@ describe("createCombat — M4b useLifeline('hint')", () => {
       withHint.submitAnswer(correctResponseFor(withHint.snapshot().problem!));
     }
     expect(withHint.snapshot().phase).toBe("won");
-    expect(withHint.result()).toMatchObject({ outcome: "won", warriorHp: withHint.snapshot().warrior.hp, xpEarned: 3 }); // M4c: see topicOutcomes describe block
+    expect(withHint.result()).toMatchObject({ outcome: "won", warriorHp: withHint.snapshot().warrior.hp, xpEarned: 3 });
   });
 
   it("hint reveals the SAME text the problem's own `teach` would show on a wrong answer", () => {
-    // Compare two independent fights seeded identically up to the SAME first pending problem: one
-    // takes a hint (revealing `hint`), the other answers wrong (revealing `teach`) — both must
-    // show the exact same worked-step string, since both read `Problem.teach` for the SAME problem.
     const hinted = makeCombat(1);
     hinted.chooseAction("attack");
     hinted.useLifeline("hint");
@@ -474,9 +447,6 @@ describe("createCombat — M4b useLifeline('fifty')", () => {
     if (after.kind !== "choice") throw new Error("expected a choice problem");
     expect(after.disabledChoices.length).toBe(1);
 
-    // Solving the still-active CORRECT choice lands the action — proves the answer index was
-    // never among the disabled ones (never asserted by reading answerIndex directly — the
-    // non-leak invariant holds; this is an end-to-end behavioural proof instead).
     const correct = correctResponseFor(after);
     expect(after.disabledChoices).not.toContain(correct.kind === "choice" ? correct.index : -1);
     combat.submitAnswer(correct);
@@ -512,9 +482,6 @@ describe("createCombat — M4b useLifeline('fifty')", () => {
   });
 
   it("fifty is deterministic: same seed + same script -> the same disabled index", () => {
-    // `findFirstProblemOfKind("choice")` deterministically scans seeds 1..limit and always lands
-    // on the SAME (seed, problem) pair — two independent calls reconstruct identical fights, so a
-    // `fifty` applied to each must pick the identical wrong index to disable.
     const { combat: c1 } = findFirstProblemOfKind("choice");
     const { combat: c2 } = findFirstProblemOfKind("choice");
     c1.useLifeline("fifty");
@@ -546,7 +513,7 @@ describe("createCombat — M4b useLifeline('skip')", () => {
     const snap = skipped.snapshot();
     expect(snap.enemy.hp).toBe(ENEMY_ARCHETYPES.combat.maxHp - ATTACK_DAMAGE);
     expect(snap.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE });
-    expect(snap.problem).toBeNull(); // resolved back to await_action (or won)
+    expect(snap.problem).toBeNull();
   });
 
   it("earns 0 xp vs. the same script solved correctly (which earns xpForSolve(grade)*3)", () => {
@@ -556,7 +523,7 @@ describe("createCombat — M4b useLifeline('skip')", () => {
       skipped.useLifeline("skip");
     }
     expect(skipped.snapshot().phase).toBe("won");
-    expect(skipped.result()).toMatchObject({ outcome: "won", warriorHp: skipped.snapshot().warrior.hp, xpEarned: 0 }); // M4c: see topicOutcomes describe block
+    expect(skipped.result()).toMatchObject({ outcome: "won", warriorHp: skipped.snapshot().warrior.hp, xpEarned: 0 });
 
     const solved = makeCombat(5);
     for (let i = 0; i < 3; i++) {
@@ -567,23 +534,23 @@ describe("createCombat — M4b useLifeline('skip')", () => {
       outcome: "won",
       warriorHp: solved.snapshot().warrior.hp,
       xpEarned: 3 * xpForSolve(1),
-    }); // M4c: see topicOutcomes describe block
+    });
   });
 
   it("a skip-Attack that drops the enemy to 0 ends the fight WON with no further enemy turn", () => {
     const combat = makeCombat(5);
     combat.chooseAction("attack");
-    combat.useLifeline("skip"); // 1/3
+    combat.useLifeline("skip");
     combat.chooseAction("attack");
-    combat.useLifeline("skip"); // 2/3
+    combat.useLifeline("skip");
     const hpBeforeLast = combat.snapshot().warrior.hp;
     combat.chooseAction("attack");
-    combat.useLifeline("skip"); // 3/3 -> lethal
+    combat.useLifeline("skip");
     const snap = combat.snapshot();
     expect(snap.phase).toBe("won");
     expect(snap.enemy.hp).toBe(0);
-    expect(snap.warrior.hp).toBe(hpBeforeLast); // no enemy turn after the killing skip
-    expect(combat.result()).toMatchObject({ outcome: "won", warriorHp: hpBeforeLast, xpEarned: 0 }); // M4c: see topicOutcomes describe block
+    expect(snap.warrior.hp).toBe(hpBeforeLast);
+    expect(combat.result()).toMatchObject({ outcome: "won", warriorHp: hpBeforeLast, xpEarned: 0 });
   });
 
   it("skip is a no-op (returns false) while no action is pending (await_action)", () => {
@@ -611,9 +578,8 @@ describe("createCombat — M4b charge-adjacent invariants (idempotence + new-pro
     expect(combat.snapshot().hint).not.toBeNull();
     expect(view1.disabledChoices.length).toBe(1);
 
-    // Solve it correctly (lands, no re-queue) so the NEXT chooseAction gets a genuinely fresh draw.
     combat.submitAnswer(correctResponseFor(view1));
-    if (combat.snapshot().phase !== "await_action") return; // fight ended — nothing more to check
+    if (combat.snapshot().phase !== "await_action") return;
     combat.chooseAction("attack");
     expect(combat.snapshot().hint).toBeNull();
     const view2 = combat.snapshot().problem;
@@ -626,7 +592,7 @@ describe("createCombat — M4b charge-adjacent invariants (idempotence + new-pro
     const missed = combat.snapshot().problem!;
     combat.submitAnswer(wrongResponse(correctResponseFor(missed)));
     combat.acknowledgeTeach();
-    combat.chooseAction("attack"); // pops the re-queued problem
+    combat.chooseAction("attack");
     expect(combat.snapshot().hint).toBeNull();
     const requeued = combat.snapshot().problem;
     if (requeued !== null && requeued.kind === "choice") expect(requeued.disabledChoices).toEqual([]);
@@ -655,9 +621,6 @@ describe("createCombat — M4b zero-behaviour-change guarantee (M4a parity)", ()
   });
 
   it("the 'fifty' fork is never consumed when useLifeline is never called (rng draws identical to a bare M4a fight)", () => {
-    // Two fights from the SAME seed: one only ever does chooseAction/submitAnswer (never
-    // useLifeline); confirm its full snapshot sequence is unaffected by the mere EXISTENCE of the
-    // fifty fork seam (i.e. M4a-era determinism is untouched by the M4b addition).
     const seed = 999;
     function run(): CombatSnapshot[] {
       const combat = makeCombat(seed);
@@ -680,10 +643,6 @@ describe("createCombat — M4b zero-behaviour-change guarantee (M4a parity)", ()
     expect(a).toEqual(b);
   });
 });
-
-// =================================================================================================
-// M4c — persistent per-topic mastery (corpus/todos/2026-07-23-mathquest-M4c-persistent-mastery.md)
-// =================================================================================================
 
 function zeroTopicOutcomes(): Record<MathTopic, TopicMastery> {
   return {
@@ -711,7 +670,6 @@ describe("createCombat — M4c topicOutcomes (CombatResult)", () => {
         expected[topic] = { correct: prev.correct + (correct ? 1 : 0), attempts: prev.attempts + 1 };
       }
 
-      // Turn 1: answer WRONG, then the SAME requeued problem answered CORRECTLY next turn.
       combat.chooseAction("attack");
       let view = combat.snapshot().problem!;
       const topic1 = view.topic;
@@ -722,18 +680,15 @@ describe("createCombat — M4c topicOutcomes (CombatResult)", () => {
 
       combat.chooseAction("attack");
       view = combat.snapshot().problem!;
-      expect(view.topic).toBe(topic1); // the re-queue is the SAME problem, not a fresh draw
+      expect(view.topic).toBe(topic1);
       combat.submitAnswer(correctResponseFor(view));
       record(topic1, true);
 
-      // A "skip" (M4b) never calls submitAnswer -> must add NO attempt at all.
       if (combat.result() === null) {
         combat.chooseAction("attack");
         if (combat.result() === null) combat.useLifeline("skip");
       }
 
-      // Finish the fight (always correct from here) so `result()` becomes observable, tallying
-      // every genuine `submitAnswer` along the way.
       let guard = 0;
       while (combat.result() === null && guard++ < 40) {
         const snap = combat.snapshot();
@@ -750,12 +705,9 @@ describe("createCombat — M4c topicOutcomes (CombatResult)", () => {
       expect(guard).toBeLessThan(40);
       expect(combat.result()!.topicOutcomes).toEqual(expected);
 
-      // Sanity: the skip's turn contributed NEITHER an attempt nor a correct anywhere (the total
-      // attempts recorded must equal exactly the number of submitAnswer calls tallied above, never
-      // one more for the skipped turn).
       const totalAttempts = Object.values(expected).reduce((s, t) => s + t.attempts, 0);
       const totalCorrect = Object.values(expected).reduce((s, t) => s + t.correct, 0);
-      expect(combat.result()!.xpEarned).toBeLessThanOrEqual(totalCorrect * 4); // grade<=4, so xpForSolve<=4 per correct
+      expect(combat.result()!.xpEarned).toBeLessThanOrEqual(totalCorrect * 4);
       expect(totalAttempts).toBeGreaterThanOrEqual(totalCorrect);
     },
   );
@@ -775,7 +727,7 @@ describe("createCombat — M4c topicOutcomes (CombatResult)", () => {
       expect(outcomes[topic].correct).toBe(outcomes[topic].attempts);
     }
     const totalAttempts = Object.values(outcomes).reduce((s, t) => s + t.attempts, 0);
-    expect(totalAttempts).toBeGreaterThan(0); // real solves actually happened
+    expect(totalAttempts).toBeGreaterThan(0);
   });
 
   it("a fight where EVERY solve is wrong (guaranteed loss) still tallies attempts with 0 correct", () => {
@@ -794,7 +746,7 @@ describe("createCombat — M4c topicOutcomes (CombatResult)", () => {
     const outcomes = result.topicOutcomes;
     const totalAttempts = Object.values(outcomes).reduce((s, t) => s + t.attempts, 0);
     const totalCorrect = Object.values(outcomes).reduce((s, t) => s + t.correct, 0);
-    expect(totalAttempts).toBeGreaterThan(0); // a loss still records solves — mastery survives death
+    expect(totalAttempts).toBeGreaterThan(0);
     expect(totalCorrect).toBe(0);
   });
 
@@ -802,10 +754,7 @@ describe("createCombat — M4c topicOutcomes (CombatResult)", () => {
     const combat = makeCombat(1);
     combat.chooseAction("attack");
     combat.useLifeline("hint");
-    combat.useLifeline("fifty"); // no-op unless this problem happens to be a choice — either way, fine
-    // Zero submitAnswer calls yet -> the fight can't have ended, so result() is still null; drain
-    // to completion with all-correct answers and confirm the total attempt count equals exactly the
-    // number of submitAnswer calls this loop makes (never inflated by the hint/fifty calls above).
+    combat.useLifeline("fifty");
     let submitCount = 0;
     let guard = 0;
     while (combat.result() === null && guard++ < 40) {

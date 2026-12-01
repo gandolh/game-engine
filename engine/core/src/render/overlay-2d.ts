@@ -1,20 +1,3 @@
-/**
- * Overlay2D — a transparent `<canvas>` stacked exactly over the GPU canvas (WebGL2, and
- * formerly WebGPU — the class itself has no backend coupling; see the two type-only
- * imports below, both backend-neutral).
- *
- * Provides a `Ctx2D` for particles, weather, and the day/night screen-space wash.
- * The overlay canvas is CSS-positioned identically to the GPU canvas (same client box,
- * pointer-events: none) and sits one z-index above it.
- *
- * SHADOWS ARE NOT DRAWN HERE.  Shadow ellipses use `globalCompositeOperation = "multiply"`
- * which only works when composited onto an opaque surface.  On this transparent overlay the
- * multiply mode produces no darkening effect against the world beneath — "multiply" on
- * transparent pixels yields transparent, not a darkened composite.  Shadows are therefore
- * rendered GPU-side instead — `webgl2/shadow-batch.ts`, drawn between the static layer
- * and the sprites. The original decision record was a WebGPU-wave brief, retired with
- * that backend; see corpus/briefs/engine/superseded/webgpu/TOMBSTONE.md.
- */
 import type { Ctx2D } from "./sprite-types";
 import type { ViewUniform } from "./view-uniform";
 import { effectiveDpr } from "./dpr";
@@ -47,21 +30,17 @@ export class Overlay2D {
 
     const overlay = document.createElement("canvas");
 
-    // Mirror the base canvas's CSS position.
     const baseStyle = baseCanvas.style;
     overlay.style.position = baseStyle.position || "absolute";
     overlay.style.left = baseStyle.left || "0";
     overlay.style.top = baseStyle.top || "0";
 
-    // Never intercept pointer/touch/wheel events.
     overlay.style.pointerEvents = "none";
 
-    // Sit one z-index above the base canvas.
     const baseZ = parseInt(baseCanvas.style.zIndex || "0", 10);
     overlay.style.zIndex = String(isNaN(baseZ) ? 1 : baseZ + 1);
 
     if (baseCanvas.parentElement !== null) {
-      // Insert immediately after the base canvas so stacking order is predictable.
       baseCanvas.parentElement.insertBefore(overlay, baseCanvas.nextSibling);
     }
 
@@ -98,20 +77,16 @@ export class Overlay2D {
     const desiredW = Math.max(1, Math.floor(clientW * dpr));
     const desiredH = Math.max(1, Math.floor(clientH * dpr));
 
-    // Keep CSS dimensions in sync so the two canvases share the same client box.
     const cssW = `${clientW}px`;
     const cssH = `${clientH}px`;
     if (this.overlayCanvas.style.width !== cssW) this.overlayCanvas.style.width = cssW;
     if (this.overlayCanvas.style.height !== cssH) this.overlayCanvas.style.height = cssH;
 
-    // Only resize the backing store when dimensions actually change to avoid
-    // unnecessary clears and layout thrash.
     if (this.overlayCanvas.width !== desiredW || this.overlayCanvas.height !== desiredH) {
       this.overlayCanvas.width = desiredW;
       this.overlayCanvas.height = desiredH;
     }
 
-    // Reset to identity then clear to fully transparent.
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.clearRect(0, 0, desiredW, desiredH);
   }

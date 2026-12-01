@@ -1,14 +1,3 @@
-/**
- * Unit tests for `fingerprint`/`describeDivergence` (audit-05) — pure
- * functions over hand-built `RunResult` objects, no sim boot. `fingerprint`
- * used to go through bare `JSON.stringify`, which coerces
- * Infinity/-Infinity/NaN all to `null` and renders `-0` as `0`, so a real
- * float-drift nondeterminism bug in exactly those shapes would fingerprint
- * identically and the determinism check would falsely pass. These tests
- * pin the fix: each non-finite/`-0` case must fingerprint DIFFERENT from
- * its finite counterpart, while two genuinely identical results must still
- * fingerprint EQUAL (no false alarms).
- */
 import { describe, it, expect } from "vitest";
 import { fingerprint, describeDivergence, type RunResult, type FarmerSummary } from "./run-core";
 
@@ -77,12 +66,10 @@ describe("fingerprint — non-finite and -0 discrimination", () => {
   });
 
   it("does not confuse a legitimate string equal to a sentinel with an actual non-finite value", () => {
-    const a = makeResult(100); // finite gold
+    const a = makeResult(100);
     const withSentinelName = makeResult(100);
     withSentinelName.finalStandings[0]!.name = "__NaN";
     withSentinelName.perDay[0]!.summaries[0]!.name = "__NaN";
-    // A real NaN in gold must still fingerprint differently from a plain
-    // finite result whose NAME happens to collide with the NaN sentinel.
     const realNaN = makeResult(NaN);
     expect(fingerprint(withSentinelName)).not.toBe(fingerprint(realNaN));
     expect(fingerprint(withSentinelName)).not.toBe(fingerprint(a));
@@ -97,7 +84,6 @@ describe("describeDivergence — legible reporting for non-finite mismatches", (
     expect(report).toContain("gold");
     expect(report).toContain("Infinity");
     expect(report).toContain("-Infinity");
-    // Must not degrade to the old "null" vs "null" non-report.
     expect(report).not.toContain("run A: null");
     expect(report).not.toContain("run B: null");
   });
@@ -113,8 +99,6 @@ describe("describeDivergence — legible reporting for non-finite mismatches", (
   it("reports no divergence text difference for identical results (guarded via fingerprint equality)", () => {
     const a = makeResult(7);
     const b = makeResult(7);
-    // describeDivergence assumes callers only invoke it once fingerprints
-    // differ; sanity-check the precondition holds for equal inputs.
     expect(fingerprint(a)).toBe(fingerprint(b));
   });
 });

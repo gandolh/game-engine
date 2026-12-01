@@ -114,7 +114,7 @@ describe("withRow / withSeed", () => {
     const form = defaultPersonaFormState();
     const changed = withRow(form, 1, withCount(form.archetypes[1]!, 99));
     expect(changed.archetypes[1]!.count).toBe(99);
-    expect(changed.archetypes[0]).toBe(form.archetypes[0]); // untouched rows are the SAME reference
+    expect(changed.archetypes[0]).toBe(form.archetypes[0]);
 
     const reseeded = withSeed(form, 12345);
     expect(reseeded.seed).toBe(12345);
@@ -131,12 +131,11 @@ describe("randomizeUnlocked", () => {
     row = withLockToggled(row, "skinTone");
 
     const randomized = randomizeUnlocked(row, () => 0.5);
-    expect(randomized.behavior.greed).toBe(0.42); // locked, untouched
-    expect(randomized.appearance.skinTone).toBe("skinDark"); // locked, untouched
-    // unlocked genes got a fresh value from the injected deterministic source
+    expect(randomized.behavior.greed).toBe(0.42);
+    expect(randomized.appearance.skinTone).toBe("skinDark");
     expect(randomized.behavior.sociability).toBe(0.5);
     expect(randomized.aptitude.food).toBe(0.5);
-    expect(randomized.appearance.height).toBeCloseTo(1.0, 5); // midpoint of [0.85, 1.15] at rand()=0.5
+    expect(randomized.appearance.height).toBeCloseTo(1.0, 5);
   });
 
   it("is deterministic for a given injected rand source (repeatable preview)", () => {

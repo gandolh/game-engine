@@ -12,19 +12,17 @@ describe("recipe export", () => {
   it("writes an indexed PNG whose palette is the swatch table, index 0 transparent", () => {
     const config = gameConfig("farm");
     const buf = recipeToPng(config, findRecipe(config, "tile/bridge-h"));
-    expect(buf.readUInt8(24)).toBe(8); // bit depth
-    expect(buf.readUInt8(25)).toBe(3); // indexed
+    expect(buf.readUInt8(24)).toBe(8);
+    expect(buf.readUInt8(25)).toBe(3);
     const png = PNG.sync.read(buf);
     const recipe = findRecipe(config, "tile/bridge-h");
     expect(png.width).toBe(16);
     expect(png.height).toBe(16);
-    // Decoded pixel (0, 0) is the first row's first character, in the swatch table's colour.
     const first = must(config.swatches[must(must(recipe.pixels[0])[0])]);
     expect([...png.data.subarray(0, 4)]).toEqual([...first]);
     expect(swatchOrder(config)[0]).toBe(".");
-    // The PLTE chunk follows IHDR: one RGB triple per swatch, in table order.
     const order = swatchOrder(config);
-    const plteAt = 8 + 25; // signature + IHDR chunk
+    const plteAt = 8 + 25;
     expect(buf.subarray(plteAt + 4, plteAt + 8).toString("latin1")).toBe("PLTE");
     expect(buf.readUInt32BE(plteAt)).toBe(order.length * 3);
     expect([...buf.subarray(plteAt + 8 + 3, plteAt + 8 + 6)]).toEqual(

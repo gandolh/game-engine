@@ -53,7 +53,6 @@ describe("computeSnapshotAlpha", () => {
   });
 
   it("subtracts an optional render-behind delay before computing the fraction", () => {
-    // 60ms elapsed, 100ms interval, 50ms delay -> (60-50)/100 = 0.1
     expect(computeSnapshotAlpha(1060, 1000, 100, 50)).toBeCloseTo(0.1, 10);
   });
 
@@ -113,7 +112,7 @@ describe("SnapshotInterpBuffer", () => {
   it("interpolates between the last two ingested snapshots using the measured interval", () => {
     const buf = new SnapshotInterpBuffer<E>(1000 / 20);
     buf.ingest([e(1, 0, 0)], 1000);
-    buf.ingest([e(1, 16, 0)], 1050); // measured interval becomes 50ms
+    buf.ingest([e(1, 16, 0)], 1050);
 
     expect(buf.alpha(1075)).toBeCloseTo(0.5, 10);
     const pos = buf.interpolatedPositions(1075).get(1)!;
@@ -150,7 +149,6 @@ describe("SnapshotInterpBuffer", () => {
     expect(buf.getPrev()).toBeNull();
     expect(buf.alpha(2000)).toBe(1);
 
-    // Next ingest after reset behaves like a fresh first snapshot (snap, alpha 1).
     buf.ingest([e(1, 5, 5)], 2000);
     expect(buf.alpha(2025)).toBe(1);
     expect(buf.interpolatedPositions(2025).get(1)).toEqual({ x: 5, y: 5 });
@@ -159,9 +157,8 @@ describe("SnapshotInterpBuffer", () => {
   it("applies an optional render-behind delay in alpha()/interpolatedPositions()", () => {
     const buf = new SnapshotInterpBuffer<E>(1000 / 20);
     buf.ingest([e(1, 0, 0)], 1000);
-    buf.ingest([e(1, 100, 0)], 1050); // interval 50ms
+    buf.ingest([e(1, 100, 0)], 1050);
 
-    // 30ms elapsed since latest arrival, 20ms delay -> (30-20)/50 = 0.2
     expect(buf.alpha(1080, 20)).toBeCloseTo(0.2, 10);
     expect(buf.interpolatedPositions(1080, 20).get(1)!.x).toBeCloseTo(20, 10);
   });

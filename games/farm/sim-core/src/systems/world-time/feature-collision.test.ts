@@ -55,7 +55,6 @@ describe("FeatureCollisionSystem — stamp only on change", () => {
     const j = idx(grid, PIP.x + 1, PIP.y);
 
     sys.run({ tick: 0 });
-    // Someone else writes a cell; with no feature change the system must not touch it.
     grid.cells[j] = 1;
     sys.run({ tick: 1 });
     expect(grid.cells[j]).toBe(1);

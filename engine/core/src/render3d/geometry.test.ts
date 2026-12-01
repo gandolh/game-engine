@@ -40,15 +40,12 @@ describe("box", () => {
 
   it("has an outward normal on the +x face", () => {
     const m = box([2, 2, 2], "m");
-    // +x face triangles come from f(1,2,6,5); first tri is (1,2,6).
     const faceTri = m.tris.find((t) => t.a === 1 && t.b === 2 && t.c === 6);
     expect(faceTri).toBeDefined();
     const pa = m.positions[faceTri!.a] as [number, number, number];
     const pb = m.positions[faceTri!.b] as [number, number, number];
     const pc = m.positions[faceTri!.c] as [number, number, number];
     const normal = cross(sub(pb, pa), sub(pc, pa));
-    // Center of the box is [1,1,1]; the +x face center is roughly [2,1,1] —
-    // the vector from center to face should have a positive dot with normal.
     const center: [number, number, number] = [1, 1, 1];
     const faceCenter = add(add(pa, pb), pc);
     const toFace: [number, number, number] = [
@@ -121,7 +118,6 @@ describe("merge", () => {
     const b = box([1, 1, 1], "n");
     const merged = merge(a, b);
     expect(merged.positions).toHaveLength(a.positions.length + b.positions.length);
-    // Second mesh's tris must be offset by a.positions.length.
     const secondMeshTris = merged.tris.slice(a.tris.length);
     for (const t of secondMeshTris) {
       expect(t.a).toBeGreaterThanOrEqual(a.positions.length);

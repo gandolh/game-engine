@@ -1,16 +1,6 @@
-/**
- * Weather-particle spawning for the Farm render loop (audit-25 slice 1/4).
- *
- * Split out of `renderFrame`'s `frameProfiler.time("weather", ...)` block verbatim: translate the
- * current snapshot's season/condition into a {@link RainField} config (rain/snow, intensity, color)
- * and step it one frame, letting the field spawn ground-splash particles via `spawnRainSplash`.
- * Pure delegation to `rain` — no other render-loop state is touched, so this took explicit
- * parameters cleanly with no shared-mutable-state entanglement.
- */
 import type { RainField, WeatherKind } from "@engine/core";
 import { EDG } from "@engine/core";
 
-/** The view-space bounds `RainField.update` culls spawns against (world px, camera-relative). */
 export interface ViewBounds {
   left: number;
   right: number;
@@ -18,17 +8,11 @@ export interface ViewBounds {
   bottom: number;
 }
 
-/** The subset of the snapshot's weather block this function reads. */
 export interface WeatherInput {
   season?: string;
   condition?: string;
 }
 
-/**
- * Configure `rain`'s kind/intensity/color from `weather` and step it for `dt` seconds. Behavior is
- * unchanged from the original inline block: winter + wet → snow, wet (non-winter) → rain, storm
- * raises intensity, otherwise the field goes idle ("none").
- */
 export function renderWeather(
   weather: WeatherInput | undefined,
   rain: RainField,

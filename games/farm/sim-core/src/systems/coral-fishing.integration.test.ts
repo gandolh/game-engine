@@ -4,13 +4,6 @@ import { JsPathfinder } from "../world/js-pathfinder";
 import { isCoralReefTile } from "../world/coral";
 
 const TICKS_PER_DAY = 800;
-// 30 days (was 15, no-shock): the generated archipelago (brief 93) spreads farms
-// further from the coral reefs than the old radial map, so coral fishing — a
-// deadline-free luxury trip — happens later in a run. The mid-game shock (now
-// left at its default, was disabled) tips farmers toward the high-value coral
-// trip within this window. Mechanically coral fishing is sound on the new map
-// (reefs reachable, boat grid connects); this is map-distance balance drift,
-// noted in corpus brief 93. Verified aboard+catch on seed 0xc0ffee by day 30.
 const DAYS = 30;
 
 let aboardSeen = false;
@@ -51,9 +44,6 @@ describe("coral fishing (live sim)", () => {
     for (const f of sim.farmers) {
       if (f.id !== undefined && f.farmer?.aboard) stillAboardAtEnd.add(f.id);
     }
-    // 24k ticks of live sim: ~40s on an idle machine, but this hook shares the
-    // box with three sibling vitest workers during a full-repo run, where 60s
-    // was not enough headroom.
   }, 180_000);
 
   it("a farmer boards, rows to a reef over water, and catches a coral special", () => {

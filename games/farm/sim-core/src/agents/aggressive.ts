@@ -97,7 +97,6 @@ export function deliberateAggressive(farmer: GameEntity, ctx: DeliberateContext)
     deliberateTill(farmer, occupied, 3, 3);
   }
   const features = (farmer.beliefs.data.tileFeatures as TileFeature[] | undefined) ?? [];
-  // Skill-gated non-farm lean (shared valuation).
   const nonFarm = nonFarmFocus(farmer, TEMPERAMENT.aggressive!);
   const gb = gatherBias(nonFarm, 2, 7);
   deliberateResourceGather(farmer, features, gb.maxActions, gb.priority, gb.preferKind);
@@ -120,8 +119,6 @@ export function deliberateAggressive(farmer: GameEntity, ctx: DeliberateContext)
 
   deliberateSkilledNonFarm(farmer, nonFarm, features, 5);
 
-  // Pull own wall listings back before the clock runs out (escrowed stock is
-  // otherwise never banked) — applies in both the liquidation branch and above it.
   deliberateWallLiquidation(farmer, 3, 0);
 
   if (daysRemaining !== undefined && daysRemaining <= 2) {
@@ -280,9 +277,6 @@ export function deliberateAggressive(farmer: GameEntity, ctx: DeliberateContext)
     deliberateHarborContract(farmer, openContracts, tol, reserve, 4, -2);
   }
 
-  // Festival is pushed BEFORE tavern (both -2, stable sort) so a farmer whose
-  // tavern-visit day coincides with a festival heads to the podium, not the
-  // tavern — see FESTIVAL_FRONT_PRIORITY's doc comment in watering/social.ts.
   deliberateFestivalGather(farmer, FESTIVAL_FRONT_PRIORITY);
   deliberateTavernGather(farmer, -2);
 

@@ -1,10 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { EDG } from "../palette";
 
-// Port of ../webgpu/tint-pass.test.ts for the WebGL2 backend. node's vitest env has no
-// real WebGL2, so exercise TintPass against a mock GL object — same convention as
-// ../webgl2/program.test.ts's fake GL.
-
 interface FakeShader {
   __kind: "shader";
   type: number;
@@ -101,7 +97,7 @@ describe("TintPass", () => {
     const { TintPass } = await import("./tint-pass");
     const pass = new TintPass(gl);
     expect(createProgram).toHaveBeenCalledTimes(1);
-    expect(createShader).toHaveBeenCalledTimes(2); // vertex + fragment
+    expect(createShader).toHaveBeenCalledTimes(2);
 
     pass.draw(EDG.black, 0.5);
     pass.draw(EDG.black, 0.3);
@@ -132,9 +128,7 @@ describe("TintPass", () => {
 
     expect(drawArrays).toHaveBeenCalledTimes(2);
     expect(drawArrays).toHaveBeenCalledWith(gl.TRIANGLES, 0, 3);
-    // Premultiplied source-over: (ONE, ONE_MINUS_SRC_ALPHA), matching the WGSL blend state.
     expect(blendFunc).toHaveBeenCalledWith(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    // Bound before drawing, unbound after (mirrors createVao's bind/unbind discipline).
     expect(bindVertexArray).toHaveBeenNthCalledWith(1, expect.anything());
     expect(bindVertexArray).toHaveBeenLastCalledWith(null);
   });

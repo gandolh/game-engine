@@ -1,64 +1,31 @@
-/**
- * art-04 acceptance gate — building SILHOUETTE, DEPTH, and ISOMETRY invariants
- * that make "similar & flat" a testable regression, not a vibe. These grade the
- * whole building set (complementing the per-recipe opaque-fraction floor in
- * recipes.test.ts) and are the headless half of the asset-critique rubric
- * (corpus/wiki/citadel-asset-critique.md) sections A/B/C.
- *
- * A silhouette is the opaque MASK of a rasterized sprite, downsampled to a fixed
- * GRID×GRID occupancy grid so sprites of different sizes compare fairly. Two
- * building types must not share a silhouette (pairwise Hamming distance over the
- * normalized grid ≥ a threshold).
- */
 import { describe, it, expect } from "vitest";
 import { MESH_OVERRIDES } from "./mesh";
 import type { RasterizedRecipe } from "./rasterize";
 
-/** Base building type for a frame name (strip `bld/` + any `@frame` suffix). */
 function typeOf(name: string): string {
   return name.slice("bld/".length).split("@")[0]!;
 }
 
-/**
- * One day frame per building type, AS RENDERED — read straight out of
- * `MESH_OVERRIDES`, the exact rasters `atlas.ts` bakes into the sheet.
- *
- * This used to rasterize the char `BUILDING_RECIPES`, which meant the guard kept
- * passing while grading art the game no longer draws. Grading the mesh rasters is
- * the whole point: a silhouette regression in a MESH model now fails headlessly.
- */
 function dayFrames(): Map<string, RasterizedRecipe> {
   const byType = new Map<string, RasterizedRecipe>();
   for (const [name, raster] of MESH_OVERRIDES) {
-    if (!name.startsWith("bld/") || name.includes("@")) continue; // animation / lit frames
+    if (!name.startsWith("bld/") || name.includes("@")) continue;
     byType.set(typeOf(name), raster);
   }
   return byType;
 }
 
-const GRID = 48; // normalized silhouette resolution — fine enough that small
-// top-structure detail (a lookout gallery, a mine headframe, a
-// roof cross) registers, so same-footprint types still separate;
-// still coarse/uniform-scaled enough to be size-independent.
+const GRID = 48;
 
-/** Downsample a rendered frame's opaque mask to a GRID×GRID occupancy grid (0/1).
- *  A cell is "on" if ANY source pixel mapping into it is opaque. Size-independent. */
 function silhouetteGrid(r: RasterizedRecipe): Uint8Array {
   const cells = new Uint8Array(GRID * GRID);
-  // Uniform (aspect-preserving) scale + BOTTOM-anchored, X-centred placement:
-  // stretch-to-fill would erase the very proportion/top-structure differences that
-  // distinguish a tall headframe from a hip-roofed lookout at the same footprint,
-  // so scale both axes by ONE factor (the larger source dim fills GRID) and align
-  // at the ground line. Now a taller building occupies more rows → its silhouette
-  // differs from a shorter one even at an identical footprint.
   const scale = GRID / Math.max(r.width, r.height);
   const usedW = r.width * scale;
-  const offX = Math.floor((GRID - usedW) / 2); // centre horizontally
+  const offX = Math.floor((GRID - usedW) / 2);
   for (let y = 0; y < r.height; y++) {
     for (let x = 0; x < r.width; x++) {
       if (r.rgba[(y * r.width + x) * 4 + 3]! === 0) continue;
       const gx = Math.min(GRID - 1, offX + Math.floor(x * scale));
-      // Bottom-anchor: row 0 of the sprite maps near the top only if it's full height.
       const gy = Math.min(GRID - 1, Math.floor(y * scale));
       cells[gy * GRID + gx] = 1;
     }
@@ -66,7 +33,6 @@ function silhouetteGrid(r: RasterizedRecipe): Uint8Array {
   return cells;
 }
 
-/** Hamming distance (differing cells) between two normalized silhouette grids. */
 function maskDistance(a: Uint8Array, b: Uint8Array): number {
   let d = 0;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++;
@@ -77,10 +43,6 @@ describe("art-04 silhouette identity", () => {
   it("no two building types share a silhouette (pairwise mask distance)", () => {
     const frames = [...dayFrames().entries()];
     const grids = frames.map(([type, r]) => ({ type, grid: silhouetteGrid(r) }));
-    // Threshold: on a 32×32=1024-cell normalized grid, require ≥ 6 differing cells
-    // between any two types. Genuinely distinct silhouettes differ by far more (they
-    // don't appear on the fail list at all); palette/accent-only re-skins of the SAME
-    // form differ by 0–2 → this catches them (the art-04 target).
     const MIN_DIST = 6;
     const tooClose: string[] = [];
     for (let i = 0; i < grids.length; i++) {
@@ -95,8 +57,6 @@ describe("art-04 silhouette identity", () => {
 
 describe("art-04 depth (not flat)", () => {
   it("every building shows >=3 distinct EDG values in a central vertical scan", () => {
-    // "Flat" = a face painted one value. Scan the centre column (through the body)
-    // and count distinct opaque colours; a hue-shifted 3+ band face clears 3 easily.
     const thin: string[] = [];
     for (const [type, raster] of dayFrames()) {
       const cx = Math.floor(raster.width / 2);
@@ -113,17 +73,9 @@ describe("art-04 depth (not flat)", () => {
 });
 
 describe("art-04 isometry (base-square, narrowing upward)", () => {
-  // Solid-bodied forms should be at least as wide at the ground as at the ridge.
-  // Open forms (fenced field, market stalls, plaza) are sparse by design → exempt.
   const OPEN_FORMS = new Set(["farm", "market", "public-square", "well", "quarry"]);
 
   it("max opaque width in the bottom half >= max width in the top quarter (solid forms)", () => {
-    // A hipped-iso sprite is widest at its EAVE mid-line, narrows to the roof
-    // APEX at the top and to the diamond FRONT POINT at the very bottom. The
-    // isometry read we assert is that the body/base region (bottom half — the
-    // footprint diamond + walls) is at least as wide as the roof-apex region
-    // (top quarter). Measuring MAX width over a band (not a single row) is robust
-    // to the apex being a point and the diamond bottom being a point.
     const maxWidthInBand = (r: RasterizedRecipe, y0: number, y1: number): number => {
       let best = 0;
       for (let y = y0; y < y1; y++) {

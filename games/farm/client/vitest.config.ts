@@ -1,7 +1,5 @@
 import { defineConfig } from "vitest/config";
 
-// The jsdom-env tests — those that touch the DOM (canvas panels with a real <input> / window drag
-// listeners) or browser APIs. Everything else runs in the faster node env.
 const DOM_FILES = [
   "src/ui/canvas/home-screen.test.ts",
   "src/ui/canvas/hotbar.test.ts",

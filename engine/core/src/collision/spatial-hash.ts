@@ -1,26 +1,4 @@
-/**
- * Uniform-grid broad-phase spatial index for 2D point/body queries.
- *
- * Generic and game-agnostic: this is the dynamic-body complement to
- * `placement/occupancy.ts`'s STATIC tile-footprint grid. Where
- * `OccupancyGrid` answers "is this tile occupied by a fixed building",
- * `SpatialHash` answers "which inserted bodies are near this point" for
- * MOVING bodies (agents, projectiles, anything not pinned to an integer
- * tile grid) — the broad-phase step before an exact narrow-phase test
- * (e.g. `circlesOverlap`).
- *
- * Deterministic by construction: `queryRadius` always returns ids sorted
- * ascending, never in bucket/insertion order, so callers that iterate the
- * result get a stable, reproducible order regardless of insertion order or
- * hash-bucket layout. No randomness, no wall-clock reads.
- */
-
-/** A cell coordinate key, packed as a single number for Map lookups. Uses a
- *  wide multiplier so cell coordinates (which may be negative) never
- *  collide across the two axes for any realistic world size. */
 function cellKey(cx: number, cy: number): number {
-  // Shift into a large positive range before packing so negative cell
-  // coordinates don't collide with positive ones near zero.
   const SHIFT = 1 << 20;
   return (cx + SHIFT) * (1 << 22) + (cy + SHIFT);
 }

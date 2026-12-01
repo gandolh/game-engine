@@ -78,6 +78,5 @@ export function applyTrustDelta(farmer: GameEntity, peerId: number, delta: numbe
   if (!farmer.trust) {
     farmer.trust = { byId: new Map<number, number>() };
   }
-  // Engine relationship ledger, unit-trust scale (0..1, neutral 0.5).
   applyRelationshipDelta(farmer.trust, peerId, delta);
 }

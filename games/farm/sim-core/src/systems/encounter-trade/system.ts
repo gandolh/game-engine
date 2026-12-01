@@ -30,8 +30,6 @@ export class EncounterTradeSystem implements System {
 
   readonly name = "EncounterTradeSystem";
 
-  // Contract-net handshake bookkeeping (in-flight offers + TTL + reply dedup)
-  // is the engine's generic OfferLedger; the payload carries Farm's trade data.
   private readonly ledger = new OfferLedger<PendingOffer>(OFFER_TTL_TICKS);
 
   constructor(world: World<GameEntity>) {
@@ -268,12 +266,6 @@ export class EncounterTradeSystem implements System {
       inv1.gold -= total;
       inv2.gold += total;
       if (commodity === "crop") {
-        // debitCrop/bankHarvest move crops[] and cropQuality[] together on
-        // both sides, so quality tiers can never drift from the crop count
-        // (brief 99, review-findings item 28 — was moveNormalQuality, which
-        // only ever touched the "normal" tier regardless of the giver's
-        // actual quality mix). Traded produce is credited to the receiver
-        // as "normal" quality, matching the prior receiver-side behavior.
         debitCrop(inv2, crop, qty);
         bankHarvest(inv1, crop, qty, "normal");
       } else {

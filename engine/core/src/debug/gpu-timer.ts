@@ -34,7 +34,6 @@ export interface TimerQueryGl {
 
 export const TIMER_QUERY_EXTENSION = "EXT_disjoint_timer_query_webgl2";
 
-/** Queries in flight at most. A GPU that falls this far behind skips timing frames rather than queueing. */
 const MAX_PENDING = 8;
 
 export class GpuTimer {
@@ -87,7 +86,6 @@ export class GpuTimer {
   /** Reads every query whose result is ready, oldest first, without waiting for the rest. */
   poll(): void {
     const disjoint = Boolean(this.gl.getParameter(this.ext.GPU_DISJOINT_EXT));
-    // The query still being recorded is the last one; it can't be read yet.
     const readable = this.active ? this.pending.length - 1 : this.pending.length;
     let done = 0;
     for (; done < readable; done += 1) {

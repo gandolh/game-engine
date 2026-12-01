@@ -1,26 +1,9 @@
-/**
- * `renderInspectPanel` — pure DOM-building for the click-to-inspect side
- * panel (chunk hollow-09c). Takes a resolved `InspectDetail` (see
- * `inspect-detail.ts`) and returns a fresh, unattached `HTMLElement` the
- * caller (`main.ts`) appends into the page and replaces on each new
- * selection/`inspectResult`. Kept pure (no module-level DOM writes, no
- * `document.body` reach-around) specifically so it's unit-testable under
- * jsdom without a whole app boot — see `inspect-panel.test.ts`.
- *
- * Palette purity: every color is set via inline `style.color`/`background`
- * from a `HOLLOW_PAL.*` role (CSS can't import the TS palette module — same
- * precedent as `style.css`'s header comment), never a raw hex literal.
- */
 import { HOLLOW_PAL } from "./render/hollow-palette";
 import type { InspectDetail } from "./inspect-detail";
 
 export interface InspectPanelCallbacks {
-  /** Clears the selection + 3D highlight (see `app.ts`'s `setSelectedAgent`). */
   readonly onClose: () => void;
-  /** Toggles follow-cam for the inspected agent (see `app.ts`'s `setFollow`). */
   readonly onToggleFollow: () => void;
-  /** Whether follow-cam is CURRENTLY active for this agent — drives the
-   *  follow button's label/pressed state. */
   readonly isFollowing: boolean;
 }
 
@@ -54,7 +37,6 @@ function fmt(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
-/** Build the (unattached) inspect panel DOM tree for `detail`. Pure. */
 export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPanelCallbacks): HTMLElement {
   const panel = el("div", "hollow-inspect-panel");
   panel.style.position = "absolute";
@@ -64,7 +46,6 @@ export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPane
   panel.style.color = HOLLOW_PAL.cream;
   panel.style.borderLeft = `2px solid ${HOLLOW_PAL.navy}`;
 
-  // --- header: name + close ------------------------------------------------
   const header = el("div", "hollow-inspect-header");
   const title = el("h2", "hollow-inspect-name", detail.name);
   title.style.color = HOLLOW_PAL.cream;
@@ -88,7 +69,6 @@ export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPane
   statusLine.style.color = detail.starving ? HOLLOW_PAL.red : HOLLOW_PAL.silver;
   panel.appendChild(statusLine);
 
-  // --- follow-cam toggle -----------------------------------------------------
   const followBtn = el(
     "button",
     "hollow-inspect-follow",
@@ -100,14 +80,12 @@ export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPane
   followBtn.addEventListener("click", () => callbacks.onToggleFollow());
   panel.appendChild(followBtn);
 
-  // --- identity ---------------------------------------------------------------
   const identity = section("Identity");
   identity.appendChild(row("id", String(detail.id)));
   identity.appendChild(row("community", detail.communityId !== null ? String(detail.communityId) : "none"));
   identity.appendChild(row("household", detail.householdId !== null ? String(detail.householdId) : "none"));
   panel.appendChild(identity);
 
-  // --- genome -------------------------------------------------------------
   const genome = section("Genome");
   genome.appendChild(row("skin", detail.genome.appearance.skinTone));
   genome.appendChild(row("hair", detail.genome.appearance.hairTone));
@@ -121,7 +99,6 @@ export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPane
   }
   panel.appendChild(genome);
 
-  // --- needs ----------------------------------------------------------------
   if (detail.needs) {
     const needs = section("Needs");
     for (const [kind, value] of Object.entries(detail.needs)) {
@@ -130,7 +107,6 @@ export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPane
     panel.appendChild(needs);
   }
 
-  // --- BDI --------------------------------------------------------------------
   if (detail.bdi) {
     const bdi = section("Mind");
     bdi.appendChild(row("action", detail.bdi.action));
@@ -141,7 +117,6 @@ export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPane
     panel.appendChild(bdi);
   }
 
-  // --- relationships ------------------------------------------------------
   const relationships = section("Relationships");
   if (detail.relationships.length === 0) {
     const empty = el("div", "hollow-inspect-empty", "No recorded ties yet.");
@@ -154,7 +129,6 @@ export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPane
   }
   panel.appendChild(relationships);
 
-  // --- kin --------------------------------------------------------------------
   const kin = section("Kin");
   if (detail.kin.partner) kin.appendChild(row("partner", detail.kin.partner.name));
   if (detail.kin.parents.length > 0) {
@@ -170,20 +144,15 @@ export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPane
   }
   panel.appendChild(kin);
 
-  // --- community ------------------------------------------------------------
   if (detail.community) {
     const community = section("Community");
     community.appendChild(row("members", String(detail.community.memberCount)));
-    // audit-63: governance was sim-core + chronicle only, so hollow-12 was readable solely by
-    // exporting CSV and opening it elsewhere. Leader, standing and all THREE norms now show here.
     community.appendChild(
       row("leader", detail.community.isLeader ? "this agent" : (detail.community.leaderName ?? "none yet")),
     );
     community.appendChild(row("standing", fmt(detail.community.standing)));
     community.appendChild(row("share rate", fmt(detail.community.shareRate)));
     community.appendChild(row("cooperation", fmt(detail.community.cooperationExpectation)));
-    // Binding since audit-49 — before that it was voted and read by nothing, and showing it would
-    // have advertised a lever that governed nothing.
     community.appendChild(row("admission", fmt(detail.community.admissionPolicy)));
     panel.appendChild(community);
   }

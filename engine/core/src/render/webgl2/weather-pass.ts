@@ -1,19 +1,3 @@
-// weather-pass.ts — GPU weather pass (rain/snow), WebGL2 port of
-// ../webgpu/weather-pass.ts. See ./shaders/weather.{vert,frag}.glsl for the
-// shader-side half of this port and their doc comments for the byte layout /
-// view-uniform convention / the vs_streak+vs_snow → one-program-two-VAOs fold.
-//
-// Same "no pass encoder / no bind group" adaptation as ./particle-batch.ts: `draw`
-// takes the per-frame `ViewUniform` explicitly instead of relying on an implicit
-// shared binding a caller set up earlier.
-//
-// Caller contract (mirrors ../webgpu/renderer.ts's usage of WeatherPass exactly):
-// only call `draw` when `weather instanceof RainField` — see this module's export
-// and the brief handoff for the full `useGpuEffects` / `instanceof RainField`
-// branch restatement. A non-RainField `WeatherLike` must never reach this class;
-// it takes the CPU `weather.draw(ctx)` path instead (proved by
-// ./weather-pass.test.ts's "dual-path" describe block).
-
 import vertSrc from "./shaders/weather.vert.glsl?raw";
 import fragSrc from "./shaders/weather.frag.glsl?raw";
 import type { GlContext } from "./gl-context";
@@ -22,8 +6,8 @@ import type { ViewUniform } from "../view-uniform";
 import type { RainField } from "../rain-field";
 import { rgbOf } from "../palette";
 
-const STREAK_FLOATS = 5; // p0.xy, p1.xy, halfWidth
-const SNOW_FLOATS = 3; // center.xy, halfSize
+const STREAK_FLOATS = 5;
+const SNOW_FLOATS = 3;
 const STREAK_STRIDE_BYTES = STREAK_FLOATS * 4;
 const SNOW_STRIDE_BYTES = SNOW_FLOATS * 4;
 
@@ -31,8 +15,6 @@ const INITIAL_CAPACITY = 512;
 
 const STREAK_HALF_WIDTH = 0.35;
 
-// Attribute locations — must match the `layout(location = N)` declarations in
-// weather.vert.glsl.
 const LOC_P0 = 0;
 const LOC_P1 = 1;
 const LOC_HALF_WIDTH = 2;
@@ -92,13 +74,6 @@ export class WeatherPass {
     gl.uniform3f(this.uniforms.u_color, cr, cg, cb);
     gl.uniform1f(this.uniforms.u_curtainAlpha, ca);
 
-    // Blend: literal translation of weather.wgsl's blend descriptor — identical to
-    // particle.wgsl's (both: srcFactor "one", dstFactor "one-minus-src-alpha",
-    // operation "add", on BOTH the color and alpha channel). The brief's caution
-    // to "not assume one blend mode for both" was checked against both WGSL
-    // `createRenderPipeline` blend descriptors directly (particle-batch.ts lines
-    // ~121-132, weather-pass.ts lines ~80-91 in ../webgpu/) — they are the same
-    // premultiplied-"over" state, not one additive + one premultiplied.
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

@@ -115,8 +115,6 @@ export function deliberateOpportunist(farmer: GameEntity, ctx: DeliberateContext
     deliberateTill(farmer, occupied, 2, 4);
   }
   const features = (farmer.beliefs.data.tileFeatures as TileFeature[] | undefined) ?? [];
-  // Skill-gated non-farm lean (shared valuation): opportunist chases whichever
-  // line's marginal g/AP best beats farming at its current tier.
   const focus = nonFarmFocus(farmer, TEMPERAMENT.opportunist!);
   const gb = gatherBias(focus, 1, 8);
   deliberateResourceGather(farmer, features, gb.maxActions, gb.priority, gb.preferKind);
@@ -286,9 +284,6 @@ export function deliberateOpportunist(farmer: GameEntity, ctx: DeliberateContext
     deliberateHarborContract(farmer, openContracts, tol, reserve, 5, -2);
   }
 
-  // Festival is pushed BEFORE tavern (both -2, stable sort) so a farmer whose
-  // tavern-visit day coincides with a festival heads to the podium, not the
-  // tavern — see FESTIVAL_FRONT_PRIORITY's doc comment in watering/social.ts.
   deliberateFestivalGather(farmer, FESTIVAL_FRONT_PRIORITY);
   deliberateTavernGather(farmer, -2);
 

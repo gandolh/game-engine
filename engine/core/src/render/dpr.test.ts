@@ -1,8 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { MAX_DEVICE_PIXEL_RATIO, effectiveDpr } from "./dpr";
 
-// node's vitest env has no `window` — same pattern as gl-context.test.ts's
-// resize tests (which this module's formula was extracted from).
 afterEach(() => {
   delete (globalThis as { window?: unknown }).window;
 });

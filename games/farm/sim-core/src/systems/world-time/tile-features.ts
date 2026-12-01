@@ -117,10 +117,6 @@ export class TileFeatureSystem implements System {
 
       const occupied = occupiedByRegion.get(rid) ?? new Set<string>();
 
-      // Organic mask: only land tiles are plantable (brief 91b). This shrinks the
-      // candidate list vs the old full-bounds scan, which changes how many
-      // cluster.nextFloat() draws fire below — an intentional sim-output shift.
-      // forEachLandTile preserves the y-outer/x-inner scan order.
       const candidates: Array<{ x: number; y: number }> = [];
       forEachLandTile(def, (tx, ty) => {
         if (!occupied.has(`${tx},${ty}`)) candidates.push({ x: tx, y: ty });

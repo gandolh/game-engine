@@ -1,20 +1,3 @@
-/**
- * Todo 2026-07-16 (citadel-ui-pass-tab-reachability): input.ts's window keydown listener
- * forwarded Tab/Enter to uiDispatcher/inspectDispatcher/buildBarDispatcher/settingsDispatcher
- * but NOT siegeDispatcher — so the collapsible "Status" toggle (status-panel.ts) could be
- * focused/activated by mouse and by the a11y-mirror screen-reader path, but NOT by keyboard
- * alone on the canvas. This test pins the fix: siegeDispatcher is now in the same forwarding
- * chain as the others.
- *
- * input.ts pulls in a large module graph (renderer, sim client, terrain, every canvas UI
- * root…) purely for its OTHER event handlers (pointer/wheel/click), none of which this test
- * exercises. Everything except the keydown chain under test is stubbed out — every other
- * dispatcher is a `stubDispatcher()` that never consumes, so the ONLY thing that can make an
- * assertion below pass is siegeDispatcher's own forwarding. siegeDispatcher itself is NOT
- * faked: it's the real `createInputDispatcher` from `@engine/ui` wired to a real
- * `createStatusPanel()` tree (status-panel.ts's own doc explains it's built to be unit-tested
- * this way, without dragging in sim-client.ts's live WebSocket/Worker — see that file).
- */
 import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { createInputDispatcher, button, panel, computeLayout } from "@engine/ui";
 import type { InputDispatcher, A11yMirror, ConsumeResult, ButtonNode } from "@engine/ui";
@@ -23,13 +6,6 @@ import { pendingPlacements } from "./pending-placements";
 import type { PanelPrefs } from "@engine/ui";
 import type { PanelId } from "./hud-panels";
 
-// ---------------------------------------------------------------------------
-// Fakes shared by every OTHER canvas UI root (uiDispatcher/inspect/buildBar/settings/
-// newGame/villager) — always "not consumed", so they never interfere with the assertions
-// below. Declared as `function`s (not `const`s) so they're safely referenceable from the
-// `vi.mock` factories despite Vitest's hoisting of `vi.mock` calls above these declarations
-// (function declarations are hoisted independently of that transform).
-// ---------------------------------------------------------------------------
 function stubDispatcher(): InputDispatcher {
   return {
     pointerMove: (): ConsumeResult => ({ consumed: false }),
@@ -49,7 +25,6 @@ function stubMirror(): A11yMirror {
   return { update: () => {}, setFocus: () => {}, destroy: () => {} };
 }
 
-/** Same shape as status-panel.test.ts's fake — an in-memory PanelPrefs with toggle calls recorded. */
 function makeFakePrefs(defaults: Partial<Record<PanelId, boolean>> = { status: true }): PanelPrefs<PanelId> & {
   readonly toggleCalls: PanelId[];
 } {
@@ -72,30 +47,17 @@ function makeFakePrefs(defaults: Partial<Record<PanelId, boolean>> = { status: t
   };
 }
 
-// Mutable box the "./hud-panels" mock reads through getters, so each test can rebind a FRESH
-// real siegeDispatcher (built from a fresh createStatusPanel + fake prefs) without re-importing
-// input.ts (its module-level `window.addEventListener` registrations must only happen once).
 const refs = vi.hoisted(() => ({
   siegeDispatcher: undefined as InputDispatcher | undefined,
   siegeMirror: undefined as A11yMirror | undefined,
-  // audit-48: rebindable so a test can make the HUD genuinely CONSUME a press and put a real
-  // pointer gesture in flight. Defaults to a never-consuming stub for every other test.
   uiDispatcher: undefined as InputDispatcher | undefined,
-  // 2026-10-09 no-way-back-to-none: the WORLD pointer handlers bail until the camera exists
-  // (`inputReady`), so the right-click tests flip this on; every other suite keeps it off.
   inputReady: false,
-  // 2026-10-09 speed-keys spec: a REAL build-bar dispatcher for the focus cases (stub otherwise).
   buildBarDispatcher: undefined as InputDispatcher | undefined,
   settingsOpen: false,
   inspectOpen: false,
   newGameOpen: false,
 }));
 
-/**
- * The placement singleton + the build-bar setter, faked just far enough for input.ts: `setTool`
- * moves `mode` exactly as build-controls.ts's real one does, and the drag API records whether a
- * run was ended. Hoisted for the same reason as `refs`.
- */
 const fakes = vi.hoisted(() => {
   const placement = {
     mode: "none" as string,
@@ -103,7 +65,6 @@ const fakes = vi.hoisted(() => {
     isDraggingRoad: false,
     lastRouteBlocked: false,
     roadTiles: [] as Array<{ x: number; y: number }>,
-    // A valid 2×2 ghost under the cursor wherever it is (brief 35's placements).
     ghost: vi.fn(() => (placement.mode === "place" ? { tileX: 5, tileY: 6, w: 2, h: 2, valid: true } : null)),
     cursorTile: vi.fn(() => ({ tx: 5, ty: 6 })),
     updateCursor: vi.fn(),
@@ -150,8 +111,6 @@ vi.mock("./dom", () => ({
   siegeA11yMount: null,
   inspectA11yMount: null,
   villagerA11yMount: null,
-  // A real (detached) element so the mirror-<button> keyboard branch is reachable: the speed-key
-  // suite appends it to the document and focuses a button inside it.
   buildBarA11yMount: document.createElement("div"),
   settingsA11yMount: null,
   newGameA11yMount: null,
@@ -188,7 +147,6 @@ vi.mock("./renderer-state", () => ({
   },
 }));
 
-// The clamp has its own test (camera-bounds.test.ts); the fake iso here has no projection to clamp with.
 vi.mock("./camera-bounds", () => ({ clampCenterToMap: (_iso: unknown, x: number, y: number) => ({ x, y }) }));
 
 vi.mock("./placement-wiring", () => ({
@@ -208,8 +166,6 @@ vi.mock("./sim-client", () => ({
   setSpeedAndResume: fakes.setSpeedAndResume,
 }));
 
-// The dispatcher/mirror under test: real @engine/ui plumbing over a real status-panel.ts tree,
-// rebuilt per-test via `refs` (see beforeEach below).
 vi.mock("./hud-panels", () => ({
   get uiDispatcher() {
     return refs.uiDispatcher ?? stubDispatcher();
@@ -260,16 +216,6 @@ vi.mock("./new-game", () => ({
 
 vi.mock("./minimap-wiring", () => ({ minimap: null }));
 
-// Registers input.ts's window/canvas listeners exactly once (module singleton) — the getters in
-// the "./hud-panels" mock above mean each keydown event still reads whatever `refs.siegeDispatcher`
-// currently points to, so per-test rebinding in beforeEach works without re-importing this module.
-//
-// Loaded via a dynamic import (not a static top-level `import "./input"`) — with a static import,
-// ESM evaluates the whole transitive import graph (module instantiation order) before this test
-// file's own hoisted `vi.mock` registrations are guaranteed to have taken effect for every
-// importer, and input.ts's REAL "./sim-client" ends up loading (which constructs a live
-// `CitadelSimClient`/Worker and throws in jsdom). A dynamic import inside `beforeAll` runs after
-// the module is fully evaluated, once all the mocks above are registered.
 beforeAll(async () => {
   await import("./input");
 });
@@ -280,14 +226,8 @@ function dispatchKeydown(key: string, shiftKey = false): KeyboardEvent {
   return evt;
 }
 
-/** `PointerEvent.buttons` bit for a `PointerEvent.button`. */
 const BIT: Record<number, number> = { 0: 1, 1: 4, 2: 2 };
 
-/**
- * A mouse pointer event as a browser sends it (brief 35: the games listen to pointer events, not
- * mouse events). A press carries its button in `button` and `buttons`; a release has none left
- * down; a plain move has `button` -1 and whatever is still `held` in `buttons`.
- */
 function pointer(type: string, x: number, y: number, button = 0, held = 0): PointerEvent {
   const isMove = type === "pointermove";
   const buttons = type === "pointerdown" ? (BIT[button] ?? 0) : type === "pointerup" ? 0 : held;
@@ -319,17 +259,17 @@ describe("input.ts keydown chain — siege/status dispatcher forwarding", () => 
   it("Tab reaches and focuses the Status toggle button via siegeDispatcher", () => {
     const toggleBtn = panel.root.children[0];
     expect(toggleBtn?.kind).toBe("button");
-    expect(refs.siegeDispatcher?.focused()).toBeNull(); // nothing focused yet
+    expect(refs.siegeDispatcher?.focused()).toBeNull();
 
     const evt = dispatchKeydown("Tab");
 
     expect(refs.siegeDispatcher?.focused()?.id).toBe(toggleBtn?.id);
-    expect(evt.defaultPrevented).toBe(true); // the chain preventDefault'd because siege consumed it
+    expect(evt.defaultPrevented).toBe(true);
     expect(siegeMirrorSetFocus).toHaveBeenCalledWith(toggleBtn?.id);
   });
 
   it("Enter activates the focused Status toggle, reaching prefs.toggle('status')", () => {
-    dispatchKeydown("Tab"); // focus the toggle first, same as a real Tab/Enter sequence
+    dispatchKeydown("Tab");
     expect(prefs.toggleCalls).toEqual([]);
 
     const evt = dispatchKeydown("Enter");
@@ -344,23 +284,10 @@ describe("input.ts keydown chain — siege/status dispatcher forwarding", () => 
   });
 });
 
-/**
- * audit-48 — gesture ownership must always be RELEASABLE (Citadel half).
- *
- * `uiPressActive` was claimed on a UI-consumed `mousedown` and cleared only from a CANVAS-bound
- * `mouseup`. Release outside the viewport and the flag stuck `true`, after which the capture-phase
- * `mousemove` stopImmediatePropagation()'d everything: world hover frozen, camera pan dead, build
- * drags impossible, until a full press+release back inside the canvas happened to clear it.
- *
- * Farm's `ui/canvas/ui-host.ts` had the identical bug — the two drifted into it by copying, which
- * is why both are fixed and both are tested. These probe the observable symptom (does a later
- * `mousemove` still reach the world?) rather than the private flag.
- */
 describe("input.ts pointer ownership survives a release outside the canvas (audit-48)", () => {
   let canvas: HTMLCanvasElement;
   let worldSawMove: boolean;
 
-  /** A dispatcher that consumes presses — stands in for a real HUD slider under the cursor. */
   function consumingDispatcher(): InputDispatcher {
     return { ...stubDispatcher(), pointerDown: (): ConsumeResult => ({ consumed: true }) };
   }
@@ -385,13 +312,10 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
 
   afterEach(() => {
     refs.uiDispatcher = undefined;
-    // Leave no gesture in flight for the next test — a wedged flag is precisely the bug.
     window.dispatchEvent(pointer("pointerup", 900, 700));
   });
 
   function probeWorldMove(): () => void {
-    // Bubble phase on the canvas: a capture-phase stopImmediatePropagation() hides the event from
-    // it exactly as it hides it from the real world/camera handlers.
     const onMove = (): void => {
       worldSawMove = true;
     };
@@ -405,7 +329,7 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
     const undo = probeWorldMove();
     canvas.dispatchEvent(pointer("pointerdown", 10, 10));
     canvas.dispatchEvent(pointer("pointermove", 20, 20));
-    expect(worldSawMove).toBe(false); // intended during a real UI drag
+    expect(worldSawMove).toBe(false);
     undo();
   });
 
@@ -415,12 +339,11 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
     canvas.dispatchEvent(pointer("pointermove", 20, 20));
     expect(worldSawMove).toBe(false);
 
-    // Dragged onto the browser chrome and let go there, with no pointer capture — the canvas never sees it.
     window.dispatchEvent(pointer("pointerup", 900, 700));
 
     worldSawMove = false;
     canvas.dispatchEvent(pointer("pointermove", 30, 30));
-    expect(worldSawMove).toBe(true); // was `false` before the fix — the wedge
+    expect(worldSawMove).toBe(true);
     undo();
   });
 
@@ -437,7 +360,6 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
   });
 
   it("the next world CLICK is not eaten after an outside release", () => {
-    // The world acts on the release (brief 35); a bubble-phase listener sees what the world sees.
     let worldSawRelease = false;
     const onUp = (): void => {
       worldSawRelease = true;
@@ -447,8 +369,6 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
     canvas.dispatchEvent(pointer("pointerdown", 10, 10));
     window.dispatchEvent(pointer("pointerup", 900, 700));
 
-    // That gesture ended off the canvas, so ownership must not be left armed to swallow the
-    // player's NEXT real click.
     refs.uiDispatcher = stubDispatcher();
     canvas.dispatchEvent(pointer("pointerdown", 400, 400));
     canvas.dispatchEvent(pointer("pointerup", 400, 400));
@@ -466,7 +386,6 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
     canvas.dispatchEvent(pointer("pointerdown", 10, 10));
     canvas.dispatchEvent(pointer("pointerup", 10, 10));
 
-    // The UI-owned release never reaches the world.
     expect(worldSawRelease).toBe(false);
     canvas.removeEventListener("pointerup", onUp);
   });
@@ -483,7 +402,7 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
   });
 
   it("a WORLD-owned press released outside the canvas leaves the world alone", () => {
-    refs.uiDispatcher = stubDispatcher(); // nothing consumes the press
+    refs.uiDispatcher = stubDispatcher();
     const undo = probeWorldMove();
 
     canvas.dispatchEvent(pointer("pointerdown", 500, 500));
@@ -496,14 +415,6 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
   });
 });
 
-/**
- * sweep-03 — Citadel converges onto `dispatcher.cancelPointer()` (the primitive MateQuest was
- * fixed onto 2026-09-19), replacing `endUiGestureOutsideCanvas`'s hand-rolled replay of the
- * release as a `pointerUp` at a coordinate that might not correspond to anything real. Unlike the
- * `audit-48` suite above (which only needs to observe whether the WORLD sees events again), these
- * probe the WIDGET side directly: a real button behind a real dispatcher, so "click fires" and
- * "nothing left rendering as pressed" are checked on the actual node, not inferred.
- */
 describe("input.ts pointer gestures that end off-canvas — the four acceptance behaviours (sweep-03)", () => {
   let canvas: HTMLCanvasElement;
   let btn: ButtonNode;
@@ -537,7 +448,6 @@ describe("input.ts pointer gestures that end off-canvas — the four acceptance 
 
   afterEach(() => {
     refs.uiDispatcher = undefined;
-    // Leave no gesture in flight for the next test — a wedged flag is precisely the bug.
     window.dispatchEvent(pointer("pointerup", 900, 700));
   });
 
@@ -546,7 +456,7 @@ describe("input.ts pointer gestures that end off-canvas — the four acceptance 
     canvas.dispatchEvent(pointer("pointerup", 10, 10));
 
     expect(activations).toBe(1);
-    expect(btn.state).toBe("hover"); // released while still over it — never "active"
+    expect(btn.state).toBe("hover");
   });
 
   it("press-and-release OUTSIDE the canvas: no click, and nothing left rendering as pressed", () => {
@@ -567,13 +477,8 @@ describe("input.ts pointer gestures that end off-canvas — the four acceptance 
 
   it("drag-out-then-back-in: pointer leaves the canvas mid-press without releasing, returns, and a release over the original widget still activates it", () => {
     canvas.dispatchEvent(pointer("pointerdown", 10, 10));
-    // The pointer leaves the canvas element entirely — with no capture set, a real browser simply
-    // stops delivering mousemove to the canvas; nothing here should cancel the gesture (only an
-    // outside mouseup or a blur does that). Dispatched on `window` (not a descendant of canvas) so
-    // it never reaches the canvas's own capture-phase listener, mirroring that.
     window.dispatchEvent(pointer("pointermove", 900, 700));
 
-    // The pointer comes back over the canvas and over the SAME widget, then releases there.
     canvas.dispatchEvent(pointer("pointermove", 10, 10));
     canvas.dispatchEvent(pointer("pointerup", 10, 10));
 
@@ -582,12 +487,6 @@ describe("input.ts pointer gestures that end off-canvas — the four acceptance 
   });
 });
 
-/**
- * 2026-10-09 citadel-no-way-back-to-no-mode: once a build tool was picked, only the build bar's
- * Cancel (X) returned to "Mode: None". Escape and a still right-click now both leave the tool
- * through the same `setTool("none")` the Cancel button calls (faked here to move `mode` exactly as
- * the real one does, so "the mode label/highlight follow" reduces to `mode === "none"`).
- */
 describe("input.ts — Escape and a still right-click leave the placement tool", () => {
   let canvas: HTMLCanvasElement;
   const TOOLS = ["place", "road", "wall", "demolish", "upgrade"] as const;
@@ -619,7 +518,7 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
     refs.inspectOpen = false;
     refs.newGameOpen = false;
     fakes.placement.mode = "none";
-    canvas.dispatchEvent(new PointerEvent("pointerleave")); // drop any right press left in flight
+    canvas.dispatchEvent(new PointerEvent("pointerleave"));
   });
 
   it.each(TOOLS)("Escape in %s mode returns to none through setTool('none')", (tool) => {
@@ -631,7 +530,7 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
 
   it("Escape mid road drag drops the run: nothing is placed, then or on the release", () => {
     fakes.placement.mode = "road";
-    canvas.dispatchEvent(pointer("pointerdown", 100, 100)); // starts the drag
+    canvas.dispatchEvent(pointer("pointerdown", 100, 100));
     expect(fakes.placement.isDraggingRoad).toBe(true);
 
     dispatchKeydown("Escape");
@@ -641,14 +540,13 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
 
     canvas.dispatchEvent(pointer("pointerup", 140, 100));
     expect(fakes.sendCommand).not.toHaveBeenCalled();
-    // The cancelled press's release lands in "none" mode; it must not inspect what is under it.
     expect(fakes.openInspectAtTile).not.toHaveBeenCalled();
   });
 
   it.each(TOOLS)("a still right-click in %s mode returns to none", (tool) => {
     fakes.placement.mode = tool;
     canvas.dispatchEvent(pointer("pointerdown", 200, 200, 2));
-    canvas.dispatchEvent(pointer("pointerup", 202, 201, 2)); // within the slop
+    canvas.dispatchEvent(pointer("pointerup", 202, 201, 2));
     expect(fakes.setTool).toHaveBeenCalledWith("none");
     expect(fakes.placement.mode).toBe("none");
   });
@@ -658,7 +556,7 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
     canvas.dispatchEvent(pointer("pointerdown", 200, 200, 2));
     canvas.dispatchEvent(pointer("pointermove", 260, 230, 2, BIT[2]));
     canvas.dispatchEvent(pointer("pointerup", 260, 230, 2));
-    expect(fakes.camera.setCenter).toHaveBeenCalled(); // it panned
+    expect(fakes.camera.setCenter).toHaveBeenCalled();
     expect(fakes.setTool).not.toHaveBeenCalled();
     expect(fakes.placement.mode).toBe("road");
   });
@@ -674,9 +572,7 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
 
   it("a right release mid left road drag never commits the run", () => {
     fakes.placement.mode = "road";
-    canvas.dispatchEvent(pointer("pointerdown", 100, 100)); // left: drag starts
-    // A second button mid-gesture is a pointermove with `button` set (pointer events send one
-    // pointerdown per gesture): the right goes down, drags, and comes up while the left holds.
+    canvas.dispatchEvent(pointer("pointerdown", 100, 100));
     canvas.dispatchEvent(
       new PointerEvent("pointermove", {
         clientX: 150,
@@ -688,7 +584,7 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
         bubbles: true,
       }),
     );
-    canvas.dispatchEvent(pointer("pointermove", 220, 100, 0, 3)); // right-drag pans
+    canvas.dispatchEvent(pointer("pointermove", 220, 100, 0, 3));
     canvas.dispatchEvent(
       new PointerEvent("pointermove", {
         clientX: 220,
@@ -700,10 +596,10 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
         bubbles: true,
       }),
     );
-    expect(fakes.camera.setCenter).toHaveBeenCalled(); // it panned
+    expect(fakes.camera.setCenter).toHaveBeenCalled();
     expect(fakes.sendCommand).not.toHaveBeenCalled();
-    expect(fakes.placement.isDraggingRoad).toBe(true); // the left drag is still live
-    canvas.dispatchEvent(pointer("pointerup", 220, 100)); // the left release commits it, as before
+    expect(fakes.placement.isDraggingRoad).toBe(true);
+    canvas.dispatchEvent(pointer("pointerup", 220, 100));
     expect(fakes.sendCommand).toHaveBeenCalledWith(expect.objectContaining({ type: "placeRoad" }));
   });
 
@@ -739,13 +635,6 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
   });
 });
 
-/**
- * 2026-10-09 citadel-speed-keys-ignored-with-build-bar-focus. Reproduced in Chromium: after one Tab,
- * 1/2/4 and Space did nothing. The Tab is forwarded to EVERY root's dispatcher, so it focuses the
- * Status toggle too, and the Status mirror has no focus bridge back to its dispatcher — that focus
- * never clears, and the sim-key handler stood down whenever the HUD or Status dispatcher had one.
- * These tests use REAL dispatchers for the build bar and the Status panel, so that trap is live.
- */
 describe("input.ts — speed keys and Space whichever root holds focus", () => {
   let canvas: HTMLCanvasElement;
   let mount: HTMLElement;
@@ -801,7 +690,7 @@ describe("input.ts — speed keys and Space whichever root holds focus", () => {
   it("dispatcher path, bar focused by Tab: 1, 2 and 4 change the speed", () => {
     dispatchKeydown("Tab");
     expect(refs.buildBarDispatcher?.focused()).not.toBeNull();
-    expect(refs.siegeDispatcher?.focused()).not.toBeNull(); // the same Tab focused Status too — the trap
+    expect(refs.siegeDispatcher?.focused()).not.toBeNull();
     dispatchKeydown("1");
     dispatchKeydown("2");
     dispatchKeydown("4");
@@ -833,7 +722,7 @@ describe("input.ts — speed keys and Space whichever root holds focus", () => {
   });
 
   it("mirror-button path: with a real toolbar <button> focused, 2 sets the speed and Space pauses", () => {
-    dispatchKeydown("Tab"); // leaves Status with stale dispatcher focus, as in the browser
+    dispatchKeydown("Tab");
     document.body.append(mount);
     const btn = document.createElement("button");
     btn.textContent = "House";
@@ -845,7 +734,6 @@ describe("input.ts — speed keys and Space whichever root holds focus", () => {
     const space = keyOn(btn, " ");
     expect(fakes.setSpeedAndResume).toHaveBeenCalledWith(2);
     expect(fakes.togglePause).toHaveBeenCalledTimes(1);
-    // Default prevented on keydown, so the native button does not also take Space as a click.
     expect(space.defaultPrevented).toBe(true);
   });
 
@@ -869,18 +757,9 @@ describe("input.ts — speed keys and Space whichever root holds focus", () => {
   });
 });
 
-/**
- * Brief 35 — "a click shows but doesn't act, and lags" (the owner, 2026-11-29). The Playwright loop in
- * corpus/verify/2026-12-01-click-acts-at-once/ found it on the built game: a press, a 2 px move and a
- * release on a build-bar button pressed the button and did nothing (the dispatcher took any movement for
- * a drag), so the next world click placed nothing either; and a placement showed nothing until the sim's
- * tick, then eased in from nothing. These are the loop's gestures, kept as the regression: a REAL
- * build-bar dispatcher, the world on the release, and the stamp that shows before the sim answers.
- */
 describe("input.ts — a click on the canvas acts, and acts at once (brief 35)", () => {
   let canvas: HTMLCanvasElement;
   let house: ButtonNode;
-  /** The House button's centre, in the bar laid out at (0, 500). */
   const HX = 50;
   const HY = 520;
 
@@ -905,7 +784,7 @@ describe("input.ts — a click on the canvas acts, and acts at once (brief 35)",
     house = button("House", {
       layout: { width: 100, height: 40 },
       onActivate: () => {
-        fakes.placement.mode = "place"; // what build-controls' selectBuild does to the mode
+        fakes.placement.mode = "place";
       },
     });
     const bar = panel({ width: 120, height: 50 }, [house]);
@@ -949,9 +828,8 @@ describe("input.ts — a click on the canvas acts, and acts at once (brief 35)",
   it("the command goes on the release, and the placement shows on its frame: a stamp before the sim answers", () => {
     click(HX, HY);
     canvas.dispatchEvent(pointer("pointerdown", 400, 300));
-    expect(placements()).toHaveLength(0); // nothing on the press
+    expect(placements()).toHaveLength(0);
     canvas.dispatchEvent(pointer("pointerup", 400, 300));
-    // Both happened inside the release's own handler: the next frame draws the stamp.
     expect(fakes.sendCommand).toHaveBeenCalledWith({
       type: "placeBuilding",
       payload: { buildingType: "house", x: 5, y: 6 },
@@ -968,7 +846,7 @@ describe("input.ts — a click on the canvas acts, and acts at once (brief 35)",
   it("afterhud: a world click right after a right-click on the HUD places", () => {
     click(HX, HY);
     click(HX, HY, 2);
-    expect(fakes.placement.mode).toBe("place"); // a right-click on the bar is the bar's, not a still world right-click
+    expect(fakes.placement.mode).toBe("place");
     click(400, 300);
     expect(placements()).toHaveLength(1);
   });
@@ -1001,7 +879,7 @@ describe("input.ts — a click on the canvas acts, and acts at once (brief 35)",
   it("a world press released off the canvas (a captured pointer) places nothing", () => {
     click(HX, HY);
     canvas.dispatchEvent(pointer("pointerdown", 400, 300));
-    canvas.dispatchEvent(pointer("pointerup", 900, 300)); // the capture brings it back to the canvas
+    canvas.dispatchEvent(pointer("pointerup", 900, 300));
     expect(placements()).toHaveLength(0);
   });
 

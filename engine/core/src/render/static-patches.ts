@@ -1,15 +1,3 @@
-/**
- * Static-layer patches: the pure half (no GL, no canvas), tested headlessly.
- *
- * One texture caps a static layer at the device's `MAX_TEXTURE_SIZE`. Past that the layer is
- * cut into a grid of **patches** (corpus glossary): fixed-size squares, each its own texture,
- * each baked from its own world region the first time it comes into view, and freed again once
- * the camera is far from it. GPU memory then follows the view, not the world.
- *
- * This module decides the grid, which patches a view needs, which to bake ahead (one ring
- * round the view) and which to free (two rings out or further). The GL half is
- * `webgl2/static-layer-pass.ts`.
- */
 import type { Sprite } from "./sprite-types";
 import type { StaticRegion } from "./static-region";
 
@@ -117,7 +105,6 @@ export interface PatchPlan {
   readonly evict: readonly number[];
 }
 
-/** How many patches a live patch is from the view range (Chebyshev distance; 0 inside it). */
 function ringDistance(grid: PatchGrid, key: number, range: PatchRange): number {
   const col = key % grid.cols;
   const row = Math.floor(key / grid.cols);

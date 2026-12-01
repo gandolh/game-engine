@@ -1,10 +1,3 @@
-/**
- * Real-structure tests for `HollowSocialActSystem`, exercising the actual
- * production class directly over a hand-built World (mirrors
- * family/pairbond-system.test.ts's / community/dynamics.test.ts's harness
- * pattern) — intentions are injected directly (dispatch 6b's deliberation,
- * which CHOOSES these verbs, is out of scope here; see the brief).
- */
 import { describe, it, expect } from "vitest";
 import { World, MessageBus, createRng, type Intention } from "@engine/core";
 import { makeNeed } from "@engine/core/agent";
@@ -57,9 +50,6 @@ function spawnAgent(
   } satisfies HollowEntity) as Agent;
 }
 
-/** A harness with no resource nodes and an empty community registry — the
- *  verbs that need those (`help_labor`, `share`) build their own harness
- *  with the real thing instead (see below). */
 function makeHarness(opts?: {
   stealDetectionProb?: number;
   attackLethalityProb?: number;
@@ -153,7 +143,7 @@ describe("HollowSocialActSystem", () => {
     });
     selfActor.intentions!.queue[0]!.data.targetId = selfActor.id;
     h.step();
-    expect(selfActor.inventory!.goods[GOOD_FOOD]).toBe(5); // untouched
+    expect(selfActor.inventory!.goods[GOOD_FOOD]).toBe(5);
   });
 
   it("share: contributes to the actor's community stockpile and drops the actor's inventory; no-op when unaffiliated", () => {
@@ -176,7 +166,7 @@ describe("HollowSocialActSystem", () => {
       intention: { kind: "share", data: { good: GOOD_MATERIALS, amount: 5 }, priority: 1 },
     });
     h.step();
-    expect(unaffiliated.inventory!.goods[GOOD_MATERIALS]).toBe(5); // untouched -- no community to share into
+    expect(unaffiliated.inventory!.goods[GOOD_MATERIALS]).toBe(5);
   });
 
   it("help_labor: target inventory and wealth increase; the actor's own inventory never gains the produced goods", () => {
@@ -216,22 +206,20 @@ describe("HollowSocialActSystem", () => {
       intention: { kind: "teach", data: { targetId: 0, skill: "material" }, priority: 1 },
     });
     const learner = h.spawn({ skillMaterial: 0.1 });
-    learner.genome = flatGenome(0.3); // low aptitude cap
+    learner.genome = flatGenome(0.3);
     teacher.intentions!.queue[0]!.data.targetId = learner.id;
 
     h.step();
     const after1 = learner.skills!.byKind["material"]!;
     expect(after1).toBeGreaterThan(0.1);
-    expect(after1).toBeLessThanOrEqual(0.3); // never exceeds the learner's own aptitude cap
+    expect(after1).toBeLessThanOrEqual(0.3);
 
-    // Run it many more times -- it should converge at/under the cap, never past it.
     for (let i = 0; i < 50; i++) {
       teacher.intentions!.queue = [{ kind: "teach", data: { targetId: learner.id, skill: "material" }, priority: 1 }];
       h.step(i + 1);
     }
     expect(learner.skills!.byKind["material"]!).toBeLessThanOrEqual(0.3);
 
-    // A teacher who is NOT better than the learner is a no-op.
     const equalSkillTeacher = h.spawn({
       skillMaterial: 0.3,
       intention: { kind: "teach", data: { targetId: 0, skill: "material" }, priority: 1 },
@@ -265,12 +253,10 @@ describe("HollowSocialActSystem", () => {
     expect(accepted).toHaveLength(1);
     expect((accepted[0]!.body as unknown as TradeBody).accepted).toBe(true);
 
-    // Tick again with an empty queue -- no double-settle (nothing left to settle).
     h.step(1);
     expect(actor.inventory!.goods[GOOD_FOOD]).toBe(5);
     expect(actor.inventory!.goods[GOOD_MATERIALS]).toBe(3);
 
-    // A target that lacks the wanted goods -- rejected, no swap.
     const actor2 = h.spawn({
       goods: { [GOOD_FOOD]: 10 },
       intention: {
@@ -279,10 +265,10 @@ describe("HollowSocialActSystem", () => {
         priority: 1,
       },
     });
-    const target2 = h.spawn({}); // no materials at all
+    const target2 = h.spawn({});
     actor2.intentions!.queue[0]!.data.targetId = target2.id;
     h.step(2);
-    expect(actor2.inventory!.goods[GOOD_FOOD]).toBe(10); // unchanged
+    expect(actor2.inventory!.goods[GOOD_FOOD]).toBe(10);
     expect(target2.inventory!.goods[GOOD_MATERIALS] ?? 0).toBe(0);
     const rejections = h.events.filter(
       (e) => e.ontology === ONT_SOCIAL.TRADE && (e.body as unknown as TradeBody).accepted === false,
@@ -312,7 +298,7 @@ describe("HollowSocialActSystem", () => {
     undetected.step();
     expect(thief2.inventory!.goods[GOOD_FOOD]).toBe(6);
     expect(victim2.inventory!.goods[GOOD_FOOD]).toBe(4);
-    expect(victim2.relationships!.byId.get(thief2.id) ?? 0.5).toBe(0.5); // untouched (still neutral)
+    expect(victim2.relationships!.byId.get(thief2.id) ?? 0.5).toBe(0.5);
     expect(undetected.events.some((e) => e.ontology === ONT_SOCIAL.STEAL_DETECTED)).toBe(false);
   });
 
@@ -326,7 +312,7 @@ describe("HollowSocialActSystem", () => {
 
     expect(target.inventory!.goods[GOOD_MATERIALS]).toBeCloseTo(40 * (1 - SABOTAGE_DESTROY_FRACTION), 6);
     expect(target.skills!.byKind["material"]!).toBeCloseTo(0.5 - SABOTAGE_SKILL_PENALTY, 6);
-    expect(target.relationships!.byId.get(saboteur.id)!).toBeLessThan(0.5); // detected (prob forced to 1)
+    expect(target.relationships!.byId.get(saboteur.id)!).toBeLessThan(0.5);
   });
 
   it("rumor: no direct effect on the actor or target themselves (third-party fan-out is social/witness-system.ts's job)", () => {

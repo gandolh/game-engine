@@ -248,7 +248,6 @@ describe("RunRegistry — late-join replay", () => {
     const parsed = late.sentParsed();
     expect(parsed[0]).toEqual({ type: "attach", owner: false });
 
-    // The cached message, grid and all (corpus brief 34: a late joiner gets the same form).
     const staticReceived = parsed.find((m) => m.type === "static-layer");
     expect(staticReceived).toEqual(staticMsg);
 
@@ -343,11 +342,6 @@ describe("RunRegistry — zero-socket reaping", () => {
 
 describe("RunRegistry — double-init on one socket", () => {
   it("a socket that re-inits has its previous run reaped IMMEDIATELY, not after the grace", () => {
-    // CONTRACT CHANGE, audit-42: this used to arm the 10 s reap grace. The grace exists so a
-    // GENUINELY DETACHED socket can reconnect and find its world still ticking — a socket that is
-    // right here re-`init`ing is not coming back to the old run, and holding it (plus its tick
-    // interval, plus a 21-farmer world) for another 10 s is what let an init loop mint runs faster
-    // than the reaper could free them.
     vi.useFakeTimers();
     const { registry, stubs } = makeRegistry(100);
     const socket = new FakeSocket();
@@ -359,7 +353,6 @@ describe("RunRegistry — double-init on one socket", () => {
     registry.attachInit(socket, makeInit(2));
     const secondKey = registry.runKeyFor(makeInit(2));
 
-    // No timer advance: the old run is already gone and its host already stopped.
     expect(registry.getRun(firstKey)).toBeUndefined();
     expect(stubs[0]!.stopped).toBe(true);
     expect(registry.getRun(secondKey)?.sockets.has(socket)).toBe(true);
@@ -373,15 +366,13 @@ describe("RunRegistry — double-init on one socket", () => {
   });
 
   it("re-init does NOT reap a run another socket is still attached to", () => {
-    // The immediate reap must be scoped to an EMPTIED run — a shared run keeps ticking for the
-    // peers left on it.
     vi.useFakeTimers();
     const { registry, stubs } = makeRegistry(100);
     const a = new FakeSocket();
     const b = new FakeSocket();
 
     registry.attachInit(a, makeInit(1));
-    registry.attachInit(b, makeInit(1)); // same run key — both on run 1
+    registry.attachInit(b, makeInit(1));
     const firstKey = registry.runKeyFor(makeInit(1));
     expect(registry.getRun(firstKey)?.sockets.size).toBe(2);
 
@@ -395,7 +386,6 @@ describe("RunRegistry — double-init on one socket", () => {
   });
 
   it("a genuinely detached socket still gets its full reconnect grace", () => {
-    // The behaviour the grace was FOR — unchanged.
     vi.useFakeTimers();
     const { registry, stubs } = makeRegistry(100);
     const socket = new FakeSocket();
@@ -403,7 +393,7 @@ describe("RunRegistry — double-init on one socket", () => {
     registry.attachInit(socket, makeInit(1));
     const key = registry.runKeyFor(makeInit(1));
 
-    registry.detach(socket); // socket closed, not re-initing
+    registry.detach(socket);
 
     expect(registry.getRun(key)).toBeDefined();
     expect(stubs[0]!.stopped).toBe(false);
@@ -432,13 +422,11 @@ describe("RunRegistry — concurrent-run cap (audit-42)", () => {
     expect(refusal).not.toBeNull();
     expect(refusal!.code).toBe("run-limit");
     expect(registry.runCount()).toBe(3);
-    // No half-built run left behind: no host was constructed, and the key is absent.
     expect(stubs.length).toBe(hostsBefore);
     expect(registry.getRun(registry.runKeyFor(makeInit(99)))).toBeUndefined();
   });
 
   it("an init LOOP with fresh clientIds cannot outgrow the cap", () => {
-    // The actual attack (and the accidental N-tabs case): one socket, a new clientId each time.
     const { registry } = makeRegistry(100, { maxRuns: 3 });
     let refusals = 0;
 
@@ -452,7 +440,6 @@ describe("RunRegistry — concurrent-run cap (audit-42)", () => {
   });
 
   it("attaching to an EXISTING run is never refused, even at the cap", () => {
-    // The cap counts worlds, not sockets — a spectator joining a live run costs nothing.
     const { registry } = makeRegistry(100, { maxRuns: 2 });
     const a = new FakeSocket();
     const b = new FakeSocket();

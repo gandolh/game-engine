@@ -1,26 +1,3 @@
-// gates.mjs — the full pre-commit gate sequence, run locally.
-//
-// This is the sequence that used to run in a GitHub Actions workflow
-// (`.github/workflows/ci.yml`, removed 2026-09-19 at the user's request). The
-// workflow is gone; the CHECKS are not, because the thing that made them
-// valuable was never GitHub — it was the STARTUP SMOKES. `npm run typecheck`
-// and `npm run test` both stayed green through a `.glsl` dynamic-import break
-// that made every Node consumer of the renderer throw at import time
-// (corpus/wiki/decisions.md -> Renderer). Only actually STARTING the real
-// entry points caught it, and only these smokes do that.
-//
-// Run it with `npm run gates`. Nothing schedules it — that is now a human's
-// job, which is a real downgrade and is recorded as one in corpus.
-//
-// The budgets are deliberately tiny (1 day / 1 year at 20 ticks per day): the
-// question each smoke answers is "does this entry point still start and exit
-// 0", NOT "is the simulation good". Keep them small — this box is constrained
-// and a slow gate is a skipped gate.
-//
-// `sim:hollow` takes MAX_YEARS, not MAX_DAYS/TICKS_PER_DAY like the other two
-// sims: tools/hollow-sim reads a different env var for run length
-// (tools/hollow-sim/src/env.ts), and passing MAX_DAYS to it silently no-ops
-// into a full-length run.
 import { spawnSync } from "node:child_process";
 
 /** @type {{ name: string, cmd: string, env?: Record<string,string> }[]} */
@@ -55,7 +32,6 @@ for (const step of steps) {
     env: { ...process.env, ...step.env },
   });
   const secs = ((Date.now() - started) / 1000).toFixed(1);
-  // Keep going after a failure: one red gate should not hide the other seven.
   if (res.status !== 0) {
     failed.push(step.name);
     console.log(`\n✗ ${step.name} FAILED (exit ${res.status}) after ${secs}s`);

@@ -33,8 +33,6 @@ describe("dayFraction", () => {
     }
   });
 
-  // audit-62: Farm's copy lacked this guard, so it divided by zero and returned NaN — which then
-  // compared false against every phase threshold and silently reported "night" forever.
   it("returns 0, not NaN, for a degenerate ticksPerDay", () => {
     for (const bad of [0, -1, NaN, -0]) {
       expect(dayFraction(5, bad), `ticksPerDay=${String(bad)}`).toBe(0);
@@ -43,8 +41,6 @@ describe("dayFraction", () => {
 });
 
 describe("nightFactor / daylightFactor — the named polarity pair (audit-62)", () => {
-  // THE test of this brief. Three games defined this curve with two opposite signs under names
-  // that did not make the difference obvious; these pin which is which, by value.
   it("nightFactor is 1 at midnight and 0 at noon", () => {
     expect(nightFactor(0)).toBeCloseTo(1, 10);
     expect(nightFactor(0.5)).toBeCloseTo(0, 10);

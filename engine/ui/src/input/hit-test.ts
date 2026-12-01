@@ -24,8 +24,6 @@ import { isFocusable } from "./focus";
 
 /** Is `node` itself a valid hit target (vs. transparent to the pointer)? */
 export function isHittable(node: UINode): boolean {
-  // Interactive leaves (focusable nodes) always capture the pointer — use isFocusable so both
-  // lists stay in sync; adding a new interactive kind only requires updating focus.ts.
   if (isFocusable(node)) return true;
   if (isContainer(node)) return node.background;
   return false;
@@ -43,7 +41,6 @@ function contains(rect: Rect, x: number, y: number): boolean {
 export function hitTest(root: UINode, x: number, y: number): UINode | null {
   if (!contains(root.rect, x, y)) return null;
 
-  // Front-to-back: later siblings draw on top, so test them first.
   if (isContainer(root)) {
     for (let i = root.children.length - 1; i >= 0; i -= 1) {
       const hit = hitTest(root.children[i]!, x, y);

@@ -1,42 +1,3 @@
-/**
- * HollowShockSystem — chunk hollow-11a's deterministic environmental-shock
- * engine. Owns three things: the PENDING queue (interventions scheduled for
- * a future tick boundary), the replayable `interventionLog` (every
- * intervention ever scheduled, in schedule order), and the ACTIVE-window
- * bookkeeping for famine/boom/plague (disaster is a one-shot — no window).
- *
- * ── stage placement (see sim-bootstrap.ts) ───────────────────────────────
- * Registered in its OWN "SHOCK" stage, the very FIRST stage of the tick —
- * before PERCEIVE. Two reasons:
- *   1. "Shocks apply at a tick boundary only" (the brief's hard rule) — this
- *      is the ONLY place in the whole tick a shock is ever applied, never
- *      mid-tick, so it's always deterministically ordered w.r.t. every
- *      other system and w.r.t. the `interventionLog`.
- *   2. Running before PERCEIVE means THIS tick's agents already perceive the
- *      post-shock world (a famine's reduced regen, a disaster's zeroed
- *      node, a plague's drained need) — a shock scheduled to apply at tick N
- *      is visible to tick N's deliberation, not tick N+1's.
- *
- * ── determinism / replay ──────────────────────────────────────────────────
- * All randomness comes from `shockRng` (`rng.fork("shock")`, carved out
- * UNCONDITIONALLY at bootstrap, right after `personaRng` — see
- * sim-bootstrap.ts) — a SEPARATE fork from `personaRng`, so scheduling
- * shocks never perturbs persona-authoring's draw sequence or vice versa. A
- * disaster's victim-node pick draws from `shockRng.fork(`${tick}:${seq}`)` —
- * keyed by the intervention's OWN (tick, seq) pair, not by its position
- * relative to other scheduled shocks — so replaying the exact same
- * `interventionLog` (same tick/seq pairs, same order) reproduces the exact
- * same victim pick byte-for-byte, whether the interventions were scheduled
- * live (`schedule`) or loaded wholesale from a prior run's log (`loadLog`,
- * the replay path).
- *
- * famine/boom SET (not add to) `ResourceWorld`'s regen multiplier for a
- * `[tick, tick+durationTicks)` window; every tick this system recomputes
- * each resource kind's multiplier FROM SCRATCH as the product of every
- * still-active famine/boom factor targeting that kind (1 if none active) —
- * a stateless recompute rather than "set once, revert on expiry", so
- * overlapping or back-to-back shocks never leave a stale multiplier behind.
- */
 import type { SimContext, System, World, MessageBus, Rng } from "@engine/core";
 import { PERFORMATIVE, replenishNeed } from "@engine/core/agent";
 import type { HollowEntity } from "../components";
@@ -78,26 +39,12 @@ export class HollowShockSystem implements System {
     this.shockRng = shockRng;
   }
 
-  /** Live scheduling API (`BootedHollowSim.scheduleShock`) — enqueues
-   *  `shock` to apply at `applyTick` (the NEXT tick boundary, per the
-   *  caller), assigns the next `seq`, and appends it to the replayable log
-   *  immediately (not deferred to apply time), so a caller can inspect/
-   *  export `interventionLog` even before the shock has fired. */
   schedule(shock: Shock, applyTick: number): Intervention {
     const intervention: Intervention = { seq: this.nextSeq++, tick: applyTick, shock };
     this.enqueue(intervention);
     return intervention;
   }
 
-  /**
-   * Replay path (`BootedHollowSim.loadInterventionLog`) — seeds the pending
-   * queue + log from a PRIOR run's exact `interventionLog` (same tick/seq
-   * pairs, same order), and fast-forwards `nextSeq` past the highest loaded
-   * `seq` so any further LIVE `schedule` calls on this sim don't collide
-   * with a replayed one. Entries whose `tick` has already passed (a caller
-   * replaying onto a sim that isn't fresh) are silently skipped — a tick
-   * boundary that's already gone can never be re-applied.
-   */
   loadLog(entries: readonly Intervention[], currentTick: number): void {
     for (const entry of entries) {
       if (entry.tick < currentTick) continue;
@@ -121,8 +68,6 @@ export class HollowShockSystem implements System {
     const due = this.pendingByTick.get(ctx.tick);
     if (due) {
       this.pendingByTick.delete(ctx.tick);
-      // Same-tick shocks apply in `seq` (schedule) order — deterministic
-      // regardless of any Map/array insertion nuance.
       for (const intervention of [...due].sort((a, b) => a.seq - b.seq)) {
         this.applyOne(intervention);
       }
@@ -159,16 +104,13 @@ export class HollowShockSystem implements System {
 
   private applyDisaster(resourceKind: ResourceKind, tick: number, seq: number): void {
     const candidates = this.resources.nodes.filter((n) => n.kind === resourceKind);
-    if (candidates.length === 0) return; // no node of that kind exists — nothing to destroy
+    if (candidates.length === 0) return;
     const pickRng = this.shockRng.fork(`${tick}:${seq}`);
     const victim = pickRng.pick(candidates);
     this.resources.destroyNode(victim.id);
   }
 
   private recomputeRegenMultipliers(tick: number): void {
-    // Prune windows whose LAST active tick has passed — a window covers
-    // `[applyTick, applyTick + durationTicks)`, so it's dead once
-    // `endTick <= tick`.
     for (let i = this.activeWindows.length - 1; i >= 0; i--) {
       if (this.activeWindows[i]!.endTick <= tick) this.activeWindows.splice(i, 1);
     }

@@ -1,9 +1,3 @@
-/**
- * MateQuest M4a — `run/loot.ts` unit tests
- * (corpus/todos/2026-07-23-mathquest-M4a-progression-loot.md). M4b
- * (corpus/todos/2026-07-23-mathquest-M4b-lifelines.md) extends this with lifeline-grant coverage
- * at the bottom of the file.
- */
 import { describe, it, expect } from "vitest";
 import { createRng } from "@engine/core";
 import { foldItemBonus, rollLoot, toItemView, type Item, type LootTier } from "./loot";
@@ -41,10 +35,6 @@ describe("rollLoot", () => {
   });
 
   it("every offered item carries a non-empty bonus OR a lifeline grant (M4b: pure-lifeline items have bonus:{})", () => {
-    // Pre-M4b every item had a non-empty stat bonus. M4b intentionally adds pure-lifeline items
-    // (bonus:{}, a lifeline grant instead) to both pools — so the invariant widens to "carries
-    // SOME grant" rather than "carries a stat bonus", without weakening into a tautology (an item
-    // with neither would still fail this).
     for (const tier of TIERS) {
       const items = rollLoot(createRng(3).fork(`b:${tier}`), tier);
       for (const item of items) {
@@ -55,8 +45,6 @@ describe("rollLoot", () => {
   });
 
   it("boss rolls skew toward the two-stat 'better' pool more than plain combat rolls", () => {
-    // A statistical check, not an exact one — sample many rolls per tier and compare the average
-    // number of stats granted per offered item (better-pool items grant 2, common-pool 1).
     function avgStatCount(tier: LootTier, samples: number): number {
       let total = 0;
       let count = 0;
@@ -88,7 +76,7 @@ describe("toItemView", () => {
 
   it('(M5 i18n) picks the EN name under "en", the RO name under "ro"/default', () => {
     const item: Item = { id: "x", name: "Sabie", nameEn: "Sword", bonus: { atk: 1 } };
-    expect(toItemView(item).name).toBe("Sabie"); // default = RO
+    expect(toItemView(item).name).toBe("Sabie");
     expect(toItemView(item, "ro").name).toBe("Sabie");
     expect(toItemView(item, "en").name).toBe("Sword");
   });
@@ -134,7 +122,7 @@ describe("foldItemBonus", () => {
     const before = { atk: 1, maxHp: 0, block: 0, heal: 0 };
     const snapshot = { ...before };
     const after = foldItemBonus(before, { atk: 2, heal: 1 });
-    expect(before).toEqual(snapshot); // pure — input untouched
+    expect(before).toEqual(snapshot);
     expect(after).toEqual({ atk: 3, maxHp: 0, block: 0, heal: 1 });
   });
 
@@ -143,10 +131,6 @@ describe("foldItemBonus", () => {
     expect(foldItemBonus(stats, {})).toEqual(stats);
   });
 });
-
-// =================================================================================================
-// M4c — blueprint-widened loot (corpus/todos/2026-07-23-mathquest-M4c-persistent-mastery.md)
-// =================================================================================================
 
 describe("rollLoot — M4c extraPool", () => {
   const BLUEPRINT_ITEM: Item = {
@@ -165,8 +149,6 @@ describe("rollLoot — M4c extraPool", () => {
   });
 
   it("a non-empty extraPool CAN be offered (widens the better pool, doesn't just get ignored)", () => {
-    // The extra item is drawn deterministically for SOME seed once the better pool is favored
-    // heavily enough (boss tier) — search a small seed range for one that offers it.
     let found = false;
     for (let seed = 1; seed <= 200 && !found; seed++) {
       const items = rollLoot(createRng(seed), "boss", [BLUEPRINT_ITEM]);

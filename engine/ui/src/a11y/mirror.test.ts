@@ -5,19 +5,16 @@ import { createA11yMirror } from "./mirror";
 
 beforeEach(() => resetNodeIds());
 
-/** Mount element, in the jsdom document so focus/AT semantics behave. */
 function mount(): HTMLElement {
   const el = document.createElement("div");
   document.body.appendChild(el);
   return el;
 }
 
-/** The mirror's root landmark (first child of the mount). */
 function root(host: HTMLElement): HTMLElement {
   return host.firstElementChild as HTMLElement;
 }
 
-/** All mirror buttons under the host, in DOM (tab) order. */
 function buttons(host: HTMLElement): HTMLButtonElement[] {
   return Array.from(host.querySelectorAll("button"));
 }
@@ -44,7 +41,6 @@ describe("a11y mirror — tree → DOM", () => {
 
     const region = host.querySelector('[role="region"][aria-label="Inventory"]');
     expect(region).not.toBeNull();
-    // The heading label is consumed, so no <p> for it.
     expect(host.querySelectorAll("p").length).toBe(0);
     mirror.destroy();
   });
@@ -92,7 +88,7 @@ describe("a11y mirror — same command path", () => {
 
     const btn = buttons(host)[0]!;
     expect(btn.disabled).toBe(true);
-    btn.click(); // native: no-op while disabled
+    btn.click();
     expect(onActivate).not.toHaveBeenCalled();
     mirror.destroy();
   });
@@ -127,7 +123,7 @@ describe("a11y mirror — reconciliation", () => {
 
     btn.label = "New";
     mirror.update(tree);
-    expect(buttons(host)[0]).toBe(el); // same DOM node
+    expect(buttons(host)[0]).toBe(el);
     expect(el.textContent).toBe("New");
     mirror.destroy();
   });
@@ -145,7 +141,7 @@ describe("a11y mirror — reconciliation", () => {
     mirror.update(tree);
     expect(buttons(host).map((x) => x.textContent)).toEqual(["A", "B"]);
 
-    tree.children = [b]; // drop A
+    tree.children = [b];
     mirror.update(tree);
     expect(buttons(host).map((x) => x.textContent)).toEqual(["B"]);
     mirror.destroy();
@@ -162,7 +158,7 @@ describe("a11y mirror — reconciliation", () => {
     tree.children = [b, a];
     mirror.update(tree);
     expect(buttons(host).map((x) => x.textContent)).toEqual(["B", "A"]);
-    expect(buttons(host).length).toBe(2); // no duplicates
+    expect(buttons(host).length).toBe(2);
     mirror.destroy();
   });
 
@@ -202,7 +198,7 @@ describe("a11y mirror — focus bridge", () => {
 
     mirror.setFocus(btn.id);
     expect(document.activeElement).toBe(buttons(host)[0]);
-    expect(onFocusNode).not.toHaveBeenCalled(); // suppressed: framework-originated
+    expect(onFocusNode).not.toHaveBeenCalled();
     mirror.destroy();
   });
 
@@ -267,7 +263,7 @@ describe("a11y mirror — slider", () => {
     mirror.update(panel({}, [s]));
     const input = host.querySelector('input[type="range"]') as HTMLInputElement;
     expect(input.value).toBe("70");
-    expect(onChange).not.toHaveBeenCalled(); // patch must not feed back
+    expect(onChange).not.toHaveBeenCalled();
     mirror.destroy();
   });
 
@@ -282,7 +278,6 @@ describe("a11y mirror — slider", () => {
   });
 
   it("out-of-step input value is snapped before writing node.value and firing onChange", () => {
-    // Slider: min=0, max=1, step=0.1. A native input value of "0.15" should snap to 0.1 or 0.2.
     const onChange = vi.fn();
     const s = slider({ min: 0, max: 1, value: 0, step: 0.1, onChange });
     const host = mount();
@@ -293,10 +288,8 @@ describe("a11y mirror — slider", () => {
     input.value = "0.15";
     input.dispatchEvent(new Event("input"));
 
-    // 0.15 snaps to 0.1 or 0.2 (nearest step); either is acceptable, but NOT 0.15.
     expect(s.value).not.toBeCloseTo(0.15, 5);
     expect(s.value === 0.1 || s.value === 0.2).toBe(true);
-    // onChange must receive the snapped node.value, not the raw 0.15.
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0]![0]).toBe(s.value);
     mirror.destroy();
@@ -313,7 +306,6 @@ describe("a11y mirror — checkbox", () => {
     const input = host.querySelector('input[type="checkbox"]') as HTMLInputElement;
     expect(input).not.toBeNull();
     expect(input.checked).toBe(true);
-    // The caption lives in the wrapping <label>, making it the accessible name.
     const lbl = input.closest("label")!;
     expect(lbl.textContent).toContain("Mute");
     mirror.destroy();
@@ -366,18 +358,15 @@ describe("a11y mirror — checkbox", () => {
     const mirror = createA11yMirror(host);
     mirror.update(panel({}, [c]));
 
-    // Start with empty label — no text node yet.
     const lbl = host.querySelector("label")!;
     const textNodes = (): Text[] => Array.from(lbl.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE) as Text[];
     expect(textNodes().length).toBe(0);
 
-    // Set caption to "Foo".
     c.label = "Foo";
     mirror.update(panel({}, [c]));
     expect(textNodes().length).toBe(1);
     expect(textNodes()[0]!.textContent).toBe("Foo");
 
-    // Change caption to "Bar" — still exactly one text node.
     c.label = "Bar";
     mirror.update(panel({}, [c]));
     expect(textNodes().length).toBe(1);

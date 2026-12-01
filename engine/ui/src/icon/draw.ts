@@ -23,9 +23,6 @@ export interface IconDrawOptions {
   alpha?: number;
 }
 
-/** Ramp colour for one painted shade (1=dark, 2=mid, 3=light). Literal tuple indices (rather
- * than `ramp[shade - 1]`) keep this `string`, not `string | undefined`, under
- * `noUncheckedIndexedAccess` — a computed index can't be proven in-bounds by the compiler. */
 function rampColor(ramp: IconRamp, shade: PaintedShade): string {
   switch (shade) {
     case 1:

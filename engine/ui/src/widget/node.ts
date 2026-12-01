@@ -1,26 +1,5 @@
 import type { ButtonState } from "../theme/theme";
 
-/**
- * `@engine/ui` widget model — **retained mode**.
- *
- * The UI is a persistent tree of `UINode`s with **stable identity**: a node is created once
- * (via {@link panel}/{@link box}/{@link label}/{@link button}) and kept across frames, then
- * laid out and rendered each frame. This is deliberate — later chunks rely on the identity:
- *
- *  - Chunk 4 (input) hit-tests against a node's computed `rect` and routes events to the
- *    exact node instance (and drives {@link ButtonNode.state}).
- *  - Chunk 5 (a11y) mirrors each node to a DOM element keyed by its identity and invokes the
- *    same {@link ButtonNode.onActivate} handle.
- *
- * Every node owns:
- *  - an `id` (assigned on construction; stable for the node's lifetime) for keying,
- *  - a `kind` discriminant, `children`, and a `layout` props bag (see `../layout`),
- *  - a `rect` filled in by `computeLayout` — the node's computed screen-space box.
- *
- * Construction is plain functions returning mutable objects; mutate props directly between
- * frames (e.g. `btn.state = "hover"`, `lbl.text = "…"`) then re-run layout/render.
- */
-
 import type { LayoutProps } from "../layout/props";
 import type { IconRamp } from "../icon/draw";
 import type { UISurface } from "../render/ui-surface";
@@ -364,12 +343,10 @@ export const SLIDER_DEFAULT_HEIGHT = 12;
 /** Fallback slider width (px) when neither `layout.width` nor `grow` constrains it. */
 export const SLIDER_DEFAULT_WIDTH = 100;
 
-/** Clamp `v` to `[lo, hi]`. */
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
-/** Snap `v` to the nearest `min + k*step` within `[min,max]`; `step<=0` = no snapping. */
 function snap(v: number, min: number, max: number, step: number): number {
   const c = clamp(v, min, max);
   if (step <= 0) return c;
@@ -407,7 +384,6 @@ export function slider(
     step,
     state: opts.state ?? "normal",
     valueFromPointerX(screenX: number): number {
-      // Map x across the track rect to [min,max]. A zero-width rect (pre-layout) pins to `min`.
       const { x, width } = this.rect;
       if (width <= 0 || this.max <= this.min) return this.min;
       const t = clamp((screenX - x) / width, 0, 1);

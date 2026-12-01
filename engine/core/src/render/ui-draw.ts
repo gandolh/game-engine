@@ -30,15 +30,10 @@ export function drawUIQuad(ctx: Ctx2D, atlases: Map<string, LoadedAtlasImage>, q
   if (quad.atlasId !== undefined && quad.frame !== undefined) {
     const atlas = atlases.get(quad.atlasId);
     if (!atlas) {
-      // A textured quad whose atlas isn't loaded is a graceful skip, NOT a throw:
-      // throwing here aborts the rest of the frame's UI flush and bubbles into the
-      // rAF/tick loop (the world frame was already submitted). Warn once, skip the quad.
       warnMissing(`drawUIQuad: atlas sheet "${quad.atlasId}" not loaded (frame "${quad.frame}")`);
       ctx.globalAlpha = 1;
       return;
     }
-    // `frameRect` throws on an unknown frame; probe the manifest first so a missing
-    // frame is the same graceful skip as a missing atlas (no throw into the loop).
     if (atlas.manifest.frames[quad.frame] === undefined) {
       warnMissing(`drawUIQuad: frame "${quad.frame}" not in atlas "${quad.atlasId}"`);
       ctx.globalAlpha = 1;
@@ -46,20 +41,14 @@ export function drawUIQuad(ctx: Ctx2D, atlases: Map<string, LoadedAtlasImage>, q
     }
     const r = atlas.frameRect(quad.frame);
 
-    // Textured-quad tint: glyph/icon atlas frames are baked as white/alpha masks, so a
-    // `color` here multiplies the (white) RGB to an EDG32 colour while preserving the
-    // frame's own alpha. Mirrors the `drawSprite` multiply→destination-in pattern.
-    // White (or no colour) is a no-op, so the common untinted blit skips the buffer.
     const rgb = quad.color !== undefined ? rgbHex(quad.color) : 0xffffff;
     if (rgb !== 0xffffff) {
       const tinted = tintedFrame(atlas, quad.frame, r, rgb);
       if (tinted !== null) {
-        // Alpha stays a draw-time ctx.globalAlpha (set above), never baked into the cache.
         ctx.drawImage(tinted, 0, 0, r.w, r.h, dx, dy, dw, dh);
         ctx.globalAlpha = 1;
         return;
       }
-      // No offscreen buffer available (rare headless path): fall back to an untinted blit.
     }
     ctx.drawImage(atlas.bitmap, r.x, r.y, r.w, r.h, dx, dy, dw, dh);
   } else if (quad.color !== undefined) {
@@ -70,8 +59,6 @@ export function drawUIQuad(ctx: Ctx2D, atlases: Map<string, LoadedAtlasImage>, q
   ctx.globalAlpha = 1;
 }
 
-// One-time warning per distinct message, so a missing atlas/frame logs once instead of
-// flooding the console every frame of the render loop.
 const warnedMessages = new Set<string>();
 function warnMissing(message: string): void {
   if (warnedMessages.has(message)) return;
@@ -79,23 +66,11 @@ function warnMissing(message: string): void {
   console.warn(message);
 }
 
-/** Packs an EDG hex string (e.g. `#feae34`) into a 24-bit `0xRRGGBB` number. */
 function rgbHex(hex: string): number {
   const [r, g, b] = rgbOf(hex);
   return ((r << 16) | (g << 8) | b) >>> 0;
 }
 
-// Tint cache (brief 118). A tinted glyph/icon is identical every frame — the UI tree
-// re-submits every quad per frame by design, so the multiply→destination-in composite
-// used to run per quad per frame (thousands of composite-mode switches under
-// endFrame's overlay flush; the 5 fps regression). Cache the composited result per
-// (atlas, frame, rgb) and pay one plain drawImage per quad thereafter.
-//
-// Keyed by the LoadedAtlasImage OBJECT via WeakMap, so replacing an atlas sheet
-// (same id, new bake) naturally orphans its stale entries to the GC. Both games run
-// fixed palettes (EDG32 / Apollo-46) over small glyph/icon sets, so the per-atlas map
-// stays naturally small; the cap is a safety valve that resets the map rather than
-// evicting piecemeal (a reset just re-pays one composite per live entry).
 const TINT_CACHE_CAP_PER_ATLAS = 4096;
 const tintCaches = new WeakMap<LoadedAtlasImage, Map<string, OffscreenCanvas | HTMLCanvasElement>>();
 
@@ -118,13 +93,11 @@ function tintedFrame(
   try {
     canvas = createOffscreen(r.w, r.h);
   } catch {
-    return null; // rare headless path: no offscreen canvas available
+    return null;
   }
   const bctx = canvas.getContext("2d") ?? null;
   if (bctx === null) return null;
 
-  // Same composite the per-draw path ran (a fresh canvas starts transparent, so no
-  // clearRect): source × tint (multiply), masked back to the source alpha.
   bctx.globalAlpha = 1;
   bctx.globalCompositeOperation = "source-over";
   bctx.drawImage(atlas.bitmap, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);

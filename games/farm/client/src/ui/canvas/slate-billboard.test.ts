@@ -84,28 +84,21 @@ describe("createSlateBillboard", () => {
 
   it("emits a coloured stock-bar fill rect for a visible row (via the overlay custom node)", () => {
     const slate = createSlateBillboard();
-    slate.refresh([offer({ remaining: 1, quantity: 10 })]); // 10% remaining -> red
+    slate.refresh([offer({ remaining: 1, quantity: 10 })]);
     computeLayout(slate.root, 0, 0);
 
     const rec = new RecordingRenderer();
     const surface = new UISurface(rec as unknown as RendererLike);
     surface.begin();
-    // The crop-icon + stock-bar pass is now the `iconsOverlay` node's draw, invoked by renderTree.
     renderTree(surface, slate.root);
     surface.end();
 
-    // At least one solid-colour (non-atlas) quad should have been pushed for the bar fill.
     const solidQuads = rec.quads.filter((q) => q.atlasId === undefined);
     expect(solidQuads.length).toBeGreaterThan(0);
   });
 });
 
 describe("shop window fits its content (regression)", () => {
-  // Regression: `LIST_HEIGHT` (200) fit only 4 of the 5 `SLATE_SIZE` offer rows; the 5th
-  // (whichever crop landed there — pumpkin included) straddled the viewport's bottom edge and,
-  // because `visibleRows` is a plain `box` (no real clipping), was drawn in full — spilling past
-  // the panel's own background. Assert every descendant's bottom edge stays within the panel's
-  // own laid-out height for a full 5-offer slate.
   it("all 5 offer rows (a full daily slate) render fully inside the panel's own bounds", () => {
     const slate = createSlateBillboard();
     const offers: SlateEntry[] = [
@@ -135,10 +128,6 @@ describe("shop window fits its content (regression)", () => {
 
 describe("stock bar geometry", () => {
   it("the bar FILL sits inside its own track, never on the caption below", () => {
-    // Regression: the track is only BAR_HEIGHT (5px) tall, but containers default to the THEME
-    // padding — so the fill was laid out at `track.y + 6`, entirely below its own track and
-    // straight on top of the "N/M left" caption (the fill is painted in a post-pass, so it won
-    // the overlap and hid the text). Assert containment, which the padding: 0 fix guarantees.
     const slate = createSlateBillboard();
     const offers: SlateEntry[] = [{ offerId: "o1", crop: "pumpkin", unitPrice: 17, quantity: 17, remaining: 17 }];
     slate.refresh(offers);
@@ -154,7 +143,6 @@ describe("stock bar geometry", () => {
     const caption = boxes.find((n) => n.kind === "label" && n.text.includes("left"));
     expect(caption, "the N/M left caption exists").toBeDefined();
 
-    // The fill is the only zero-or-more-width box nested directly in a BAR_HEIGHT-tall box.
     const track = boxes.find((n) => n.kind === "box" && n.rect.height === 5 && n.children.length === 1);
     expect(track, "the bar track exists").toBeDefined();
     const fill = track!.children[0]!;

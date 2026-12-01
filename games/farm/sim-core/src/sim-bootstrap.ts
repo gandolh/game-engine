@@ -188,12 +188,6 @@ export interface SimBootstrapOptions {
 
   shock?: false | { shockDay?: number; kind?: "blight" };
 
-  /**
-   * World-generation seed (brief 92/93). The map layout is generated from this
-   * seed; pass a per-run value for a fresh archipelago each run. Defaults to the
-   * fixed WORLD_GEN_SEED so existing callers/tests get the stable default map.
-   * Persist this with run results so a replay regenerates the same world.
-   */
   worldSeed?: number;
 }
 
@@ -214,8 +208,6 @@ export interface BootedSim {
 }
 
 export function bootstrapSim(opts: SimBootstrapOptions): BootedSim {
-  // Install the world for this run BEFORE any region/road/anchor read (brief
-  // 92/93). Defaults to the fixed WORLD_GEN_SEED for stable existing behaviour.
   setActiveWorld(generateWorld(opts.worldSeed ?? WORLD_GEN_SEED));
 
   const rng = createRng(opts.seed);
@@ -233,7 +225,6 @@ export function bootstrapSim(opts: SimBootstrapOptions): BootedSim {
   const weatherFeature = setupWeatherFeature(world, bus, rng);
   const marketShop = setupMarketShopFeature(world, bus, rng, opts.ticksPerDay);
 
-  // After market-wall + shopkeeper entities exist: spawns farm plots and gives them a Transform.
   setupWorldRegions(world, farmers);
 
   const maxDays = opts.maxDays ?? DEFAULT_MAX_DAYS;
@@ -246,7 +237,6 @@ export function bootstrapSim(opts: SimBootstrapOptions): BootedSim {
   const combat = new CombatSystem(world, bus, rng, opts.ticksPerDay);
   const runHistory = new RunHistorySystem(world, bus);
   const eventFeed = new EventFeedSystem(world, dayClock, rivalry, runHistory);
-  // One per-tile feature index, shared by Pip's collision checks and the grid stamp (rebuilt lazily on change).
   const featureCells = new FeatureCells(world);
   const scheduler = new Scheduler().stage("CLOCK").add(dayClock);
 
@@ -276,13 +266,6 @@ export function bootstrapSim(opts: SimBootstrapOptions): BootedSim {
     .add(eventFeed)
     .add(new TavernSystem(world, eventFeed, bus))
     .add(runHistory)
-    // Brief 98 — the market wall's seller-side BUY_REQUEST consumer. It reads the
-    // forwarded request out of the SELLER's inbox, so it must sit after
-    // InboxDispatchSystem (DISPATCH) delivered it and before PerceiveSystem
-    // (PERCEIVE) clears every farmer inbox: SNOOP is the only band that satisfies
-    // both. Its TRADE_COMPLETED lands on the bus and is snooped off the wall inbox
-    // by TrustSystem/EventFeedSystem on the NEXT tick (send → flush → dispatch),
-    // so its position within SNOOP is not load-bearing.
     .add(marketShop.wallTradeSystem)
     .stage("PERCEIVE")
     .add(new PerceiveSystem(world))
@@ -302,11 +285,9 @@ export function bootstrapSim(opts: SimBootstrapOptions): BootedSim {
 
   if (opts.pathfinder) {
     const grid = buildWalkableGrid();
-    // separate boat grid (water lanes); TravelSystem swaps to it while a farmer is aboard
     const boatGrid = buildBoatGrid();
     scheduler.stage("MOVE");
     scheduler.add(new FeatureCollisionSystem(world, grid, featureCells));
-    // ChaseSystem (re)points the pursuit travel intent BEFORE TravelSystem steps it.
     scheduler.add(new ChaseSystem(world, bus, combat, opts.ticksPerDay));
     scheduler.add(new TravelSystem(world, opts.pathfinder as Pathfinder, grid, bus, boatGrid));
   }
@@ -322,10 +303,6 @@ export function bootstrapSim(opts: SimBootstrapOptions): BootedSim {
     .add(new WorkNpcSystem(world))
     .add(combat)
     .add(new FinishDaySystem(world))
-    // End of tick: drain the non-farmer station inboxes after every snoop/consumer
-    // has run, so they stop accumulating broadcasts forever (server memory leak).
-    // Behaviour-preserving — see StationInboxClearSystem. Not weatherStation
-    // (WeatherSystem drains that pre-dispatch) nor farmers (PerceiveSystem owns).
     .stage("CLEANUP")
     .add(new StationInboxClearSystem(world));
 

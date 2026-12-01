@@ -19,7 +19,6 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** A heading in the engine's pixel font, with its text kept in the DOM for readers and search. */
 function heading(tag: "h1" | "h2", text: string, scale: number, color: string): HTMLElement {
   return el(tag, {}, el("span", { className: "sr-only", textContent: text }), pixelHeading(text, scale, color));
 }
@@ -69,10 +68,6 @@ function warningPage(game: Game): Node[] {
   ];
 }
 
-/**
- * The game's frame address. The play page's own `bench` and `profile` go on to the game (corpus brief 06),
- * so a scene can be read framed; nothing else in its query string does.
- */
 function frameSrc(path: string, search: string): string {
   const page = new URLSearchParams(search);
   const passed = ["bench", "profile"].filter((key) => page.has(key));
@@ -85,7 +80,6 @@ function playPage(game: Game): Node[] {
   const frame = el("iframe", { src: frameSrc(game.path, location.search), title: game.title });
   frame.allow = "fullscreen; autoplay; gamepad";
   frame.allowFullscreen = true;
-  // Keys go to the game from the start, as when it is opened on its own.
   frame.addEventListener("load", () => frame.focus());
   const full = el("button", { type: "button", textContent: "Fullscreen" });
   full.addEventListener("click", () => {
@@ -124,7 +118,6 @@ function render(): void {
     const { game } = route;
     let fits = canPlayHere(game.playsOnPhones, innerWidth, innerHeight);
     app.replaceChildren(...(fits ? playPage(game) : warningPage(game)));
-    // Re-render only when the answer flips, so a resize never reloads a running game.
     addEventListener("resize", () => {
       const now = canPlayHere(game.playsOnPhones, innerWidth, innerHeight);
       if (now === fits) return;

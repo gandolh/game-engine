@@ -1,12 +1,3 @@
-/**
- * Tests for the in-canvas occupancy badge layer (occupancy-badges.ts).
- *
- * Asserts the retained `@engine/ui` widget-tree lifecycle: correct number of
- * chips built for occupied owned buildings, infrastructure + non-owner +
- * zero-occupancy exclusions, chip text matching occupancy counts, and the
- * pooling / hiding contract. No real surface needed — we assert the node tree
- * and the `activeChips` iterable directly (pure node assertions, no canvas).
- */
 import { describe, it, expect, beforeEach } from "vitest";
 import { CITADEL_PAL as EDG } from "./citadel-palette";
 import { resetNodeIds } from "@engine/ui";
@@ -14,10 +5,8 @@ import type { BuildingSnapshot } from "@citadel/sim-core";
 import { OccupancyBadgeLayer } from "./occupancy-badges";
 import type { TileToCss } from "./occupancy-badges";
 
-/** Trivial projector: maps tile (tx, ty) → { x: tx * 32, y: ty * 32 }. */
 const proj: TileToCss = (tx, ty) => ({ x: tx * 32, y: ty * 32 });
 
-/** Build a minimal BuildingSnapshot with sensible defaults. */
 function makeBuilding(overrides: Partial<BuildingSnapshot> = {}): BuildingSnapshot {
   return {
     type: "house",
@@ -44,7 +33,6 @@ function makeBuilding(overrides: Partial<BuildingSnapshot> = {}): BuildingSnapsh
 
 describe("OccupancyBadgeLayer — in-canvas chip lifecycle", () => {
   beforeEach(() => {
-    // Keep node IDs stable so snapshot assertions are predictable.
     resetNodeIds();
   });
 
@@ -64,7 +52,6 @@ describe("OccupancyBadgeLayer — in-canvas chip lifecycle", () => {
     const buildings = [makeBuilding({ occupancy: 7 }), makeBuilding({ x: 4, occupancy: 12 })];
     layer.update(buildings, 0, proj);
     const chips = layer.activeChips;
-    // Each chip.node is a panel with a single label child.
     const text0 = (chips[0]!.node.children[0] as { text: string }).text;
     const text1 = (chips[1]!.node.children[0] as { text: string }).text;
     expect(text0).toBe("7");
@@ -85,7 +72,7 @@ describe("OccupancyBadgeLayer — in-canvas chip lifecycle", () => {
   it("excludes buildings owned by a different player", () => {
     const layer = new OccupancyBadgeLayer();
     const buildings = [makeBuilding({ ownerId: 0, occupancy: 3 }), makeBuilding({ x: 4, ownerId: 1, occupancy: 5 })];
-    layer.update(buildings, 0, proj); // localPlayer = 0
+    layer.update(buildings, 0, proj);
     expect(layer.activeChips.length).toBe(1);
     expect((layer.activeChips[0]!.node.children[0] as { text: string }).text).toBe("3");
   });
@@ -111,8 +98,6 @@ describe("OccupancyBadgeLayer — in-canvas chip lifecycle", () => {
 
   it("chip screen position derived from top-centre tile via tileToCss", () => {
     const layer = new OccupancyBadgeLayer();
-    // Building at (2, 4), footprint 4×2 → cxTile = 2+4/2 = 4, topTile = 4
-    // proj(4, 4) = { x: 128, y: 128 }
     const buildings = [makeBuilding({ x: 2, y: 4, w: 4, h: 2, occupancy: 1 })];
     layer.update(buildings, 0, proj);
     expect(layer.activeChips[0]!.x).toBe(128);
@@ -124,9 +109,7 @@ describe("OccupancyBadgeLayer — in-canvas chip lifecycle", () => {
     const buildings = [makeBuilding({ occupancy: 1 }), makeBuilding({ x: 4, occupancy: 2 })];
     layer.update(buildings, 0, proj);
     const firstFrameNode = layer.activeChips[0]!.node;
-    // Second frame with same buildings.
     layer.update(buildings, 0, proj);
-    // Same object identity — pool was reused.
     expect(layer.activeChips[0]!.node).toBe(firstFrameNode);
   });
 
@@ -138,13 +121,10 @@ describe("OccupancyBadgeLayer — in-canvas chip lifecycle", () => {
       makeBuilding({ x: 8, occupancy: 1 }),
     ];
     layer.update(three, 0, proj);
-    // Capture the third pooled node.
     const thirdNode = layer.activeChips[2]!.node;
 
-    // Now update with only one active building.
     layer.update([makeBuilding({ occupancy: 1 })], 0, proj);
     expect(layer.activeChips.length).toBe(1);
-    // Third node is still in the pool but should be hidden.
     expect(thirdNode.opacity).toBe(0);
   });
 

@@ -1,45 +1,3 @@
-/**
- * HollowCommunitySystem — the PERIODIC (not every-tick) community-detection
- * + dynamics pass. Every `checkIntervalTicks` ticks it runs five
- * deterministic sub-passes, in this fixed order, over the CURRENT trust
- * ledger (this tick's `HollowTrustAccrualSystem` output — see
- * sim-bootstrap.ts's scheduler-order comment for why TRUST-ACCRUAL runs
- * immediately before this stage):
- *
- *  1. LEAVE   — a member whose average outgoing trust to the rest of its
- *               community collapses below `leaveTrustThreshold` defects.
- *               A community that drops below `minMembers` afterward
- *               DISSOLVEs (stockpile reverts to remaining members, evenly).
- *  2. SPLIT   — a community whose internal (mutual-trust) graph has
- *               fragmented below `minDensity`, but still contains >= 2
- *               dense sub-clusters each >= `minSize`, cleaves into two:
- *               the sub-cluster containing the lowest member id keeps the
- *               original id; the other becomes a brand-new community.
- *               Any additional fragments (below `minSize`, or a 3rd+
- *               qualifying cluster) are released to the unaffiliated pool
- *               rather than force-fit into one of the two halves — the
- *               FORM pass below may re-crystallize them later.
- *  3. MERGE   — two communities with high average cross-trust AND
- *               overlapping/nearby territory fuse into the lower id; at
- *               most one merge per community per pass (chains resolve over
- *               subsequent check intervals, keeping this pass O(comms^2)
- *               instead of needing a fixed point within one tick).
- *  4. GROW    — a high-trust unaffiliated agent joins an existing
- *               community (processed community-by-community, ascending id;
- *               an agent joins at most once per pass).
- *  5. FORM    — the crystallization proper: among agents STILL
- *               unaffiliated after GROW, connected components of the
- *               mutual-trust graph that clear `minSize` + `minDensity`
- *               become brand-new communities.
- *
- * Territory for every surviving community is recomputed from current
- * member positions at the end of the pass.
- *
- * Determinism: every pass sorts agent/community ids ascending before any
- * positional decision (BFS start, split-half assignment, merge partner
- * order, stockpile-remainder assignment) — see trust.ts's header for the
- * full rationale. No `Rng` fork is used or needed in this system.
- */
 import type { SimContext, System, World, MessageBus } from "@engine/core";
 import { PERFORMATIVE, relationshipScore } from "@engine/core/agent";
 import type { HollowEntity } from "../components";
@@ -136,19 +94,8 @@ export class HollowCommunitySystem implements System {
     this.recomputeTerritories(byId);
   }
 
-  // ---- 1. LEAVE -------------------------------------------------------
-
   private runLeave(tick: number, byId: Map<number, CommunityEntity>): void {
     for (const community of this.registry.all()) {
-      // Snapshot the FULL roster before any removal this pass — every
-      // member's "average trust to the rest of the community" is judged
-      // against this same prior-tick roster, not a partially-updated one
-      // that shrinks as other members are removed earlier in this loop.
-      // It also lets `dissolveCommunity` report the complete former roster
-      // even though `registry.removeMember` mutates `community.members` in
-      // place (the same array reference `community` points at), which
-      // would otherwise make "who used to be here" unrecoverable by the
-      // time a resulting dissolve is evaluated below.
       const priorMembers = [...community.members];
       const toRemove: number[] = [];
       for (const memberId of priorMembers) {
@@ -168,10 +115,6 @@ export class HollowCommunitySystem implements System {
       }
       const updated = this.registry.get(community.id);
       if (updated && updated.members.length < this.minMembers) {
-        // Dissolve whenever membership drops below the floor — including
-        // all the way to 0 (a community that reaches 0 members must not
-        // linger as a zombie registry entry; see dissolveCommunity's
-        // stockpile-reversion guard for the 0-remaining-members case).
         this.dissolveCommunity(community.id, priorMembers, updated.members, tick, byId);
       }
     }
@@ -186,22 +129,11 @@ export class HollowCommunitySystem implements System {
   ): void {
     const removed = this.registry.dissolve(communityId);
     if (!removed) return;
-    // Only members STILL in the community at the moment of dissolution get
-    // a stockpile share — anyone who defected (LEAVE) earlier in this same
-    // pass forfeited their claim by leaving; the DISSOLVED event's
-    // `memberIds`, however, reports the FULL former roster (including this
-    // pass's departures) since that's the complete community that just
-    // ended, for any downstream consumer (hollow-07's eventual export).
     const remaining = [...stillMembersBeforeDissolve].sort((a, b) => a - b);
     for (const memberId of remaining) {
       const entity = byId.get(memberId);
       if (entity) entity.communityId = null;
     }
-    // Stockpile reverts to the remaining members, split as evenly as
-    // possible (see distributeEvenly), remainder to the lowest ids. If no
-    // members remain, the stockpile has nowhere to go — discarded (a
-    // deliberate simplification; see the hollow-04 handoff notes — there is
-    // no "commons" holding structure in this chunk).
     if (remaining.length > 0) {
       for (const kind of Object.keys(removed.stockpile)) {
         const total = removed.stockpile[kind] ?? 0;
@@ -219,20 +151,18 @@ export class HollowCommunitySystem implements System {
     );
   }
 
-  // ---- 2. SPLIT ---------------------------------------------------------
-
   private runSplit(tick: number, byId: Map<number, CommunityEntity>): void {
     const hasEdge = this.mutualEdge(byId);
     for (const community of this.registry.all()) {
       if (community.members.length < this.minSize * 2) continue;
       const wholeDensity = density(community.members, hasEdge);
-      if (wholeDensity >= this.minDensity) continue; // still cohesive — no split
+      if (wholeDensity >= this.minDensity) continue;
 
       const components = connectedComponents(community.members, hasEdge);
       const qualifying = components
         .filter((c) => c.length >= this.minSize)
         .sort((a, b) => b.length - a.length || a[0]! - b[0]!);
-      if (qualifying.length < 2) continue; // can't form 2 viable halves this pass
+      if (qualifying.length < 2) continue;
 
       const halfA = qualifying[0]!;
       const halfB = qualifying[1]!;
@@ -278,8 +208,6 @@ export class HollowCommunitySystem implements System {
     }
   }
 
-  // ---- 3. MERGE -----------------------------------------------------------
-
   private runMerge(tick: number, byId: Map<number, CommunityEntity>): void {
     const ids = this.registry.all().map((c) => c.id);
     for (let i = 0; i < ids.length; i++) {
@@ -310,13 +238,10 @@ export class HollowCommunitySystem implements System {
         }
 
         this.emit(ONT_COMMUNITY.MERGED, { keptId: keepId, absorbedId: otherId, memberIds: merged, tick }, tick);
-        break; // `a`'s participation in a merge this pass ends here — at
-        // most one merge per community per check interval (see class doc).
+        break;
       }
     }
   }
-
-  // ---- 4. GROW ------------------------------------------------------------
 
   private runGrow(tick: number, byId: Map<number, CommunityEntity>): void {
     const joinedThisPass = new Set<number>();
@@ -341,11 +266,6 @@ export class HollowCommunitySystem implements System {
         }
         if (n === 0) continue;
         const combined = (toSum / n + fromSum / n) / 2;
-        // audit-49: the `admissionPolicy` norm is BINDING here. It was votable but read by nothing
-        // — a third of the advertised governance mechanic was theatre, and a researcher reading
-        // NORM_CHANGED out of the chronicle would have drawn causal conclusions from a number with
-        // no causal effect. `admissionJoinThreshold` is hinged on the default, so a community that
-        // never voted its norm away from neutral demands exactly `joinTrustThreshold` as before.
         const policy = community.norms.admissionPolicy ?? COMMUNITY_DEFAULT_ADMISSION_POLICY;
         const threshold =
           policy === COMMUNITY_DEFAULT_ADMISSION_POLICY ? this.joinTrustThreshold : admissionJoinThreshold(policy);
@@ -358,8 +278,6 @@ export class HollowCommunitySystem implements System {
       }
     }
   }
-
-  // ---- 5. FORM (crystallization proper) ------------------------------------
 
   private runForm(tick: number, byId: Map<number, CommunityEntity>): void {
     const unaffiliated = [...byId.values()]
@@ -381,8 +299,6 @@ export class HollowCommunitySystem implements System {
       this.emit(ONT_COMMUNITY.FORMED, { communityId: community.id, memberIds: comp, tick }, tick);
     }
   }
-
-  // ---- shared helpers -----------------------------------------------------
 
   private mutualEdge(byId: Map<number, CommunityEntity>): (a: number, b: number) => boolean {
     return (a, b) => {

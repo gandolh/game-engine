@@ -2,10 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import { PipelineCache, type ShaderSource } from "./pipeline-cache";
 import { FLOATS_PER_INSTANCE, FLOATS_PER_VERTEX } from "../buffers";
 
-// node's vitest env has no real WebGL2. Per the project convention (see
-// ../../render/webgl2/program.test.ts's fake), compileProgram's dependencies
-// are stubbed with a mock GL that always reports success.
-
 function makeFakeGl(): WebGL2RenderingContext {
   const gl = {
     FLOAT: 5126,
@@ -50,15 +46,11 @@ describe("PipelineCache#getOrCreate", () => {
     expect(pipeline.uniforms.u_viewProj).toEqual({ __uniform: "u_viewProj" });
     expect(pipeline.uniforms.u_time).toEqual({ __uniform: "u_time" });
 
-    // Vertex layout: position.xyz (loc 0) + materialIndex (loc 1), matching
-    // FLOATS_PER_VERTEX's 4-float row.
     expect(pipeline.vertexAttribs).toEqual([
       { location: 0, size: 3, type: gl.FLOAT, stride: FLOATS_PER_VERTEX * 4, offset: 0 },
       { location: 1, size: 1, type: gl.FLOAT, stride: FLOATS_PER_VERTEX * 4, offset: 12 },
     ]);
 
-    // Instance layout: 4 model-matrix columns (loc 2..5) + tint (loc 6),
-    // each per-instance (divisor 1), matching FLOATS_PER_INSTANCE's 20-float row.
     expect(pipeline.instanceAttribs.map((a) => a.location)).toEqual([2, 3, 4, 5, 6]);
     expect(pipeline.instanceAttribs.every((a) => a.divisor === 1)).toBe(true);
     expect(pipeline.instanceAttribs.every((a) => a.stride === FLOATS_PER_INSTANCE * 4)).toBe(true);

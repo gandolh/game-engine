@@ -42,16 +42,13 @@ describe("packMesh", () => {
     expect(packed.indexCount).toBe(mesh.tris.length * 3);
     expect(packed.indices.length).toBe(mesh.tris.length * 3);
 
-    // Every packed materialIndex is 0 (the only material).
     for (let i = 0; i < packed.vertexCount; i++) {
       expect(packed.vertices[i * 4 + 3]).toBe(0);
     }
-    // Every index is in range.
     for (const idx of packed.indices) {
       expect(idx).toBeGreaterThanOrEqual(0);
       expect(idx).toBeLessThan(packed.vertexCount);
     }
-    // Positions round-trip correctly for vertex 0.
     const p0 = mesh.positions[0]!;
     expect(packed.vertices[0]).toBeCloseTo(p0[0]);
     expect(packed.vertices[1]).toBeCloseTo(p0[1]);
@@ -69,11 +66,9 @@ describe("packMesh", () => {
     const bVertexCount = boxB.positions.length;
     expect(packed.vertexCount).toBe(aVertexCount + bVertexCount);
 
-    // First group (boxA's vertices) all material index 0.
     for (let i = 0; i < aVertexCount; i++) {
       expect(packed.vertices[i * 4 + 3]).toBe(0);
     }
-    // Second group (boxB's vertices, offset by aVertexCount) all material index 1.
     for (let i = 0; i < bVertexCount; i++) {
       expect(packed.vertices[(aVertexCount + i) * 4 + 3]).toBe(1);
     }
@@ -101,12 +96,6 @@ describe("packInstance / packInstances", () => {
   });
 
   it("packInstances (in-place writeInstanceInto) is byte-for-byte identical to concatenating packInstance rows", () => {
-    // packInstances writes directly into its output buffer via
-    // writeInstanceInto rather than allocating+copying a packInstance() row
-    // per instance (audit-16). This pins the packed GPU-upload layout: the
-    // new path must produce EXACTLY the same bytes as the old
-    // "packInstance-per-row-then-concat" approach for a varied multi-instance
-    // list, not just the same length/shape.
     const list = [
       { model: identity(), tint: [1, 0, 0, 1] as const },
       { model: translation([5, -2.5, 0.25]), tint: [0, 1, 0.5, 1] as const },
@@ -115,8 +104,6 @@ describe("packInstance / packInstances", () => {
 
     const actual = packInstances(list);
 
-    // Reference implementation: exactly the old code path (one throwaway
-    // packInstance() allocation per row, copied into a concat buffer).
     const expected = new Float32Array(list.length * FLOATS_PER_INSTANCE);
     list.forEach((inst, i) => {
       expected.set(packInstance(inst.model, inst.tint), i * FLOATS_PER_INSTANCE);
@@ -129,16 +116,11 @@ describe("packInstance / packInstances", () => {
 
 describe("packMaterials", () => {
   it("packs color + emissive flag at the std430 4-float stride (no padding)", () => {
-    // The stride MUST equal scene3d.wgsl's std430 `{vec3 color, f32 emissive}`
-    // (16 bytes = 4 floats). An 8-float padded stride made the shader read
-    // odd material indices from the previous entry's zero padding → black.
     expect(FLOATS_PER_MATERIAL).toBe(4);
 
     const packed = packMaterials([{ color: [1, 0, 0] }, { color: [0, 1, 0], emissive: true }]);
     expect(packed.length).toBe(2 * FLOATS_PER_MATERIAL);
 
-    // Material 0: red, not emissive; Material 1: green, emissive — packed
-    // back-to-back with nothing between them.
     expect([...packed]).toEqual([1, 0, 0, 0, 0, 1, 0, 1]);
   });
 });

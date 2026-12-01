@@ -19,7 +19,7 @@ function ev(overrides: Partial<ChronicleEvent> & { tick: number; ontology: strin
 describe("formatChronicleEvent", () => {
   it("prefixes every line with the derived year (floor(tick / ticksPerDay))", () => {
     const line = formatChronicleEvent(ev({ tick: 245, ontology: ONT_STARVATION.ONSET, agentId: 1 }), FMT);
-    expect(line.startsWith("Y12  ")).toBe(true); // floor(245/20) = 12
+    expect(line.startsWith("Y12  ")).toBe(true);
   });
 
   it("formats family.bonded", () => {

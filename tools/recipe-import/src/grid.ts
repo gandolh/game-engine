@@ -1,30 +1,18 @@
-/**
- * The `grid.txt` input of `recipe-import` (corpus brief 13): the file sprite-gen's `pixel-draw` writes. A `PALETTE`
- * block of `<key> <colour>` lines (`.` is `transparent`, the rest `#` and six hex digits), then `FRAME <name>`
- * and one row of keys per pixel row, then `END`. One file may hold several frames.
- *
- * The reader turns a frame into a grid of the game's swatch characters: each colour becomes the first character
- * with that colour in the game's swatch table, as `readPngGrid` does without a template. A colour the table lacks
- * is refused. `recipeSource` writes the grid as a new recipe file.
- */
 import type { AtlasConfig } from "@tool/atlas-builder";
 import type { RecipeGrid } from "./png";
 
 export interface GridFrame {
   name: string;
-  /** One string of palette keys per pixel row, top to bottom. */
   rows: string[];
 }
 
 export interface GridFile {
-  /** Key to colour as lowercase `#rrggbb`, or `null` for transparent. */
   palette: Map<string, string | null>;
   frames: GridFrame[];
 }
 
 const COLOUR = /^#[0-9a-fA-F]{6}$/;
 
-/** Parses a `grid.txt`. Throws naming the line of anything it can't read. */
 export function parseGridText(text: string): GridFile {
   const palette = new Map<string, string | null>();
   const frames: GridFrame[] = [];
@@ -90,17 +78,11 @@ const hexOf = (c: readonly number[]): string =>
     .join("");
 
 export interface GridReadOptions {
-  /** The frame to read; may be left out when the file holds one. */
   frame?: string;
-  /** Crop to this width and height (see `cropGrid`). Either defaults to the drawing's own. */
   width?: number;
   height?: number;
 }
 
-/**
- * One frame of a `grid.txt` as the game's swatch characters. Refuses a colour that has no swatch in the game,
- * naming each key, its colour and how many pixels use it.
- */
 export function readGridText(config: AtlasConfig, text: string, options: GridReadOptions = {}): RecipeGrid {
   const file = parseGridText(text);
   const frame =
@@ -125,7 +107,7 @@ export function readGridText(config: AtlasConfig, text: string, options: GridRea
     if (!firstChar.has(hex)) firstChar.set(hex, ch);
   }
   const charOf = new Map<string, string>();
-  const refused = new Map<string, number>(); // key to the pixels that use it
+  const refused = new Map<string, number>();
   for (const row of frame.rows) {
     for (const key of row) {
       if (charOf.has(key)) continue;
@@ -147,11 +129,6 @@ export function readGridText(config: AtlasConfig, text: string, options: GridRea
   return cropGrid(grid, options.width ?? grid.width, options.height ?? grid.height);
 }
 
-/**
- * Crops a drawing to `width` by `height`. The window keeps the drawing's bottom rows, where a sprite stands, and
- * is centred on its opaque columns, inside the drawing. Refuses a size larger than the drawing, and a window that
- * would cut an opaque pixel.
- */
 export function cropGrid(grid: RecipeGrid, width: number, height: number): RecipeGrid {
   if (width === grid.width && height === grid.height) return grid;
   if (!(width > 0 && height > 0 && width <= grid.width && height <= grid.height)) {
@@ -181,16 +158,12 @@ export function cropGrid(grid: RecipeGrid, width: number, height: number): Recip
 }
 
 export interface RecipeSourceOptions {
-  /** The frame name, such as `enemy/strigoi`. */
   name: string;
   grid: RecipeGrid;
-  /** The module specifier of the game's `PixelRecipe` type, relative to the new file. */
   typesImport: string;
-  /** A first comment line, without the `//`. */
   comment?: string;
 }
 
-/** A new recipe file in the games' shape: `size` is the height, with `width` and `height` when not square. */
 export function recipeSource(options: RecipeSourceOptions): string {
   const { name, grid, typesImport, comment } = options;
   const lines = [

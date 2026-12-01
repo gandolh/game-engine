@@ -63,7 +63,6 @@ function emitGlyphs(
     const lineY = y + li * layout.lineHeight;
     let penX = x;
     for (const ch of line) {
-      // Whitespace advances the pen but draws nothing.
       if (ch !== " ") {
         emit(penX, lineY, glyphW, glyphH, atlasId, frameNameFor(ch));
       }

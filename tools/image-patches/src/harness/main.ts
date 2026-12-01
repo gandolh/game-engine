@@ -1,16 +1,3 @@
-/**
- * The patch harness (dev only, at /harness/): the engine's patched static layer on a real WebGL2 context.
- *
- * - `?mode=world` (default): a synthetic world of `?tiles=480` × 480 16 px tiles (7680 px a side,
- *   twice Farm's width), baked from sprites plus a decorator, so it is patched on any device.
- * - `?mode=painted`: the generated EDG32 sample image, cut into 2048 px patches by
- *   `harness-prep.ts`, loaded with `loadPatchedImage`.
- * - `?textureLimit=<px>` behaves as a device with that `MAX_TEXTURE_SIZE`; `?zoom=<z>` sets the
- *   zoom; `?pan=<px>` pans that many world px a frame, left to right along the middle, wrapping.
- *
- * `window.__patchHarness()` reports the layer (`staticLayerInfo`) and the most it has held;
- * `window.__patchHarnessMove(x, y, zoom)` moves the camera.
- */
 import { Camera2D, createRenderer, EDG } from "@engine/core/render";
 import type { DecorateFn, Sprite, StaticLayerInfo } from "@engine/core/render";
 import { loadPatchedImage } from "@engine/core/assets";
@@ -27,7 +14,6 @@ const TILE = 16;
 const FRAMES = ["grass", "meadow", "sand", "water"] as const;
 const FRAME_COLOURS = [EDG.greenMid, EDG.green, EDG.tan, EDG.skyBlue];
 
-/** Four 16 px tiles, each with a darker top-left pixel so a shifted or missing row shows. */
 async function makeAtlas(): Promise<LoadedAtlasImage> {
   const canvas = new OffscreenCanvas(TILE * FRAMES.length, TILE);
   const ctx = canvas.getContext("2d");
@@ -52,10 +38,6 @@ async function makeAtlas(): Promise<LoadedAtlasImage> {
   };
 }
 
-/**
- * A deterministic tile pick: an island of grass and meadow in water, sand at the shore, and a
- * sand band along the top edge only, so a vertical flip anywhere shows.
- */
 function frameAt(tx: number, ty: number, tiles: number): (typeof FRAMES)[number] {
   if (ty < 4) return "sand";
   const cx = tiles / 2;
@@ -67,7 +49,6 @@ function frameAt(tx: number, ty: number, tiles: number): (typeof FRAMES)[number]
   return (tx >> 3) % 2 === (ty >> 3) % 2 ? "grass" : "meadow";
 }
 
-/** A 2 px line every 50 tiles (off the 2048 px patch edges), painted only where the bake's region reaches. */
 const gridLines: DecorateFn = (ctx, w, h, region) => {
   const step = TILE * 50;
   ctx.fillStyle = EDG.black;

@@ -8,22 +8,6 @@ import type { LoadedAtlasImage } from "../../assets/loader";
 import type { GlAtlasStore } from "./gl-atlas-store";
 import type { GlSpriteInstance, SpriteBatch } from "./sprite-batch";
 
-/**
- * Unit tests for the screen-space UI pass (sweep-04).
- *
- * Per this directory's convention, the GL side is a fake object — what is
- * actually under test is the packing arithmetic, the run coalescing, the skip
- * rules, and the one `beginPass`/`endPass` bracket.
- *
- * The block at the bottom, "pixel parity with the CPU rasterizer", is the one
- * that decides whether this pass is allowed to exist: it drives the REAL
- * `drawUIQuad` against a recording 2D context and asserts the GPU instance
- * lands on the byte-identical destination rect with the same source rect and
- * the same effective colour.
- */
-
-// ---------------------------------------------------------------- fakes ----
-
 const ATLAS_W = 100;
 const ATLAS_H = 200;
 const FRAME = { x: 10, y: 20, w: 30, h: 40 };
@@ -45,7 +29,6 @@ function makeAtlas(id = "ui"): LoadedAtlasImage {
   };
 }
 
-/** A `GlAtlasStore` stand-in: real `uv()` arithmetic, tagged texture handles. */
 function makeStore(ids: readonly string[]): GlAtlasStore {
   const textures = new Map(ids.map((id) => [id, { __tex: id }]));
   const white = { __tex: "white" } as unknown as WebGLTexture;
@@ -81,7 +64,6 @@ function makeBatch(): { batch: SpriteBatch; rec: Recorded } {
       return rec.added.length;
     },
     add(inst: GlSpriteInstance): number {
-      // The pass reuses ONE scratch instance object, so snapshot it.
       rec.added.push({ ...inst });
       return rec.added.length - 1;
     },
@@ -114,17 +96,15 @@ function packed(quads: readonly UIQuad[], dpr = 1, ids: readonly string[] = ["ui
   return { pass, batch, rec, store };
 }
 
-// --------------------------------------------------------------- tests ----
-
 describe("screenSpaceView", () => {
   it("maps the device-pixel corners of the drawing buffer onto the clip-space corners", () => {
     const v = screenSpaceView(640, 480);
     const clip = (x: number, y: number) => [x * v.scaleX + v.offsetX, y * v.scaleY + v.offsetY];
 
-    expect(clip(0, 0)).toEqual([-1, 1]); // top-left
-    expect(clip(640, 0)).toEqual([1, 1]); // top-right
-    expect(clip(0, 480)).toEqual([-1, -1]); // bottom-left
-    expect(clip(640, 480)).toEqual([1, -1]); // bottom-right
+    expect(clip(0, 0)).toEqual([-1, 1]);
+    expect(clip(640, 0)).toEqual([1, 1]);
+    expect(clip(0, 480)).toEqual([-1, -1]);
+    expect(clip(640, 480)).toEqual([1, -1]);
   });
 
   it("keeps scaleY negative — the y-flip is baked in here, never re-applied in the shader", () => {
@@ -145,10 +125,10 @@ describe("UiQuadPass#pack geometry", () => {
 
     expect(inst.w).toBe(10);
     expect(inst.h).toBe(14);
-    expect(inst.x - inst.w / 2).toBe(20); // left  = 10 * 2
-    expect(inst.x + inst.w / 2).toBe(30); // right = (10 + 5) * 2
-    expect(inst.y - inst.h / 2).toBe(40); // top   = 20 * 2
-    expect(inst.y + inst.h / 2).toBe(54); // bottom = (20 + 7) * 2
+    expect(inst.x - inst.w / 2).toBe(20);
+    expect(inst.x + inst.w / 2).toBe(30);
+    expect(inst.y - inst.h / 2).toBe(40);
+    expect(inst.y + inst.h / 2).toBe(54);
   });
 
   it("never rotates, flips or sways a UI quad", () => {
@@ -172,7 +152,6 @@ describe("UiQuadPass#pack geometry", () => {
     const { batch, rec: drawRec } = makeBatch();
     pass.draw(GL, batch, screenSpaceView(640, 480));
     expect(drawRec.ranges).toHaveLength(1);
-    // Not an atlas sheet: the sampler must be a no-op so the tint alone colours it.
     expect(drawRec.ranges[0]!.texture).toBe(store.whiteTexture());
   });
 });
@@ -223,8 +202,6 @@ describe("UiQuadPass#pack skips", () => {
         { x: 0, y: 0, width: 8, height: 8, atlasId: "ui", frame: "nosuchframe" },
         { x: 0, y: 0, width: 8, height: 8, atlasId: "ui", frame: "g" },
       ]);
-      // The good quad after the two bad ones still lands: a miss must not abort
-      // the rest of the frame's UI.
       expect(rec.added).toHaveLength(1);
       expect(warn).toHaveBeenCalled();
     } finally {
@@ -235,9 +212,6 @@ describe("UiQuadPass#pack skips", () => {
 
 describe("UiQuadPass#pack group coalescing", () => {
   it("keeps submission order and coalesces only CONSECUTIVE same-texture runs", () => {
-    // A panel background (white texel), then two glyphs (sheet "ui"), then
-    // another background. Sorting by texture would put the last background under
-    // the glyphs, so the run structure has to be a, b, b, a — three groups.
     const { pass, rec } = packed([
       { x: 0, y: 0, width: 40, height: 20, color: EDG.black },
       { x: 2, y: 2, width: 5, height: 7, atlasId: "ui", frame: "g", color: EDG.white },
@@ -258,8 +232,6 @@ describe("UiQuadPass#pack group coalescing", () => {
       [1, 2],
       [3, 1],
     ]);
-    // ...and the bindings alternate white -> sheet -> white, proving the second
-    // background was NOT merged back into the first group.
     expect(drawRec.ranges.map((r) => (r.texture as { __tex: string }).__tex)).toEqual(["white", "ui", "white"]);
     expect(store.whiteTexture()).toBeTruthy();
   });
@@ -270,7 +242,6 @@ describe("UiQuadPass#pack group coalescing", () => {
     const store = makeStore(["ui"]);
     const atlases = new Map([["ui", makeAtlas("ui")]]);
 
-    // Three world sprites already in the shared instance buffer.
     for (let i = 0; i < 3; i += 1) {
       batch.add({
         x: 0,
@@ -356,14 +327,6 @@ describe("UiQuadPass#draw", () => {
   });
 });
 
-// ----------------------------------------- pixel parity with the CPU path ----
-
-/**
- * Records what the REAL `drawUIQuad` asked the 2D context to do, so the GPU
- * instance can be diffed against it rather than against a restatement of the
- * rules. This is the acceptance evidence for sweep-04: "the same rect, the same
- * source, the same colour", checked against the production rasterizer.
- */
 function recordCpuDraw(
   quad: UIQuad,
   dpr: number,
@@ -431,8 +394,6 @@ describe("UiQuadPass pixel parity with the CPU rasterizer", () => {
     const { rec } = packed([quad], 1);
     const inst = rec.added[0]!;
 
-    // The CPU path names the source rect in atlas pixels; the GPU path names it
-    // in UV fractions of the same sheet. Convert and compare.
     expect(cpu.src).toEqual([FRAME.x, FRAME.y, FRAME.w, FRAME.h]);
     expect(inst.u0 * ATLAS_W).toBeCloseTo(FRAME.x, 10);
     expect(inst.v0 * ATLAS_H).toBeCloseTo(FRAME.y, 10);
@@ -448,7 +409,6 @@ describe("UiQuadPass pixel parity with the CPU rasterizer", () => {
 
     expect(cpu.fillStyle).toBe(EDG.gold);
     const [r, g, b] = rgbOf(EDG.gold);
-    // tex is an opaque white texel, so the shader's tex.rgb * tint.rgb IS the tint.
     expect(inst.r).toBeCloseTo(r / 255, 10);
     expect(inst.g).toBeCloseTo(g / 255, 10);
     expect(inst.b).toBeCloseTo(b / 255, 10);

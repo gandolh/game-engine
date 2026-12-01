@@ -32,7 +32,6 @@ describe("SpatialHash", () => {
 
   it("finds bodies across a cell boundary within radius", () => {
     const hash = new SpatialHash(1);
-    // Cell size 1: these two land in adjacent cells but are close together.
     hash.insert(1, 0.9, 0.9);
     hash.insert(2, 1.1, 1.1);
     const found = hash.queryRadius(1.0, 1.0, 0.5);

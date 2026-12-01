@@ -6,11 +6,6 @@ import { EDG } from "../palette";
 import { RainField } from "../rain-field";
 import type { WeatherLike } from "../renderer";
 
-// node's vitest env has no real WebGL2. Per project convention (mock GL objects,
-// never a real context), this drives WeatherPass against a fake
-// WebGL2RenderingContext wrapped in a real GlContext, mirroring
-// ../webgpu/weather-pass.test.ts (the file this ports) and ./particle-batch.test.ts.
-
 interface Call {
   fn: string;
   args: unknown[];
@@ -117,9 +112,6 @@ function makeRainWeather(): RainField {
   } as unknown as RainField;
 }
 
-/** A REAL RainField instance (not a structural fake) — required for the
- *  dual-path tests below, which assert on `instanceof RainField` and must
- *  exercise the actual prototype check, not a duck-typed stand-in. */
 function makeRealRainField(kind: "rain" | "snow"): RainField {
   const field = new RainField();
   field.setConfig({ kind, intensity: 1, color: EDG.white, alpha: 0.5 });
@@ -154,8 +146,6 @@ describe("WeatherPass program/VAO hoist (WebGL2 analogue of the WebGPU bind-grou
     pass.draw(ctx, VIEW, weather);
     pass.draw(ctx, VIEW, weather);
 
-    // Two WeatherPass instances → two links/VAO pairs total; no extra ones from
-    // the three draw() calls on the second instance.
     expect(gl.calls.filter((c) => c.fn === "linkProgram")).toHaveLength(2);
     expect(gl.createVertexArray as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(4);
     expect(gl.calls.filter((c) => c.fn === "drawArraysInstanced")).toHaveLength(3);
@@ -216,33 +206,7 @@ describe("WeatherPass — no-op cases", () => {
   });
 });
 
-// ── The dual-path contract (acceptance criterion) ───────────────────────────
-//
-// WebGpuRenderer's real branch (../webgpu/renderer.ts endFrame, lines ~520-554)
-// is, verbatim:
-//
-//   if (this.useGpuEffects) {
-//     ...
-//     if (weather instanceof RainField && weather.count > 0) {
-//       this._weatherPass.draw(pass, weather);
-//     }
-//   }
-//   ...
-//   if (!this.useGpuEffects || (weather && !(weather instanceof RainField) && weather.count > 0)) {
-//     ...
-//     if (!this.useGpuEffects) { ... weather.draw(overlayCtx); }
-//     else if (weather && weather.count > 0) { weather.draw(overlayCtx); }
-//   }
-//
-// i.e. with useGpuEffects === true, a weather object only reaches the GPU pass
-// when it IS a RainField; any other WeatherLike (structurally {count, draw(ctx)})
-// falls through to the CPU draw(ctx) path and the GPU pass is never touched. Brief
-// 08 (WebGl2Renderer assembly, which owns renderer.ts) must reproduce this exact
-// condition. This test reproduces the condition locally (this module cannot import
-// or modify renderer.ts) against this pass's real `draw`, so a regression in either
-// this class's usage contract or a future edit to this branch is caught in-lane.
 describe("dual-path contract — instanceof RainField gates the GPU pass", () => {
-  // Mirrors WebGpuRenderer.endFrame's real branch verbatim (see comment above).
   function routeWeather(
     useGpuEffects: boolean,
     weather: WeatherLike | undefined,
@@ -288,7 +252,6 @@ describe("dual-path contract — instanceof RainField gates the GPU pass", () =>
 
     expect(cpuDrawSpy).toHaveBeenCalledTimes(1);
     expect(cpuDrawSpy).toHaveBeenCalledWith("overlay-ctx");
-    // The GPU pass must never have been touched for this non-RainField weather.
     expect(gl.calls.some((c) => c.fn === "drawArraysInstanced")).toBe(false);
     expect(gl.calls.some((c) => c.fn === "bufferSubData")).toBe(false);
   });

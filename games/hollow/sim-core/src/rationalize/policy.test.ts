@@ -1,9 +1,3 @@
-/**
- * The policy gate (chunk hollow-13) — which decisions are worth a
- * consultation. Small surface, but it decides the seam's entire cost
- * profile, so the significant-verb set is pinned here explicitly rather than
- * left to drift.
- */
 import { describe, it, expect } from "vitest";
 import type { ScoredChoice } from "../agents/social-verbs";
 import { SIGNIFICANT_SOCIAL_VERBS, isSignificantDecision } from "./policy";
@@ -34,8 +28,6 @@ describe("isSignificantDecision", () => {
   });
 
   it("is true when a significant verb is AVAILABLE, even if it is not the default", () => {
-    // The seam exists so the model can pick something the substrate ranked
-    // second — so availability, not the substrate's own pick, is the trigger.
     const candidates = [choice("gift", 0.9), choice("steal", 0.61)];
     expect(isSignificantDecision(candidates)).toBe(true);
   });

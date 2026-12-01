@@ -16,14 +16,7 @@ import {
   nearestSwatch,
 } from "./palette";
 
-// sweep-02: the Apollo-46 and Resurrect-64 scan lists used to be inlined here
-// (a fifth and third hand-copied literal respectively). Both are now
 // exported data from ./palette (imported above), like EDG32 already was —
-// the engine test *can* import the engine. The module-backed integrity
-// checks — CITADEL_PAL / HOLLOW_PAL ⊆ APOLLO, MATE_PAL ⊆ RESURRECT64, keys ==
-// EDG keys — still live in each game's own colocated test (the engine cannot
-// import a game), but all three now import the SAME engine-owned list instead
-// of each hand-copying it.
 const nearestApollo = (hex: string): string => nearestSwatch(hex, APOLLO);
 const nearestResurrect64 = (hex: string): string => nearestSwatch(hex, RESURRECT64);
 
@@ -31,24 +24,11 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(HERE, "..", "..", "..", "..");
 
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", ".git"]);
-// audit-44: `.html` and `.css` are in scope. CLAUDE.md has always stated the rule as covering
-// "sprites, tiles, particles, day/night wash, HTML/canvas UI" — the doc was right and the guard
-// was narrower than everyone believed. Behind the gap sat a live violation: Farm's index.html set
-// the page background and default text colour, the first thing a player sees, to two hexes in no
-// palette at all. Citadel's style.css happened to use valid Apollo swatches; that was luck, not
-// enforcement.
 const SOURCE_EXT = /\.(ts|js|mjs|cjs|html|css)$/;
 const SKIP_FILE = /\.(test|spec)\.(ts|js)$/;
 
 const ALLOWLIST_FILES: Record<string, string> = {};
 
-// The trailing lookahead rejects any WORD character, not just further hex digits.
-// A real colour literal is always followed by a quote, space, semicolon, paren or
-// comma — never by a letter. Rejecting only hex was too narrow and matched GLSL
-// preprocessor directives: `#define` begins with `#def`, and d/e/f are all valid
-// hex digits, so `#define MAX_MATERIALS 256` was reported as an off-palette colour.
-// That became reachable once the WebGL2 migration started generating GLSL source
-// from TypeScript (render3d/webgl2/renderer3d.ts injects a #define).
 const HEX_RE = /#[0-9a-fA-F]{6}(?![0-9a-zA-Z_])|#[0-9a-fA-F]{3}(?![0-9a-zA-Z_])/g;
 
 function walk(dir: string, out: string[]): void {
@@ -81,14 +61,6 @@ describe("EDG32 palette is the single source of truth", () => {
   });
 });
 
-// The Apollo scan list (used for games/citadel/ AND games/hollow/ files —
-// both now import this same engine-owned APOLLO rather than hand-copying it,
-// sweep-02). The AUTHORITATIVE module-backed integrity checks — CITADEL_PAL /
-// HOLLOW_PAL ⊆ APOLLO, keys == EDG keys — live in
-// games/citadel/client/src/render/citadel-palette.test.ts and
-// games/hollow/client/src/render/hollow-palette.test.ts respectively (the
-// engine cannot import a game). These two guard that APOLLO still has the
-// expected cardinality from this side too.
 describe("Apollo scan list (Citadel + Hollow scope)", () => {
   it("has exactly 46 unique colors", () => {
     expect(APOLLO).toHaveLength(46);
@@ -102,8 +74,6 @@ describe("Apollo scan list (Citadel + Hollow scope)", () => {
   });
 });
 
-// The Resurrect-64 scan list (MateQuest scope) — same guard shape as the
-// Apollo scan list above.
 describe("Resurrect-64 scan list (MateQuest scope)", () => {
   it("has exactly 64 unique colors", () => {
     expect(RESURRECT64).toHaveLength(64);
@@ -124,17 +94,6 @@ describe("no source file uses an off-palette color literal", () => {
   walk(join(REPO_ROOT, "tools"), files);
   walk(join(REPO_ROOT, "portal"), files);
 
-  // Palette is scoped by path: Citadel source (games/citadel/) and Hollow
-  // source (games/hollow/) are validated against Apollo; MateQuest source
-  // (games/mathquest/) is validated against Resurrect-64; everything else
-  // (Farm + engine + tools) stays on EDG32.
-  //
-  // sweep-02: `palette.ts` itself is the one exception. It is now the
-  // canonical SOURCE of all three named palettes' data (EDG32, APOLLO,
-  // RESURRECT64), not just EDG32's — so a hex literal there may legitimately
-  // belong to any of the three, and it gets its own scope checked against
-  // their union rather than being flagged as an EDG32 violation for
-  // containing Apollo/Resurrect-64 swatches.
   const PALETTE_SOURCE_REL = "engine/core/src/render/palette.ts";
   type Scope = "citadel" | "hollow" | "mathquest" | "paletteSource" | "default";
   const scopeOf = (rel: string): Scope => {
@@ -190,38 +149,24 @@ describe("no source file uses an off-palette color literal", () => {
     expect(files.length).toBeGreaterThan(20);
   });
 
-  // audit-44: a scan that silently matches ZERO files of a type is the exact failure mode this
-  // widening exists to remove — the guard was green for months because it never opened these
-  // files, not because they were clean. Count them explicitly, in the style of the tripwire above.
   it("actually reaches the HTML and CSS files, not just the TypeScript", () => {
     const html = files.filter((f) => f.endsWith(".html"));
     const css = files.filter((f) => f.endsWith(".css"));
     expect(html.length, "no .html files scanned — the widened scan is not reaching them").toBeGreaterThan(0);
     expect(css.length, "no .css files scanned — the widened scan is not reaching them").toBeGreaterThan(0);
-    // One index.html per client; the four clients are the floor.
     expect(html.length).toBeGreaterThanOrEqual(4);
   });
 
-  // HEX_RE was written for TypeScript. CSS has shapes TS does not, and the one that could plausibly
-  // misfire is an id selector: `#app` is three characters after the `#`, so it could match the
-  // 3-digit branch. It does not — `p` is not a hex digit — but "does not" is worth pinning rather
-  // than assuming, since a false positive here would push someone toward the allowlist.
   it("HEX_RE handles CSS shapes: #fff shorthand matches, an id selector does not", () => {
     const hits = (src: string): string[] => [...(src.match(HEX_RE) ?? [])];
     expect(hits("color: #fff;")).toEqual(["#fff"]);
     expect(hits("color: #ffffff;")).toEqual(["#ffffff"]);
     expect(hits("#app { margin: 0 }")).toEqual([]);
     expect(hits("#root, #app-shell { }")).toEqual([]);
-    // A 3-char id that happens to be all hex digits IS indistinguishable from a colour, and is
-    // correctly flagged — renaming such a selector is cheaper than weakening the guard.
     expect(hits("#abc { }")).toEqual(["#abc"]);
-    // Still no false positive on the GLSL directive the regex was hardened for.
     expect(hits("#define MAX_MATERIALS 256")).toEqual([]);
   });
 
-  // The per-scope path mapping must apply to .html/.css exactly as it does to .ts — otherwise the
-  // widened scan would check Hollow's stylesheet against EDG32 and report nonsense. Exercised on
-  // synthetic paths rather than by writing a violation into the tree.
   it("per-scope palette selection applies to .html and .css paths, not just .ts", () => {
     const scoped = (rel: string): Scope => scopeOf(rel);
     expect(scoped("games/citadel/client/src/style.css")).toBe("citadel");
@@ -231,15 +176,9 @@ describe("no source file uses an off-palette color literal", () => {
     expect(scoped("games/mathquest/client/src/style.css")).toBe("mathquest");
     expect(scoped("games/mathquest/client/index.html")).toBe("mathquest");
     expect(scoped("games/farm/client/index.html")).toBe("default");
-    // palette.ts itself is the canonical source of EDG32 + Apollo +
-    // Resurrect-64, so it gets its own scope rather than being flagged for
-    // containing the other two palettes' swatches (sweep-02).
     expect(scoped("engine/core/src/render/palette.ts")).toBe("paletteSource");
   });
 
-  // ALLOWLIST_FILES is empty, and that is a property worth keeping: a boot-screen background is
-  // exactly the surface the palette rule exists for, so the fix for a violation is to map it to a
-  // role, not to exempt the file. If this ever fails, the entry had better carry a written reason.
   it("the allowlist is still empty", () => {
     expect(Object.keys(ALLOWLIST_FILES)).toEqual([]);
   });

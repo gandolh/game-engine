@@ -9,7 +9,6 @@ function spawnFeature(world: World<GameEntity>, kind: Kind, tx: number, ty: numb
   return world.spawn({ tileFeature: { kind, tileX: tx, tileY: ty, regionId: "farm-pip", ownerId: 1 } });
 }
 
-/** The scan the index replaces: first tile feature on the tile in query order. */
 function scan(world: World<GameEntity>, tx: number, ty: number): GameEntity | undefined {
   for (const f of world.query("tileFeature")) {
     if (f.tileFeature.tileX === tx && f.tileFeature.tileY === ty) return f;

@@ -131,7 +131,6 @@ export type DeepPartial<T> = {
   [K in keyof T]?: T[K] extends object ? Partial<T[K]> : T[K];
 };
 
-/** Drop keys whose value is `undefined` so they don't clobber `base` under exactOptional. */
 function stripUndefined<T extends object>(obj: T): Partial<T> {
   const out: Partial<T> = {};
   for (const k of Object.keys(obj) as (keyof T)[]) {

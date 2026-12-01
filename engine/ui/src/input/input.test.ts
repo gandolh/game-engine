@@ -10,7 +10,6 @@ import { CLICK_SLOP_PX, TOUCH_SLOP_PX, clickSlopPx, pastSlop } from "./pointer";
 
 beforeEach(() => resetNodeIds());
 
-/** Center point of a node's laid-out rect. */
 function center(node: UINode): [number, number] {
   return [node.rect.x + node.rect.width / 2, node.rect.y + node.rect.height / 2];
 }
@@ -29,19 +28,16 @@ describe("hitTest — topmost / overlap / pass-through", () => {
     const root = panel({ padding: 20 }, [btn]);
     computeLayout(root, 0, 0, DEFAULT_THEME);
 
-    // Top-left corner of the padded panel, away from the button.
     expect(hitTest(root, root.rect.x + 1, root.rect.y + 1)).toBe(root);
   });
 
   it("a bare box is pass-through but is still descended into", () => {
     const btn = button("Go");
-    const grouping = box({ padding: 20 }, [btn]); // background:false
+    const grouping = box({ padding: 20 }, [btn]);
     const root = panel({}, [grouping]);
     computeLayout(root, 0, 0, DEFAULT_THEME);
 
-    // Over the box's padding (not the button): box is transparent, so the panel behind wins.
     expect(hitTest(root, grouping.rect.x + 1, grouping.rect.y + 1)).toBe(root);
-    // Over the button: the box is descended into and the button is the hit.
     expect(hitTest(root, ...center(btn))).toBe(btn);
   });
 
@@ -56,7 +52,6 @@ describe("hitTest — topmost / overlap / pass-through", () => {
     const b = button("B");
     const root = box({}, [a, b]);
     computeLayout(root, 0, 0, DEFAULT_THEME);
-    // Force them to overlap.
     a.rect = { x: 0, y: 0, width: 100, height: 100 };
     b.rect = { x: 0, y: 0, width: 100, height: 100 };
     root.rect = { x: 0, y: 0, width: 100, height: 100 };
@@ -169,9 +164,9 @@ describe("focus traversal + keyboard activation", () => {
     expect(d.focused()).toBe(b);
     d.key({ key: "Tab" });
     expect(d.focused()).toBe(c);
-    d.key({ key: "Tab" }); // wrap
+    d.key({ key: "Tab" });
     expect(d.focused()).toBe(a);
-    d.key({ key: "Tab", shiftKey: true }); // reverse-wrap
+    d.key({ key: "Tab", shiftKey: true });
     expect(d.focused()).toBe(c);
   });
 
@@ -268,7 +263,7 @@ describe("drag", () => {
     const [x, y] = center(btn);
 
     d.pointerDown(x, y);
-    d.pointerMove(x + 10, y); // exceeds threshold → drag, not click
+    d.pointerMove(x + 10, y);
     d.pointerUp(x + 10, y);
     expect(onActivate).not.toHaveBeenCalled();
   });
@@ -279,7 +274,7 @@ describe("slider input — track click, drag, keyboard", () => {
     const onChange = vi.fn();
     const s = slider({ min: 0, max: 100, value: 0, onChange, layout: { width: 100 } });
     const root = panel({ padding: 0 }, [s]);
-    computeLayout(root, 0, 0, DEFAULT_THEME); // track spans s.rect = [0,100]
+    computeLayout(root, 0, 0, DEFAULT_THEME);
 
     const d = createInputDispatcher(() => root);
     d.pointerDown(75, s.rect.y + 2);
@@ -298,9 +293,9 @@ describe("slider input — track click, drag, keyboard", () => {
     const d = createInputDispatcher(() => root, { onDrag: (e) => events.push({ ...e }) });
     const y = s.rect.y + 2;
 
-    d.pointerDown(10, y); // value 10
-    d.pointerMove(40, y); // drag → value 40
-    d.pointerMove(90, y); // value 90
+    d.pointerDown(10, y);
+    d.pointerMove(40, y);
+    d.pointerMove(90, y);
     d.pointerUp(90, y);
     expect(s.value).toBe(90);
     expect(events.map((e) => e.phase)).toEqual(["start", "move", "move", "end"]);
@@ -318,7 +313,6 @@ describe("slider input — track click, drag, keyboard", () => {
     expect(s.value).toBe(6);
     expect(d.key({ key: "ArrowDown" }).consumed).toBe(true);
     expect(s.value).toBe(4);
-    // A slider has no activate action.
     expect(d.key({ key: "Enter" }).consumed).toBe(false);
   });
 
@@ -379,8 +373,6 @@ describe("checkbox input — click + keyboard toggle", () => {
   });
 });
 
-// Brief 35: the owner's report — "a click shows (the button goes down) but does nothing". With no slop, a press that
-// wandered by a single pixel before its release counted as a drag, and a drag never activates.
 describe("click slop — a press that wanders a little is still a click", () => {
   it("a press, a 2 px move and a release on a button activates it", () => {
     const onActivate = vi.fn();
@@ -417,7 +409,7 @@ describe("click slop — a press that wanders a little is still a click", () => 
     computeLayout(root, 0, 0, DEFAULT_THEME);
     const d = createInputDispatcher(() => root);
     const [x, y] = center(btn);
-    const wobble = CLICK_SLOP_PX + 3; // past a mouse's slop, inside a finger's
+    const wobble = CLICK_SLOP_PX + 3;
 
     d.pointerDown(x, y, "primary", clickSlopPx("touch"));
     d.pointerMove(x + wobble, y);
@@ -427,7 +419,7 @@ describe("click slop — a press that wanders a little is still a click", () => 
     d.pointerDown(x, y, "primary", clickSlopPx("mouse"));
     d.pointerMove(x + wobble, y);
     d.pointerUp(x + wobble, y);
-    expect(onActivate).toHaveBeenCalledTimes(1); // the mouse press was a drag
+    expect(onActivate).toHaveBeenCalledTimes(1);
   });
 
   it("the slop never coarsens a slider: it follows the pointer from the first pixel", () => {
@@ -449,7 +441,7 @@ describe("click slop — a press that wanders a little is still a click", () => 
     expect(clickSlopPx("")).toBe(CLICK_SLOP_PX);
     expect(clickSlopPx("touch")).toBe(TOUCH_SLOP_PX);
     expect(TOUCH_SLOP_PX).toBeGreaterThan(CLICK_SLOP_PX);
-    expect(pastSlop(3, 4, 5)).toBe(false); // exactly 5 away: still a click
+    expect(pastSlop(3, 4, 5)).toBe(false);
     expect(pastSlop(4, 4, 5)).toBe(true);
   });
 });

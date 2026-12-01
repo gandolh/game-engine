@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createLoadingHandover } from "./loading-handover";
 
-// Corpus brief 34: between Start and the first static-layer bake the loading screen is shown, and only the
-// loading screen. The game's loop starts on the first bake, the loading screen ending in the same call.
-
 function boot(): { calls: string[]; handover: ReturnType<typeof createLoadingHandover>; start: () => void } {
   const calls: string[] = [];
   const handover = createLoadingHandover(() => calls.push("end loading"));

@@ -1,8 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { hostClientId } from "./host-client-id";
 
-// crypto is a getter-only global in jsdom/browsers, so we swap individual methods on the live
-// object with Object.defineProperty rather than reassigning `globalThis.crypto`.
 const realRandomUUID = crypto.randomUUID.bind(crypto);
 const realGetRandomValues = crypto.getRandomValues.bind(crypto);
 
@@ -29,9 +27,6 @@ afterEach(() => {
 
 describe("boot path without the fix (red demonstration)", () => {
   it("the OLD call-site expression `crypto.randomUUID()` throws when randomUUID is undefined", () => {
-    // This reproduces games/farm/client/src/main.ts's pre-fix call site directly: a non-secure
-    // context (e.g. http://192.168.1.x:5173) makes crypto.randomUUID undefined, and calling it
-    // throws synchronously during boot, before the first frame — the bug this spec is about.
     stubRandomUUID(undefined);
     const oldCallSite = (): string => crypto.randomUUID();
     expect(oldCallSite).toThrow(TypeError);
@@ -53,7 +48,6 @@ describe("hostClientId three-rung fallback", () => {
 
   it("rung 2: assembles a v4-shaped id from crypto.getRandomValues when randomUUID is absent", () => {
     stubRandomUUID(undefined);
-    // real getRandomValues is left in place for this case
 
     const a = hostClientId();
     const b = hostClientId();
@@ -61,7 +55,6 @@ describe("hostClientId three-rung fallback", () => {
     expect(typeof a).toBe("string");
     expect(a.length).toBeGreaterThan(0);
     expect(a).not.toBe(b);
-    // v4-shaped: 8-4-4-4-12 hex, version nibble 4, variant nibble in {8,9,a,b}
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 

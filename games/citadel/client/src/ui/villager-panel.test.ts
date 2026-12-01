@@ -1,9 +1,3 @@
-/**
- * Tests for the in-canvas villager follow panel (villager-job Chunk 3). Exercises the
- * data-binding (the job/id/fsm/cargo labels) and the layout-changed gating — the parts that
- * don't need a real WebGPU surface. The render/a11y plumbing is the framework's own (covered
- * in @engine/ui); here we just prove this consumer binds its fields correctly.
- */
 import { describe, it, expect } from "vitest";
 import type { LabelNode, UINode } from "@engine/ui";
 import { createVillagerPanel, type VillagerPanelState } from "./villager-panel";
@@ -18,7 +12,6 @@ function baseState(overrides: Partial<VillagerPanelState> = {}): VillagerPanelSt
   };
 }
 
-/** Flatten the tree to all nodes for assertions. */
 function walk(node: UINode, out: UINode[] = []): UINode[] {
   out.push(node);
   for (const c of node.children) walk(c, out);
@@ -74,23 +67,18 @@ describe("createVillagerPanel — data binding", () => {
 describe("createVillagerPanel — layout-changed gating", () => {
   it("reports changed on the first frame, then only on a layout-affecting change", () => {
     const panel = createVillagerPanel();
-    // First refresh always reports changed (the host must run the initial layout).
     expect(panel.refresh(baseState())).toBe(true);
-    // Identical state → no layout-affecting change.
     expect(panel.refresh(baseState())).toBe(false);
-    // A label-text change (job) IS layout-affecting → changed.
     expect(panel.refresh(baseState({ job: "smith" }))).toBe(true);
-    // Same again → no change.
     expect(panel.refresh(baseState({ job: "smith" }))).toBe(false);
-    // FSM change is layout-affecting too.
     expect(panel.refresh(baseState({ job: "smith", fsm: "idle" }))).toBe(true);
   });
 
   it("markOpened() forces the next refresh to report changed even for identical content", () => {
     const panel = createVillagerPanel();
-    panel.refresh(baseState()); // prime (returns true)
-    expect(panel.refresh(baseState())).toBe(false); // identical → no change
+    panel.refresh(baseState());
+    expect(panel.refresh(baseState())).toBe(false);
     panel.markOpened();
-    expect(panel.refresh(baseState())).toBe(true); // forced changed on reopen
+    expect(panel.refresh(baseState())).toBe(true);
   });
 });

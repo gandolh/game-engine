@@ -50,7 +50,6 @@ describe("createDashboardPanel", () => {
     ingestMetricsRow(row({ population: 8 }));
     ingestMetricsRow(row({ population: 12 }));
     const panel = createDashboardPanel();
-    // "Population" is the first chart config -> its sole legend value.
     const firstValue = panel.el.querySelector(".hollow-dashboard-legend-value");
     expect(firstValue!.textContent).toBe("12");
   });
@@ -63,7 +62,7 @@ describe("createDashboardPanel", () => {
     ingestMetricsRow(row({ population: 20 }));
 
     const chartsAfter = panel.el.querySelectorAll(".hollow-dashboard-chart").length;
-    expect(chartsAfter).toBe(chartsBefore); // same DOM nodes, not rebuilt
+    expect(chartsAfter).toBe(chartsBefore);
 
     const firstValue = panel.el.querySelector(".hollow-dashboard-legend-value");
     expect(firstValue!.textContent).toBe("20");

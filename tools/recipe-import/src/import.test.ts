@@ -22,9 +22,9 @@ describe("round trip: export, import, byte-identical", () => {
       const different: string[] = [];
       for (const recipe of config.recipes) {
         const file = recipeFile(config, recipe.name);
-        if (!file) continue; // generated in code: no file to come back to
+        if (!file) continue;
         files++;
-        const png = join(scratch, `${id}-${files}.png`); // through a real file, as the CLIs do
+        const png = join(scratch, `${id}-${files}.png`);
         writeFileSync(png, recipeToPng(config, recipe));
         const back = importRecipe(config, recipe.name, readFileSync(png));
         if (back !== readFileSync(file, "utf8")) different.push(recipe.name);
@@ -66,7 +66,6 @@ describe("import", () => {
   });
 
   it("writes an edited pixel as the first swatch with that colour, and leaves the rest of the file alone", () => {
-    // Swatch "L" and "g" share a colour; "g" comes first in the table.
     const sw = config.swatches;
     expect(sw["L"]).toEqual(sw["g"]);
     const edited = importRecipeText(

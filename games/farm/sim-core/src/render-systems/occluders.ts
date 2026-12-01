@@ -17,10 +17,6 @@ function bridgeSway(nowMs: number): number {
 
 const ENTITY_LAYER = 50;
 
-/**
- * The wall and cliff sprites never change, so they are built once and the same objects are pushed every
- * frame. The renderer keeps a pushed sprite only until the frame ends and never writes to it.
- */
 let staticOccluders: Sprite[] | null = null;
 
 function buildStaticOccluders(): Sprite[] {
@@ -61,7 +57,6 @@ export function pushOccluderSprites(renderer: Pick<RendererLike, "push">): void 
   for (const sprite of staticOccluders) renderer.push(sprite);
 }
 
-/** One bridge's three sprites, reused every frame: only the sway moves `x`, `y` and the rope's sag. */
 interface BridgeSprites {
   deck: Sprite;
   posts: Sprite;

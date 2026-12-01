@@ -1,10 +1,3 @@
-/**
- * Tests for the in-canvas siege/hazard HUD (corpus brief 106, chunk 1A). Exercises the
- * data-binding (label text + EDG colour thresholds) — the parts that don't need a real WebGPU
- * surface. The render/a11y plumbing is the framework's own (covered in @engine/ui); here we
- * just prove this consumer drives it correctly, matching the old DOM readout's behaviour
- * exactly (see the DOM block this replaces, formerly in main.ts's `loop()`).
- */
 import { describe, it, expect } from "vitest";
 import { CITADEL_PAL as EDG } from "../render/citadel-palette";
 import type { LabelNode, UINode } from "@engine/ui";
@@ -25,7 +18,6 @@ function baseState(overrides: Partial<SiegeHudState> = {}): SiegeHudState {
   };
 }
 
-/** Flatten the tree to all leaf nodes for assertions. */
 function walk(node: UINode, out: UINode[] = []): UINode[] {
   out.push(node);
   for (const c of node.children) walk(c, out);
@@ -137,17 +129,14 @@ describe("createSiegeHud — mode readout", () => {
 describe("createSiegeHud — content-changed gating", () => {
   it("reports content-changed on the first refresh, then only on text change", () => {
     const hud = createSiegeHud();
-    expect(hud.refresh(baseState())).toBe(true); // first refresh always reports changed
-    expect(hud.refresh(baseState())).toBe(false); // identical state → no layout-affecting change
-    expect(hud.refresh(baseState({ threatLevel: 5 }))).toBe(true); // text change → changed
+    expect(hud.refresh(baseState())).toBe(true);
+    expect(hud.refresh(baseState())).toBe(false);
+    expect(hud.refresh(baseState({ threatLevel: 5 }))).toBe(true);
   });
 
   it("does not report changed for a colour-only crossing when the text is identical", () => {
     const hud = createSiegeHud();
-    // Defense never recolours, so bumping it while every OTHER field stays fixed at 0 always
-    // changes the label text (0 -> N) here; use a same-text case instead — priming and
-    // re-refreshing with the exact same threat level keeps text AND colour identical.
-    hud.refresh(baseState({ threatLevel: 10 })); // prime (first refresh is always changed)
+    hud.refresh(baseState({ threatLevel: 10 }));
     expect(hud.refresh(baseState({ threatLevel: 10 }))).toBe(false);
   });
 });

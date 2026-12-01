@@ -30,7 +30,6 @@ const GL_CONSTANTS = {
   TRIANGLES: 0x0004,
 };
 
-/** A fake context whose methods live on its prototype, as a real WebGL2 context's do. */
 function fakeGl() {
   const calls: string[] = [];
   class FakeContext {

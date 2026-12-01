@@ -1,9 +1,3 @@
-/**
- * art-07 fire FX — pure-piece tests (no GPU). Fire is render-only + deterministic:
- * the flame frame, the glow-breath flicker, and the glow-quad geometry are all
- * pure functions of (render clock, snapshot) with no RNG / wall-clock, so they
- * unit-test headlessly. Covers the asset-critique rubric F1–F6 logic.
- */
 import { describe, it, expect } from "vitest";
 import { fireGlowQuads, fireFlicker } from "./citadel-fx";
 import { flameFrameAt, FLAME_FRAME_COUNT, flameFrameName, ALL_RECIPES } from "./sprites/recipes";
@@ -47,7 +41,6 @@ describe("flame frame cycling (render-clock, deterministic)", () => {
 
   it("is deterministic + negative-modulo-safe", () => {
     expect(flameFrameAt(1234)).toBe(flameFrameAt(1234));
-    // A negative phase must not throw / produce an out-of-range frame.
     const f = flameFrameAt(100, 360, -5000);
     expect(new Set(ALL_RECIPES.map((r) => r.name)).has(f)).toBe(true);
   });
@@ -63,8 +56,6 @@ describe("fireFlicker", () => {
     expect(fireFlicker(999)).toBe(fireFlicker(999));
   });
   it("phase offset de-syncs two fires", () => {
-    // Different phases generally give different values (not a hard guarantee at
-    // every t, but at a representative sample they must differ somewhere).
     let differed = false;
     for (let t = 0; t < 2000; t += 50)
       if (fireFlicker(t, 0) !== fireFlicker(t, 500)) {
@@ -86,7 +77,6 @@ describe("fireGlowQuads", () => {
     for (const g of q) {
       expect(g.width).toBeGreaterThan(0);
       expect(g.height).toBeGreaterThan(0);
-      // alpha byte packed in the low 8 bits — present but translucent.
       const alpha = g.tintRgba & 0xff;
       expect(alpha).toBeGreaterThan(0);
       expect(alpha).toBeLessThan(0xff);

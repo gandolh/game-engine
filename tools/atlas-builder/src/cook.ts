@@ -1,8 +1,3 @@
-/**
- * The cook: one game's recipes into atlas sheets (corpus brief 09). Each sheet is shelf-packed with 1 px of
- * padding into a power-of-two PNG with pinned encoder options, beside a JSON manifest that carries the
- * sheet's `inputsHash`. A sheet whose hash is unchanged is not cooked again.
- */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -95,10 +90,8 @@ function rasterize(packed: Packed, recipes: readonly AtlasRecipe[], config: Atla
 }
 
 export interface BuildResult {
-  /** Sheets cooked this run, and sheets whose hash was unchanged. */
   built: string[];
   cached: string[];
-  /** Whether the runtime pages were composed again (a sheet's hash changed, or `force`). */
   pagesBuilt: boolean;
 }
 
@@ -116,7 +109,6 @@ interface IndexJson {
   pagesHash?: string;
 }
 
-/** The index already on disk, or `null` when there is none or it can't be read (the pages are then composed). */
 function parseIndex(json: string | null): IndexJson | null {
   if (json === null) return null;
   try {
@@ -126,7 +118,6 @@ function parseIndex(json: string | null): IndexJson | null {
   }
 }
 
-/** The pages' hash: the cook's version and options, the URL base, and every sheet's own hash in order. */
 function pagesHashOf(config: AtlasConfig, sheetHashes: readonly (readonly [string, string])[]): string {
   const h = createHash("sha256");
   h.update(`BUILDER_VERSION=${BUILDER_VERSION}\nPNG_OPTIONS=${JSON.stringify(PNG_OPTIONS)}\n`);
@@ -135,10 +126,6 @@ function pagesHashOf(config: AtlasConfig, sheetHashes: readonly (readonly [strin
   return h.digest("hex");
 }
 
-/**
- * Composes the runtime pages from the sheet PNGs on disk (corpus brief 10), writes `page-<n>.png`, removes
- * page files a smaller set no longer needs, and returns the index fields that describe them.
- */
 function composePages(
   config: AtlasConfig,
   sheetIds: readonly string[],
@@ -174,7 +161,6 @@ function composePages(
   return { pages, placements };
 }
 
-/** Cooks one game's atlas. `force` cooks every sheet whatever its hash. */
 export function buildAtlas(config: AtlasConfig, opts: { force?: boolean } = {}): BuildResult {
   const force = opts.force ?? false;
   const tag = `atlas-builder [${config.id}]`;
@@ -221,7 +207,6 @@ export function buildAtlas(config: AtlasConfig, opts: { force?: boolean } = {}):
     }
 
     const inputsHash = computeSheetHash(sheetId, config.hashInputs(sheetId, recipes));
-    // The declarations are not a hashed file, so a manifest whose animations differ is written again.
     const animations = (config.animations ?? []).filter(
       (a) => a.frames[0] !== undefined && config.sheetOf(a.frames[0]) === sheetId,
     );
@@ -236,7 +221,6 @@ export function buildAtlas(config: AtlasConfig, opts: { force?: boolean } = {}):
           imageUrl?: string;
           animations?: unknown;
         };
-        // The URL base is config, not a hashed file, so a manifest that points elsewhere is cooked again.
         if (
           existing.inputsHash === inputsHash &&
           existing.imageUrl === `${config.urlBase}${sheetId}.png` &&
@@ -261,7 +245,6 @@ export function buildAtlas(config: AtlasConfig, opts: { force?: boolean } = {}):
       width: packed.width,
       height: packed.height,
       frames: packed.frames,
-      // Only a sheet with declared animations carries the field; the others stay as they were.
       ...(animations.length > 0 ? { animations } : {}),
       inputsHash,
     };
@@ -271,7 +254,6 @@ export function buildAtlas(config: AtlasConfig, opts: { force?: boolean } = {}):
     console.log(`${tag}: [${sheetId}] built: ${recipes.length} frames → ${packed.width}x${packed.height}`);
   }
 
-  // The runtime pages: composed again only when a sheet's hash (or the cook) changed, so their bytes stay put.
   const indexPath = resolve(config.outDir, "index.json");
   const existingIndexJson = existsSync(indexPath) ? readFileSync(indexPath, "utf8") : null;
   const existing = parseIndex(existingIndexJson);

@@ -3,11 +3,6 @@ import type { SimClient } from "../net/sim-client";
 
 let _client: SimClient | null = null;
 
-/**
- * Live playback state, read every frame by the render loop to refresh the in-canvas playback
- * controls panel. Mutated by the handlers below (and the hotkeys). A single mutable object so the
- * render loop sees the current values without importing mutable `let` bindings.
- */
 export const playbackState: { paused: boolean; speed: number } = { paused: false, speed: 1 };
 
 export interface PlaybackHandlers {
@@ -17,11 +12,6 @@ export interface PlaybackHandlers {
   doSkipToHighlight: () => void;
 }
 
-/**
- * Build the {@link PlaybackActions} the in-canvas playback-controls panel invokes, wired to the
- * sim client, and return the handlers the hotkey layer + host share. The panel itself is refreshed
- * by the render loop from {@link playbackState}; this module only owns the command side effects.
- */
 export function wirePlayback(client: SimClient): {
   actions: PlaybackActions;
   handlers: PlaybackHandlers;

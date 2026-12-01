@@ -50,20 +50,6 @@ describe("AuctionSystem — Vickrey", () => {
     expect(res!.participants.sort()).toEqual([101, 102, 103]);
   });
 
-  // ---------------------------------------------------------------------
-  // audit-38 — one live bid per bidder.
-  //
-  // Re-bidding is the ORDINARY case, not a hostile one: the auction window is
-  // `round(ticksPerDay * 1.5)` (market-wall.ts), so it spans more than a day; the
-  // `openAuction` belief survives until `closesAtTick`; and the intention queue is wiped
-  // and rebuilt every deliberation, with bean-valuation.ts unconditionally re-queueing an
-  // `auction-bid` whenever that belief is present. So every interested farmer bids at least
-  // twice inside a single window.
-  //
-  // Without the dedupe, `resolveVickrey` takes the clearing price from `sorted[i+1]`, which
-  // can be the WINNER'S OWN second bid — charging a second-price auction's winner their own
-  // first price.
-  // ---------------------------------------------------------------------
   it("a re-bidding farmer is not charged their OWN duplicate bid as the second price", () => {
     const cfp: AuctionCfpBody = {
       auctionId: "v-dup",
@@ -73,8 +59,6 @@ describe("AuctionSystem — Vickrey", () => {
       closesAtTick: 5,
     };
     sys.openAuction(cfp);
-    // Farmer 3 deliberates twice inside the window; so does farmer 7. The true second price
-    // is 110 — farmer 7's bid — not farmer 3's own 300.
     sys.submitBid({ auctionId: "v-dup", bidderId: 3, amount: 300 }, 1);
     sys.submitBid({ auctionId: "v-dup", bidderId: 7, amount: 110 }, 1);
     sys.submitBid({ auctionId: "v-dup", bidderId: 3, amount: 300 }, 2);
@@ -84,7 +68,7 @@ describe("AuctionSystem — Vickrey", () => {
 
     const res = findResult(bus, "v-dup")!;
     expect(res.winnerId).toBe(3);
-    expect(res.paidPrice).toBe(110); // was 300 — the winner's own duplicate bid
+    expect(res.paidPrice).toBe(110);
     expect(res.participants).toEqual([3, 7]);
   });
 
@@ -99,15 +83,13 @@ describe("AuctionSystem — Vickrey", () => {
     sys.openAuction(cfp);
     sys.submitBid({ auctionId: "v-rev", bidderId: 3, amount: 300 }, 1);
     sys.submitBid({ auctionId: "v-rev", bidderId: 7, amount: 200 }, 2);
-    // Farmer 3 re-deliberates and now values the bean LOWER (gold spent elsewhere meanwhile).
-    // The newest deliberation is the farmer's current willingness to pay, so it wins out.
     sys.submitBid({ auctionId: "v-rev", bidderId: 3, amount: 50 }, 3);
 
     sys.run({ tick: 9 });
 
     const res = findResult(bus, "v-rev")!;
-    expect(res.winnerId).toBe(7); // 3's stale 300 must not still be in the ladder
-    expect(res.paidPrice).toBe(50); // second price = 3's CURRENT bid
+    expect(res.winnerId).toBe(7);
+    expect(res.paidPrice).toBe(50);
   });
 
   it("a bidder with exactly one bid is unaffected", () => {
@@ -139,8 +121,6 @@ describe("AuctionSystem — Vickrey", () => {
       closesAtTick: 5,
     };
     sys.openAuction(cfp);
-    // Before the fix this paid 40 — a one-bidder auction charging a "second price" that was
-    // the same farmer bidding twice.
     sys.submitBid({ auctionId: "v-solo", bidderId: 42, amount: 40 }, 1);
     sys.submitBid({ auctionId: "v-solo", bidderId: 42, amount: 40 }, 2);
 
@@ -466,9 +446,6 @@ describe("AuctionSystem — FPSB", () => {
   });
 
   it("a re-bid replaces the bidder's previous bid here too (audit-38)", () => {
-    // FPSB pays its own bid, so a duplicate could not mis-price the winner — but the dedupe
-    // lives in `submitBid` precisely so the invariant is a property of the DATA rather than of
-    // each resolver. This pins the FPSB half of that.
     const cfp: AuctionCfpBody = {
       auctionId: "f-dup",
       type: "fpsb",
@@ -484,9 +461,9 @@ describe("AuctionSystem — FPSB", () => {
     sys.run({ tick: 9 });
 
     const res = findResult(bus, "f-dup")!;
-    expect(res.winnerId).toBe(7); // 3's stale 300 is gone from the ladder
-    expect(res.paidPrice).toBe(200); // FPSB: the winner pays their own bid
-    expect(res.participants).toEqual([3, 7]); // first-bid order, one entry each
+    expect(res.winnerId).toBe(7);
+    expect(res.paidPrice).toBe(200);
+    expect(res.participants).toEqual([3, 7]);
   });
 
   it("no bids → no winner, paid = reserve", () => {
@@ -592,11 +569,6 @@ describe("AuctionSystem — English", () => {
   });
 });
 
-// Insolvent-winner settlement. Before the runner-up-ladder fix, resolution
-// named the highest bidder regardless of whether they could pay; the shopkeeper
-// then retained the AUCTION_RESULT and retried settlement every tick forever.
-// These are the red-before-fix tests: pre-fix they asserted the OLD winner and
-// failed; post-fix the auction names a winner who can actually pay.
 describe("AuctionSystem — insolvent-winner settlement", () => {
   let world: World<GameEntity>;
   let bus: MessageBus;
@@ -625,8 +597,8 @@ describe("AuctionSystem — insolvent-winner settlement", () => {
   }
 
   it("Vickrey: an insolvent top bidder is passed over to the solvent runner-up", () => {
-    const poor = spawnBidder(5); // bids highest but can't cover the second price
-    const rich = spawnBidder(1000); // runner-up, solvent
+    const poor = spawnBidder(5);
+    const rich = spawnBidder(1000);
     const cfp: AuctionCfpBody = {
       auctionId: "ins-v",
       type: "vickrey",
@@ -641,10 +613,8 @@ describe("AuctionSystem — insolvent-winner settlement", () => {
 
     const res = findResult(bus, "ins-v");
     expect(res).toBeDefined();
-    // Pre-fix this was `poor` at paid = 50 (the second price) — unpayable.
     expect(res!.winnerId).toBe(rich);
-    expect(res!.paidPrice).toBe(10); // rich is last in the ladder → pays reserve
-    // The named winner can actually settle: no infinite shopkeeper retry.
+    expect(res!.paidPrice).toBe(10);
     expect(goldOf(res!.winnerId!)).toBeGreaterThanOrEqual(res!.paidPrice);
   });
 
@@ -665,12 +635,11 @@ describe("AuctionSystem — insolvent-winner settlement", () => {
     expect(res).toBeDefined();
     expect(res!.winnerId).toBeNull();
     expect(res!.paidPrice).toBe(10);
-    // participants still records the bidder that took part.
     expect(res!.participants).toEqual([poor]);
   });
 
   it("FPSB: an insolvent top bidder hands off to the runner-up at their own bid", () => {
-    const poor = spawnBidder(5); // can't cover its own 100 bid
+    const poor = spawnBidder(5);
     const rich = spawnBidder(1000);
     const cfp: AuctionCfpBody = {
       auctionId: "ins-f",
@@ -686,7 +655,6 @@ describe("AuctionSystem — insolvent-winner settlement", () => {
 
     const res = findResult(bus, "ins-f");
     expect(res).toBeDefined();
-    // Pre-fix: `poor` at 100 (unpayable). Now `rich` pays its own 50.
     expect(res!.winnerId).toBe(rich);
     expect(res!.paidPrice).toBe(50);
     expect(goldOf(res!.winnerId!)).toBeGreaterThanOrEqual(res!.paidPrice);
@@ -713,13 +681,11 @@ describe("AuctionSystem — insolvent-winner settlement", () => {
 
     const res = findResult(bus, "ins-d");
     expect(res).toBeDefined();
-    // Accepter can't pay the 70 clock price → no winner, paid = reserve.
     expect(res!.winnerId).toBeNull();
     expect(res!.paidPrice).toBe(20);
   });
 
   it("bidders whose entity is unknown are assumed solvent (existing behaviour preserved)", () => {
-    // No entities spawned for these ids → canAfford can't prove insolvency.
     const cfp: AuctionCfpBody = {
       auctionId: "unk",
       type: "vickrey",
@@ -734,7 +700,7 @@ describe("AuctionSystem — insolvent-winner settlement", () => {
 
     const res = findResult(bus, "unk");
     expect(res).toBeDefined();
-    expect(res!.winnerId).toBe(900); // top bidder still wins at the second price
+    expect(res!.winnerId).toBe(900);
     expect(res!.paidPrice).toBe(50);
   });
 });

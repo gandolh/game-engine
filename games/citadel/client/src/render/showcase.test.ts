@@ -1,10 +1,3 @@
-/**
- * art-06 showcase — pure-layout tests (no GPU / no browser). The headline
- * guarantee: the "pixels don't overlap" claim is STRUCTURAL — no two placed
- * sprite AABBs intersect — so a screenshot can't have silently-overlapping
- * assets. Also asserts the set covers every building type with a sprite and that
- * the layout is deterministic.
- */
 import { describe, it, expect } from "vitest";
 import { makeIso } from "./iso";
 
@@ -38,9 +31,9 @@ describe("showcase layout", () => {
 
   it("aabbsOverlap: intersecting yes, edge-touching no, disjoint no", () => {
     const base = { x: 0, y: 0, width: 10, height: 10 };
-    expect(aabbsOverlap(base, { x: 5, y: 5, width: 10, height: 10 })).toBe(true); // overlap
-    expect(aabbsOverlap(base, { x: 10, y: 0, width: 10, height: 10 })).toBe(false); // edge touch
-    expect(aabbsOverlap(base, { x: 20, y: 20, width: 5, height: 5 })).toBe(false); // disjoint
+    expect(aabbsOverlap(base, { x: 5, y: 5, width: 10, height: 10 })).toBe(true);
+    expect(aabbsOverlap(base, { x: 10, y: 0, width: 10, height: 10 })).toBe(false);
+    expect(aabbsOverlap(base, { x: 20, y: 20, width: 5, height: 5 })).toBe(false);
   });
 
   it("every placed building's AABB has positive area", () => {

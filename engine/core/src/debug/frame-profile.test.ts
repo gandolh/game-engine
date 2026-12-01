@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FrameProfile, PROFILE_SCHEMA, profileRequested } from "./frame-profile";
 
-/** A fake WebGL2 context: prototype methods (as a real one has), an optional timer-query extension. */
 function fakeGl(opts: { timerQuery: boolean }) {
   const log = { createQuery: 0, getExtension: [] as string[] };
   const ext = { TIME_ELAPSED_EXT: 1, GPU_DISJOINT_EXT: 2 };
@@ -42,7 +41,6 @@ function fakeGl(opts: { timerQuery: boolean }) {
   return { gl: new FakeContext() as unknown as WebGL2RenderingContext, log };
 }
 
-/** A manual animation-frame scheduler and clock. */
 function fakeFrames() {
   let clock = 0;
   const callbacks = new Map<number, FrameRequestCallback>();
@@ -56,7 +54,6 @@ function fakeFrames() {
     cancelFrame: (h: number) => {
       callbacks.delete(h);
     },
-    /** Advances the clock and runs the frame callbacks queued so far. */
     step(ms: number): void {
       clock += ms;
       const due = [...callbacks.entries()];
@@ -98,7 +95,6 @@ describe("FrameProfile, enabled", () => {
     const frames = fakeFrames();
     const profile = new FrameProfile({ game: "test", enabled: true, gl, ...frames, heapBytes: () => null });
     profile.start();
-    // 61 display ticks 16 ms apart, then one long one; two frames drawn per tick (an uncapped loop).
     for (let i = 0; i < 61; i += 1) {
       frames.step(16);
       for (let j = 0; j < 2; j += 1) {
@@ -129,7 +125,7 @@ describe("FrameProfile, enabled", () => {
       profile.beginFrame();
       profile.endFrame();
     }
-    profile.beginFrame(); // polls the earlier frames
+    profile.beginFrame();
     const out = profile.exportProfile();
     expect(out.gpu).not.toBe("unavailable");
     if (out.gpu === "unavailable") return;

@@ -1,15 +1,3 @@
-/**
- * One frame profiler for every game (corpus brief 05): named timers, the frame interval from display ticks,
- * the GPU's own time where the browser exposes it, the JS heap where it is readable, GL counters, an overlay
- * and one export format, `game-engine-profile/1`.
- *
- * Each game makes one `FrameProfile` at boot and calls `beginFrame()`/`endFrame()` around the frame it
- * draws. Everything is behind `?profile`: a profile created with `enabled: false` creates no timer query,
- * keeps no samples, schedules no animation frame and leaves the GL context untouched.
- *
- * Display ticks come from the profile's own `requestAnimationFrame` loop, not the game's: they measure what
- * the display shows even in a game whose loop is not paced by it (Farm until brief 08).
- */
 import { effectiveDpr } from "../render/dpr";
 import {
   SampleRing,
@@ -26,11 +14,8 @@ import { Profiler } from "./profiler";
 
 export const PROFILE_SCHEMA = "game-engine-profile/1";
 
-/** Samples kept per series: two minutes at 60 Hz, enough for any bench run. */
 const SAMPLE_CAPACITY = 7200;
-/** Heap readings kept: ten minutes at one a second. */
 const HEAP_CAPACITY = 600;
-/** How often the overlay's numbers are recomputed, in frames drawn. */
 const OVERLAY_EVERY_FRAMES = 30;
 
 export interface TimerSummary {
@@ -138,7 +123,6 @@ export interface FrameProfileOptions {
   overlayCorner?: OverlayCorner;
   /** When true (the default), `endFrame` records the frame's CPU time as the `frame` timer. */
   recordFrameTimer?: boolean;
-  // Test seams.
   gl?: WebGL2RenderingContext | null;
   requestFrame?: (cb: FrameRequestCallback) => number;
   cancelFrame?: (handle: number) => void;

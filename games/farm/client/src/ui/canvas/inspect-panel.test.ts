@@ -71,6 +71,6 @@ describe("createInspectPanel", () => {
     p.refresh({ ...BASE, currentIntention: null });
     const texts = labelTexts(p.root);
     expect(texts).not.toContain("> water plot");
-    expect(texts).toContain(""); // the intention label is now empty
+    expect(texts).toContain("");
   });
 });

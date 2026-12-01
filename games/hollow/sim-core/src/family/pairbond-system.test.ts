@@ -1,9 +1,3 @@
-/**
- * Real-structure tests for HollowPairBondSystem, exercising the actual
- * production class directly over a hand-built World (mirrors
- * community/dynamics.test.ts's harness pattern) so scenarios can engineer
- * specific trust/proximity/genome combinations precisely.
- */
 import { describe, it, expect } from "vitest";
 import { World, MessageBus } from "@engine/core";
 import type { HollowEntity, Genome, Stage } from "../components";
@@ -64,8 +58,6 @@ function makeHarness(opts?: PairBondSystemOptions) {
   };
 }
 
-/** Sets mutual trust BOTH directions (the "eligible" baseline every scenario
- *  below starts from unless a specific test deliberately withholds it). */
 function setMutualTrust(a: Agent, b: Agent, score: number): void {
   a.relationships!.byId.set(b.id, score);
   b.relationships!.byId.set(a.id, score);
@@ -119,7 +111,7 @@ describe("HollowPairBondSystem", () => {
   it("kin avoidance: two adults sharing a parent never bond, however high trust/compat/proximity are", () => {
     const h = makeHarness({ trustThreshold: 0.6, compatThreshold: 0.5, proximityTiles: 2 });
     const a = h.spawn({ gx: 5, gy: 5, stage: "adult", parents: [100, 101] });
-    const b = h.spawn({ gx: 5, gy: 5, stage: "adult", parents: [100, 102] }); // half-sibling
+    const b = h.spawn({ gx: 5, gy: 5, stage: "adult", parents: [100, 102] });
     setMutualTrust(a, b, 0.99);
 
     h.run(5);
@@ -167,13 +159,12 @@ describe("HollowPairBondSystem", () => {
     const firstHouseholdId = a.householdId;
     expect(firstHouseholdId).not.toBeNull();
 
-    // A third candidate shows up, also fully eligible with `a`.
     const c = h.spawn({ gx: 5, gy: 5, stage: "adult" });
     setMutualTrust(a, c, 0.99);
     h.run(5);
 
-    expect(a.householdId).toBe(firstHouseholdId); // unchanged
-    expect(c.householdId).toBeNull(); // c never found a partner (b is taken, a is taken)
+    expect(a.householdId).toBe(firstHouseholdId);
+    expect(c.householdId).toBeNull();
     expect(h.households.all()).toHaveLength(1);
   });
 
@@ -181,8 +172,8 @@ describe("HollowPairBondSystem", () => {
     const h = makeHarness({ trustThreshold: 0.6, compatThreshold: 0.5, proximityTiles: 2 });
     const a = h.spawn({ gx: 5, gy: 5, stage: "adult" });
     const b = h.spawn({ gx: 5, gy: 5, stage: "adult" });
-    a.relationships!.byId.set(b.id, 0.9); // a trusts b highly...
-    b.relationships!.byId.set(a.id, 0.1); // ...but b does not trust a back
+    a.relationships!.byId.set(b.id, 0.9);
+    b.relationships!.byId.set(a.id, 0.1);
 
     h.run(5);
 

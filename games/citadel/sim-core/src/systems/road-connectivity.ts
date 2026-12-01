@@ -1,14 +1,3 @@
-/**
- * RoadConnectivitySystem — marks buildings reachable from any storehouse as
- * connected. A building is connected if a road-or-building tile path exists
- * from a storehouse footprint to the building's footprint.
- *
- * Only recomputes when `state.connectivityDirty` is set (placement / demolish).
- * Deterministic: a pure flood-fill over the (deterministic) road + footprint
- * grid.
- *
- * Stage: "connectivity" (after commands).
- */
 import type { System, SimContext } from "@engine/core";
 import { getProductionDef } from "../entities/building";
 import type { SimState } from "../sim-state";
@@ -28,10 +17,8 @@ export class RoadConnectivitySystem implements System {
     state.connectivityDirty = false;
 
     const { width, height } = state;
-    // reachable[idx] = true if a road/building tile is reachable from a store.
     const reachable = new Uint8Array(width * height);
 
-    // Seed the flood with all storehouse footprint tiles.
     const queue: number[] = [];
     for (const entity of state.buildingWorld.query("building")) {
       const id = entity.id;
@@ -53,7 +40,6 @@ export class RoadConnectivitySystem implements System {
       }
     }
 
-    // Flood through road tiles + building-footprint tiles (4-neighbour).
     let head = 0;
     while (head < queue.length) {
       const cur = queue[head]!;
@@ -76,8 +62,6 @@ export class RoadConnectivitySystem implements System {
       tryTile(cx - 1, cy);
     }
 
-    // Update each building's connected flag: connected if ANY of its footprint
-    // tiles is reachable. Storehouses are always connected (they are seeds).
     for (const entity of state.buildingWorld.query("building")) {
       const id = entity.id;
       if (id === undefined) continue;

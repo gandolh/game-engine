@@ -1,14 +1,3 @@
-/**
- * THE ANCHORING GUARANTEE (chunk hollow-13), tested hard.
- *
- * This is the file that has to earn the spec's "it CANNOT propose an action
- * not in the candidate set — enforced in code, not by prompt alone". Every
- * rejection class gets its own case, plus the shapes a real model actually
- * emits when it goes wrong: prose instead of JSON, `null`, an array, a
- * stringified number, a float index, a negative index, an index one past the
- * end, an invented extra field, and — the subtle one — a perfectly legal
- * index computed against an option set the world has since moved past.
- */
 import { describe, it, expect } from "vitest";
 import type { ScoredChoice } from "../agents/social-verbs";
 import {
@@ -107,8 +96,6 @@ describe("validateRationalizerResponse — ACCEPTED shapes", () => {
       { choiceIndex: 2, rationale: "kind", confidence: 0.9, action: "burn the village" },
       CANDIDATES.length,
     );
-    // The invented `action` field is simply not read — there is no path from
-    // it into the sim. That is the point of an index-only response.
     expect(outcome).toEqual({ accepted: true, choiceIndex: 2, rationale: "kind" });
   });
 
@@ -128,9 +115,6 @@ describe("validateRationalizerResponse — REJECTION classes", () => {
   });
 
   it("rejects a negative index", () => {
-    // Negative lands in `non-integer-index` (it fails the >= 0 test, which is
-    // part of "is this usable as an array index at all") — the class name
-    // matters less than that it never reaches the candidate array.
     expect(validateRationalizerResponse({ choiceIndex: -1, rationale: "r" }, CANDIDATES.length)).toMatchObject({
       accepted: false,
       reason: "non-integer-index",
@@ -156,10 +140,10 @@ describe("validateRationalizerResponse — REJECTION classes", () => {
       [],
       [{ choiceIndex: 0, rationale: "r" }],
       {},
-      { rationale: "r" }, // no choiceIndex
-      { choiceIndex: 0 }, // no rationale
-      { choiceIndex: "1", rationale: "r" }, // stringified index
-      { choiceIndex: 0, rationale: 7 }, // non-string rationale
+      { rationale: "r" },
+      { choiceIndex: 0 },
+      { choiceIndex: "1", rationale: "r" },
+      { choiceIndex: 0, rationale: 7 },
     ];
     for (const raw of malformed) {
       const outcome = validateRationalizerResponse(raw, CANDIDATES.length);
@@ -172,7 +156,6 @@ describe("validateRationalizerResponse — REJECTION classes", () => {
       accepted: false,
       reason: "index-out-of-range",
     });
-    // …but "keep the default" is still a legal answer with nothing on offer.
     expect(validateRationalizerResponse({ choiceIndex: null, rationale: "r" }, 0).accepted).toBe(true);
   });
 });
@@ -180,8 +163,6 @@ describe("validateRationalizerResponse — REJECTION classes", () => {
 describe("validateRationalizerResult — identity, staleness, provider errors", () => {
   it("accepts a well-formed result against the live set", () => {
     const outcome = validateRationalizerResult(makeResult({ choiceIndex: 1, rationale: "r" }), 1, CANDIDATES);
-    // `offeredIndex` is what the model named; `choiceIndex` is where that same
-    // option sits in the LIVE set — here, unchanged, so they agree.
     expect(outcome).toEqual({ accepted: true, choiceIndex: 1, offeredIndex: 1, rationale: "r" });
   });
 
@@ -193,10 +174,6 @@ describe("validateRationalizerResult — identity, staleness, provider errors", 
   });
 
   it("rejects a STALE result — a legal index against an option set that has changed", () => {
-    // The answer itself is impeccable: index 1 is in range of the live set
-    // too. But the live set's index 1 is no longer the option the model was
-    // shown, so adopting it would apply a reasoned choice to an unreasoned
-    // action. Rejected.
     const live: ScoredChoice[] = [
       CANDIDATES[0]!,
       { kind: "attack", score: 0.65, data: { targetId: 11 } },
@@ -207,9 +184,6 @@ describe("validateRationalizerResult — identity, staleness, provider errors", 
   });
 
   it("rejects when the CHOSEN verb has dropped out of the live set", () => {
-    // The model picked index 2 (`gift`). The live set no longer offers it —
-    // the substrate re-checked feasibility and `gift` didn't clear. Rejected,
-    // even though index 2's disappearance leaves the other two intact.
     const outcome = validateRationalizerResult(
       makeResult({ choiceIndex: 2, rationale: "r" }),
       1,
@@ -219,13 +193,8 @@ describe("validateRationalizerResult — identity, staleness, provider errors", 
   });
 
   it("ACCEPTS when the chosen option survives, and re-resolves its index in the live set", () => {
-    // This is the anchoring rule doing its real job: the option set has been
-    // reshuffled and re-scored, but "trade with 9" is still on the table — at
-    // index 0 now, not 1. The returned index points at the LIVE array, so the
-    // adopted action is the one that was reasoned about, not whatever happens
-    // to sit at the old position.
     const live: ScoredChoice[] = [
-      { ...CANDIDATES[1]!, score: 0.31 }, // same option, drifted score, moved
+      { ...CANDIDATES[1]!, score: 0.31 },
       { kind: "attack", score: 0.9, data: { targetId: 11 } },
       CANDIDATES[0]!,
     ];
@@ -235,9 +204,7 @@ describe("validateRationalizerResult — identity, staleness, provider errors", 
 
   it("strictCandidateSet additionally rejects ANY change to the set, score drift included", () => {
     const drifted: ScoredChoice[] = [{ ...CANDIDATES[0]!, score: 0.700001 }, ...CANDIDATES.slice(1)];
-    // Lenient (the default): the chosen option is still there, so it stands.
     expect(validateRationalizerResult(makeResult({ choiceIndex: 1, rationale: "r" }), 1, drifted).accepted).toBe(true);
-    // Strict: a single decimal of score drift anywhere in the set is stale.
     expect(
       validateRationalizerResult(makeResult({ choiceIndex: 1, rationale: "r" }), 1, drifted, {
         strictCandidateSet: true,

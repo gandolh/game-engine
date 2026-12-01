@@ -115,10 +115,6 @@ describe("ShopkeeperSystem", () => {
   });
 
   it("BUY debits cropQuality in lockstep with crops (no phantom tier after a partial buy)", () => {
-    // Brief 99, review-findings item 28: the shopkeeper used to do
-    // `farmer.inventory.crops[crop] -= taken` directly, never touching
-    // cropQuality — leaving a phantom tier count once crops[] shrank out
-    // from under it. Regression-guards the debitCrop() routing.
     const farmer = makeFarmer(world, { gold: 0, crops: { radish: 4 } });
     farmer.inventory!.cropQuality = { radish: { normal: 0, silver: 0, gold: 4 } };
 

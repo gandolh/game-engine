@@ -1,11 +1,3 @@
-/**
- * Light call-shape sanity coverage for `drawLineChart` — the brief only
- * requires the DATA-shaping (`metrics-data.ts`) to be unit-tested, not the
- * canvas draw calls themselves, but a plain recording mock (same idiom as
- * `render3d/overlay.test.ts`'s `RecordingCtx`) catches obvious breakage
- * (e.g. a series that never gets drawn, or a crash on a short series)
- * cheaply.
- */
 import { describe, it, expect } from "vitest";
 import { drawLineChart, type ChartCtx, type ChartSeries } from "./chart-draw";
 import { HOLLOW_PAL } from "./render/hollow-palette";

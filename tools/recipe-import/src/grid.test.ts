@@ -9,7 +9,6 @@ import { cropGrid, parseGridText, readGridText, recipeSource } from "./index";
 const farm = gameConfig("farm");
 const mathquest = gameConfig("mathquest");
 
-/** A fixture in sprite-gen's shape: an 8 px drawing whose keys are not the game's characters. */
 const FIXTURE = [
   "PALETTE",
   ". transparent",
@@ -55,7 +54,6 @@ describe("parseGridText", () => {
 
 describe("readGridText", () => {
   it("maps each colour to the game's first swatch character with it", () => {
-    // Farm's G and C share a colour, as do g and L: the first in the table wins.
     expect(farm.swatches["C"]).toEqual(farm.swatches["G"]);
     expect(farm.swatches["L"]).toEqual(farm.swatches["g"]);
     const grid = readGridText(farm, FIXTURE);
@@ -76,7 +74,6 @@ describe("readGridText", () => {
     expect(() => readGridText(farm, FIXTURE.replace("r #E43B44", "r #010203"))).toThrow(
       /1 colour\(s\) not in the "farm" swatch table: key "r" is #010203 \(8 px\)/,
     );
-    // Farm's colours are not MateQuest's.
     expect(() => readGridText(mathquest, FIXTURE)).toThrow(/not in the "mathquest" swatch table/);
   });
 

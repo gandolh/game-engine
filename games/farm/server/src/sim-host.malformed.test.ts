@@ -1,18 +1,8 @@
-/**
- * audit-42 — the wire boundary, driven with junk.
- *
- * `@farm/server` is the one sim host that is actually deployed and publicly reachable, and neither
- * WS server in this repo had a malformed-input test. The bar here is not "rejects bad input" but
- * **never throws and never mutates sim state** — a throw on a public socket surfaces as an
- * `uncaughtException`, and a value that slips through reaches the ECS, where audit-17's tick-fault
- * policy halts the whole run on the deref.
- */
 import { describe, it, expect } from "vitest";
 import { validateInbound, INIT_BOUNDS } from "./validate-inbound";
 import { SimHost } from "./sim-host";
 import type { SimOutbound } from "@farm/sim-core/protocol";
 
-/** Every frame below must be REFUSED, and refusing must not throw. */
 const JUNK: ReadonlyArray<readonly [string, unknown]> = [
   ["empty object", {}],
   ["null", null],
@@ -72,7 +62,6 @@ describe("validateInbound — junk is refused, never thrown on", () => {
       }).not.toThrow();
       expect(result!.ok).toBe(false);
       if (!result!.ok) {
-        // Structured, so a client can branch on it rather than parse prose.
         expect(typeof result!.error.code).toBe("string");
         expect(result!.error.message.length).toBeGreaterThan(0);
       }
@@ -157,7 +146,6 @@ describe("validateInbound — well-formed traffic passes through unchanged", () 
   });
 
   it("never accepts pathfinderWasm over the wire", () => {
-    // The server owns its own artifact (audit-40); a socket must not be able to substitute one.
     const r = validateInbound({
       type: "init",
       seed: 1,
@@ -178,22 +166,16 @@ describe("SimHost.handleInbound — junk leaves the host inert", () => {
 
     for (const [, frame] of JUNK) {
       const result = validateInbound(frame);
-      // The boundary refuses everything here; nothing should reach the host at all.
       expect(result.ok).toBe(false);
     }
 
-    // Belt and braces: even if a junk frame DID reach it, the host must not throw. Push the
-    // refused frames through anyway, exactly as an unvalidated build would have.
     for (const [name, frame] of JUNK) {
       expect(() => {
         host.handleInbound(frame as never);
       }, name).not.toThrow();
     }
 
-    // No run was ever started, so no snapshot/static-layer was emitted.
     expect(sent.filter((m) => m.type === "snapshot" || m.type === "static-layer")).toEqual([]);
     host.stop();
-  }, 20_000); // playtest-06: a fuzz sweep over every junk-frame shape — genuinely slow, so the
-  // budget is DECLARED rather than racing vitest's 5s default and failing at random under a full
-  // run. If this ever needs more than 20s, something regressed; don't just raise it.
+  }, 20_000);
 });

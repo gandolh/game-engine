@@ -1,6 +1,5 @@
 import type { PixelRecipe } from "../../types";
 
-/** The Vârcolac, a grey wolf-man standing, facing left, gold eyes. 32 px pixel art, lit from the top-left. */
 const recipe: PixelRecipe = {
   name: "enemy/varcolac",
   size: 32,

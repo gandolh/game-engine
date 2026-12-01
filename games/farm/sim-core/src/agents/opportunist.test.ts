@@ -153,8 +153,8 @@ describe("deliberateOpportunist", () => {
       crops: { wheat: 4 },
       region: "farm-hannah",
     });
-    f.beliefs!.data["currentDay"] = 5; // avoid deliberateEarlyVillageVisit's day<=1 travel push
-    f.inventory!.tools = [{ kind: "hoe", tier: "wooden", durability: 10 }]; // avoid deliberateBuyTool's own travel-to-village push
+    f.beliefs!.data["currentDay"] = 5;
+    f.inventory!.tools = [{ kind: "hoe", tier: "wooden", durability: 10 }];
     deliberateOpportunist(f, { tick: 5 });
     const queue = f.intentions!.queue;
     const sellIdx = queue.findIndex((i) => i.kind === "sell-shopkeeper");
@@ -171,8 +171,8 @@ describe("deliberateOpportunist", () => {
       crops: { wheat: 4, carrot: 2, tomato: 1 },
       region: "farm-hannah",
     });
-    f.beliefs!.data["currentDay"] = 5; // avoid deliberateEarlyVillageVisit's day<=1 travel push
-    f.inventory!.tools = [{ kind: "hoe", tier: "wooden", durability: 10 }]; // avoid deliberateBuyTool's own travel-to-village push
+    f.beliefs!.data["currentDay"] = 5;
+    f.inventory!.tools = [{ kind: "hoe", tier: "wooden", durability: 10 }];
     deliberateOpportunist(f, { tick: 5 });
     const queue = f.intentions!.queue;
     const sells = queue.filter((i) => i.kind === "sell-shopkeeper");

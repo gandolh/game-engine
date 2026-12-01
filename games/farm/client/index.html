@@ -5,33 +5,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Farm Valley</title>
     <style>
-      /* EDG32 ONLY — this <style> block is scanned by engine/core/src/render/palette.test.ts
-         (audit-44 widened the guard to .html/.css; CLAUDE.md always said "HTML/canvas UI").
-         Every colour below must be an EDG32 swatch: use the role constants' values from
-         engine/core/src/render/palette.ts. This is the boot surface, the first thing a player
-         sees, so it is exactly what the palette rule is for.
-         The two values here were previously off-palette literals in no palette at all; they are
-         now EDG.black and EDG.white. (Note the scan does not distinguish comment from code, here
-         or in .ts — so don't quote an off-palette hex in a comment either.) */
-      :root { --edg-black: #181425; --edg-white: #ffffff; }
-      html, body { margin: 0; padding: 0; height: 100%; background: var(--edg-black); color: var(--edg-white); font-family: ui-sans-serif, system-ui, sans-serif; }
-      #app { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
-      /* touch-action: none — the canvas takes every touch as pointer events (brief 35). */
-      canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
-      #fatal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 24px; text-align: center; }
-      #fatal.visible { display: flex; }
-      /* Hidden-DOM a11y mirror mounts: visually hidden but exposed to assistive tech, so the
-         in-canvas @engine/ui panels (invisible to screen readers) stay keyboard/AT-navigable. */
-      .ui-a11y { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+      :root {
+        --edg-black: #181425;
+        --edg-white: #ffffff;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--edg-black);
+        color: var(--edg-white);
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+      #app {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        touch-action: none;
+      }
+      #fatal {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+      }
+      #fatal.visible {
+        display: flex;
+      }
+      .ui-a11y {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+      }
     </style>
   </head>
   <body>
     <div id="app">
       <canvas id="canvas"></canvas>
       <div id="fatal"></div>
-      <!-- Hidden-DOM a11y mirror mounts for the in-canvas @engine/ui panels. Each registered UI
-           root reflects its widget tree into one of these containers (visually hidden, AT-visible),
-           keeping the canvas UI keyboard/screen-reader navigable. -->
       <div id="ui-a11y-home" class="ui-a11y"></div>
       <div id="ui-a11y-loading" class="ui-a11y"></div>
       <div id="ui-a11y-clock" class="ui-a11y"></div>

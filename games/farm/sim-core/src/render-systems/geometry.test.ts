@@ -165,11 +165,6 @@ describe("oceanGradientAt (wide shore-proximity gradient, brief 13 follow-up)", 
   });
 
   it("gradient falls off offshore: deep open ocean is dimmer than the coastline tile", () => {
-    // With organic (concave) coastlines the per-step gradient along a row is NOT
-    // strictly monotone — moving away from one land bulge can move you toward
-    // another. The invariant that still holds is the overall offshore falloff:
-    // a tile GRADIENT_DEPTH_MAX+ tiles past the coast (and not near other land)
-    // is no brighter than the coastline tile itself.
     const b = COASTLINE_BUBBLE_TILES[0]!;
     const start = oceanGradientAt(b.tx, b.ty);
 
@@ -183,8 +178,6 @@ describe("oceanGradientAt (wide shore-proximity gradient, brief 13 follow-up)", 
       steps++;
     }
 
-    // If we walked the full depth without hitting other land, the far tile must
-    // have fallen off to (near) open ocean — strictly dimmer than the coast.
     if (steps >= GRADIENT_DEPTH_MAX) {
       expect(last, `gradient ${steps} tiles offshore (${start} -> ${last}) should fall off`).toBeLessThanOrEqual(
         start + 1e-9,

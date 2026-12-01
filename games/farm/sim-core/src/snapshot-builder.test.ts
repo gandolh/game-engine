@@ -670,17 +670,10 @@ function spawnFacingFarmer(world: World<GameEntity>, dx: number, dy: number): vo
 
 describe("SnapshotSpriteState (module-state hygiene)", () => {
   it("buildSprites without an explicit state does not leak lastFacing across unrelated worlds", () => {
-    // World A: a farmer moving mostly sideways-left — resolveFacing records
-    // facing "side" + flipX=true for entity id 1 into whatever state buildSprites
-    // used internally (the bug: a shared module-level singleton).
     const worldA = new World<GameEntity>();
     spawnFacingFarmer(worldA, -5, 1);
     buildSprites(worldA, 0, 0);
 
-    // World B: an unrelated run whose farmer also gets id 1 (fresh World, ids
-    // restart at 1) and is NOT moving (dx=0, dy=0) — resolveFacing must fall
-    // back to the "down"/no-flip default. With a shared singleton it would
-    // instead read back World A's stale "side"/flipX=true entry for id 1.
     const worldB = new World<GameEntity>();
     spawnFacingFarmer(worldB, 0, 0);
     const spritesB = buildSprites(worldB, 0, 0);
@@ -698,13 +691,6 @@ describe("SnapshotSpriteState (module-state hygiene)", () => {
     const second = buildSprites(sim.world, 4, sim.dayClock.day, state);
     expect(first.length).toBeGreaterThan(0);
     expect(second.length).toBeGreaterThan(0);
-    // The shared explicit state object is the one actually used (not a fresh
-    // default each time) — its internal maps accumulate across both calls.
-    // Probe `lastIntention`, not `lastFacing`: `resolveFacing` only writes when a
-    // farmer is actually moving (dx/dy !== 0), and a few ticks in they may all be
-    // standing still, so lastFacing is legitimately empty. `lastIntention` is
-    // recorded for every AI farmer the first time it is seen, so it is a
-    // movement-independent witness that THIS object was threaded through.
     expect(state.lastIntention.size).toBeGreaterThan(0);
   });
 });

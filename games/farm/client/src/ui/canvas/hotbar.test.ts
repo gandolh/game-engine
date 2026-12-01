@@ -6,7 +6,6 @@ import { createHotbar } from "./hotbar";
 import type { Hotbar, HotbarActions } from "./hotbar";
 import type { PlayerHotbar, HotbarSlotState } from "@farm/sim-core/snapshot";
 
-/** A jsdom canvas + stub actions; tracks swaps and cleans up each hotbar's window listeners. */
 const built: Hotbar[] = [];
 let lastCanvas: HTMLCanvasElement;
 let swaps: Array<[number, number]>;
@@ -34,10 +33,8 @@ function makeHotbar_(overrides: Partial<HotbarActions> = {}): Hotbar {
   built.push(h);
   return h;
 }
-// Alias so the existing `createHotbar()` call sites read unchanged.
 const createHotbarT = () => makeHotbar_();
 
-/** Collect every label's text in the tree, in pre-order. */
 function labelTexts(node: UINode, out: string[] = []): string[] {
   if (node.kind === "label") out.push(node.text);
   for (const child of node.children) labelTexts(child, out);
@@ -72,8 +69,6 @@ describe("createHotbar", () => {
 
   it("builds a tree with 8 slots (+ 1 overlay draw node) regardless of input size", () => {
     const hotbar = createHotbarT();
-    // 8 slot roots directly under the panel root, plus the trailing overlay custom node that
-    // paints the icons/selected-border/drag-ghost on top (out of flow — see createHotbar).
     expect(hotbar.root.children.length).toBe(9);
     expect(hotbar.root.children.filter((c) => c.kind === "box").length).toBe(8);
     expect(hotbar.root.children[8]!.kind).toBe("custom");
@@ -106,7 +101,6 @@ describe("createHotbar", () => {
     hotbar.refresh(makeHotbar([makeSlot()]));
     const changed = hotbar.refresh(null);
     expect(changed).toBe(true);
-    // Only the slot boxes carry opacity; the trailing overlay custom node is not a slot.
     for (const slotRoot of hotbar.root.children.filter((c) => c.kind === "box")) {
       expect(slotRoot.opacity).toBe(0);
     }
@@ -115,8 +109,6 @@ describe("createHotbar", () => {
   it("selected slot is tracked (the overlay draws a gold border for it) without affecting layout", () => {
     const hotbar = createHotbarT();
     hotbar.refresh(makeHotbar([makeSlot(), makeSlot()], 1));
-    // Selection alone is not layout-affecting: a second refresh with the same selection index
-    // and unchanged text should report no change.
     const changed = hotbar.refresh(makeHotbar([makeSlot(), makeSlot()], 1));
     expect(changed).toBe(false);
   });
@@ -139,7 +131,6 @@ describe("createHotbar", () => {
   it("a slot with a resolvable sprite frame clears its ASCII glyph label (icon drawn instead)", () => {
     const hotbar = createHotbarT();
     hotbar.refresh(makeHotbar([makeSlot({ frame: "tool/hoe", glyph: "H" })]));
-    // The glyph label (2nd child of the first slot box: badge, glyph, caption, count) is empty.
     const slotBox = hotbar.root.children[0]!;
     const glyphLbl = slotBox.children[1] as LabelNode;
     expect(glyphLbl.text).toBe("");
@@ -161,9 +152,6 @@ describe("createHotbar", () => {
     expect(captionLbl.color).toBe(EDG.slate);
   });
 
-  // --- Drag-to-rearrange (reinvention: drag-from-world hotbar, reuses swap-slots) ---
-
-  // Pointer events, as the hotbar listens to since brief 35 (a move has `button` -1).
   function down(x: number, y: number): void {
     window.dispatchEvent(new PointerEvent("pointerdown", { button: 0, buttons: 1, clientX: x, clientY: y }));
   }
@@ -188,7 +176,7 @@ describe("createHotbar", () => {
     hotbar.refresh(makeHotbar([makeSlot({ glyph: "H" }), makeSlot({ glyph: "S" })], 0));
     const c = await centres(hotbar);
     down(c[0]!.x, c[0]!.y);
-    move(c[0]!.x + 20, c[0]!.y); // past the click slop → drag active
+    move(c[0]!.x + 20, c[0]!.y);
     up(c[1]!.x, c[1]!.y);
     expect(swaps).toEqual([[0, 1]]);
   });

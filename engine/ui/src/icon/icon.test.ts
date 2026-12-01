@@ -24,7 +24,6 @@ describe("IconRecipe validation", () => {
   });
 
   it("throws loudly on an unknown shade char (the ASCII-recipe typo case)", () => {
-    // "x" is not a valid shade char — this is exactly the "typo fails at bake" guarantee.
     const recipe: IconRecipe = { name: "typo", width: 2, height: 1, pixels: ["1x"] };
     expect(() => validateIconRecipe(recipe)).toThrow(/invalid shade char "x"/);
   });
@@ -39,10 +38,6 @@ describe("IconRecipe validation", () => {
 });
 
 describe("built-in icon registry", () => {
-  // The vocabulary the in-canvas UIs actually ask for. Citadel's build bar needs one icon
-  // per placeable building + per tool; its goods strip needs one per tradeable good. A name
-  // here without a recipe means that button silently falls back to a text label, which is
-  // the exact regression this icon set exists to fix — so assert coverage, not a sample.
   const BUILDINGS = [
     "house",
     "storehouse",
@@ -81,8 +76,6 @@ describe("built-in icon registry", () => {
   });
 
   it("every icon uses all three shade bands (a flat icon reads as a blob at 16px)", () => {
-    // Silhouette-first authoring still wants depth: an icon that paints only ONE shade has
-    // no outline/highlight separation and turns to mush against a HUD panel.
     const flat: string[] = [];
     for (const [name, recipe] of Object.entries(ICONS)) {
       const shades = new Set(
@@ -139,10 +132,10 @@ describe("bakeIconAtlas determinism + coverage", () => {
         const idx = shadeIndexOf(recipe, recipe.pixels[y]![x]!);
         const o = (y * baked.width + houseFrameDark.x + x) * 4;
         if (idx === 1) {
-          expect(baked.rgba[o + 3]).toBe(255); // lit, opaque
-          expect(baked.rgba[o]).toBe(255); // white RGB (tinted later by the caller's ramp)
+          expect(baked.rgba[o + 3]).toBe(255);
+          expect(baked.rgba[o]).toBe(255);
         } else {
-          expect(baked.rgba[o + 3]).toBe(0); // every other shade is transparent on THIS frame
+          expect(baked.rgba[o + 3]).toBe(0);
         }
       }
     }
@@ -157,7 +150,7 @@ describe("bakeIconAtlas determinism + coverage", () => {
 });
 
 describe("iconQuads / drawIcon", () => {
-  const RAMP = [EDG.bark, EDG.wood, EDG.cream] as const; // [dark, mid, light]
+  const RAMP = [EDG.bark, EDG.wood, EDG.cream] as const;
 
   it("emits exactly 3 quads (one per shade) at the icon's native size", () => {
     const quads = iconQuads("house", 10, 20, { ramp: RAMP });

@@ -39,7 +39,6 @@ export class Keyboard {
 
   private readonly _onVisibilityChange = (e: Event): void => {
     const doc = (e.target ?? null) as Document | null;
-    // Only a hide is a focus loss; the matching `visible` event must not clear anything.
     if (doc === null || doc.hidden) this._onFocusLoss();
   };
 
@@ -51,11 +50,6 @@ export class Keyboard {
     target.addEventListener("keydown", this._onKeyDown);
     target.addEventListener("keyup", this._onKeyUp);
 
-    // ASYMMETRY, ON PURPOSE: key events are read from `target` (which may be an element), but
-    // focus loss is a WINDOW concern — an element never receives `blur` for an Alt-Tab. So the
-    // reset listeners go on the window that owns `target`, not on `target` itself. Resolved from
-    // the target rather than a global `window` so a second document (jsdom in tests, an iframe or
-    // popout in a browser) stays self-consistent.
     const win = this._ownerWindow(target);
     if (win === null) return;
 
@@ -67,9 +61,9 @@ export class Keyboard {
       });
     };
 
-    add(win, "blur", this._onFocusLoss); // Alt-Tab, devtools, another monitor
-    add(win, "pagehide", this._onFocusLoss); // mobile backgrounding / bfcache
-    add(win.document, "visibilitychange", this._onVisibilityChange); // tab switch
+    add(win, "blur", this._onFocusLoss);
+    add(win, "pagehide", this._onFocusLoss);
+    add(win.document, "visibilitychange", this._onVisibilityChange);
   }
 
   detach(): void {
@@ -87,7 +81,6 @@ export class Keyboard {
   }
 
   private _ownerWindow(target: Window | HTMLElement): (Window & typeof globalThis) | null {
-    // A `Window` has itself as `.window`; an element resolves via its document.
     const asWin = target as Partial<Window>;
     if (typeof asWin.addEventListener === "function" && asWin.window === target) {
       return target as Window & typeof globalThis;

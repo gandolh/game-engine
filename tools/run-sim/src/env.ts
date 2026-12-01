@@ -1,9 +1,4 @@
 export const SEED = Number(process.env["SEED"] ?? 0xc0ffee);
-/**
- * World-gen seed (brief 92/93). When unset the world uses the fixed default map
- * (WORLD_GEN_SEED in regions.ts); set WORLD_SEED for a fresh archipelago per run.
- * Persist this alongside results so a replay regenerates the same map.
- */
 export const WORLD_SEED: number | undefined =
   process.env["WORLD_SEED"] !== undefined && process.env["WORLD_SEED"] !== ""
     ? Number(process.env["WORLD_SEED"])

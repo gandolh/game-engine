@@ -15,7 +15,6 @@ import { allChars, DEFAULT_FONT, fontAtlasId, glyphRows, type UiFont } from "./f
 
 /** Frame name for a single character in the baked atlas. Same across every font's atlas. */
 export function frameNameFor(char: string): string {
-  // Code-point hex keeps frame names ASCII-safe and stable (e.g. " " → "g20").
   return `g${char.charCodeAt(0).toString(16)}`;
 }
 
@@ -48,7 +47,6 @@ export function bakeFontAtlas(font: UiFont = DEFAULT_FONT): BakedFont {
   const height = glyphHeight;
   const rgba = new Uint8ClampedArray(width * height * 4);
 
-  // White RGB from the palette (avoids a raw colour literal → palette guard stays clean).
   const [wr, wg, wb] = rgbOf(EDG.white);
 
   const frames: AtlasManifest["frames"] = {};
@@ -69,8 +67,6 @@ export function bakeFontAtlas(font: UiFont = DEFAULT_FONT): BakedFont {
         rgba[o + 3] = 255;
       }
     }
-    // Name the frame from the ACTUAL char, not `FIRST_CODEPOINT + i` — `allChars()` is no longer
-    // a contiguous codepoint range (it appends the Romanian diacritics after ASCII).
     frames[frameNameFor(char)] = {
       x: cellX,
       y: 0,

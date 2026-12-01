@@ -15,8 +15,6 @@ function makeFarmer(world: World<GameEntity>, gold = 50, region: RegionId = "vil
     inbox: { messages: [] },
     inventory: {
       gold,
-      // Sellers must actually own what they list: POST_OFFER escrows the stock
-      // (brief 98), so an offer the seller can't cover is never stored.
       crops: { ...ZERO_CROPS, radish: 5, wheat: 5, pumpkin: 5 },
       seeds: { ...ZERO_CROPS },
     },
@@ -42,7 +40,6 @@ function pushToWall(
   });
 }
 
-/** Stand-in for InboxDispatchSystem: flush the bus into recipients' inboxes. */
 function dispatch(world: World<GameEntity>, bus: MessageBus): void {
   bus.flush();
   for (const msg of bus.drain()) {
@@ -292,11 +289,9 @@ describe("MarketSystem", () => {
       body: { offer: { crop: "radish", quantity: 3, pricePerUnit: 7 } },
     });
     sys.run({ tick: 1 });
-    // 3 radish moved off the seller and into the wall's escrow.
     expect(farmer.inventory!.crops.radish).toBe(2);
     expect(sys.offersById.size).toBe(1);
 
-    // Nothing left to cover a 10-radish listing: no offer, no phantom stock.
     pushToWall(wall, {
       ontology: ONT_MARKET.POST_OFFER,
       sender: farmer.id!,
@@ -312,7 +307,6 @@ describe("MarketSystem", () => {
     const trades = new WallTradeSystem(world, bus, sys);
     const seller = makeFarmer(world, 40);
     const buyer = makeFarmer(world, 200);
-    // Give the seller graded stock so the tiers have to survive the move too.
     seller.inventory!.crops.radish = 0;
     buyer.inventory!.crops.radish = 0;
     bankHarvest(seller.inventory!, "radish", 2, "gold");
@@ -338,26 +332,21 @@ describe("MarketSystem", () => {
     });
     sys.run({ tick: 2 });
 
-    // InboxDispatchSystem's job: hand the wall's forwarded request to the seller.
     dispatch(world, bus);
     trades.run({ tick: 3 });
 
-    // Directional: buyer gold down == seller gold up; buyer stock up == seller stock down.
     const cost = 7 * 3;
     expect(buyerGold0 - buyer.inventory!.gold).toBe(cost);
     expect(seller.inventory!.gold - sellerGold0).toBe(cost);
     expect(totalCropCount(buyer.inventory!, "radish")).toBe(3);
     expect(totalCropCount(seller.inventory!, "radish")).toBe(0);
 
-    // Conservation across the whole flow (escrow included — the offer is gone).
     expect(seller.inventory!.gold + buyer.inventory!.gold).toBe(goldBefore);
     expect(totalCropCount(seller.inventory!, "radish") + totalCropCount(buyer.inventory!, "radish")).toBe(radishBefore);
 
-    // Quality tiers move with the goods rather than being re-minted as normal.
     expect(buyer.inventory!.cropQuality?.radish).toEqual({ normal: 0, silver: 1, gold: 2 });
     expect(seller.inventory!.cropQuality?.radish).toEqual({ normal: 0, silver: 0, gold: 0 });
 
-    // The offer is retired and TRADE_COMPLETED is on the wire for trust/event-feed.
     expect(sys.offersById.size).toBe(0);
     bus.flush();
     const done = bus.drain().find((m) => m.ontology === ONT_MARKET.TRADE_COMPLETED);
@@ -393,7 +382,7 @@ describe("MarketSystem", () => {
     expect(buyer.inventory!.gold).toBe(5);
     expect(seller.inventory!.gold).toBe(40);
     expect(totalCropCount(buyer.inventory!, "radish")).toBe(0);
-    expect(sys.offersById.size).toBe(1); // offer stays on the wall
+    expect(sys.offersById.size).toBe(1);
   });
 
   it("two buyers racing the same offer cannot both be filled (escrow is authoritative)", () => {
@@ -425,7 +414,7 @@ describe("MarketSystem", () => {
     trades.run({ tick: 3 });
 
     const bought = totalCropCount(buyerA.inventory!, "radish") + totalCropCount(buyerB.inventory!, "radish");
-    expect(bought).toBe(3); // exactly one fill, not two
+    expect(bought).toBe(3);
     expect(seller.inventory!.gold).toBe(40 + 21);
     expect(sys.offersById.size).toBe(0);
   });
@@ -436,10 +425,9 @@ describe("MarketSystem", () => {
     const farmer = makeFarmer(world, 50);
     const ttlTicks = ticksPerDay * 2;
 
-    // 30 in-village posts across a long run; nobody ever buys.
     let tick = 0;
     for (let i = 0; i < 30; i++) {
-      farmer.inventory!.crops.radish += 1; // a fresh harvest each round
+      farmer.inventory!.crops.radish += 1;
       pushToWall(wall, {
         ontology: ONT_MARKET.POST_OFFER,
         sender: farmer.id!,
@@ -447,14 +435,11 @@ describe("MarketSystem", () => {
       });
       for (let t = 0; t < ttlTicks; t++) {
         sys.run({ tick: tick++ });
-        // The wall never holds more than the offers posted inside one TTL window.
         expect(sys.offersById.size).toBeLessThanOrEqual(2);
       }
     }
-    // Sweep the tail.
     for (let t = 0; t < ttlTicks + 1; t++) sys.run({ tick: tick++ });
     expect(sys.offersById.size).toBe(0);
-    // Every escrowed radish came back: 5 starting + 30 harvested, none sold.
     expect(totalCropCount(farmer.inventory!, "radish")).toBe(35);
   });
 

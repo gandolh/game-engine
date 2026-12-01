@@ -74,7 +74,7 @@ describe("createPlaybackControls — buttons & commands", () => {
 
   it("reports content-changed on the pause label flip, not on speed highlight alone", () => {
     const pc = createPlaybackControls(noopActions());
-    expect(pc.refresh(state())).toBe(true); // first refresh
+    expect(pc.refresh(state())).toBe(true);
     expect(pc.refresh(state())).toBe(false);
     expect(pc.refresh(state({ paused: true }))).toBe(true);
     expect(pc.refresh(state({ paused: true, speed: 2 }))).toBe(false);

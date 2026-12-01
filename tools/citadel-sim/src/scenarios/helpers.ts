@@ -1,8 +1,6 @@
-/** Shared geometry helpers used by the scenario builders in this directory. */
 import { isWalkable, TerrainType } from "@citadel/sim-core";
 import type { TerrainGrid } from "@citadel/sim-core";
 
-/** Find a clear w×h region of buildable tiles near (preferX, preferY). */
 export function findClear(
   terrain: TerrainGrid,
   w: number,
@@ -29,7 +27,6 @@ export function findClear(
   return { x: sx, y: sy };
 }
 
-/** Find a 2×2 region overlapping a Stone tile (for quarry/mine). */
 export function findStone(terrain: TerrainGrid, sx: number, sy: number): { x: number; y: number } | null {
   for (let r = 0; r < 60; r++) {
     for (let dy = -r; dy <= r; dy++) {
@@ -52,11 +49,6 @@ export function findStone(terrain: TerrainGrid, sx: number, sy: number): { x: nu
   return null;
 }
 
-/**
- * Find a 2×2 region overlapping a Stone tile that is REACHABLE from
- * (anchorX, anchorY) via walkable terrain.  Falls back to findStone if no
- * reachable placement exists (caller should handle null = skip quarry).
- */
 export function findConnectedStone(
   terrain: TerrainGrid,
   anchorX: number,
@@ -64,7 +56,6 @@ export function findConnectedStone(
 ): { x: number; y: number } | null {
   const W = terrain.width;
   const H = terrain.height;
-  // BFS from anchor to build the reachable set.
   const visited = new Uint8Array(W * H);
   const queue: number[] = [anchorY * W + anchorX];
   visited[anchorY * W + anchorX] = 1;
@@ -88,7 +79,6 @@ export function findConnectedStone(
       queue.push(ni);
     }
   }
-  // Now find the closest 2×2 stone placement reachable from anchor.
   for (let r = 0; r < 60; r++) {
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {
@@ -106,7 +96,6 @@ export function findConnectedStone(
             if (visited[(y + yy) * W + (x + xx)]) reachable = true;
           }
         }
-        // Also check the 8 border tiles around the 2×2 footprint for reachability.
         if (!reachable) {
           outer: for (let by = -1; by <= 2; by++) {
             for (let bx = -1; bx <= 2; bx++) {
@@ -127,7 +116,6 @@ export function findConnectedStone(
   return null;
 }
 
-/** Build a straight road (horizontal then vertical) from a to b, collecting tiles. */
 export function link(tiles: Array<{ x: number; y: number }>, ax: number, ay: number, bx: number, by: number): void {
   let x = ax;
   let y = ay;

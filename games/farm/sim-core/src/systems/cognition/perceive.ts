@@ -62,9 +62,6 @@ export class PerceiveSystem implements System {
             farmer.beliefs.revision += 1;
           }
         } else if (msg.ontology === ONT_MARKET.OFFERS_LIST) {
-          // Brief 98: the wall's reply to READ_OFFERS. Folding it into beliefs is
-          // what makes the buying personalities' `marketOffers` gate fire live —
-          // before this, only test fixtures ever wrote that belief.
           const list = msg.body as unknown as OffersListBody;
           farmer.beliefs.data.marketOffers = Array.isArray(list.offers) ? list.offers : [];
           farmer.beliefs.revision += 1;

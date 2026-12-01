@@ -1,15 +1,9 @@
-/**
- * DEV only (`?card`): the games portal's card art for Farm Valley. A posed island about 213×160
- * world px, drawn 3× into a 640×480 canvas from the game's own atlas (terrain, crops, buildings,
- * farmers), with no sim server. The portal's `scripts/cards.ts` captures it once `window.__cardReady` is true.
- */
 import { Camera2D, createRenderer, EDG, loadAllAtlasSheets } from "@engine/core";
 import type { Sprite } from "@engine/core/render";
 
 const TILE = 16;
-const W = 14; // tiles baked
+const W = 14;
 const H = 10;
-/** 640×480 at a whole 3×, so every atlas pixel is a 3×3 block. */
 const VIEW_W = 640 / 3;
 const VIEW_H = 480 / 3;
 

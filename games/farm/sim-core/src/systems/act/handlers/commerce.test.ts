@@ -53,7 +53,6 @@ describe("handleSellShopkeeper", () => {
     expect(farmer.inventory.crops[crop]).toBe(0);
     const q = farmer.inventory.cropQuality[crop]!;
     expect(q).toEqual({ normal: 0, silver: 0, gold: 0 });
-    // 2 gold + 1 silver + 2 normal, priced at their own multiplier each.
     const expectedGold =
       Math.round(CROP_SELL_PRICE[crop] * 1.5 * 2) +
       Math.round(CROP_SELL_PRICE[crop] * 1.25 * 1) +
@@ -66,10 +65,6 @@ describe("handleProcessCrop (mill)", () => {
   const crop: CropKind = "radish";
 
   it("debits cropQuality tiers in lockstep with crops (no phantom tier after milling)", () => {
-    // Brief 99, review-findings item 28 ("mill processing" named culprit):
-    // the mill used to do `farmer.inventory.crops[crop] -= taken` directly
-    // and never touched cropQuality, leaving a phantom tier count once
-    // crops[] shrank out from under it.
     const farmer = makeFarmer({ farmer: { name: "Tester", currentRegion: "mill" } });
     farmer.inventory.crops[crop] = 8;
     farmer.inventory.cropQuality = { [crop]: { normal: 0, silver: 0, gold: 8 } };

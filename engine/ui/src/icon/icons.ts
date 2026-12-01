@@ -31,10 +31,6 @@ import { validateIconRecipe } from "./recipe";
  */
 export const ICON_SIZE = 16;
 
-// ---------------------------------------------------------------------------
-// Buildings
-// ---------------------------------------------------------------------------
-/** Gable-roofed dwelling: peaked roof, walls, two windows and a central door. */
 const HOUSE: IconRecipe = {
   name: "house",
   width: ICON_SIZE,
@@ -58,7 +54,6 @@ const HOUSE: IconRecipe = {
     ".22222111222222.",
   ],
 };
-/** Storehouse: a wide barn with a broad gable and big double doors. */
 const STOREHOUSE: IconRecipe = {
   name: "storehouse",
   width: ICON_SIZE,
@@ -82,7 +77,6 @@ const STOREHOUSE: IconRecipe = {
     ".22222222222222.",
   ],
 };
-/** Well: a stone head under a roof on two posts, with the water below. */
 const WELL: IconRecipe = {
   name: "well",
   width: ICON_SIZE,
@@ -106,7 +100,6 @@ const WELL: IconRecipe = {
     "................",
   ],
 };
-/** Farm: a tilled field of furrows with a young sprout breaking the rows. */
 const FARM: IconRecipe = {
   name: "farm",
   width: ICON_SIZE,
@@ -130,7 +123,6 @@ const FARM: IconRecipe = {
     "2222222222222222",
   ],
 };
-/** Mill: a windmill tower with four sails set as a diagonal cross. */
 const MILL: IconRecipe = {
   name: "mill",
   width: ICON_SIZE,
@@ -154,7 +146,6 @@ const MILL: IconRecipe = {
     ".....211112.....",
   ],
 };
-/** Bakery: a domed oven with a chimney and a lit mouth. */
 const BAKERY: IconRecipe = {
   name: "bakery",
   width: ICON_SIZE,
@@ -178,7 +169,6 @@ const BAKERY: IconRecipe = {
     "................",
   ],
 };
-/** Woodcutter: an axe buried in a chopping stump. */
 const WOODCUTTER: IconRecipe = {
   name: "woodcutter",
   width: ICON_SIZE,
@@ -202,7 +192,6 @@ const WOODCUTTER: IconRecipe = {
     "..1111111111111.",
   ],
 };
-/** Sawmill: a toothed circular saw blade with a hub. */
 const SAWMILL: IconRecipe = {
   name: "sawmill",
   width: ICON_SIZE,
@@ -226,7 +215,6 @@ const SAWMILL: IconRecipe = {
     "................",
   ],
 };
-/** Quarry: a stepped open pit cut down into stone. */
 const QUARRY: IconRecipe = {
   name: "quarry",
   width: ICON_SIZE,
@@ -250,7 +238,6 @@ const QUARRY: IconRecipe = {
     ".3333.....3333..",
   ],
 };
-/** Mine: a mountain with a timbered shaft entrance. */
 const MINE: IconRecipe = {
   name: "mine",
   width: ICON_SIZE,
@@ -274,7 +261,6 @@ const MINE: IconRecipe = {
     "................",
   ],
 };
-/** Smith: an anvil on its block. */
 const SMITH: IconRecipe = {
   name: "smith",
   width: ICON_SIZE,
@@ -298,7 +284,6 @@ const SMITH: IconRecipe = {
     "................",
   ],
 };
-/** Town hall: a civic block with a bell gable and a columned front. */
 const TOWN_HALL: IconRecipe = {
   name: "town-hall",
   width: ICON_SIZE,
@@ -322,7 +307,6 @@ const TOWN_HALL: IconRecipe = {
     "1111111111111111",
   ],
 };
-/** Chapel: a nave with a steeple and a cross on top. */
 const CHAPEL: IconRecipe = {
   name: "chapel",
   width: ICON_SIZE,
@@ -346,7 +330,6 @@ const CHAPEL: IconRecipe = {
     ".222222111222221",
   ],
 };
-/** Market: an open stall under a striped awning, with goods on the table. */
 const MARKET: IconRecipe = {
   name: "market",
   width: ICON_SIZE,
@@ -370,7 +353,6 @@ const MARKET: IconRecipe = {
     "...2........2...",
   ],
 };
-/** Watchpost: a raised lookout cabin on stilts with a railed deck. */
 const WATCHPOST: IconRecipe = {
   name: "watchpost",
   width: ICON_SIZE,
@@ -394,7 +376,6 @@ const WATCHPOST: IconRecipe = {
     "..2..........2..",
   ],
 };
-/** Trading post: a covered wagon on two wheels. */
 const TRADINGPOST: IconRecipe = {
   name: "tradingpost",
   width: ICON_SIZE,
@@ -418,7 +399,6 @@ const TRADINGPOST: IconRecipe = {
     ".111........111.",
   ],
 };
-/** Healer: an apothecary cross. */
 const HEALER: IconRecipe = {
   name: "healer",
   width: ICON_SIZE,
@@ -442,7 +422,6 @@ const HEALER: IconRecipe = {
     "................",
   ],
 };
-/** Public square: a fountain basin on a paved plaza. */
 const PUBLIC_SQUARE: IconRecipe = {
   name: "public-square",
   width: ICON_SIZE,
@@ -466,7 +445,6 @@ const PUBLIC_SQUARE: IconRecipe = {
     "..2.2.2..2.2.2..",
   ],
 };
-/** Gate: an arched opening through a wall. */
 const GATE: IconRecipe = {
   name: "gate",
   width: ICON_SIZE,
@@ -490,7 +468,6 @@ const GATE: IconRecipe = {
     "................",
   ],
 };
-/** Tower: a tall crenellated tower with an arrow slit. */
 const TOWER: IconRecipe = {
   name: "tower",
   width: ICON_SIZE,
@@ -514,7 +491,6 @@ const TOWER: IconRecipe = {
     "................",
   ],
 };
-/** Garrison: a fortified hall with battlements and an arched door. */
 const GARRISON: IconRecipe = {
   name: "garrison",
   width: ICON_SIZE,
@@ -538,7 +514,6 @@ const GARRISON: IconRecipe = {
     "................",
   ],
 };
-/** Keep: the big donjon — battlements and two corner turrets. */
 const KEEP: IconRecipe = {
   name: "keep",
   width: ICON_SIZE,
@@ -563,10 +538,6 @@ const KEEP: IconRecipe = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// Tools
-// ---------------------------------------------------------------------------
-/** Road: a cobbled path running to the horizon. */
 const ROAD: IconRecipe = {
   name: "road",
   width: ICON_SIZE,
@@ -590,7 +561,6 @@ const ROAD: IconRecipe = {
     "................",
   ],
 };
-/** Wall: a crenellated stone wall segment with block courses. */
 const WALL: IconRecipe = {
   name: "wall",
   width: ICON_SIZE,
@@ -614,7 +584,6 @@ const WALL: IconRecipe = {
     "................",
   ],
 };
-/** Upgrade: a bold chevron pointing up, over a base bar. */
 const UPGRADE: IconRecipe = {
   name: "upgrade",
   width: ICON_SIZE,
@@ -638,7 +607,6 @@ const UPGRADE: IconRecipe = {
     "..133333333331..",
   ],
 };
-/** Demolish: a pickaxe striking — the destructive counterpart to build. */
 const DEMOLISH: IconRecipe = {
   name: "demolish",
   width: ICON_SIZE,
@@ -662,7 +630,6 @@ const DEMOLISH: IconRecipe = {
     "................",
   ],
 };
-/** Cancel: a bold X — clears the current placement mode. */
 const CANCEL: IconRecipe = {
   name: "cancel",
   width: ICON_SIZE,
@@ -687,10 +654,6 @@ const CANCEL: IconRecipe = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// Goods
-// ---------------------------------------------------------------------------
-/** Grain: a wheat sheaf — ears on a stalk with leaves. */
 const GRAIN: IconRecipe = {
   name: "grain",
   width: ICON_SIZE,
@@ -714,7 +677,6 @@ const GRAIN: IconRecipe = {
     ".......22.......",
   ],
 };
-/** Flour: a tied sack, bulging, with a folded neck. */
 const FLOUR: IconRecipe = {
   name: "flour",
   width: ICON_SIZE,
@@ -738,7 +700,6 @@ const FLOUR: IconRecipe = {
     "................",
   ],
 };
-/** Bread: a round scored loaf. */
 const BREAD: IconRecipe = {
   name: "bread",
   width: ICON_SIZE,
@@ -762,7 +723,6 @@ const BREAD: IconRecipe = {
     "................",
   ],
 };
-/** Wood: two stacked round logs, end-on (growth rings). */
 const WOOD: IconRecipe = {
   name: "wood",
   width: ICON_SIZE,
@@ -786,7 +746,6 @@ const WOOD: IconRecipe = {
     ".11111111111....",
   ],
 };
-/** Planks: a stack of sawn boards. */
 const PLANKS: IconRecipe = {
   name: "planks",
   width: ICON_SIZE,
@@ -810,7 +769,6 @@ const PLANKS: IconRecipe = {
     "1111111111111111",
   ],
 };
-/** Stone: a pile of cut blocks. */
 const STONE: IconRecipe = {
   name: "stone",
   width: ICON_SIZE,
@@ -834,7 +792,6 @@ const STONE: IconRecipe = {
     "................",
   ],
 };
-/** Tools: a crossed hammer and chisel. */
 const TOOLS: IconRecipe = {
   name: "tools",
   width: ICON_SIZE,
@@ -860,7 +817,6 @@ const TOOLS: IconRecipe = {
 };
 /** The registry every bake/render call looks icons up in, keyed by {@link IconRecipe.name}. */
 export const ICONS: Readonly<Record<string, IconRecipe>> = {
-  // Buildings
   house: HOUSE,
   storehouse: STOREHOUSE,
   well: WELL,
@@ -883,13 +839,11 @@ export const ICONS: Readonly<Record<string, IconRecipe>> = {
   tower: TOWER,
   garrison: GARRISON,
   keep: KEEP,
-  // Tools
   road: ROAD,
   wall: WALL,
   upgrade: UPGRADE,
   demolish: DEMOLISH,
   cancel: CANCEL,
-  // Goods
   grain: GRAIN,
   flour: FLOUR,
   bread: BREAD,
@@ -899,8 +853,6 @@ export const ICONS: Readonly<Record<string, IconRecipe>> = {
   tools: TOOLS,
 };
 
-// Fail loudly at import time, not at first draw: a malformed row/char in any built-in
-// recipe throws here, so a typo is a test/boot failure rather than a garbled icon.
 for (const recipe of Object.values(ICONS)) validateIconRecipe(recipe);
 
 /** Every registered icon name, in a stable (sorted) order — drives the deterministic bake layout. */

@@ -47,7 +47,6 @@ describe("CommandSystem", () => {
       /* ok */
     });
     q.enqueue({ type: "unknown", payload: 0 });
-    // Should not throw
     expect(() => sys.run({ tick: 0 })).not.toThrow();
   });
 });

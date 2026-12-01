@@ -1,10 +1,3 @@
-/**
- * Pure-function tests for the citadel render-side juice (briefs 17 + 19).
- *
- * Like citadel-renderer.test.ts these never touch the GPU — they exercise the
- * pure helpers: placement ease curve, idle bob bounds/determinism, the
- * appear-map diff, and the follow-cam nearest-pick + release predicate.
- */
 import { describe, it, expect } from "vitest";
 import { TILE_SIZE } from "@citadel/sim-core";
 import type { BuildingSnapshot, VillagerSnapshot } from "@citadel/sim-core";
@@ -68,10 +61,6 @@ function villager(over: Partial<VillagerSnapshot> & Pick<VillagerSnapshot, "id" 
   return { fsm: "idle", carryGood: null, job: "idle", mood: 40, ...over };
 }
 
-// ---------------------------------------------------------------------------
-// Placement ease-in
-// ---------------------------------------------------------------------------
-
 describe("placementScale", () => {
   it("at 0ms is small + transparent", () => {
     const fx = placementScale(0);
@@ -116,17 +105,12 @@ describe("placementScale", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Appear map diff
-// ---------------------------------------------------------------------------
-
 describe("syncAppearMap", () => {
   it("records first-seen ms for new buildings only", () => {
     const map = new Map<number, number>();
     const a = building({ type: "house", x: 1, y: 1 });
     syncAppearMap(map, [a], 100);
     expect(map.get(appearTileKey(a))).toBe(100);
-    // Re-seen at a later time keeps the original timestamp.
     syncAppearMap(map, [a], 500);
     expect(map.get(appearTileKey(a))).toBe(100);
   });
@@ -137,23 +121,17 @@ describe("syncAppearMap", () => {
     syncAppearMap(map, [a], 100);
     syncAppearMap(map, [], 200);
     expect(map.has(appearTileKey(a))).toBe(false);
-    // Rebuild at the same cell gets a fresh timestamp.
     syncAppearMap(map, [a], 300);
     expect(map.get(appearTileKey(a))).toBe(300);
   });
 
   it("drops the key the instant demolish removes the building, even mid-batch (build then demolish in the same sync is a demolish)", () => {
-    // audit-13 regression: the memoized appear-map is keyed by TILE, not
-    // type, so a demolish+different-type-rebuild across separate snapshots
-    // must still be treated as a fresh appearance (not a stale carry-over).
     const map = new Map<number, number>();
     const road = building({ type: "road", x: 4, y: 4 });
     syncAppearMap(map, [road], 100);
     expect(map.get(appearTileKey(road))).toBe(100);
-    // Demolished (tile now empty).
     syncAppearMap(map, [], 200);
     expect(map.has(appearTileKey(road))).toBe(false);
-    // A DIFFERENT building type rebuilt at the same tile gets a fresh ease-in.
     const house = building({ type: "house", x: 4, y: 4 });
     syncAppearMap(map, [house], 300);
     expect(map.get(appearTileKey(house))).toBe(300);
@@ -165,10 +143,6 @@ describe("syncAppearMap", () => {
     expect(buildingKey({ x: 1, y: 2, type: "farm" })).not.toBe(buildingKey({ x: 2, y: 2, type: "farm" }));
   });
 });
-
-// ---------------------------------------------------------------------------
-// Idle bob
-// ---------------------------------------------------------------------------
 
 describe("bobOffset", () => {
   it("is deterministic for the same (time,id)", () => {
@@ -185,7 +159,6 @@ describe("bobOffset", () => {
   });
 
   it("phase differs across ids (not in lockstep)", () => {
-    // At t=0 the offset is amp*sin(phase); distinct phases → distinct offsets.
     const a = bobOffset(0, 1);
     const b = bobOffset(0, 2);
     const c = bobOffset(0, 3);
@@ -205,12 +178,12 @@ describe("gaitOffset", () => {
     for (let id = 0; id < 30; id++) {
       for (let t = 0; t < 6; t += 0.07) {
         const o = gaitOffset(t, id, true);
-        expect(o).toBeGreaterThanOrEqual(0); // never sinks below ground
+        expect(o).toBeGreaterThanOrEqual(0);
         expect(o).toBeLessThanOrEqual(WALK_AMPLITUDE_PX + 1e-9);
         if (o > 0.5) sawPositive = true;
       }
     }
-    expect(sawPositive).toBe(true); // the hop actually rises
+    expect(sawPositive).toBe(true);
   });
 
   it("is deterministic for the same (time,id,moving)", () => {
@@ -218,15 +191,10 @@ describe("gaitOffset", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Follow-cam pure helpers
-// ---------------------------------------------------------------------------
-
 describe("nearestVillager", () => {
   const vs = [villager({ id: 10, x: 5, y: 5 }), villager({ id: 11, x: 8, y: 8 }), villager({ id: 12, x: 5.4, y: 5.2 })];
 
   it("picks the nearest villager within the radius", () => {
-    // Tile (5,5): id 10 is exact (d=0), id 12 is ~0.45 away — 10 wins.
     expect(nearestVillager(vs, 5, 5)).toBe(10);
   });
 
@@ -236,7 +204,6 @@ describe("nearestVillager", () => {
   });
 
   it("respects a wider explicit radius", () => {
-    // (8,8) within 1 tile → id 11; from (6.5,6.5) only a wider radius reaches.
     expect(nearestVillager(vs, 6.5, 6.5, 0.5)).toBeNull();
     expect(nearestVillager(vs, 6.5, 6.5, 3)).not.toBeNull();
   });
@@ -267,20 +234,16 @@ describe("followReleaseId", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// House mood → diegetic cues (Phase A cozy pivot)
-// ---------------------------------------------------------------------------
-
 describe("glowAlphaForMood", () => {
   it("a neglected house (low mood) has no warm glow", () => {
     expect(glowAlphaForMood(0)).toBe(0);
     expect(glowAlphaForMood(MOOD_GLOW_NONE)).toBe(0);
-    expect(glowAlphaForMood(MOOD_GLOW_NONE - 50)).toBe(0); // clamps negatives
+    expect(glowAlphaForMood(MOOD_GLOW_NONE - 50)).toBe(0);
   });
 
   it("a content house glows at peak warm strength", () => {
     expect(glowAlphaForMood(MOOD_GLOW_FULL)).toBeCloseTo(MOOD_GLOW_MAX_ALPHA, 5);
-    expect(glowAlphaForMood(100)).toBeCloseTo(MOOD_GLOW_MAX_ALPHA, 5); // clamps over-range
+    expect(glowAlphaForMood(100)).toBeCloseTo(MOOD_GLOW_MAX_ALPHA, 5);
   });
 
   it("ramps monotonically between the thresholds", () => {
@@ -379,12 +342,11 @@ describe("houseEmitsHearthSmoke", () => {
 
   it("neglected houses below the threshold stay smokeless", () => {
     expect(houseEmitsHearthSmoke(MOOD_HEARTH_SMOKE - 1)).toBe(false);
-    expect(houseEmitsHearthSmoke(40)).toBe(false); // the neutral default mood
+    expect(houseEmitsHearthSmoke(40)).toBe(false);
     expect(houseEmitsHearthSmoke(0)).toBe(false);
   });
 });
 
-// Sanity: TILE_SIZE import wired (used by the follow glide target math in main).
 it("TILE_SIZE is a positive number", () => {
   expect(TILE_SIZE).toBeGreaterThan(0);
 });
@@ -399,7 +361,6 @@ describe("brief 100 — the well-served cue", () => {
       ],
       1,
     );
-    // One building × the ring stack; the un-served mill and the house contribute none.
     expect(quads.length).toBeGreaterThan(0);
     const centres = new Set(quads.map((q) => `${q.x + q.width / 2},${q.y + q.height / 2}`));
     expect(centres.size).toBe(1);
@@ -419,7 +380,7 @@ describe("brief 100 — the well-served cue", () => {
       for (const q of quads) {
         const alphaByte = q.tintRgba & 0xff;
         expect(alphaByte).toBeLessThanOrEqual(Math.round(WELL_SERVED_MAX_ALPHA * 0xff));
-        expect(alphaByte).toBeGreaterThan(0); // ...but always visible
+        expect(alphaByte).toBeGreaterThan(0);
       }
     }
   });
@@ -447,7 +408,7 @@ describe("brief 100 — the well-served cue", () => {
       const v = wellServedPulse(t);
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThanOrEqual(1);
-      expect(wellServedPulse(t)).toBe(v); // pure
+      expect(wellServedPulse(t)).toBe(v);
     }
   });
 

@@ -16,25 +16,18 @@ import { CLIFFS } from "../render-systems/geometry";
 
 const VILLAGE = getRegion("village").center;
 
-/** Collect a region's mask-land tiles (organic shape, not the bounds rect). */
 function landTilesOf(region: RegionDef): Array<{ x: number; y: number }> {
   const out: Array<{ x: number; y: number }> = [];
   forEachLandTile(region, (x, y) => out.push({ x, y }));
   return out;
 }
 
-/**
- * Min Chebyshev distance between A's and B's BOUNDS RECTS — a lower bound on the distance between
- * their land tiles, since mask land is always inside its region's rect. Used to skip pairs that
- * cannot possibly be adjacent before paying for the tile×tile scan (playtest-06).
- */
 function boundsChebyshev(a: RegionDef, b: RegionDef): number {
   const dx = Math.max(0, a.bounds.minX - b.bounds.maxX, b.bounds.minX - a.bounds.maxX);
   const dy = Math.max(0, a.bounds.minY - b.bounds.maxY, b.bounds.minY - a.bounds.maxY);
   return Math.max(dx, dy);
 }
 
-/** Min Chebyshev distance between any land tile of A and any land tile of B. */
 function minChebyshevBetween(a: RegionDef, b: RegionDef): number {
   const aLand = landTilesOf(a);
   const bLand = landTilesOf(b);
@@ -68,8 +61,6 @@ describe("buildWalkableGrid", () => {
 
   it("bridge (road) tiles are walkable", () => {
     const grid = buildWalkableGrid();
-    // There is at least one bridge, and every road tile is walkable. (Specific
-    // tile coords aren't pinned — region scatter moves the bridges per seed.)
     expect(ROADS.length).toBeGreaterThan(0);
     for (const road of ROADS) {
       for (let y = road.minY; y <= road.maxY; y++) {
@@ -95,7 +86,6 @@ describe("buildWalkableGrid", () => {
         for (let x = b.minX; x <= b.maxX; x++) expected.add(y * WORLD_WIDTH + x);
       }
     };
-    // Regions are organic masks now — sum mask-land tiles, not the bounds rect.
     for (const r of REGIONS) forEachLandTile(r, (x, y) => expected.add(y * WORLD_WIDTH + x));
     for (const road of ROADS) markRect(road);
 
@@ -108,32 +98,12 @@ describe("buildWalkableGrid", () => {
   });
 
   it("no two island bodies are adjacent (≥2 Chebyshev between every region pair, over MASK land)", () => {
-    // Organic masks: compare actual land tiles, not bounds rects. Every land
-    // tile of A must be Chebyshev ≥2 from every land tile of B (i.e. ≥1 ocean
-    // tile between the bodies). The mask generator's cross-region adjacency
-    // check enforces this; this guard proves it for the default world.
-    //
-    // Skip pairs that share a road bridge endpoint? No — roads are not regions,
-    // so region land never includes road tiles. No special-casing needed.
-    //
-    // BOUNDS PRE-FILTER (playtest-06): the tile×tile scan below is O(pairs × tilesA × tilesB), and
-    // with ~73 regions this test was the slowest in the repo — it sat just over vitest's 5s default
-    // and so failed at random under a full run while passing alone. The filter is EXACT, not an
-    // approximation: mask land never lies outside its region's bounds rect, so if the two rects are
-    // already Chebyshev ≥2 apart then every tile pair is too, and the scan cannot find a violation.
-    // Only bounds-adjacent pairs are scanned, which is the handful that could actually fail.
-    // Measured on the default world: EVERY pair is already ≥2 apart at the bounds level, so the old
-    // tile×tile scan ran 2 628 pair scans that could not fail. The bounds check below is therefore
-    // the assertion doing the work — cheap, exact, and never vacuous — and the tile scan stays as a
-    // live safety net for the day the generator's placement margin tightens.
     for (let i = 0; i < REGIONS.length; i++) {
       for (let j = i + 1; j < REGIONS.length; j++) {
         const a = REGIONS[i]!;
         const b = REGIONS[j]!;
         const boundsGap = boundsChebyshev(a, b);
         expect(boundsGap, `${a.id} and ${b.id} bounds must be Chebyshev ≥2 apart`).toBeGreaterThanOrEqual(2);
-        // Only a bounds-adjacent pair can hide a tile-level violation; today there are none, but if
-        // placement ever allows overlapping rects with non-touching masks, THIS is what catches it.
         if (boundsGap < 2) {
           expect(
             minChebyshevBetween(a, b),
@@ -169,9 +139,6 @@ describe("buildWalkableGrid", () => {
   });
 
   it("placeRegions yields distinct, walkable farm-band centers (placement determinism)", () => {
-    // The band is jittered off its base ring slots by placeRegions, so ring-radius
-    // assertions no longer hold. Instead assert the placed band is well-formed:
-    // every band center is distinct and walkable on the default grid.
     const grid = buildWalkableGrid();
     const idx = (x: number, y: number) => y * WORLD_WIDTH + x;
     const band = REGIONS.filter((r) => /^farm-\d+$/.test(r.id)).sort(

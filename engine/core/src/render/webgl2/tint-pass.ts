@@ -1,10 +1,3 @@
-// tint-pass.ts — WebGL2 port of ../webgpu/tint-pass.ts.
-//
-// A full-screen quad drawn last in the world pass, compositing a solid EDG colour wash
-// over the scene at a caller-supplied alpha (the day/night wash). No vertex buffer is
-// needed — both shaders derive the 3 corners of a full-screen triangle from
-// `gl_VertexID` (see shaders/tint.vert.glsl), the same trick the WGSL original used via
-// `@builtin(vertex_index)`.
 import vertSrc from "./shaders/tint.vert.glsl?raw";
 import fragSrc from "./shaders/tint.frag.glsl?raw";
 import { compileProgram, uniformLocations, createVao } from "./program";
@@ -20,13 +13,8 @@ export class TintPass {
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    // Compiled once here, not per draw() — mirrors the WGSL original hoisting its
-    // pipeline/bind-group out of the hot path (see webgpu/tint-pass.test.ts).
     this.program = compileProgram(gl, vertSrc, fragSrc, "tint");
     this.uniforms = uniformLocations(gl, this.program, UNIFORM_NAMES);
-    // No attributes to configure — the fullscreen triangle needs no vertex buffer —
-    // but WebGL2 still wants *a* VAO bound while drawing, so create an empty one
-    // via the shared helper rather than reinventing the create/bind/unbind dance.
     this.vao = createVao(gl, () => {});
   }
 

@@ -1,24 +1,3 @@
-/**
- * Does a laid-out widget tree actually fit the screen it will be drawn on?
- *
- * `computeLayout`'s `opts.width`/`opts.height` say what box the tree is *arranged into*; they do
- * NOT clamp a subtree that measures larger than that box. The surplus is simply positioned outside
- * the canvas, where it is drawn nowhere and — the part that bites — **cannot be hit-tested by a
- * pointer**. A button laid out at `y = 690` on a 640px-tall canvas is, to a player with a mouse,
- * gone.
- *
- * That is not hypothetical: the 2026-09-20 playtest found it shipped in two games at once —
- * MateQuest's answer keypad put `Trimite` plus all three lifelines below the canvas bottom, and
- * Citadel's resource HUD measured 1500px wide and pushed `Pause`/speed past the right edge. Both
- * games' HUD tests were green, because every one of them asserted the retained *tree* (which
- * buttons exist, what their labels and states are) and none asked **where the tree landed**.
- *
- * So this is the missing assertion, and it lives in the engine because the mistake is not specific
- * to any game: lay a root out at {@link MIN_VIEWPORT} and require every interactive node to be
- * inside it. See corpus `wiki/decisions.md` → *Minimum supported viewport* for why that number is
- * what it is, and note it is a **floor, not a target** — bigger viewports get the extra room, but
- * nothing may *require* more than the floor to be operable.
- */
 import type { UINode, Rect } from "../widget/node";
 
 /** A canvas box in CSS px — what `computeLayout` is handed as `{ width, height }`. */
@@ -61,9 +40,7 @@ export interface FitsViewportOptions {
   readonly what?: string;
 }
 
-/** Nodes a player must be able to reach with a pointer. */
 const INTERACTIVE: ReadonlySet<UINode["kind"]> = new Set(["button", "slider", "checkbox"]);
-/** Nodes that carry visible content but no interaction. */
 const CONTENT: ReadonlySet<UINode["kind"]> = new Set(["label", "icon"]);
 
 function nameOf(node: UINode): string {

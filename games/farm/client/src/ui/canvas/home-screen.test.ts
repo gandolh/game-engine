@@ -101,13 +101,6 @@ describe("createHomeScreen", () => {
   });
 });
 
-/**
- * playtest-04 (2026-09-20) — the home screen must tell the truth and stay on screen.
- *
- * It claimed "four BDI rivals" (four is the archetype count; the field is 20 AI farmers plus Pip),
- * and it said so in ONE non-wrapping label that was clipped mid-word at 1280px, cutting the end of
- * the controls hint — the line a first-time player most needs.
- */
 describe("home screen copy and fit (playtest-04)", () => {
   const noop = { onStart: () => {}, onRandomize: () => {} };
 
@@ -116,9 +109,8 @@ describe("home screen copy and fit (playtest-04)", () => {
     const texts = labelTexts(screen.root).join(" ");
     const expected = DEFAULT_FARMER_SPECS.filter((f) => f.player !== true).length;
 
-    // Pinned to the roster, not to a literal: change the roster and this follows it.
     expect(texts).toContain(`${expected} BDI rivals`);
-    expect(expected).toBeGreaterThan(4); // the old copy's number, guarding the regression directly
+    expect(expected).toBeGreaterThan(4);
     expect(texts).not.toContain("four BDI rivals");
     screen.destroy();
   });
@@ -126,11 +118,9 @@ describe("home screen copy and fit (playtest-04)", () => {
   it("keeps the controls hint intact, and on its own line", () => {
     const screen = createHomeScreen(noop);
     const texts = labelTexts(screen.root);
-    // The hint must survive whole — the clipped version lost "…enter on yourself."
     const hint = texts.find((t) => t.includes("WASD"));
     expect(hint).toBeDefined();
     expect(hint).toContain("Space to recenter on yourself.");
-    // ...and it must NOT be glued onto the pitch, which is what made the line too long to fit.
     expect(texts.find((t) => t.includes("BDI rivals"))).not.toContain("WASD");
     screen.destroy();
   });
@@ -138,7 +128,6 @@ describe("home screen copy and fit (playtest-04)", () => {
   it("every label and control fits the minimum viewport", () => {
     const screen = createHomeScreen(noop);
     computeLayout(screen.root, 0, 0, undefined, { width: MIN_VIEWPORT.width, height: MIN_VIEWPORT.height });
-    // `includeContent` is the point here: the bug was a clipped LABEL, not a stranded button.
     assertFitsViewport(screen.root, MIN_VIEWPORT, { what: "Farm home screen", includeContent: true });
     screen.destroy();
   });

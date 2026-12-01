@@ -108,62 +108,43 @@ export function nearestEdg32(hex: string): Edg32Color {
   return best;
 }
 
-// --- Apollo-46 (by AdamCYounis) — shared by Citadel and Hollow ---
-//
-// sweep-02: this list and `nearestSwatch` below used to be hand-maintained in
-// five places (Citadel's palette module + its test, Hollow's palette module +
-// its test, and this file's own test as the off-palette scan's membership
-// set) with nothing asserting the copies agreed. A palette is data, not a
-// game, so — exactly like `EDG32` above — it can live here as an ordinary
-// export without breaking "the engine never imports a game": Citadel and
-// Hollow now import this one list instead of hand-copying it, and this
-// module's own test (palette.test.ts) imports it too instead of restating it.
-// Each game's role map (`CITADEL_PAL`, `HOLLOW_PAL`) stays in its own module —
-// only the swatch list and the nearest-swatch search were duplicated.
 export const APOLLO = [
-  // blues
   "#172038",
   "#253a5e",
   "#3c5e8b",
   "#4f8fba",
   "#73bed3",
   "#a4dddb",
-  // greens
   "#19332d",
   "#25562e",
   "#468232",
   "#75a743",
   "#a8ca58",
   "#d0da91",
-  // browns / timber
   "#4d2b32",
   "#7a4841",
   "#ad7757",
   "#c09473",
   "#d7b594",
   "#e7d5b3",
-  // ochre / gold
   "#341c27",
   "#602c2c",
   "#884b2b",
   "#be772b",
   "#de9e41",
   "#e8c170",
-  // red / orange
   "#241527",
   "#411d31",
   "#752438",
   "#a53030",
   "#cf573c",
   "#da863e",
-  // purple / pink
   "#1e1d39",
   "#402751",
   "#7a367b",
   "#a23e8c",
   "#c65197",
   "#df84a5",
-  // neutrals (dark→light)
   "#090a14",
   "#10141f",
   "#151d28",
@@ -180,11 +161,6 @@ export type ApolloColor = (typeof APOLLO)[number];
 
 export const APOLLO_SET: ReadonlySet<string> = new Set(APOLLO);
 
-// --- Resurrect-64 (by Kerrie Lake) — MateQuest's own palette ---
-//
-// sweep-02: same duplication shape as Apollo, moved for the same reason
-// (nearly free once APOLLO + nearestSwatch existed). MateQuest's role map
-// (`MATE_PAL`) stays in `games/mathquest/client/src/render/mate-palette.ts`.
 export const RESURRECT64 = [
   "#2e222f",
   "#3e3546",

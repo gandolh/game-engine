@@ -1,6 +1,5 @@
 import type { PixelRecipe } from "../../types";
 
-/** The Căpcăun, a one-eyed ogre raising a studded club, facing left. 32 px pixel art, lit from the top-left. */
 const recipe: PixelRecipe = {
   name: "enemy/capcaun",
   size: 32,

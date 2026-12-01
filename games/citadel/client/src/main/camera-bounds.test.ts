@@ -12,7 +12,6 @@ describe("clampCenterToMap", () => {
 
   it("maps a centre off each of the diamond's four edges back onto the map", () => {
     const mid = iso.tileToIso(96, 96);
-    // Edges: tileX<0, tileX>W, tileY<0, tileY>H. Push each out in tile space, then project.
     const offs: [number, number][] = [
       [-30, 96],
       [192 + 30, 96],

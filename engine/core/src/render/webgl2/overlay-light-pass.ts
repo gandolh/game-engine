@@ -1,18 +1,3 @@
-// overlay-light-pass.ts — additive screen-space light pass (brief 05, redrawn on the GPU by brief 16).
-//
-// Farm's night glows: one instanced quad per light pool, additive blending
-// (`gl.blendFunc(gl.ONE, gl.ONE)`), with the radial falloff computed in the fragment shader. Before
-// brief 16 the glows were painted with the CPU 2D canvas into an offscreen canvas that was uploaded
-// as a texture every frame (7.26 MB a frame at 1920x945). Nothing in this pass allocates or uploads
-// a texture now; the per-frame upload is one small instance buffer.
-//
-// Ordered AFTER sprites and BEFORE the day/night wash (`TintPass`), so the wash's translucent
-// colour composites over the lit scene and a night glow still reads as "glowing at night". The
-// pass is a complete no-op, with no GL call, when no `LightOverlay` is supplied (Citadel and
-// MateQuest pass none) or when it holds no pools.
-//
-// Blend state: sets `gl.blendFunc(gl.ONE, gl.ONE)` itself and leaves `gl.BLEND` enabled —
-// `TintPass.draw`, called right after, sets its own blend function, so no restore is needed here.
 import { compileProgram, uniformLocations, setupAttrib, createVao } from "./program";
 import type { LightOverlay } from "../renderer";
 import vertSrc from "./shaders/overlay-light.vert.glsl?raw";
@@ -49,7 +34,6 @@ const FLOATS_PER_INSTANCE = 8;
 const STRIDE_BYTES = FLOATS_PER_INSTANCE * 4;
 const INITIAL_CAPACITY = 64;
 
-/** Attribute locations — MUST match shaders/overlay-light.vert.glsl's `layout(location = N)`. */
 const LOC = { pool: 0, color: 1 } as const;
 
 const UNIFORM_NAMES = ["u_scale", "u_offset", "u_stops"] as const;
@@ -69,8 +53,6 @@ export class OverlayLightPass {
     this.program = compileProgram(gl, vertSrc, fragSrc, "overlay-light");
     this.uniforms = uniformLocations(gl, this.program, UNIFORM_NAMES);
     this.instanceBuffer = this._createInstanceBuffer(INITIAL_CAPACITY);
-    // Attribute state is rebound in `draw()`: growing the buffer replaces the WebGLBuffer, and a
-    // VAO's attribute bindings capture the buffer object. Same pattern as ShadowBatch.
     this.vao = createVao(gl, () => {});
   }
 

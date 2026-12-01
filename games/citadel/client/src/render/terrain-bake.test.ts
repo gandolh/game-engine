@@ -1,8 +1,3 @@
-// The terrain's static-layer bake on patches. Citadel's iso world (6144 px wide at
-// 192×192) is past one texture, so the engine bakes it patch by patch and hands the
-// decorator each patch's iso rect. These replace the old re-baking window's tests:
-// what has to hold now is that a patch paints every diamond that reaches it, in the
-// whole-world order, and nothing far from it.
 import { describe, it, expect } from "vitest";
 import type { Ctx2D, StaticRegion } from "@engine/core";
 import { SINGLE_TEXTURE_MAX } from "@engine/core/render";
@@ -17,7 +12,6 @@ function terrain(tilesW: number, tilesH: number): TerrainGrid {
   return { cells, width: tilesW, height: tilesH };
 }
 
-/** A 2D context that records the top vertex of every diamond filled, in order. */
 function recordingCtx(): { ctx: Ctx2D; diamonds: string[] } {
   const diamonds: string[] = [];
   let first: string | null = null;
@@ -39,7 +33,6 @@ function recordingCtx(): { ctx: Ctx2D; diamonds: string[] } {
   return { ctx, diamonds };
 }
 
-/** Top vertices of the diamonds whose bounding box overlaps `r`. */
 function diamondsBoxing(iso: IsoProjection, w: number, h: number, r: StaticRegion): Set<string> {
   const out = new Set<string>();
   for (let ty = 0; ty < h; ty++) {
@@ -59,7 +52,6 @@ function diamondsBoxing(iso: IsoProjection, w: number, h: number, r: StaticRegio
   return out;
 }
 
-/** Top vertices of the diamonds that own the pixels of `r` (sampled every 2 px). */
 function diamondsUnder(iso: IsoProjection, w: number, h: number, r: StaticRegion): Set<string> {
   const out = new Set<string>();
   for (let y = r.originY; y < r.originY + r.height; y += 2) {
@@ -115,7 +107,6 @@ describe("Citadel's terrain bake on patches", () => {
 
   it("regionTiles takes a tile of margin round the rect's own tiles", () => {
     const c = iso.tileCenterToIso(10, 10);
-    // The rect sits inside tile 10; floor/ceil of its corners give 10..11, padded by one.
     expect(regionTiles(iso, { originX: c.x - 1, originY: c.y - 1, width: 2, height: 2 })).toEqual({
       minTx: 9,
       minTy: 9,

@@ -1,8 +1,3 @@
-/**
- * Brief 35: a click on the scene acts, and a click's own wobble never moves the camera. Before, the camera orbited
- * from the first pixel and a click had to stay under 4 px of accumulated movement, so a finger's tap was lost as a
- * drag and a mouse click nudged the view on its way to the inspect panel.
- */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { OrbitCamera } from "@engine/core/render3d";
 import { wireOrbitCameraInput, type CameraInputHandle } from "./camera-input";

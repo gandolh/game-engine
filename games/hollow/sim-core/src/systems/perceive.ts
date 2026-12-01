@@ -1,22 +1,3 @@
-/**
- * HollowPerceiveSystem — Hollow's own minimal PERCEIVE-stage system (the
- * brief is explicit that Farm's Perceive/Act systems are farm-coupled and
- * Hollow needs its own). Two jobs, both "folding world/needs into beliefs":
- *
- *  1. Starvation bookkeeping — tracks consecutive ticks an agent's `food`
- *     need has sat at its minimum and, once that streak crosses
- *     `STARVATION_TICKS`, flips `beliefs.data.starving` and broadcasts an
- *     edge-triggered `ONT_STARVATION.ONSET` message. This is the scarcity →
- *     population-regulation MECHANISM only — no death, no despawn (hollow-05
- *     owns that; see protocols/starvation.ts).
- *  2. Re-arming deliberation — an agent that finished its last intention
- *     sits in "ACT" with an empty intentions queue (ActSystem pops the
- *     completed intention but does not itself flip state — see
- *     systems/act.ts's header comment for why). This system flips it back
- *     to "PERCEIVE" so the same tick's DeliberateSystem (which only looks at
- *     "PERCEIVE"-state agents) re-plans it, and ActSystem executes the new
- *     top intention later in the SAME tick.
- */
 import { enterState, type SimContext, type System, type World, type MessageBus } from "@engine/core";
 import { PERFORMATIVE, needIsDepleted } from "@engine/core/agent";
 import type { HollowEntity, HollowFsmState } from "../components";
@@ -39,12 +20,6 @@ export class HollowPerceiveSystem implements System {
 
   run(ctx: SimContext): void {
     for (const entity of this.world.query("needs", "fsm", "beliefs", "intentions")) {
-      // Render-only action label (chunk hollow-09a) — reset to the default
-      // at the START of every tick so `HollowAgentSnapshot.action` always
-      // reflects what happened THIS tick, not a stale label from whenever an
-      // ACT-stage system last set it. See components/agent.ts's
-      // `currentAction` doc for the determinism guard (write-only, never
-      // read by any deliberation/valuation/RNG path).
       if (entity.agent) entity.agent.currentAction = "idle";
       this.updateStarvation(entity, ctx);
 

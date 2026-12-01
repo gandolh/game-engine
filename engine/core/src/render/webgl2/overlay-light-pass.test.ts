@@ -53,7 +53,6 @@ function makeFakeGl(calls: Call[]): WebGL2RenderingContext {
     enable: vi.fn(record("enable")),
     blendFunc: vi.fn(record("blendFunc")),
     drawArraysInstanced: vi.fn(record("drawArraysInstanced")),
-    // A texture call here would be the bug this brief removed.
     texImage2D: vi.fn(record("texImage2D")),
     createTexture: vi.fn(record("createTexture")),
   };

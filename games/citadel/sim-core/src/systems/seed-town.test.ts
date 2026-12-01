@@ -1,14 +1,3 @@
-/**
- * seedTown — the cozy cold-open pre-seeded "alive core".
- *
- * When `bootstrapSim({ seedTown: true })`, the building world opens with a
- * compact, road-connected bread chain (farm→mill→bakery) plus a house and a
- * storehouse near the map center — a living town, not an empty map — so the
- * founding deadlock is structurally impossible (a pioneer spawns unprompted).
- *
- * When absent/false (the default), bootstrap output is byte-identical to today:
- * ZERO buildings placed. The flag moves no baseline.
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapSim, loadFromSave } from "../sim-bootstrap";
 import type { CitadelSimResult } from "../sim-bootstrap";
@@ -31,7 +20,6 @@ describe("seedTown", () => {
     for (const t of ["farm", "mill", "bakery", "house", "storehouse"]) {
       expect(present.has(t)).toBe(true);
     }
-    // Road tiles are also laid (the connective spine).
     const roadTiles = Array.from(sim.roadGrid).filter((v) => v === 1).length;
     expect(roadTiles).toBeGreaterThan(0);
   });
@@ -57,8 +45,6 @@ describe("seedTown", () => {
 
   it("spawns a villager within ~1–2 days with NO player commands (deadlock-proof)", () => {
     const sim = bootstrapSim({ seed: SEED, ticksPerDay: TICKS_PER_DAY, seedTown: true });
-    // Run two in-game days. First day boundary establishes the immigration
-    // baseline; the second processes it and the pioneer founds the town.
     for (let tick = 0; tick <= TICKS_PER_DAY * 2; tick++) {
       sim.scheduler.tick({ tick });
     }
@@ -74,8 +60,6 @@ describe("seedTown", () => {
   });
 
   it("does not charge the seed to the stockpile even with chargeBuildCost on", () => {
-    // No startingStock grant → stockpile is all zeros; a charged seed would have
-    // been rejected on "cost". A free seed still lands the full core.
     const sim = bootstrapSim({
       seed: SEED,
       ticksPerDay: TICKS_PER_DAY,
@@ -86,7 +70,6 @@ describe("seedTown", () => {
     for (const t of ["farm", "mill", "bakery", "house", "storehouse"]) {
       expect(present.has(t)).toBe(true);
     }
-    // Stockpile untouched (no debit).
     expect(sim.stockpiles.wood).toBe(0);
   });
 

@@ -1,36 +1,3 @@
-/**
- * HollowCorpseSystem — chunk hollow-15's corpse lifecycle pass. Runs in its
- * own "CORPSE" stage placed immediately AFTER LIFECYCLE (sim-bootstrap.ts), so
- * a body spawned by a death THIS tick is already tracked from the same tick,
- * and BEFORE NEEDS-DECAY (a corpse has no needs — order there is only about
- * keeping all corpse bookkeeping together at the tail of the tick).
- *
- * Per corpse entity (`world.query("corpse")`), in ASCENDING id order
- * (determinism — CLAUDE.md):
- *   1. CARRY-FOLLOW — a corpse with `carriedBy` set tracks its carrier's tile
- *      (a grave-digger hauling it to the graveyard). If the carrier is no
- *      longer alive (despawned by any path), the body is dropped where it lies
- *      (`carriedBy = null`) — a defensive backstop; LIFECYCLE already releases
- *      a digger's load when the digger itself dies.
- *   2. ROT — an unburied, un-carried body that has lain past
- *      `CORPSE_ROT_DELAY_DAYS` (converted to ticks against `ticksPerDay`)
- *      flips to `rotting`. (Buried bodies are despawned by the bury care-act,
- *      so a buried corpse never reaches this system.)
- *   3. SPREAD — a rotting, un-carried body infects each uninfected living
- *      agent within `DISEASE_SPREAD_RADIUS` (Chebyshev tiles) at
- *      `DISEASE_INFECT_PROB_PER_TICK` per tick. A carried body does NOT spread
- *      (it's on its way to burial); already-sick agents are skipped.
- *
- * ── determinism ────────────────────────────────────────────────────────────
- * All randomness is `spreadRng` (`rng.fork("disease-spread")`, carved out
- * unconditionally at bootstrap after every pre-existing fork). The spread draw
- * is taken per (corpse, candidate) pair, corpses iterated ascending id and
- * candidates ascending id, only for uninfected candidates in range — so the
- * stream depends only on the (deterministic) corpse/agent positions + infection
- * state, never on `World.query` iteration nuance. A same-tick infection from an
- * earlier (lower-id) corpse removes that agent from later corpses' candidate
- * set via the local `infected` guard set, deterministically.
- */
 import type { SimContext, System, World, MessageBus, Rng } from "@engine/core";
 import { PERFORMATIVE } from "@engine/core/agent";
 import type { HollowEntity } from "../components";
@@ -86,9 +53,6 @@ export class HollowCorpseSystem implements System {
     if (corpses.length === 0) return;
     corpses.sort((a, b) => a.id - b.id);
 
-    // Living index — position by id (for carry-follow) + a sorted candidate
-    // list for spread. Built once (O(n)); `infected` guards against a
-    // same-tick double-infection and reflects agents already sick.
     const posById = new Map<number, { gx: number; gy: number }>();
     const living: LivingView[] = [];
     const infected = new Set<number>();
@@ -105,23 +69,20 @@ export class HollowCorpseSystem implements System {
     for (const c of corpses) {
       const corpse = c.corpse;
 
-      // 1. CARRY-FOLLOW
       if (corpse.carriedBy != null) {
         const carrierPos = posById.get(corpse.carriedBy);
         if (carrierPos) {
           corpse.gx = carrierPos.gx;
           corpse.gy = carrierPos.gy;
         } else {
-          corpse.carriedBy = null; // carrier gone — drop where it lies
+          corpse.carriedBy = null;
         }
       }
 
-      // 2. ROT
       if (!corpse.buried && !corpse.rotting && corpse.carriedBy == null) {
         if (ctx.tick - corpse.diedTick >= rotDelayTicks) corpse.rotting = true;
       }
 
-      // 3. SPREAD (rotting + uncarried only)
       if (!corpse.rotting || corpse.carriedBy != null) continue;
       for (const cand of living) {
         if (infected.has(cand.id)) continue;

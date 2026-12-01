@@ -58,11 +58,6 @@ export class FestivalSystem implements System {
     }
 
     if (newDay !== null) {
-      // Multi-day festival (FESTIVAL_DAYS): resolve the contest ONCE, the day
-      // after the festival's LAST day, keyed on the festival's start day so the
-      // whole window counts as one festival. (Pre-multi-day this fired the day
-      // after the single festival day; isFestivalLastDay(prevDay) is true then
-      // too, so 1-day festivals are unchanged.)
       const prevDay = newDay - 1;
       const prevFestival = festivalForDay(prevDay);
       if (prevFestival !== null && isFestivalLastDay(prevDay)) {
@@ -74,7 +69,6 @@ export class FestivalSystem implements System {
         }
       }
 
-      // Announce ONCE, on the festival's first day.
       const todays = festivalForDay(newDay);
       if (todays !== null && isFestivalStartDay(newDay) && !this.announced.has(newDay)) {
         this.announced.add(newDay);
@@ -95,9 +89,6 @@ export class FestivalSystem implements System {
   }
 
   private captureSubmissions(day: number, crop: import("../../components").CropKind): void {
-    // Accumulate every festival day's holdings into ONE map keyed by the
-    // festival's start day (multi-day window), so a farmer's best submission
-    // across the whole festival is what the end-of-festival resolution ranks.
     const key = festivalStartDayForDay(day) ?? day;
     let dayMap = this.submissions.get(key);
     if (!dayMap) {
@@ -191,12 +182,6 @@ export class FestivalSystem implements System {
     if (ranked.length > 0) {
       winner = ranked[0]!;
 
-      // Fair tie-break: rankSubmissions falls back to lowest id, a fixed bias
-      // toward low-id farmers. When two or more submissions tie on both quality
-      // rank AND count, spend the festival-rng draw we were already taking to
-      // pick uniformly among the tied leaders instead of discarding it.
-      // (⚠️ Moves the baseline: the draw now decides the winner — same number
-      // of draws as before, since the draw still happens iff the top two tie.)
       const top = winner;
       const tied = ranked.filter((s) => s.bestRank === top.bestRank && s.bestCount === top.bestCount);
       if (tied.length > 1) {

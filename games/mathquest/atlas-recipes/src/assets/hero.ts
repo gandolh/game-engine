@@ -1,6 +1,5 @@
 import type { PixelRecipe } from "../types";
 
-/** Făt-Frumos facing right: sword raised, round shield. 32 px pixel art, lit from the top-left. */
 const recipe: PixelRecipe = {
   name: "hero",
   size: 32,

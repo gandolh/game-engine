@@ -61,14 +61,13 @@ export function bakeIconAtlas(icons: Readonly<Record<string, IconRecipe>> = ICON
   const height = ICON_SIZE;
   const rgba = new Uint8ClampedArray(width * height * 4);
 
-  // White RGB from the palette (avoids a raw colour literal → palette guard stays clean).
   const [wr, wg, wb] = rgbOf(EDG.white);
 
   const frames: AtlasManifest["frames"] = {};
   let col = 0;
   for (const name of names) {
     const recipe = icons[name]!;
-    validateIconRecipe(recipe); // a malformed recipe fails the bake loudly, never bakes garbage
+    validateIconRecipe(recipe);
     for (const shade of PAINTED_SHADES) {
       const cellX = col * ICON_SIZE;
       for (let y = 0; y < recipe.height; y += 1) {

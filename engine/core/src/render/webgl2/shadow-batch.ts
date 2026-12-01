@@ -1,17 +1,3 @@
-// shadow-batch.ts — WebGL2 port of ../webgpu/shadow-batch.ts (`ShadowBatch`, inline
-// WGSL). Read shaders/shadow.vert.glsl + shaders/shadow.frag.glsl's header comments
-// first — they document the per-instance byte layout and view-transform convention.
-//
-// No atlas/texture involved (shadows are a solid-colour ellipse), so there is no
-// `drawRange` split by texture — this mirrors the WGSL original's single
-// `draw(pass)` that always draws the whole `[0, cursor)` range in one call.
-// The one permitted signature change (GL context replacing the pass encoder,
-// no bind group to replace since there was none) becomes `draw(gl)`.
-//
-// Blend state and view-uniform handling are identical in spirit to sprite-batch.ts
-// — see that file's header comment for the full blend-state rationale. This batch
-// only needs (scaleX, scaleY, offsetX, offsetY), a subset of the full `ViewUniform`
-// (no time/wind — shadows don't sway).
 import vertSrc from "./shaders/shadow.vert.glsl?raw";
 import fragSrc from "./shaders/shadow.frag.glsl?raw";
 import { compileProgram, uniformLocations, setupAttrib, createVao } from "./program";
@@ -22,7 +8,6 @@ const STRIDE_BYTES = FLOATS_PER_INSTANCE * 4;
 
 const INITIAL_CAPACITY = 64;
 
-/** Attribute locations — MUST match shaders/shadow.vert.glsl's `layout(location = N)`. */
 const LOC = {
   posRadii: 0,
   color: 1,
@@ -132,9 +117,6 @@ export class ShadowBatch {
     gl.uniform2f(this.uniforms.u_scale, view.scaleX, view.scaleY);
     gl.uniform2f(this.uniforms.u_offset, view.offsetX, view.offsetY);
 
-    // Premultiplied-alpha blend, translated literally from the WebGPU pipeline's
-    // blend descriptor (srcFactor=one, dstFactor=one-minus-src-alpha, op=add on
-    // both channels) — same rationale as sprite-batch.ts's drawRange.
     gl.enable(gl.BLEND);
     gl.blendEquationSeparate(gl.FUNC_ADD, gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

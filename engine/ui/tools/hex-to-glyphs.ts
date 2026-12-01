@@ -1,56 +1,18 @@
-/**
- * hex-to-glyphs.ts — one-off generator: vendored UNSCII `.hex` bitmap fonts → committed
- * TypeScript glyph-table literals for `@engine/ui`.
- *
- * This is a BUILD-TIME TOOL, not shipped runtime code (nothing under `src/` imports it).
- * It reads a vendored `.hex` font (format: one glyph per line, `CODEPOINT:HEXBITMAP`,
- * row-major MSB-first, 8 bits per row — see `engine/ui/vendor/LICENSE.md`), keeps only
- * printable ASCII (0x20..0x7e), and emits a plain `Record<string, GlyphRows>` code
- * literal — the same spirit as the hand-authored font table it replaces: a committed
- * literal, not a font file read at runtime, so `bakeFontAtlas` stays a pure function of
- * source and produces a byte-identical raster on every machine.
- *
- * Run (from the repo root):
- *
- *   npx tsx engine/ui/tools/hex-to-glyphs.ts
- *
- * Regenerates BOTH outputs in one pass:
- *
- *   engine/ui/src/text/glyphs/unscii8.ts   <- engine/ui/vendor/unscii-8.hex   (8x8 cell)
- *   engine/ui/src/text/glyphs/unscii16.ts  <- engine/ui/vendor/unscii-16.hex  (8x16 cell)
- *
- * Deterministic: codepoints are emitted in ascending order regardless of source line
- * order, and the only inputs are the vendored `.hex` bytes — re-running against
- * unchanged vendor files reproduces byte-identical output.
- */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const UI_ROOT = join(HERE, ".."); // engine/ui
+const UI_ROOT = join(HERE, "..");
 
-/** First / last code points kept (inclusive). Printable ASCII — the base coverage. */
 const FIRST_CODEPOINT = 0x20;
 const LAST_CODEPOINT = 0x7e;
 
-/**
- * Extra non-ASCII code points emitted beyond printable ASCII. Kept in sync with `EXTRA_CODEPOINTS`
- * in `src/text/fonts.ts` (that list drives which glyphs the atlas bakes + lays out; this one drives
- * which get emitted). Two groups:
- *  - Romanian diacritics — UNSCII carries the CORRECT comma-below ș/ț (U+0218..U+021B), not the
- *    Turkish cedilla forms: Ă ă  Â â  Î î  Ș ș  Ț ț.
- *  - Common symbols used by game UI (all present in UNSCII): × (mult), † (dagger), ★ (star),
- *    ♥ (heart), ♠ (spade), ✓ (check), ◆ (diamond), ← → (arrows), · (middot), — (em dash), … (ellipsis).
- */
 const EXTRA_CODEPOINTS = [
-  // Romanian diacritics
-  0x102, 0x103, 0x0c2, 0x0e2, 0x0ce, 0x0ee, 0x218, 0x219, 0x21a, 0x21b,
-  // Symbols
-  0x0d7, 0x2020, 0x2605, 0x2665, 0x2660, 0x2713, 0x25c6, 0x2190, 0x2192, 0x0b7, 0x2014, 0x2026,
+  0x102, 0x103, 0x0c2, 0x0e2, 0x0ce, 0x0ee, 0x218, 0x219, 0x21a, 0x21b, 0x0d7, 0x2020, 0x2605, 0x2665, 0x2660, 0x2713,
+  0x25c6, 0x2190, 0x2192, 0x0b7, 0x2014, 0x2026,
 ];
 
-/** All code points this generator emits, ascending — printable ASCII plus `EXTRA_CODEPOINTS`. */
 const KEPT_CODEPOINTS: number[] = (() => {
   const s = new Set<number>();
   for (let cp = FIRST_CODEPOINT; cp <= LAST_CODEPOINT; cp += 1) s.add(cp);
@@ -64,7 +26,6 @@ interface ParsedFont {
   readonly rows: ReadonlyMap<number, readonly number[]>;
 }
 
-/** Parse a `.hex` bitmap font, keeping only the `KEPT_CODEPOINTS` (ASCII + Romanian diacritics). */
 function parseHexFont(path: string): ParsedFont {
   const text = readFileSync(path, "utf8");
   const rows = new Map<number, readonly number[]>();
@@ -78,7 +39,7 @@ function parseHexFont(path: string): ParsedFont {
 
     const cp = Number.parseInt(line.slice(0, sep), 16);
     if (Number.isNaN(cp)) throw new Error(`${path}: bad codepoint field: ${JSON.stringify(line)}`);
-    if (!KEPT_SET.has(cp)) continue; // printable ASCII + Romanian diacritics only
+    if (!KEPT_SET.has(cp)) continue;
 
     const bitmap = line.slice(sep + 1);
     if (bitmap.length === 0 || bitmap.length % 2 !== 0) {
@@ -96,7 +57,6 @@ function parseHexFont(path: string): ParsedFont {
     rows.set(cp, rowBytes);
   }
 
-  // Every kept codepoint (ASCII + Romanian diacritics) must be present, exactly once each.
   for (const cp of KEPT_CODEPOINTS) {
     if (!rows.has(cp)) throw new Error(`${path}: missing codepoint 0x${cp.toString(16)}`);
   }
@@ -104,23 +64,15 @@ function parseHexFont(path: string): ParsedFont {
   return { rows };
 }
 
-/** `[0xNN, 0xNN, ...]` — one glyph's row bytes as a TS array literal. */
 function rowsLiteral(rowBytes: readonly number[]): string {
   return `[${rowBytes.map((b) => `0x${b.toString(16).toUpperCase().padStart(2, "0")}`).join(", ")}]`;
 }
 
-function generate(opts: {
-  hexFile: string; // vendored source, relative to engine/ui/
-  outFile: string; // generated output, relative to engine/ui/
-  glyphWidth: number;
-  constPrefix: string; // e.g. "UNSCII8"
-}): void {
+function generate(opts: { hexFile: string; outFile: string; glyphWidth: number; constPrefix: string }): void {
   const hexPath = join(UI_ROOT, opts.hexFile);
   const outPath = join(UI_ROOT, opts.outFile);
   const font = parseHexFont(hexPath);
 
-  // All glyphs in a vendored UNSCII .hex are the same cell size; sanity-check that instead
-  // of silently trusting it (a mismatched row count would corrupt the packed atlas).
   const heights = new Set<number>();
   for (const rowBytes of font.rows.values()) heights.add(rowBytes.length);
   if (heights.size !== 1) {

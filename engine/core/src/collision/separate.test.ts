@@ -76,7 +76,7 @@ describe("separateCircles", () => {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dist = Math.sqrt(dx * dx + dy * dy);
-    expect(dist).toBeGreaterThan(0.9); // fanned out toward touching (radius sum = 1)
+    expect(dist).toBeGreaterThan(0.9);
   });
 
   it("identical-position fan-out is reproducible across repeat runs", () => {
@@ -94,7 +94,7 @@ describe("separateCircles", () => {
     const bodies: SeparateBody[] = [
       { id: 1, x: 0, y: 0, radius: 0.5 },
       { id: 2, x: 0.3, y: 0, radius: 0.5 },
-      { id: 3, x: 0, y: 0, radius: 0.5 }, // coincides with id 1 too
+      { id: 3, x: 0, y: 0, radius: 0.5 },
       { id: 4, x: 0.3, y: 0.3, radius: 0.5 },
     ];
     const forward = separateCircles(bodies);
@@ -120,15 +120,12 @@ describe("separateCircles", () => {
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        // Should be closer to resolved (>= radius sum - small slack) than
-        // the original heavily-overlapping configuration.
         expect(dist).toBeGreaterThan(1.0);
       }
     }
   });
 });
 
-/** The solver as it was before brief 24: a new hash on every pass and `queryRadius` for the neighbours. */
 function referenceSeparate(bodies: readonly SeparateBody[], iterations = 4): Map<number, { x: number; y: number }> {
   const sorted = [...bodies].sort((a, b) => a.id - b.id);
   const pos = new Map<number, { x: number; y: number }>();
@@ -191,7 +188,6 @@ describe("separateCircles against the pre-brief-24 solver", () => {
       };
       const bodies: SeparateBody[] = [];
       for (let i = 0; i < 120; i++) {
-        // A tight 12x12 area with a few exact duplicates and some negative coordinates.
         const x = i % 15 === 0 && i > 0 ? (bodies[i - 1] as SeparateBody).x : Math.floor(rnd() * 24) / 2 - 3;
         const y = i % 15 === 0 && i > 0 ? (bodies[i - 1] as SeparateBody).y : Math.floor(rnd() * 24) / 2 - 3;
         bodies.push({ id: 1000 - i * 3, x, y, radius: 0.5 });

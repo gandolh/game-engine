@@ -1,8 +1,3 @@
-/**
- * Tests for the Citadel settings modal. Covers the pure helpers (matchesSearch,
- * nextTabIndex) and the retained `@engine/ui` node-tree behaviour (headless — the
- * tree is plain objects; no renderer or DOM needed).
- */
 import { describe, it, expect, beforeEach } from "vitest";
 import type { CheckboxNode, SliderNode, ButtonNode, UINode } from "@engine/ui";
 import { matchesSearch, nextTabIndex, SettingsModal, type SettingsModalConfig } from "./settings-modal";
@@ -50,10 +45,6 @@ describe("nextTabIndex", () => {
     expect(nextTabIndex(0, "ArrowRight", 0)).toBe(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Node-tree helpers (headless walks over the retained @engine/ui tree)
-// ---------------------------------------------------------------------------
 
 function walk(node: UINode, visit: (n: UINode) => void): void {
   visit(node);
@@ -135,7 +126,7 @@ describe("SettingsModal (in-canvas @engine/ui)", () => {
 
   it("creates one checkbox per toggle (Atmosphere tab)", () => {
     const modal = new SettingsModal(cfg);
-    modal.selectTab(1); // atmosphere
+    modal.selectTab(1);
     const boxes = collect<CheckboxNode>(modal.root, "checkbox");
     expect(boxes.length).toBe(cfg.toggles.length);
     expect(boxes.map((b) => b.label)).toEqual(["Day/night wash", "Night light pool"]);
@@ -146,7 +137,7 @@ describe("SettingsModal (in-canvas @engine/ui)", () => {
     modal.selectTab(1);
     const boxes = collect<CheckboxNode>(modal.root, "checkbox");
     const washBox = boxes[0]!;
-    expect(washBox.checked).toBe(true); // reflects initial state
+    expect(washBox.checked).toBe(true);
     washBox.toggle();
     expect(washOn).toBe(false);
     expect(washBox.checked).toBe(false);
@@ -165,16 +156,15 @@ describe("SettingsModal (in-canvas @engine/ui)", () => {
 
   it("the zoom slider reflects cfg min/max/value and writes back on change", () => {
     const modal = new SettingsModal(cfg);
-    modal.selectTab(0); // display
+    modal.selectTab(0);
     const sliders = collect<SliderNode>(modal.root, "slider");
     expect(sliders.length).toBe(1);
     const s = sliders[0]!;
     expect(s.min).toBe(0.5);
     expect(s.max).toBe(6);
     expect(s.value).toBe(1);
-    // Simulate the dispatcher writing a value (mirrors a drag/track click).
     s.rect = { x: 0, y: 0, width: 100, height: 12 };
-    s.setValueFromPointerX(100); // far right → max
+    s.setValueFromPointerX(100);
     expect(zoom).toBe(6);
   });
 
@@ -205,7 +195,6 @@ describe("SettingsModal (in-canvas @engine/ui)", () => {
     modal.selectTab(0);
     const s = collect<SliderNode>(modal.root, "slider")[0]!;
     expect(s.value).toBe(3.5);
-    // The value label (a label coloured EDG.cyan) shows the formatted zoom.
     const labels = collect<UINode>(modal.root, "label");
     const hasValueLabel = labels.some((l) => (l as { text: string }).text === "3.5x");
     expect(hasValueLabel).toBe(true);
@@ -213,7 +202,7 @@ describe("SettingsModal (in-canvas @engine/ui)", () => {
 
   it("Simulation speed buttons call cfg.setSpeed", () => {
     const modal = new SettingsModal(cfg);
-    modal.selectTab(2); // simulation
+    modal.selectTab(2);
     const buttons = collect<ButtonNode>(modal.root, "button");
     const speedBtns = buttons.filter((b) => /^[124]x$/.test(b.label));
     expect(speedBtns.map((b) => b.label)).toEqual(["1x", "2x", "4x"]);
@@ -225,8 +214,8 @@ describe("SettingsModal (in-canvas @engine/ui)", () => {
     const modal = new SettingsModal(cfg);
 
     modal.selectTab(0);
-    expect(collect<SliderNode>(modal.root, "slider").length).toBe(1); // display has the slider
-    expect(collect<CheckboxNode>(modal.root, "checkbox").length).toBe(1); // + the mute checkbox
+    expect(collect<SliderNode>(modal.root, "slider").length).toBe(1);
+    expect(collect<CheckboxNode>(modal.root, "checkbox").length).toBe(1);
 
     modal.selectTab(1);
     expect(collect<SliderNode>(modal.root, "slider").length).toBe(0);

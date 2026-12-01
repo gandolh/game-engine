@@ -1,13 +1,7 @@
-/**
- * Tests for CitadelAudio (brief 19, Chunk C) — event -> sound dispatch via `toneOf`, plus
- * mute/unlock delegation. Uses a recording fake instead of a real AudioContext (none exists
- * under jsdom).
- */
 import { describe, it, expect, beforeEach } from "vitest";
 import { CitadelAudio, type AudioPlayer } from "./audio";
 import type { SoundSpec } from "@engine/core/audio";
 
-/** Records `play()` calls instead of touching a real AudioContext. */
 class FakePlayer implements AudioPlayer {
   readonly registered = new Map<string, SoundSpec>();
   readonly played: string[] = [];

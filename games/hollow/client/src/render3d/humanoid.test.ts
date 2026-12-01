@@ -158,7 +158,7 @@ describe("VariantCache", () => {
       return calls;
     };
     expect(cache.getOrBuild("a", build)).toBe(1);
-    expect(cache.getOrBuild("a", build)).toBe(1); // memoized — build() not called again
+    expect(cache.getOrBuild("a", build)).toBe(1);
     expect(cache.getOrBuild("b", build)).toBe(2);
     expect(calls).toBe(2);
     expect(cache.size).toBe(2);

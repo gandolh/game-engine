@@ -60,8 +60,6 @@ export function layoutText(text: string, opts: TextLayoutOptions = {}): TextLayo
   const font = opts.font ?? DEFAULT_FONT;
   const scale = opts.scale ?? 1;
   const maxWidth = opts.maxWidth ?? Infinity;
-  // The UI is rebuilt every frame and most strings repeat, so the last layout of each string is kept and
-  // handed back while its font, scale and wrap width match. Callers only read a layout.
   const hit = layoutCache.get(text);
   if (hit !== undefined && hit.font === font && hit.scale === scale && hit.maxWidth === maxWidth) return hit.layout;
   const layout = computeLayout(text, font, scale, maxWidth);
@@ -70,7 +68,6 @@ export function layoutText(text: string, opts: TextLayoutOptions = {}): TextLayo
   return layout;
 }
 
-/** Most strings kept at once. Text that changes every frame (a clock, a counter) cycles through the cap. */
 const LAYOUT_CACHE_MAX = 1024;
 const layoutCache = new Map<string, { font: UiFont; scale: number; maxWidth: number; layout: TextLayout }>();
 
@@ -101,7 +98,6 @@ function wrapParagraph(
     return;
   }
 
-  // Greedy word wrap. Split on single spaces, preserving word boundaries.
   const words = paragraph.split(" ");
   let line = "";
   const flush = (): void => {
@@ -112,12 +108,10 @@ function wrapParagraph(
   for (const word of words) {
     const candidate = line === "" ? word : `${line} ${word}`;
     if (measureText(candidate, opts) <= maxWidth || line === "") {
-      // Fits, or the line is empty (must place at least the start of this word).
       if (measureText(candidate, opts) <= maxWidth) {
         line = candidate;
         continue;
       }
-      // Empty line but the lone word itself overflows → hard-break per character.
       for (const ch of word) {
         const next = line + ch;
         if (line !== "" && measureText(next, opts) > maxWidth) {
@@ -129,9 +123,7 @@ function wrapParagraph(
       }
       continue;
     }
-    // Doesn't fit on the current line: break before this word.
     flush();
-    // Re-process the word on a fresh (empty) line — it may itself need hard-breaking.
     if (measureText(word, opts) <= maxWidth) {
       line = word;
     } else {

@@ -58,7 +58,7 @@ describe("chartScale", () => {
     const scale = chartScale([4, 4, 4]);
     expect(scale.min).toBeLessThan(4);
     expect(scale.max).toBeGreaterThan(4);
-    expect(scale.min + scale.max).toBeCloseTo(8); // symmetric around 4
+    expect(scale.min + scale.max).toBeCloseTo(8);
   });
 
   it("pads a flat all-zero series into a nonzero band", () => {

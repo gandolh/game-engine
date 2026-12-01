@@ -1,23 +1,3 @@
-/**
- * Chunk hollow-15 END-TO-END emergence test (mirrors
- * sim-bootstrap.family.test.ts's "prove the real villager-driven loop, not just
- * a unit" rationale). Where mortality.test.ts forces each mechanism in
- * isolation, THIS drives the whole `bootstrapHollowSim` loop with disease ON
- * and asserts the emergent care economy actually functions:
- *   - people die (old age + starvation + disease), each leaving a corpse;
- *   - grave-diggers emerge (leader-assigned + demand-driven) and BURY the dead;
- *   - unburied bodies spread a disease that infects, kills SOME, and is
- *     survived by others;
- *   - medics emerge and TREAT patients;
- *   - and through all of it the population stays bounded — the care loop
- *     contains the plague rather than letting it wipe the town (the tuned,
- *     headless-verified behavior — see jobs/constants.ts's care-demand block).
- *
- * One fixed seed + a moderate horizon (kept short per the repo's constrained-
- * hardware guidance); the thresholds are far below the measured values (seed 7
- * @2000t: buried 372, infected 29, disease-deaths 10, treated 10) so this is a
- * robust "the mechanism fires + stays bounded" gate, not an over-fit snapshot.
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapHollowSim, type HollowSimOptions } from "./sim-bootstrap";
 import { ONT_FAMILY, ONT_MORTALITY } from "./protocols";
@@ -64,8 +44,6 @@ describe("mortality & care emerge from the real villager-driven sim (chunk hollo
     for (let i = 0; i < 1500; i++) {
       sim.tick();
       const snap = sim.getSnapshot();
-      // Bounded throughout — the care loop contains the plague (never extinct,
-      // never a runaway).
       expect(snap.aliveCount).toBeGreaterThan(0);
       expect(snap.aliveCount).toBeLessThan(RUNAWAY_CAP);
       for (const a of snap.agents) {
@@ -76,25 +54,18 @@ describe("mortality & care emerge from the real villager-driven sim (chunk hollo
 
     const snap = sim.getSnapshot();
 
-    // Deaths happened, from multiple causes including the new disease cause.
     expect(snap.diedCount).toBeGreaterThan(0);
     expect(deathCauses["disease"] ?? 0).toBeGreaterThan(0);
 
-    // The care roles actually staffed themselves...
     expect(sawGraveDigger).toBe(true);
     expect(sawMedic).toBe(true);
 
-    // ...grave-diggers buried the dead (burial keeps pace, so corpses don't
-    // accumulate without bound)...
     expect(snap.buriedCount!).toBeGreaterThan(0);
 
-    // ...disease spread from rotting bodies, killed some, and was survived by
-    // others (recovery works), and medics treated patients.
     expect(infected).toBeGreaterThan(0);
     expect(recovered).toBeGreaterThan(0);
     expect(treated).toBeGreaterThan(0);
 
-    // The world exposes the graveyard + a (bounded) corpse list for the renderer.
     expect(snap.graveyard).toBeDefined();
     expect(Array.isArray(snap.corpses)).toBe(true);
   });

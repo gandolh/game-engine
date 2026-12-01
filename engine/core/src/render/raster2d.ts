@@ -1,9 +1,3 @@
-/**
- * The CPU 2D rasterizer — this is NOT a rendering backend and is not going away with
- * Canvas2D. It bakes textures the GPU backend then samples (static-layer bake in
- * `webgpu/static-layer-pass.ts`), backs the `ui-draw.ts` tint cache, and rasterizes
- * `rain-field.ts`. Do not mistake this for dead Canvas2D-backend leftovers.
- */
 import type { LoadedAtlasImage } from "../assets/loader";
 import type { Sprite, Ctx2D } from "./sprite-types";
 

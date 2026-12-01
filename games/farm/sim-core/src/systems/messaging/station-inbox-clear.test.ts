@@ -4,23 +4,15 @@ import { JsPathfinder } from "../../world/js-pathfinder";
 
 const TICKS_PER_DAY = 60;
 
-// Every entity that carries an `inbox` but is NOT a farmer (no `beliefs`). These
-// used to accumulate every broadcast forever because PerceiveSystem only clears
-// farmer inboxes. A run with a real pathfinder produces a steady stream of
-// broadcasts (DAY_START, PHASE_START, TRAVEL.ARRIVED, auction results, …), so an
-// unbounded inbox would climb into the hundreds/thousands over a multi-day run.
 function maxStationInbox(world: ReturnType<typeof bootstrapSim>["world"]): number {
   let maxLen = 0;
   for (const e of world.query("inbox")) {
-    if (e.beliefs) continue; // farmer — owned by PerceiveSystem
+    if (e.beliefs) continue;
     maxLen = Math.max(maxLen, e.inbox.messages.length);
   }
   return maxLen;
 }
 
-// Runs the sim and returns the PEAK non-farmer inbox length observed after any
-// tick — sampling across the whole run, not just the final (cleared) state, so a
-// mid-run leak cannot hide.
 function peakStationInboxOverRun(seed: number, days: number): number {
   const sim = bootstrapSim({
     seed,
@@ -38,8 +30,6 @@ function peakStationInboxOverRun(seed: number, days: number): number {
 }
 
 describe("StationInboxClearSystem — station inboxes stay bounded", () => {
-  // A generous cap that is still tiny next to the cumulative broadcast volume of a
-  // multi-day run. If the leak regressed, the peak would be in the hundreds+.
   const BOUND = 60;
 
   it("no non-farmer inbox grows unboundedly across a 30-day run", () => {
@@ -49,14 +39,11 @@ describe("StationInboxClearSystem — station inboxes stay bounded", () => {
   it("peak inbox size does not scale with the number of days simulated", () => {
     const short = peakStationInboxOverRun(0xc0ffee, 10);
     const long = peakStationInboxOverRun(0xc0ffee, 40);
-    // 4x the days would mean a ~4x larger peak if the arrays still accumulated.
     expect(long).toBeLessThanOrEqual(BOUND);
     expect(long).toBeLessThanOrEqual(short + 10);
   });
 
   it("the shopkeeper retains only a bounded number of pending auction results", () => {
-    // Auctions fire every 5 days; without the settled-check drop every result
-    // ever broadcast would linger here. Settled/no-winner results are pruned.
     const sim = bootstrapSim({
       seed: 42,
       ticksPerDay: TICKS_PER_DAY,
@@ -74,24 +61,6 @@ describe("StationInboxClearSystem — station inboxes stay bounded", () => {
   });
 });
 
-// Stage-placement guard (distinct from the "bounded size" tests above, which would
-// still pass — even more trivially — if the clear ran too EARLY and emptied inboxes
-// before their SNOOP-stage readers ever saw them). This asserts message VISIBILITY:
-// a broadcast a station consumer depends on must actually be observed, not just
-// "the array didn't grow". EventFeedSystem.snoopMarketWall reads the marketWall
-// entity's inbox in the SNOOP stage, several systems after InboxDispatchSystem fills
-// it in DISPATCH and several systems before StationInboxClearSystem drains it in
-// CLEANUP; the shopkeeper triggers a golden-bean auction every few days (see
-// AUCTION_RESULT above), which AuctionSystem broadcasts and EventFeedSystem captures
-// into a durable "eventFeed" entry. If StationInboxClearSystem ran any earlier than
-// CLEANUP — e.g. right after InboxDispatchSystem in DISPATCH, before SNOOP even
-// starts — it would empty the marketWall inbox before EventFeedSystem ever reads it,
-// and no auction event would ever reach the feed.
-//
-// Verified: temporarily moving the StationInboxClearSystem registration in
-// sim-bootstrap.ts to right after `new InboxDispatchSystem(bus, world)` in the
-// DISPATCH stage turns this test red (`eventFeed.recent()` stays empty for the whole
-// run); moving it back to CLEANUP turns it green again.
 describe("StationInboxClearSystem — stage placement (must run AFTER the SNOOP-stage consumers)", () => {
   it("EventFeedSystem observes a broadcast auction result before the end-of-tick clear drops it", () => {
     const sim = bootstrapSim({

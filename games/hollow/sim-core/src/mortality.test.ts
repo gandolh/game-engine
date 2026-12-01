@@ -9,8 +9,6 @@ import { ONT_FAMILY, ONT_MORTALITY } from "./protocols";
 
 const ctxAt = (tick: number): SimContext => ({ tick });
 
-/** Minimal living agent for the system-level tests (only the components each
- *  system actually queries). */
 function spawnAgent(
   world: World<HollowEntity>,
   id: number,
@@ -48,12 +46,12 @@ describe("HollowCorpseSystem — rot + disease spread (chunk hollow-15)", () => 
     const corpse = world.spawn({ id: 500, corpse: makeCorpse(9, 0, 5, 5) });
     const sys = new HollowCorpseSystem(world, bus, createRng(1), {
       ticksPerDay: 20,
-      rotDelayDays: 1, // 20 ticks
-      infectProbPerTick: 0, // isolate the rot check
+      rotDelayDays: 1,
+      infectProbPerTick: 0,
     });
-    sys.run(ctxAt(10)); // before the delay
+    sys.run(ctxAt(10));
     expect(corpse.corpse!.rotting).toBe(false);
-    sys.run(ctxAt(20)); // at the delay
+    sys.run(ctxAt(20));
     expect(corpse.corpse!.rotting).toBe(true);
   });
 
@@ -61,15 +59,15 @@ describe("HollowCorpseSystem — rot + disease spread (chunk hollow-15)", () => 
     const world = new World<HollowEntity>();
     const bus = new MessageBus();
     world.spawn({ id: 500, corpse: { ...makeCorpse(9, 0, 5, 5), rotting: true } });
-    const near = spawnAgent(world, 1, 6, 6); // Chebyshev 1 — in range
-    const far = spawnAgent(world, 2, 40, 40); // far away
+    const near = spawnAgent(world, 1, 6, 6);
+    const far = spawnAgent(world, 2, 40, 40);
     const infected: number[] = [];
     bus.subscribeOntology(ONT_MORTALITY.INFECTED, (m) => infected.push(m.body.agentId as number));
 
     const sys = new HollowCorpseSystem(world, bus, createRng(1), {
       ticksPerDay: 20,
       spreadRadius: 3,
-      infectProbPerTick: 1, // deterministic infect
+      infectProbPerTick: 1,
     });
     sys.run(ctxAt(100));
     bus.flush();
@@ -83,22 +81,19 @@ describe("HollowCorpseSystem — rot + disease spread (chunk hollow-15)", () => 
   it("a carried corpse follows its carrier and does NOT spread disease", () => {
     const world = new World<HollowEntity>();
     const bus = new MessageBus();
-    const carrier = spawnAgent(world, 2, 30, 30); // live grave-digger, elsewhere
+    const carrier = spawnAgent(world, 2, 30, 30);
     const corpse = world.spawn({
       id: 500,
       corpse: { ...makeCorpse(9, 0, 5, 5), rotting: true, carriedBy: 2 },
     });
-    const victim = spawnAgent(world, 1, 5, 5); // still standing where the body fell
+    const victim = spawnAgent(world, 1, 5, 5);
     const sys = new HollowCorpseSystem(world, bus, createRng(1), {
       ticksPerDay: 20,
       infectProbPerTick: 1,
     });
     sys.run(ctxAt(100));
-    // The body tracked the carrier's tile...
     expect(corpse.corpse!.gx).toBe(carrier.agent!.gx);
     expect(corpse.corpse!.gy).toBe(carrier.agent!.gy);
-    // ...and being carried, it infected nobody (not even the victim on its
-    // original tile).
     expect(victim.disease).toBeUndefined();
   });
 
@@ -107,7 +102,7 @@ describe("HollowCorpseSystem — rot + disease spread (chunk hollow-15)", () => 
     const bus = new MessageBus();
     const corpse = world.spawn({
       id: 500,
-      corpse: { ...makeCorpse(9, 0, 5, 5), carriedBy: 999 }, // no live agent 999
+      corpse: { ...makeCorpse(9, 0, 5, 5), carriedBy: 999 },
     });
     const sys = new HollowCorpseSystem(world, bus, createRng(1), { ticksPerDay: 20, infectProbPerTick: 0 });
     sys.run(ctxAt(100));
@@ -124,7 +119,7 @@ describe("HollowDiseaseSystem — daily mortality + recovery (chunk hollow-15)",
       ticksPerDay: 20,
       mortalityProbPerDay: 1,
     });
-    sys.run(ctxAt(7)); // not a boundary
+    sys.run(ctxAt(7));
     expect(a.beliefs!.data.pendingDeathCause).toBeUndefined();
   });
 
@@ -148,11 +143,11 @@ describe("HollowDiseaseSystem — daily mortality + recovery (chunk hollow-15)",
     bus.subscribeOntology(ONT_MORTALITY.RECOVERED, (m) => recovered.push(m.body.agentId as number));
     const sys = new HollowDiseaseSystem(world, bus, createRng(1), {
       ticksPerDay: 20,
-      mortalityProbPerDay: 0, // survives
+      mortalityProbPerDay: 0,
       selfRecoveryDays: 5,
       medicRecoveryDays: 2,
     });
-    sys.run(ctxAt(20)); // sickDays 4 -> 5 >= 5 -> recovers
+    sys.run(ctxAt(20));
     bus.flush();
     bus.notifySubscribers();
     expect(a.disease).toBeUndefined();
@@ -162,7 +157,6 @@ describe("HollowDiseaseSystem — daily mortality + recovery (chunk hollow-15)",
   it("a medic-treated patient recovers in the shorter medic window (2 days, not 5)", () => {
     const world = new World<HollowEntity>();
     const bus = new MessageBus();
-    // treated, 1 day sick so far.
     const a = spawnAgent(world, 1, 0, 0, { disease: { infectedTick: 0, sickDays: 1, treated: true } });
     const sys = new HollowDiseaseSystem(world, bus, createRng(1), {
       ticksPerDay: 20,
@@ -170,7 +164,7 @@ describe("HollowDiseaseSystem — daily mortality + recovery (chunk hollow-15)",
       selfRecoveryDays: 5,
       medicRecoveryDays: 2,
     });
-    sys.run(ctxAt(20)); // sickDays 1 -> 2 >= 2 (treated target) -> recovers
+    sys.run(ctxAt(20));
     expect(a.disease).toBeUndefined();
   });
 });
@@ -202,7 +196,7 @@ describe("HollowCareActSystem — grave-digger + medic (chunk hollow-15)", () =>
     sys.run(ctxAt(1));
     expect(corpse.corpse!.carriedBy).toBe(1);
     expect(d.agent!.carryingCorpseId).toBe(500);
-    expect(d.intentions!.queue.length).toBe(0); // intention consumed
+    expect(d.intentions!.queue.length).toBe(0);
   });
 
   it("bury_corpse at the graveyard despawns the body and emits BURIED", () => {
@@ -224,7 +218,6 @@ describe("HollowCareActSystem — grave-digger + medic (chunk hollow-15)", () =>
   it("a medic treats up to the daily cap, and a further patient that day is not treated", () => {
     const world = new World<HollowEntity>();
     const bus = new MessageBus();
-    // Three patients adjacent to the medic, all sick + untreated.
     const p1 = spawnAgent(world, 11, 5, 5, { disease: makeDisease(0) });
     const p2 = spawnAgent(world, 12, 5, 5, { disease: makeDisease(0) });
     const p3 = spawnAgent(world, 13, 5, 5, { disease: makeDisease(0) });
@@ -238,17 +231,16 @@ describe("HollowCareActSystem — grave-digger + medic (chunk hollow-15)", () =>
     });
     const sys = new HollowCareActSystem(world, bus, { ticksPerDay: 20, medicMaxTreatmentsPerDay: 3 });
 
-    // Feed one treat intention per patient across four ticks of the SAME day.
     for (const p of [p1, p2, p3, p4]) {
       medic.intentions!.queue = [{ kind: "treat", data: { patientId: p.id }, priority: 40 }];
       enterState(medic.fsm!, "ACT", 0);
-      sys.run(ctxAt(1)); // dayOfRun 0 for all four
+      sys.run(ctxAt(1));
     }
 
     expect(p1.disease!.treated).toBe(true);
     expect(p2.disease!.treated).toBe(true);
     expect(p3.disease!.treated).toBe(true);
-    expect(p4.disease!.treated).toBe(false); // 4th exceeds the daily cap
+    expect(p4.disease!.treated).toBe(false);
     expect(medic.agent!.medicTreatsToday).toBe(3);
   });
 });
@@ -263,8 +255,6 @@ describe("integration — starvation death spawns a corpse (chunk hollow-15)", (
     expect(causes.filter((c) => c === "starvation").length).toBeGreaterThan(0);
     const snap = sim.getSnapshot();
     expect(snap.diedCount).toBeGreaterThan(0);
-    // Every death leaves a body; with no grave-digger emerging in a tiny
-    // foodless town, the corpses accumulate in the world (unburied).
     expect(snap.corpses!.length).toBeGreaterThan(0);
     expect(snap.graveyard).toEqual({ gx: GRAVEYARD_TILE.gx, gy: GRAVEYARD_TILE.gy });
   });

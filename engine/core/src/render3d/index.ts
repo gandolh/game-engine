@@ -47,10 +47,6 @@ export type { OrbitCameraConfig, OrbitTargetBounds } from "./camera3d";
 export type { Ray } from "./pick";
 export { rayFromScreen, rayIntersectAABB, rayIntersectTriangle, pickNearest } from "./pick";
 
-// --- 3D buffer packing (pure, backend-agnostic) -------------------------
-// CPU-side packing, deliberately backend-agnostic — no GPU calls, fully
-// unit-tested (buffers.test.ts). See its module doc for the
-// material-key -> index ordering contract.
 export type { Material, InstanceInput } from "./buffers";
 export {
   FLOATS_PER_VERTEX,
@@ -63,15 +59,6 @@ export {
   packMaterials,
   instanceAABB,
 } from "./buffers";
-
-// --- WebGL2 3D render layer (briefs 10/11) ------------------------------
-// Re-pointed from the WebGPU implementation (brief 11) — every exported NAME is
-// kept identical to it so @hollow/client needed no import churn.
-// `Device3d`/`createDevice3d` are aliases of the WebGL2 `GlDevice3d`/
-// `createGlDevice3d` (synchronous, unlike WebGPU's device negotiation — see
-// device3d.ts's header); `SceneRenderer3D`'s surface (setMaterials/
-// uploadMesh/resize/render) is unchanged. `./webgpu/**` was deleted by brief 12
-// (2026-08-18); WebGL2 is the only backend.
 
 export { GlDevice3d as Device3d, createGlDevice3d as createDevice3d } from "./webgl2/device3d";
 

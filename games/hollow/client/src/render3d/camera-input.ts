@@ -1,54 +1,14 @@
-/**
- * Free orbit/pan/zoom "god-cam" pointer wiring (chunk hollow-09a) — extracted
- * from `render3d-demo.ts`'s inline event handlers so `app.ts` doesn't repeat
- * them. Drag = orbit, shift-drag or right-drag = pan, wheel = zoom. Pure DOM
- * plumbing over the engine's `OrbitCamera` (camera3d.ts) — no sim coupling.
- * Its click-vs-drag rule is tested in `camera-input.test.ts` (brief 35).
- *
- * Chunk hollow-09c additions: `onClick` (click-to-inspect's ray-pick trigger)
- * and `onPan` (cancels follow-cam — see `app.ts`'s `setFollow` doc). Both
- * are natural extensions of the pointer bookkeeping this module already
- * does, not new concerns — `onClick` reuses `render3d-demo.ts`'s own
- * drag-distance-below-threshold "was this a click, not a drag" heuristic.
- *
- * Brief 35 (a click on the canvas acts, at once): a press only becomes an
- * orbit or a pan once it moves past the click slop, measured straight from
- * where it went down — before, the camera turned from the first pixel and a
- * click had to stay under 4 px of accumulated movement, so a click's own
- * wobble swung the view and a finger's tap was lost as a drag. A finger gets
- * more room than a mouse, and the canvas has `touch-action: none`
- * (`style.css`) so the browser never takes a touch to scroll the page; a
- * `pointercancel` (the browser took the pointer anyway) ends the gesture
- * without a click.
- */
 import type { OrbitCamera } from "@engine/core/render3d";
 
 export interface CameraInputCallbacks {
-  /** Fired on pointerup when the drag distance stayed below the
-   *  click-vs-drag threshold — `sx`/`sy` are canvas-local CSS pixel
-   *  coordinates (relative to `canvas.getBoundingClientRect()`), the same
-   *  space `rayFromScreen` expects when paired with the CSS-pixel rect
-   *  width/height. */
   onClick?(sx: number, sy: number): void;
-  /** Fired whenever a pan (shift-drag or right-drag) actually moves the
-   *  camera target — the signal `app.ts` uses to cancel an active
-   *  follow-cam (a manual pan means the player wants to look somewhere
-   *  else, per the brief). Not fired for orbit/zoom (those stay usable
-   *  while following). */
   onPan?(): void;
 }
 
 export interface CameraInputHandle {
-  /** Removes every listener this call added — call on teardown/hot-reload. */
   dispose(): void;
 }
 
-/**
- * The click slop, in CSS px: how far a press may move from where it went down
- * and still be a click. The same values as `@engine/ui`'s `CLICK_SLOP_PX` and
- * `TOUCH_SLOP_PX` (Hollow does not use `@engine/ui`): a mouse holds still to a
- * pixel or two; a fingertip rolls as it lifts.
- */
 const CLICK_SLOP_PX = 5;
 const TOUCH_SLOP_PX = 10;
 
@@ -63,7 +23,6 @@ export function wireOrbitCameraInput(
   let lastX = 0;
   let lastY = 0;
   let slop = CLICK_SLOP_PX;
-  /** Past the slop: this press is an orbit/pan, and its release is no click. */
   let dragging = false;
 
   const onContextMenu = (e: MouseEvent): void => e.preventDefault();
@@ -86,8 +45,8 @@ export function wireOrbitCameraInput(
     if (!dragging) {
       const ox = e.clientX - startX;
       const oy = e.clientY - startY;
-      if (ox * ox + oy * oy <= slop * slop) return; // still a click: the camera holds still
-      dragging = true; // from here on a drag; its first step covers the slop it took to get here
+      if (ox * ox + oy * oy <= slop * slop) return;
+      dragging = true;
     }
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
@@ -119,7 +78,6 @@ export function wireOrbitCameraInput(
     }
   };
 
-  // The browser took the pointer away: the gesture ends where it is, with no click.
   const onPointerCancel = (): void => {
     dragButton = null;
     dragging = false;

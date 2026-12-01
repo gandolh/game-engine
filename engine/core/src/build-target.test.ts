@@ -3,22 +3,12 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Guard for the sweep-07 decision (corpus/wiki/decisions.md — Build & verify gates): every
-// game client's Vite `build.target` must track tsconfig.base.json's `"target": "ES2022"`
-// ("es2022" here), not drift to `"esnext"` (a moving target that silently narrows browser
-// support on every esbuild upgrade — a parse failure is a blank page). Path-scoped read-off-disk
-// guard, same house pattern as layering.test.ts and the palette/GLSL scans: it discovers the
-// configs by globbing rather than hard-coding paths, so a fifth game is caught by the count
-// tripwire below instead of silently going unscanned.
-
 const HERE = fileURLToPath(new URL(".", import.meta.url));
-// HERE = <repo>/engine/core/src/ — three levels up is the repo root.
 const REPO_ROOT = join(HERE, "..", "..", "..");
 
 const EXPECTED_TARGET = "es2022";
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", ".git", ".turbo"]);
 
-// Glob for games/<game>/client/vite.config.ts, reading games/ off disk rather than hard-coding names.
 function findGameViteConfigs(): string[] {
   const gamesDir = join(REPO_ROOT, "games");
   const found: string[] = [];
@@ -53,11 +43,6 @@ describe("build target — every game client's Vite build.target tracks tsconfig
       const rel = configPath.slice(REPO_ROOT.length + 1);
       const source = readFileSync(configPath, "utf8");
 
-      // Scope the search to the `build: { … }` block. A bare /target\s*:\s*"…"/ over the whole
-      // file reads the FIRST quoted `target:`, which in Farm's and Citadel's configs is the dev
-      // proxy's upstream URL, not build.target — it only happens to miss today because both write
-      // that as `process.env.X ?? "ws://…"` rather than a plain string. Write the proxy target as a
-      // literal and an unscoped regex would validate the wrong field and still pass.
       const buildIdx = source.search(/\bbuild\s*:\s*\{/);
       if (buildIdx === -1) {
         violations.push(`${rel}: no \`build: {\` block found (expected build.target "${EXPECTED_TARGET}")`);

@@ -68,7 +68,6 @@ describe("the bench loop", () => {
       else if (move.type === "choose-loot") sim.chooseLoot(move.index);
       else if (move.type === "new-run") sim.newRun();
     }
-    // Every answer is right, so no teach screen; the loop comes back to the map more than once.
     expect(seen).not.toContain("combat:teach");
     expect(seen.filter((s) => s === "loot").length).toBeGreaterThan(2);
     expect(seen.filter((s) => s === "map").length).toBeGreaterThan(2);
@@ -88,7 +87,6 @@ describe("mateBenchScene", () => {
     expect(posted).toHaveLength(0);
     for (let tick = 0; tick < ACT_EVERY_TICKS * 3; tick += 1) {
       scene.step(tick * 16, tick);
-      // Each screen is drawn its whole share before the move that leaves it.
       expect(posted).toHaveLength(Math.floor((tick + 1) / ACT_EVERY_TICKS));
     }
     expect(scene.report?.()).toEqual({ screens: { map: ACT_EVERY_TICKS * 3 }, moves: 3 });

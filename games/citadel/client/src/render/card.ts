@@ -1,9 +1,3 @@
-/**
- * DEV only (`?card`): the games portal's card art for Citadel. A small cozy town at midday on the
- * real terrain's core box (a hall, houses, a chapel, a farm, a mill, a market, a well and a few
- * villagers), drawn by the game's own renderer and `pushScene`. No sim runs. The portal's
- * `scripts/cards.ts` captures it once `window.__cardReady` is true.
- */
 import type { BuildingSnapshot, TerrainGrid, VillagerSnapshot } from "@citadel/sim-core";
 import { findCoreBox, CORE_BOX_W, CORE_BOX_H } from "@citadel/sim-core";
 import { createCitadelRenderer, pushScene } from "./citadel-renderer";
@@ -37,7 +31,6 @@ function villager(id: number, x: number, y: number, job: string): VillagerSnapsh
 }
 
 export async function runCard(canvas: HTMLCanvasElement, terrain: TerrainGrid): Promise<void> {
-  // The page's HTML bar (Settings, Save, Load) is the game's, not the card's.
   const hud = document.getElementById("hud");
   if (hud) hud.style.display = "none";
   const { renderer, camera, iso } = await createCitadelRenderer(canvas, terrain);
@@ -61,7 +54,6 @@ export async function runCard(canvas: HTMLCanvasElement, terrain: TerrainGrid): 
     villager(3, x + 6, y + 4, "trader"),
     villager(4, x + 1, y + 4, "miller"),
   ];
-  // Frame the town: the iso box round its tiles, with a margin.
   const corners = [
     iso.tileCenterToIso(x - 2, y - 1),
     iso.tileCenterToIso(x + CORE_BOX_W, y - 1),
@@ -70,14 +62,13 @@ export async function runCard(canvas: HTMLCanvasElement, terrain: TerrainGrid): 
   ];
   const minX = Math.min(...corners.map((c) => c.x));
   const maxX = Math.max(...corners.map((c) => c.x));
-  const minY = Math.min(...corners.map((c) => c.y)) - 48; // room for the tallest roofs
+  const minY = Math.min(...corners.map((c) => c.y)) - 48;
   const maxY = Math.max(...corners.map((c) => c.y));
   let frames = 0;
   const frame = (): void => {
     renderer.beginFrame();
     camera.centerX = (minX + maxX) / 2;
     camera.centerY = (minY + maxY) / 2;
-    // The town fills the card: set the visible iso extent directly, past the player's zoom limit.
     const aspect = canvas.width / Math.max(1, canvas.height);
     const spanX = Math.max(maxX - minX, (maxY - minY) * aspect);
     camera.worldUnitsX = spanX;

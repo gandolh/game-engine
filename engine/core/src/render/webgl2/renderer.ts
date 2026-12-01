@@ -51,7 +51,6 @@ interface ShadowRecord {
   alpha: number;
 }
 
-/** One coalesced run of same-atlas instances in the sprite batch. */
 interface DrawGroup {
   texture: WebGLTexture | null;
   atlasId: string;
@@ -67,22 +66,11 @@ function hexToRgbaFloats(hex: string, alpha = 1): [number, number, number, numbe
   return [((n >> 16) & 0xff) / 255, ((n >> 8) & 0xff) / 255, (n & 0xff) / 255, alpha];
 }
 
-/**
- * Unpack a packed `0xRRGGBBAA` tint into shader floats.
- *
- * **The tint's alpha byte is deliberately ignored** — alpha comes from the sprite's
- * own `alpha` field, so there is exactly one place that controls opacity. A caller
- * that packs translucency into the tint and leaves `sprite.alpha` at 1 gets an
- * OPAQUE draw, and no unit test asserting on `tintRgba` will notice (that is
- * precisely how Citadel's ghost previews, footprint shadows and night light pools
- * shipped opaque; fixed 2026-08-23 in that client's `spriteAlphaOf`).
- */
 function tintFloats(
   inst: { r: number; g: number; b: number; a: number },
   tintRgba: number | undefined,
   spriteAlpha: number,
 ): void {
-  // Written into the scratch instance, not returned as a tuple: this runs once per sprite per frame.
   const t = tintRgba !== undefined ? tintRgba >>> 0 : 0xffffffff;
   inst.r = ((t >>> 24) & 0xff) / 255;
   inst.g = ((t >>> 16) & 0xff) / 255;
@@ -152,43 +140,21 @@ export class WebGl2Renderer implements RendererLike {
   private _shadowQueue: ShadowRecord[] = [];
   private _shadowLen = 0;
 
-  // Screen-space UI draw-list, flushed at the tail of endFrame. Normally through
-  // `_uiPass` (instanced, on the GL canvas); through `drawUIQuad` on the Overlay2D
-  // canvas only on the frames where the overlay also paints CPU effects — see
-  // `_overlayWillPaint` for why that fallback exists.
   private _uiQueue: UIQuad[] = [];
   private _uiLen = 0;
   private _uiActive = false;
 
   private readonly _uiPass = new UiQuadPass();
 
-  // Dev-only UI-flush profiling seam (see RendererLike.profileUi). Off by default;
-  // the host flips it when profiling so production frames pay nothing.
   profileUi = false;
   lastUiFlush = { ms: 0, quads: 0 };
 
-  // Dev-only (sweep-04), under the SAME `profileUi` flag: which UI path ran last
-  // frame and what the GPU path cost in draw calls. `gpu` false means the CPU
-  // `drawUIQuad` fallback ran because the Overlay2D canvas also painted this
-  // frame (see `_overlayWillPaint`); `groups` is then 0.
   lastUiDraw = { gpu: false, groups: 0, instances: 0 };
 
-  // Dev-only draw-group profiling seam (sweep-05), guarded by the SAME
-  // `profileUi` flag as above rather than a second flag — one dev switch for
-  // every render-loop profiling seam. `groups` is the MAIN sprite pass's
-  // draw-group count ONLY; `ghostGroups` is the separate `_ghostCovered`
-  // occluder-redraw pass's own coalescing (drawn afterwards, over
-  // already-drawn geometry), kept apart so it can't inflate the ratio this
-  // counter exists to observe. `sprites` is the culled sprite-queue length
-  // submitted this frame (`_queueLen`), and `atlases` is the number of
-  // distinct atlases actually bound across the main-pass groups — the
-  // theoretical floor `groups` is measured against. `ghostMs` is the whole ghost
-  // pass: the grid build, the covered checks and packing the covered ghosts.
   lastDrawStats = { groups: 0, ghostGroups: 0, sprites: 0, atlases: 0, sortMs: 0, ghostMs: 0 };
 
   private _occludableIdx: number[] = [];
   private readonly _ghostGrid = new GhostGrid();
-  // Whether this frame's ghost checks use the grid (see `GHOST_GRID_MIN_WORK`); read by tests.
   ghostUsesGrid = false;
 
   private _groups: DrawGroup[] = [];
@@ -224,13 +190,6 @@ export class WebGl2Renderer implements RendererLike {
   private _staticLayerW = 0;
   private _staticLayerH = 0;
 
-  // ---- Retained CPU inputs for context-loss recovery -----------------------
-  // A lost WebGL2 context invalidates EVERY GPU object (textures, buffers,
-  // programs, VAOs) while the `gl` object itself stays usable. Nothing the GPU
-  // held can be read back, so recovery means replaying the CPU-side inputs.
-  // These fields are exactly what `_rebuildGpuState` needs to do that.
-  //
-  // `_atlases` (above) already retains every atlas, so textures re-upload for free.
   private _bakeArgs:
     | {
         sprites: readonly Sprite[];
@@ -306,10 +265,6 @@ export class WebGl2Renderer implements RendererLike {
     this._cloudPass = cloudPass;
     this._overlayLightPass = overlayLightPass;
 
-    // Context loss is routine on WebGL2 (tab backgrounding, GPU reset, driver
-    // hiccup, laptop GPU switch) — WebGPU never exposed this codebase to it. Without
-    // these two handlers a loss leaves a permanently black canvas with the sim still
-    // running underneath, which is a miserable bug to diagnose from the symptom.
     glCtx.onContextLost(() => {
       this._restoring = true;
       this.onContextStateChange?.(true);
@@ -348,16 +303,12 @@ export class WebGl2Renderer implements RendererLike {
     this._cloudPass = new CloudShadowPass(gl);
     this._overlayLightPass = new OverlayLightPass(gl);
 
-    // Draw groups cache WebGLTexture handles from the old, now-dead store.
     this._groupLen = 0;
     for (const grp of this._groups) grp.texture = null;
-    // Same for the UI pass's groups (its white texel died with the old store too).
     this._uiPass.reset();
 
-    // Atlas textures re-upload from the retained LoadedAtlasImage objects.
     for (const atlas of this._atlases.values()) this._store.add(atlas);
 
-    // Replay the baked layers and water state, in the order a caller would have.
     const bake = this._bakeArgs;
     if (bake && "manifest" in bake) {
       this._staticPass.bakeImage(bake);
@@ -418,7 +369,7 @@ export class WebGl2Renderer implements RendererLike {
       cloudPass,
       overlayLightPass,
     );
-    renderer._textureLimit = textureLimit; // so a context-loss rebuild keeps the same limit
+    renderer._textureLimit = textureLimit;
     return renderer;
   }
 
@@ -444,7 +395,6 @@ export class WebGl2Renderer implements RendererLike {
     region?: StaticRegion,
   ): void {
     if (this._atlases.size === 0) throw new Error("bakeStaticLayer: addAtlas must be called first");
-    // Retained so a context loss can replay it — see _rebuildGpuState.
     this._bakeArgs = {
       sprites,
       worldWidth,
@@ -454,8 +404,6 @@ export class WebGl2Renderer implements RendererLike {
     };
     if (this._glCtx.isLost()) return;
     this._staticPass.bake(sprites, this._atlases, worldWidth, worldHeight, decorate, region);
-    // _staticLayerW/H stay the LOGICAL world extent (visible-rect clamp); the
-    // baked texture may be a smaller sub-region (the pass tracks that itself).
     this._staticLayerW = Math.max(1, Math.ceil(worldWidth));
     this._staticLayerH = Math.max(1, Math.ceil(worldHeight));
   }
@@ -516,7 +464,6 @@ export class WebGl2Renderer implements RendererLike {
   }
 
   bakeStaticImage(image: PatchedImage): void {
-    // Retained so a context loss can replay it — see _rebuildGpuState.
     this._bakeArgs = image;
     this._staticLayerW = image.manifest.width;
     this._staticLayerH = image.manifest.height;
@@ -541,15 +488,10 @@ export class WebGl2Renderer implements RendererLike {
   }
 
   beginFrame(): void {
-    // GlContext.resize takes CSS pixels and applies effectiveDpr() INTERNALLY
-    // (unlike the old WebGPU context, whose caller pre-scaled). Passing
-    // device pixels here would double-scale every coordinate in every game.
     this._glCtx.resize(this._canvas.clientWidth, this._canvas.clientHeight);
 
     this._queueLen = 0;
     this._shadowLen = 0;
-    // Reset the UI draw-list too: it's otherwise only cleared in beginUI(), so a
-    // consumer that stops calling beginUI would re-draw its last UI quads forever.
     this._uiLen = 0;
 
     const { camera } = this;
@@ -633,7 +575,6 @@ export class WebGl2Renderer implements RendererLike {
    *  `this._groups[0, groupLen)`. Only called from inside the `profileUi`
    *  guard in `endFrame`, so it costs nothing in production frames. */
   private _countDistinctAtlases(groupLen: number): number {
-    // Textures, not atlas ids: the sheets of one runtime page are one texture (corpus brief 10).
     const seen = new Set<WebGLTexture | null>();
     for (let idx = 0; idx < groupLen; idx += 1) {
       const grp = this._groups[idx];
@@ -701,7 +642,6 @@ export class WebGl2Renderer implements RendererLike {
 
   endFrame(wash?: WashOptions, particles?: ParticleSystem, weather?: WeatherLike, overlay?: LightOverlay): void {
     if (this._glCtx.isLost() || this._restoring) return;
-    // Nothing to draw yet. A painted static image needs no atlas, so it counts.
     if (this._atlases.size === 0 && this._bakeArgs === undefined) return;
 
     const { camera } = this;
@@ -718,8 +658,6 @@ export class WebGl2Renderer implements RendererLike {
 
     const nowSec = performance.now() / 1000;
 
-    // Clip-space view for the GL passes. scaleY is ALREADY NEGATIVE — the Y-flip is
-    // baked in here and must not be re-applied in a shader.
     const view: ViewUniform = {
       scaleX: (sx * 2) / canvasW,
       scaleY: (-sy * 2) / canvasH,
@@ -729,9 +667,6 @@ export class WebGl2Renderer implements RendererLike {
       windStrength: 1.0 + 0.15 * Math.sin(nowSec * 0.37),
     };
 
-    // Screen-pixel view for the 2D overlay canvas: BOTH scales positive, no
-    // clip-space conversion. A canvas transform wants raw pixel scale. Not the
-    // same record as `view` — do not unify them.
     const overlayView: ViewUniform = {
       scaleX: sx,
       scaleY: sy,
@@ -747,9 +682,6 @@ export class WebGl2Renderer implements RendererLike {
     const visB = Math.min(this._staticLayerH, top + camera.worldUnitsY);
     const visRect: VisibleRect = { visL, visT, visR, visB };
 
-    // Three view-passing conventions coexist across the passes (they were written in
-    // parallel). setView-once here; particle/weather take the view per draw call
-    // below; tint and overlay-light are screen-space and take neither.
     this._batch.setView(view);
     this._shadowBatch.setView(view);
     this._staticPass.setView(view);
@@ -774,8 +706,6 @@ export class WebGl2Renderer implements RendererLike {
         i++;
         continue;
       }
-      // A group runs while the texture stays the same, across sheet ids: the sheets of one runtime page share
-      // a texture (corpus brief 10).
       const currentAtlas = s.atlasId;
       const currentTexture = this._textureOf(currentAtlas);
       const groupFirst = this._batch.count;
@@ -802,19 +732,13 @@ export class WebGl2Renderer implements RendererLike {
       i = j;
     }
 
-    // Boundary between the main pass's groups and the ghost pass's own groups
-    // below — see lastDrawStats.groups / lastDrawStats.ghostGroups.
     const mainGroupLen = this._groupLen;
     const ghostT0 = this.profileUi ? performance.now() : 0;
-    // The grid pays a fixed cost to bucket the queue, so it only wins when the plain scan has a lot of work.
     this.ghostUsesGrid = ghostLinearWork(this._queueLen, this._occludableIdx, occludableCount) >= GHOST_GRID_MIN_WORK;
     if (this.ghostUsesGrid) {
       this._ghostGrid.build(this._queue, this._queueLen, this._occludableIdx, occludableCount, GHOST_UI_LAYER);
     }
 
-    // Ghost redraws are packed in occludableIdx (ascending queue-index) order, so
-    // consecutive covered ghosts sharing an atlas land contiguously in the batch
-    // and can share one draw group — mirrors the main-pass coalescing loop above.
     let k = 0;
     while (k < occludableCount) {
       const gi = this._occludableIdx[k];
@@ -864,16 +788,8 @@ export class WebGl2Renderer implements RendererLike {
 
     const ghostMs = this.profileUi ? performance.now() - ghostT0 : 0;
 
-    // UI quads ride in the SAME instance buffer as the world sprites — packed
-    // after them so their group ranges sit past the sprite/ghost ranges, and
-    // BEFORE the single `upload()` below so one bufferSubData covers both. The
-    // pass draws its own range later, with its own screen-space view.
     const uiDpr = this._uiLen > 0 ? effectiveDpr() : 1;
     const uiOnGpu = this._uiLen > 0 && !this._overlayWillPaint(particles, weather);
-    // `uiFlushMs` accumulates the CPU cost of WHICHEVER UI path runs, so the
-    // `ui.flush` profile counter stays comparable across the sweep-04 change:
-    // for the GPU path that is pack + GL submission (NOT the GPU's own work),
-    // for the CPU path it is the drawImage loop, exactly as before.
     let uiFlushMs = 0;
     if (uiOnGpu) {
       const packT0 = this.profileUi ? performance.now() : 0;
@@ -908,11 +824,6 @@ export class WebGl2Renderer implements RendererLike {
 
     this._shadowBatch.draw(gl);
 
-    // beginPass/endPass (sweep-05) bracket ONLY this loop — the first safe scope.
-    // Everything before it (water/static/shadows) sets its own GL state before we
-    // get here, and everything after (particles/weather/overlay-light/cloud/tint)
-    // sets its own state again; nothing between beginPass and endPass touches
-    // BLEND, the current program, or the bound VAO except this loop itself.
     if (this._groupLen > 0) {
       this._batch.beginPass(gl);
       for (let gIdx = 0; gIdx < this._groupLen; gIdx += 1) {
@@ -933,28 +844,18 @@ export class WebGl2Renderer implements RendererLike {
       }
     }
 
-    // Additive overlay light (Farm's night glows). AFTER sprites and BEFORE the
-    // wash, so glows lift the darkened scene instead of being darkened by it. The
-    // WebGPU backend accepted this parameter and silently ignored it, which is why
-    // Farm's night lighting never rendered; a no-op here would restore that bug.
     const overlayLightView: OverlayLightView = { sx, sy, ox, oy };
     this._overlayLightPass.draw(overlay, overlayLightView, canvasW, canvasH);
 
     if (this._cloudOpts !== undefined && this._cloudOpts.coverage > 0.001) {
       this._cloudPass.draw(gl, this._cloudOpts);
     }
-    // Consumed each frame: callers must re-set every frame to keep clouds on.
     this._cloudOpts = undefined;
 
     if (wash && wash.alpha > 0.001) {
       this._tintPass.draw(wash.color, wash.alpha);
     }
 
-    // Screen-space UI, LAST on the GL canvas — exactly where the CPU flush used
-    // to sit in the composite (the Overlay2D canvas it drew on is stacked above
-    // everything GL draws, and the UI was the last thing painted on it). After
-    // the wash and the light pass, so the UI is not darkened by the day/night
-    // tint; see the class doc comment's draw-order note.
     if (uiOnGpu) {
       const drawT0 = this.profileUi ? performance.now() : 0;
       this._uiPass.draw(gl, this._batch, screenSpaceView(canvasW, canvasH));
@@ -974,16 +875,9 @@ export class WebGl2Renderer implements RendererLike {
       }
     }
 
-    // CPU UI fallback (pre-sweep-04 path, now reached only when the overlay also
-    // painted this frame — see `_overlayWillPaint`). Drawn last, in identity
-    // (screen) transform on the Overlay2D canvas, so it stays ABOVE the CPU
-    // particles/weather just drawn there. drawUIQuad applies DPR scaling itself.
     if (!uiOnGpu && this._uiLen > 0) {
       const cpuT0 = this.profileUi ? performance.now() : 0;
       this._overlay.resetTransform();
-      // Force nearest-neighbour: applyWorldTransform (the only per-frame place that sets
-      // this false) is skipped when no particles/weather are active, so a (re)sized backing
-      // store leaves smoothing at its default `true` → blurry scaled UI.
       overlayCtx.imageSmoothingEnabled = false;
       overlayCtx.globalCompositeOperation = "source-over";
       for (let ui = 0; ui < this._uiLen; ui += 1) {

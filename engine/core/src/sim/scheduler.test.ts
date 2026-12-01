@@ -1,25 +1,7 @@
-/**
- * audit-57 — the Scheduler branch every game actually runs.
- *
- * `tick()` has two branches, and the only test file was `scheduler-audit.test.ts`, whose every test
- * calls `enableStageAudit(bus)` first. So the production `else` — the one all four games run — was
- * reached only indirectly, through `bootstrapSim()`-driven game tests that are asserting something
- * else entirely. `stages()` and the `.stage()` grouping semantics had no test at all.
- *
- * That matters more here than in most repos because CLAUDE.md calls the ordering load-bearing:
- * "the ordering encodes real data dependencies" (EncounterSystem → EncounterTradeSystem →
- * PerceiveSystem, which clears inboxes; EventFeed must snoop before PerceiveSystem clears). A
- * silent reorder — or a guard added to only one branch — is a whole-game behaviour change with no
- * red test.
- *
- * These pin the CONTRACT, not the implementation: what order systems run in, and that **the two
- * branches agree**.
- */
 import { describe, it, expect } from "vitest";
 import { Scheduler } from "./scheduler";
 import type { AuditBus, SimContext, System } from "./scheduler";
 
-/** A system that appends its name to `log` when it runs. */
 function spy(name: string, log: string[], onRun?: (ctx: SimContext) => void): System {
   return {
     name,
@@ -30,7 +12,6 @@ function spy(name: string, log: string[], onRun?: (ctx: SimContext) => void): Sy
   };
 }
 
-/** Records the audit callbacks interleaved with system runs. */
 function auditSpy(log: string[]): AuditBus {
   return {
     setStage: (stage) => log.push(`stage:${stage}`),
@@ -77,13 +58,11 @@ describe("Scheduler.tick — the production branch (audit OFF)", () => {
   });
 
   it("registration order wins over registration STAGE — stages group, they do not reorder", () => {
-    // A real trap: `.stage()` reads like a phase declaration, so someone could reasonably expect
-    // same-stage systems to be gathered together. They are not — it only labels.
     const log: string[] = [];
     const s = new Scheduler();
     s.stage("early").add(spy("A", log));
     s.stage("late").add(spy("B", log));
-    s.stage("early").add(spy("C", log)); // back to "early", but still runs THIRD
+    s.stage("early").add(spy("C", log));
 
     s.tick({ tick: 0 });
 
@@ -97,9 +76,6 @@ describe("Scheduler.tick — the production branch (audit OFF)", () => {
   });
 
   it("a throwing system propagates — it does not silently skip the rest", () => {
-    // Deliberate, and load-bearing: a partial tick is a world state no clean tick could produce,
-    // so the hosts halt the run on it (Farm's tick-fault policy, decisions.md). Swallowing here
-    // would advance onto exactly that state.
     const log: string[] = [];
     const s = new Scheduler();
     s.add(spy("A", log));
@@ -114,7 +90,7 @@ describe("Scheduler.tick — the production branch (audit OFF)", () => {
     expect(() => {
       s.tick({ tick: 0 });
     }).toThrow("boom");
-    expect(log).toEqual(["A"]); // C never ran
+    expect(log).toEqual(["A"]);
   });
 });
 
@@ -135,8 +111,6 @@ describe("Scheduler.tick — the two branches agree (audit ON vs OFF)", () => {
     audited.s.enableStageAudit(auditSpy([]));
     audited.s.tick({ tick: 7 });
 
-    // THE POINT OF THIS TEST: the branches must not drift. A guard added to one, or a reorder
-    // introduced while adding per-system profiling, would show up right here.
     expect(audited.log).toEqual(plain.log);
     expect(plain.log).toEqual(["A", "B", "C"]);
   });
@@ -156,7 +130,7 @@ describe("Scheduler.tick — the two branches agree (audit ON vs OFF)", () => {
   it("labels a system registered before any .stage() call with the empty stage", () => {
     const log: string[] = [];
     const s = new Scheduler();
-    s.add(spy("A", log)); // no stage set yet
+    s.add(spy("A", log));
     s.stage("act").add(spy("B", log));
     s.enableStageAudit(auditSpy(log));
 
@@ -194,7 +168,7 @@ describe("Scheduler.stages()", () => {
     const s = new Scheduler();
     s.stage("early").add(spy("A", []));
     s.stage("late").add(spy("B", []));
-    s.stage("later-still"); // set after both registrations — must change nothing
+    s.stage("later-still");
 
     expect(s.stages()).toEqual([
       { stage: "early", name: "A" },

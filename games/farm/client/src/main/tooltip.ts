@@ -4,19 +4,11 @@ import { mousePos } from "./camera";
 import { screenToWorld } from "./screen-to-tile";
 import type { SnapshotSprite } from "@farm/sim-core/snapshot";
 
-/** The label + optional description of the sprite currently under the cursor. */
 export interface HoveredSprite {
   label: string;
   description: string | null;
 }
 
-/**
- * Find the labelled sprite nearest the cursor (within half a tile), or `null` if none.
- *
- * This is the same world-space distance search the old DOM `updateTooltip` ran; it now returns the
- * hovered sprite's label/description so the in-canvas tooltip panel can render it (the DOM element
- * is gone — the tooltip is a `@engine/ui` panel driven by the render loop).
- */
 export function hoveredSprite(
   canvas: HTMLCanvasElement,
   sprites: SnapshotSprite[],

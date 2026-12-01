@@ -1,42 +1,12 @@
-// MateQuest's palette: Resurrect-64 (by Kerrie Lake / Dawnbringer lineage's
-// 64-colour successor), distinct from the engine's EDG32 (Farm + engine) and
-// Citadel/Hollow's Apollo-46.
-//
-// sweep-02: the 64-swatch RESURRECT64 list and the nearest-swatch search used
-// to be hand-maintained here as a second copy of the engine-side scan list,
-// with nothing asserting the two agreed. A palette is data, not a game, so
-// RESURRECT64 and the generic `nearestSwatch` search now live in
-// @engine/core/render (alongside EDG32 and Apollo, which are already
-// ordinary exported data) and this module just imports them.
-//
-// MATE_PAL re-exports the SAME 32 role names as the engine's `EDG` (rust,
-// clay, cream, …) resolved to Resurrect-64 values, for the same reason
-// Citadel's `CITADEL_PAL` and Hollow's `HOLLOW_PAL` modules do: downstream
-// MateQuest code can import as
-//
-//     import { MATE_PAL as EDG } from "<...>/render/mate-palette";
-//
-// so call sites can refer to `EDG.rust`, `EDG.steel`, … unchanged if code is
-// ever shared/copied across the palette-role-using games.
-
 import { RESURRECT64, RESURRECT64_SET, nearestSwatch, type Resurrect64Color } from "@engine/core/render";
 
 export { RESURRECT64, RESURRECT64_SET };
 export type { Resurrect64Color };
 
-/**
- * Nearest Resurrect-64 colour by squared RGB distance — a thin alias over the
- * engine's generic `nearestSwatch`.
- */
 export function nearestResurrect64(hex: string): Resurrect64Color {
   return nearestSwatch(hex, RESURRECT64);
 }
 
-/**
- * The 32 EDG role names mapped to Resurrect-64 values — hand-tuned for hue
- * fidelity (verbatim from the M0 brief; do NOT recompute or reorder), kept
- * in lockstep with the shared role contract by mate-palette.test.ts.
- */
 export const MATE_PAL = {
   rust: "#b33831",
   clay: "#cd683d",

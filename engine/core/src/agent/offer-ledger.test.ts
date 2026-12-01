@@ -15,12 +15,10 @@ describe("OfferLedger", () => {
     expect(ledger.size).toBe(1);
     expect(ledger.get("o1")).toEqual({ from: 1, to: 2, price: 10 });
 
-    // handshake dedup: the accept reply is claimed once per round
     ledger.beginHandshakeRound();
     expect(ledger.claimHandshake("o1")).toBe(true);
     expect(ledger.claimHandshake("o1")).toBe(false);
 
-    // settlement removes the offer
     expect(ledger.remove("o1")).toBe(true);
     expect(ledger.has("o1")).toBe(false);
     expect(ledger.size).toBe(0);
@@ -37,7 +35,7 @@ describe("OfferLedger", () => {
     const ledger = new OfferLedger<Offer>(5);
     ledger.add("old", { from: 1, to: 2, price: 10 }, 0);
     ledger.add("fresh", { from: 3, to: 4, price: 20 }, 4);
-    ledger.expire(6); // now-tick: old is 6 > 5, fresh is 2 <= 5
+    ledger.expire(6);
     expect(ledger.has("old")).toBe(false);
     expect(ledger.has("fresh")).toBe(true);
   });
@@ -47,6 +45,6 @@ describe("OfferLedger", () => {
     ledger.beginHandshakeRound();
     expect(ledger.claimHandshake("x")).toBe(true);
     ledger.beginHandshakeRound();
-    expect(ledger.claimHandshake("x")).toBe(true); // fresh round
+    expect(ledger.claimHandshake("x")).toBe(true);
   });
 });

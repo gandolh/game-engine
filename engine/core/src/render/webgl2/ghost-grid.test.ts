@@ -4,7 +4,6 @@ import { GHOST_GRID_MIN_WORK, GhostGrid, ghostCoveredLinear, ghostLinearWork } f
 
 const UI_LAYER = 80;
 
-/** A small seeded generator, so a failing scene can be replayed. */
 function lcg(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
@@ -25,7 +24,6 @@ function candidatesOf(queue: readonly Sprite[]): number[] {
   return idx;
 }
 
-/** Every candidate's answer from the grid must equal the plain scan's. Returns how many were covered. */
 function expectSame(queue: Sprite[]): number {
   const cand = candidatesOf(queue);
   const grid = new GhostGrid();
@@ -49,7 +47,6 @@ describe("GhostGrid matches the plain ghost check", () => {
       const queue: Sprite[] = [];
       const n = 400;
       for (let i = 0; i < n; i += 1) {
-        // Half the scenes snap to an 8-unit lattice so edges land exactly on cell borders.
         const snap = seed % 2 === 0;
         const w = snap ? 16 : 6 + rnd() * 26;
         const h = snap ? 16 : 6 + rnd() * 26;
@@ -72,18 +69,17 @@ describe("GhostGrid matches the plain ghost check", () => {
       totalCovered += covered;
       totalUncovered += candidatesOf(queue).length - covered;
     }
-    // The scenes must exercise both answers.
     expect(totalCovered).toBeGreaterThan(100);
     expect(totalUncovered).toBeGreaterThan(0);
   });
 
   it("counts only sprites later in the queue", () => {
     const queue = [
-      sprite({ x: 0, y: 0 }), // before the occluder: overlaps it, must not count
-      sprite({ x: 100, y: 100, occludable: true }), // the occluder, far from both
+      sprite({ x: 0, y: 0 }),
+      sprite({ x: 100, y: 100, occludable: true }),
       sprite({ x: 200, y: 0 }),
-      sprite({ x: 100, y: 100 }), // after: covers it
-      sprite({ x: 0, y: 0, occludable: true }), // overlaps nothing after it
+      sprite({ x: 100, y: 100 }),
+      sprite({ x: 0, y: 0, occludable: true }),
     ];
     const cand = candidatesOf(queue);
     const grid = new GhostGrid();
@@ -92,7 +88,6 @@ describe("GhostGrid matches the plain ghost check", () => {
     expect(grid.covered(4, queue[4] as Sprite)).toBe(false);
     expectSame(queue);
 
-    // Same scene with the covering sprite moved in front of the occluder: nothing covers it.
     const before = [queue[3] as Sprite, queue[1] as Sprite, queue[2] as Sprite];
     const c2 = candidatesOf(before);
     grid.build(before, before.length, c2, c2.length, UI_LAYER);
@@ -138,7 +133,6 @@ describe("GhostGrid matches the plain ghost check", () => {
   it("is at least 5 times faster on a crowd behind walls (hundreds of occluders, thousands of sprites)", () => {
     const rnd = lcg(99);
     const queue: Sprite[] = [];
-    // Occluders sort first, so each one has the whole crowd after it: the plain scan's worst case.
     for (let i = 0; i < 300; i += 1) {
       queue.push(sprite({ x: rnd() * 2400, y: rnd() * 2400, width: 16, height: 24, occludable: true }));
     }

@@ -3,8 +3,6 @@ import { ONT_RATIONALIZE } from "@hollow/sim-core/observe";
 import type { ChronicleEvent } from "@hollow/sim-core/observe";
 import { summarizeRationalizerDecisions, formatRationalizerSummary } from "./rationalizer-summary";
 
-/** One flat `rationalize.decision` chronicle row, shaped exactly as
- *  `captureRationalizerDecisions` pushes it (no `body` wrapper). */
 function decision(over: Partial<Record<string, unknown>> = {}): ChronicleEvent {
   return {
     tick: 50,
@@ -55,12 +53,10 @@ describe("summarizeRationalizerDecisions", () => {
 
   it("uses the MEDIAN answer-lag, so one expired request cannot drag the figure", () => {
     const s = summarizeRationalizerDecisions([
-      decision({ tick: 50, requestTick: 10 }), // 40
-      decision({ tick: 92, requestTick: 51 }), // 41
-      decision({ tick: 900, requestTick: 60 }), // 840 — an outlier
+      decision({ tick: 50, requestTick: 10 }),
+      decision({ tick: 92, requestTick: 51 }),
+      decision({ tick: 900, requestTick: 60 }),
     ]);
-    // Mean would be ~307. The 40-tick social cooldown is what pins the typical
-    // wait, and that is the number worth printing.
     expect(s!.medianLagTicks).toBe(41);
   });
 

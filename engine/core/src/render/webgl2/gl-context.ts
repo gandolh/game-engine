@@ -1,18 +1,3 @@
-// gl-context.ts — owns the WebGL2RenderingContext: canvas attrs, DPR-aware
-// resize, and context loss/restore. Sibling of ../webgpu/gpu-context.ts;
-// mirrors its shape (a thin class wrapping the raw context + a static
-// `create`) so briefs 03-07/10 find a familiar surface. Do not add a
-// WebGL1 fallback path here — WebGL2 is the floor for this migration.
-//
-// Context-loss handling has no WebGPU analogue (WebGPU surfaces loss via
-// `device.lost`, handled per-renderer) — WebGL2 contexts are lost far more
-// routinely (tab backgrounding, GPU reset, driver hiccup), so this module
-// owns the seam: register the two DOM events, expose `isLost()` plus
-// `onContextLost`/`onContextRestored` hooks, and degrade quietly. Full GPU
-// resource re-creation on restore (rebuilding every buffer/texture/program
-// a pass owns) is explicitly OUT OF SCOPE for this brief — see the
-// "Context-loss seam" note at the bottom of this file.
-
 import { effectiveDpr } from "../dpr";
 
 /** Handler invoked when the context is lost. Receives no arguments. */
@@ -25,10 +10,7 @@ export type Unsubscribe = () => void;
 
 const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
   alpha: false,
-  antialias: false, // pixel-art engine — never smooth.
-  // Sprite ordering is CPU-sorted (compareSprite), not depth-tested, so 2D never
-  // wants a depth buffer. 3D does — pass `{ depth: true }` to `createGlContext`
-  // rather than creating the context behind this module's back (see GlContextOptions).
+  antialias: false,
   depth: false,
   stencil: false,
   premultipliedAlpha: true,
@@ -67,9 +49,6 @@ export class GlContext {
     this.gl = gl;
     this.canvas = canvas;
 
-    // WebGL fires "webglcontextlost" as a cancelable event; NOT calling
-    // preventDefault() tells the browser restoration will never be
-    // attempted, so this is required, not optional hygiene.
     this._handleContextLost = (ev: Event): void => {
       ev.preventDefault();
       this._lost = true;
@@ -186,23 +165,3 @@ export class GlContext {
 export function createGlContext(canvas: HTMLCanvasElement, options?: GlContextOptions): GlContext {
   return GlContext.create(canvas, options);
 }
-
-// ── Context-loss seam: what IS and ISN'T handled here ──────────────────────
-//
-// Handled: the browser-level loss/restore event pair, `isLost()`, the two
-// subscription hooks, and `preventDefault()` on loss (without it the
-// browser gives up on ever restoring). A pass/renderer can call `isLost()`
-// at the top of its frame method and no-op instead of issuing GL calls
-// against a dead context (which would otherwise spam `INVALID_OPERATION`
-// to the console).
-//
-// NOT handled (deliberately, per this brief's scope): re-creating any GPU
-// resource after restore. Every buffer, texture, VAO, and compiled program
-// a pass owns is invalidated by a context loss and is NOT automatically
-// rebuilt when `webglcontextrestored` fires — `onContextRestored` fires the
-// registered handlers, but no handler is registered by this module to
-// rebuild anything, because this module owns no pass resources to rebuild.
-// A future brief must give each pass an explicit "re-upload everything"
-// path wired to `onContextRestored`, or the app will render a black/frozen
-// screen after any tab-backgrounding-induced loss on real hardware. This
-// gap should be filed as an explicit follow-up brief.

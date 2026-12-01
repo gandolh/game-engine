@@ -1,29 +1,3 @@
-/**
- * Lazily creates + memoizes the scene3d WebGL2 program, keyed by toon-step
- * count — sibling of `../webgpu/pipeline-cache.ts`, but WebGL2 has no
- * pipeline object, so this becomes a program cache. The WebGPU sibling's
- * cache key is `${format}:${toonSteps}`; WebGL2 has no `GPUTextureFormat`
- * analogue, so that half of the key is dropped here rather than faked with
- * a meaningless placeholder.
- *
- * Unlike the WebGPU sibling — which imports its one hardcoded
- * `scene3d.wgsl` source at module scope — this cache does NOT import a
- * GLSL source itself. Translating `scene3d.wgsl` to GLSL ES 3.00 is brief
- * 11's job, done after both backend halves exist, so no such file exists
- * yet. Instead, `getOrCreate` takes a {@link ShaderSource} (vertex +
- * fragment GLSL strings, plus the uniform names to resolve) supplied by the
- * caller (brief 11's `SceneRenderer3D`) — this module has zero compile-time
- * dependency on a shader file, or on any particular uniform naming.
- *
- * What IS fixed here (not caller-supplied): the vertex/instance attribute
- * *locations*, sizes, and byte offsets/strides. Those come straight from
- * `../buffers.ts`'s packing contract (`FLOATS_PER_VERTEX`/
- * `FLOATS_PER_INSTANCE`, owned by this same brief) — a mechanical
- * translation of the WebGPU sibling's `vertexBufferLayout`/
- * `instanceBufferLayout`, not a shader-design choice. Brief 11's GLSL only
- * needs to declare matching `layout(location = N)` attributes; it does not
- * choose the numbers.
- */
 import { compileProgram, uniformLocations, type AttribSpec } from "../../render/webgl2/program";
 import { FLOATS_PER_INSTANCE, FLOATS_PER_VERTEX } from "../buffers";
 

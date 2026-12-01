@@ -1,15 +1,8 @@
-/**
- * Console output formatting for the Citadel headless runner — mirrors
- * tools/run-sim/src/format.ts's role (pure/side-effecting print helpers
- * consumed by the tick loop), scoped to what this tool actually prints.
- */
 import type { RenderSnapshot } from "@citadel/sim-core";
 
-/** Regex of event substrings worth echoing during the main scenario loop (grow/starve/siege/sack). */
 export const MAIN_NOTABLE_EVENT_PATTERN =
   /Raid|REPELLED|SACKED|DAMAGE|sacked outer|spotted|fire|burned|disease|outbreak|villager.*died|risen from|Hamlet|Village|Town|Citadel|Fortress/i;
 
-/** Print the per-day economy/siege/hazard summary line used by the main scenario loop. */
 export function printMainDayLine(snap: RenderSnapshot, maxDays: number, scenario: string, isSiege: boolean): void {
   const connected = snap.buildings.filter((b) => b.connected).length;
   const workers = snap.villagers.length;
@@ -46,7 +39,6 @@ export function printMainDayLine(snap: RenderSnapshot, maxDays: number, scenario
   );
 }
 
-/** Print the subset of `events` matching `pattern`, prefixed like the sim's other event echoes. */
 export function printNotableEvents(events: readonly string[], pattern: RegExp): void {
   for (const ev of events) {
     if (pattern.test(ev)) {
@@ -55,7 +47,6 @@ export function printNotableEvents(events: readonly string[], pattern: RegExp): 
   }
 }
 
-/** Print the end-of-run summary block (done/final/siege/refining/recent-events). */
 export function printFinalSummary(final: RenderSnapshot, maxDays: number, scenario: string, isSiege: boolean): void {
   console.log(`\nDone. Simulated up to ${maxDays} days.`);
   console.log(
@@ -80,12 +71,6 @@ export function printFinalSummary(final: RenderSnapshot, maxDays: number, scenar
   }
 }
 
-/**
- * `sack` is the only fixture that drives the SHARP raid resolution end to end, and it
- * rotted for ten days precisely because nothing ever said so out loud: it kept printing
- * a cheerful economy summary while asserting nothing. Give it a verdict and a non-zero
- * exit, so a future regression is a FAILURE and not a paragraph nobody reads.
- */
 export const SACK_VERDICT_PASS = "SACK: PASS — the sharp raid path reached the `sacked` band: keep sacked, game over.";
 
 export function formatSackFailure(final: RenderSnapshot): string {

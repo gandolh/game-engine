@@ -71,11 +71,6 @@ export function handleSellShopkeeper(farmer: ActingFarmer, intent: Intention): v
   const quality = farmer.inventory.cropQuality;
   if (quality?.[crop]) {
     const q = quality[crop];
-    // Price by reading the tiers gold-first (sell the best stock first, same
-    // order as before) WITHOUT mutating; the actual crops/cropQuality debit
-    // happens once below via debitCrop(..., "gold"), which drains tiers in
-    // that same gold, silver, normal order — so the price computed here
-    // matches exactly what gets debited.
     let remaining = available;
     for (const [tier, mult] of [
       ["gold", QUALITY_MULTIPLIER.gold],
@@ -144,15 +139,6 @@ export function handleReadOffers(
   );
 }
 
-/**
- * `sell-from-wall` (brief 98): pull one of your own listings back OFF the wall.
- * The wall escrows a seller's stock at post time, so an unsold listing is real
- * goods parked outside the seller's inventory; this is the seller's way to take
- * them back (CANCEL_OFFER → the wall refunds the escrow tier-for-tier) and turn
- * them into gold through the shopkeeper instead of waiting on a buyer. Used on
- * the liquidation run-in, which is why the AP table already charged sell-price
- * (3 AP) for it and `isSellIntent` already treats it as a sell.
- */
 export function handleSellFromWall(
   farmer: ActingFarmer,
   intent: Intention,

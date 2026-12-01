@@ -31,7 +31,6 @@ describe("advanceGaitPhase", () => {
   });
 
   it("caps the cadence at MAX_GAIT_HZ at 8x ground speed", () => {
-    // 1x walker: ~24.6 tiles/s. 8x: ~197 tiles/s, asking for ~12.8 Hz. One 60 fps frame of it:
     const dt = 1 / 60;
     const eightX = 24.6 * 8 * dt;
     const next = advanceGaitPhase(0, eightX, dt);
@@ -149,7 +148,7 @@ describe("computeFacing", () => {
   it("faces the direction of travel when moved", () => {
     const r = computeFacing({ x: 0, y: 0 }, { x: 1, y: 0 }, 0);
     expect(r.moving).toBe(true);
-    expect(r.facing).toBeCloseTo(0, 5); // +x direction => 0 rad
+    expect(r.facing).toBeCloseTo(0, 5);
   });
 
   it("faces +y as PI/2", () => {
@@ -168,18 +167,18 @@ describe("AgentFacingTracker", () => {
   it("tracks per-agent state across update() calls, independent per id", () => {
     const tracker = new AgentFacingTracker();
     const first = tracker.update(1, { x: 0, y: 0 });
-    expect(first.moving).toBe(false); // first sighting, no prior position
+    expect(first.moving).toBe(false);
 
     const second = tracker.update(1, { x: 0, y: 1 });
     expect(second.moving).toBe(true);
-    expect(second.facing).toBeCloseTo(Math.PI / 2, 5); // +y direction
+    expect(second.facing).toBeCloseTo(Math.PI / 2, 5);
 
     const still = tracker.update(1, { x: 0, y: 1 });
     expect(still.moving).toBe(false);
-    expect(still.facing).toBeCloseTo(Math.PI / 2, 5); // keeps last heading
+    expect(still.facing).toBeCloseTo(Math.PI / 2, 5);
 
     const other = tracker.update(2, { x: 9, y: 9 });
-    expect(other.moving).toBe(false); // independent state — agent 1's history doesn't leak in
+    expect(other.moving).toBe(false);
   });
 
   it("prune() drops state for ids no longer alive", () => {
@@ -187,7 +186,6 @@ describe("AgentFacingTracker", () => {
     tracker.update(1, { x: 0, y: 0 });
     tracker.update(1, { x: 0, y: 1 });
     tracker.prune(new Set());
-    // After pruning, agent 1 is treated as brand-new again (no prior position).
     const afterPrune = tracker.update(1, { x: 5, y: 5 });
     expect(afterPrune.moving).toBe(false);
   });

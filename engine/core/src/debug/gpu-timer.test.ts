@@ -7,7 +7,6 @@ interface FakeQuery {
   available: boolean;
 }
 
-/** A fake WebGL2 context with a scriptable timer-query extension. */
 function fakeGl(opts: { extension: boolean }) {
   const queries: FakeQuery[] = [];
   const state = { disjoint: false, created: 0, deleted: 0, began: 0, ended: 0, nextNs: 4_000_000 };
@@ -40,7 +39,6 @@ function fakeGl(opts: { extension: boolean }) {
     },
     getParameter: (pname: number) => (pname === ext.GPU_DISJOINT_EXT ? state.disjoint : null),
   };
-  /** The GPU finishes every query issued so far. */
   const finishAll = (): void => {
     for (const q of queries) q.available = true;
   };
@@ -61,11 +59,11 @@ describe("GpuTimer", () => {
     if (timer === null) return;
     timer.begin();
     timer.end();
-    timer.poll(); // not available yet: nothing read, nothing blocks
+    timer.poll();
     expect(timer.take()).toEqual([]);
     finishAll();
     timer.poll();
-    expect(timer.take()).toEqual([4]); // 4,000,000 ns
+    expect(timer.take()).toEqual([4]);
     expect(state.began).toBe(1);
     expect(state.ended).toBe(1);
   });
@@ -83,7 +81,6 @@ describe("GpuTimer", () => {
     timer.poll();
     expect(timer.take()).toEqual([]);
     expect(timer.dropped).toBe(2);
-    // The next frames are timed again.
     state.disjoint = false;
     timer.begin();
     timer.end();

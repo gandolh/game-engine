@@ -1,10 +1,3 @@
-/**
- * Tests for the combat screen's retained @engine/ui tree (createCombatScreen). M2 additions
- * exercised here: choice buttons vs keypad by `problem.kind`, the teach card + Continue, and the
- * grade selector reflecting `snapshot.grade` (corpus/todos/2026-07-22-mathquest-M2-problem-
- * generators.md, Part B). No real surface — we assert the retained tree, mirroring
- * @citadel/client's build-bar.test.ts.
- */
 import { describe, it, expect } from "vitest";
 import { MIN_VIEWPORT, assertFitsViewport, computeLayout } from "@engine/ui";
 import type { ButtonNode, LabelNode, UINode } from "@engine/ui";
@@ -20,8 +13,6 @@ import { STRINGS_EN, STRINGS_RO as STRINGS, type Strings } from "../strings";
 import { MATE_THEME } from "../render/mate-theme";
 import { MATE_PAL } from "../render/mate-palette";
 
-/** Every `screen.refresh` call below defaults to the full starting kit unless a test overrides it
- * — mirrors a fresh run's `RunView.lifelines` (M4b). */
 const DEFAULT_LIFELINES: LifelineCharges = STARTING_LIFELINES;
 
 function walk(node: UINode, out: UINode[] = []): UINode[] {
@@ -137,8 +128,6 @@ describe("createCombatScreen — M2 mixed input: typed keypad vs choice buttons"
     screen.refresh(baseSnapshot({ phase: "await_answer", problem }), "", DEFAULT_LIFELINES);
     const btnLabels = buttons(screen.root).map((b) => b.label);
     expect(btnLabels).toEqual(expect.arrayContaining(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]));
-    // 12 keypad buttons (10 digits + backspace + enter) + 3 lifeline buttons (M4b, always shown
-    // alongside the problem panel in await_answer); no grade selector (M3), no action menu/choices.
     expect(buttons(screen.root).length).toBe(15);
   });
 
@@ -155,9 +144,7 @@ describe("createCombatScreen — M2 mixed input: typed keypad vs choice buttons"
     screen.refresh(baseSnapshot({ phase: "await_answer", problem, grade: 2 }), "", DEFAULT_LIFELINES);
     const btnLabels = buttons(screen.root).map((b) => b.label);
     expect(btnLabels).toEqual(expect.arrayContaining([">", "=", "<"]));
-    expect(btnLabels).not.toContain("0"); // no keypad digit present
-    // 3 choice buttons + 3 lifeline buttons (M4b, always shown alongside the problem panel in
-    // await_answer); no grade selector (M3), no keypad, no action menu.
+    expect(btnLabels).not.toContain("0");
     expect(buttons(screen.root).length).toBe(6);
   });
 
@@ -173,7 +160,7 @@ describe("createCombatScreen — M2 mixed input: typed keypad vs choice buttons"
     };
     screen.refresh(baseSnapshot({ phase: "await_answer", problem }), "", DEFAULT_LIFELINES);
     byLabel(screen.root, "<").onActivate?.();
-    expect(calls.submitChoice).toEqual([2]); // "<" sits at index 2 in this shuffle
+    expect(calls.submitChoice).toEqual([2]);
   });
 
   it("switching FROM a choice problem TO a typed problem swaps the input area back to the keypad", () => {
@@ -225,7 +212,6 @@ describe("createCombatScreen — M2 teach card", () => {
     expect(text).toContain("7 + 8: 7 + 3 = 10, apoi + 5 = 15");
     expect(text).toContain(STRINGS.playerResultCue({ kind: "fizzle", action: "attack" }));
     expect(() => byLabel(screen.root, STRINGS.continueLabel)).not.toThrow();
-    // No action menu, no problem panel while in "teach".
     expect(buttons(screen.root).map((b) => b.label)).not.toContain(STRINGS.actionLabel.attack);
   });
 
@@ -252,10 +238,6 @@ describe("createCombatScreen — grade readout (M3: read-only, no selector)", ()
     expect(labels(screen.root).map((l) => l.text)).toContain(STRINGS.gradeReadout(3));
   });
 });
-
-// =================================================================================================
-// M5 folklore theming (slice 1 of 3) — hero name + enemy epithet line
-// =================================================================================================
 
 describe("createCombatScreen — M5 folklore theming", () => {
   it("shows STRINGS.heroName ('Făt-Frumos'), never the old hardcoded 'Warrior' literal", () => {
@@ -315,10 +297,6 @@ describe("createCombatScreen — refresh() change reporting", () => {
   });
 });
 
-// =================================================================================================
-// M4b — lifeline bar / hint line / 50-50 rendering
-// =================================================================================================
-
 const typedProblemView: ProblemView = { kind: "typed", topic: "addition", grade: 1, prompt: "3 + 4 = ?" };
 const choiceProblemView: ProblemView = {
   kind: "choice",
@@ -361,8 +339,6 @@ describe("createCombatScreen — M4b lifeline bar", () => {
 
   it("disables a lifeline button at 0 charges", () => {
     const { screen } = makeScreen();
-    // A choice problem (not typed) so "fifty" isn't ALSO disabled by the typed-problem rule —
-    // isolates the "0 charges" case from the "wrong input kind" case tested separately below.
     screen.refresh(baseSnapshot({ phase: "await_answer", problem: choiceProblemView }), "", {
       hint: 0,
       fifty: 1,
@@ -448,7 +424,7 @@ describe("createCombatScreen — M4b 50-50 choice rendering", () => {
     const { screen } = makeScreen();
     const problem: ProblemView = { ...choiceProblemView, disabledChoices: [1] };
     screen.refresh(baseSnapshot({ phase: "await_answer", problem }), "", DEFAULT_LIFELINES);
-    expect(byLabel(screen.root, "=").state).toBe("disabled"); // index 1
+    expect(byLabel(screen.root, "=").state).toBe("disabled");
     expect(byLabel(screen.root, ">").state).toBe("normal");
     expect(byLabel(screen.root, "<").state).toBe("normal");
   });
@@ -461,11 +437,6 @@ describe("createCombatScreen — M4b 50-50 choice rendering", () => {
     expect(byLabel(screen.root, "<").state).toBe("normal");
   });
 });
-
-// =================================================================================================
-// M5 slice 2 (corpus/todos/2026-07-23-mathquest-M5-i18n-toggle.md) — the screen reads whatever
-// `Strings` it was CONSTRUCTED with, never a hardcoded import.
-// =================================================================================================
 
 describe("createCombatScreen — M5 slice 2 locale (constructed with STRINGS_EN)", () => {
   it("action buttons + banner + teach card read STRINGS_EN, not the RO bundle", () => {
@@ -490,7 +461,7 @@ describe("createCombatScreen — M5 slice 2 locale (constructed with STRINGS_EN)
     const { screen } = makeScreen(STRINGS_EN);
     screen.refresh(baseSnapshot(), "", DEFAULT_LIFELINES);
     expect(labels(screen.root).map((l) => l.text)).toContain(STRINGS_EN.heroName);
-    expect(STRINGS_EN.heroName).toBe(STRINGS.heroName); // "Făt-Frumos" either way
+    expect(STRINGS_EN.heroName).toBe(STRINGS.heroName);
   });
 
   it("a screen built with STRINGS_RO never shows an EN-only label", () => {
@@ -500,17 +471,6 @@ describe("createCombatScreen — M5 slice 2 locale (constructed with STRINGS_EN)
   });
 });
 
-/**
- * playtest-01 (2026-09-20) — the screen must FIT the screen.
- *
- * Every other test in this file asserts the retained tree: which buttons exist, what they say, what
- * state they are in. None of them asked **where the tree lands**, which is how the `typed` variant
- * shipped with `Trimite`, `0`, `←` and all three lifelines laid out below the canvas bottom — present
- * in the tree, present in the a11y mirror, and unreachable by a mouse.
- *
- * So: lay the real tree out at the repo's `MIN_VIEWPORT` floor and require every interactive node to
- * be inside it. `assertFitsViewport` names every offender when it fails.
- */
 describe("createCombatScreen — fits MIN_VIEWPORT (playtest-01)", () => {
   const TYPED: ProblemView = { kind: "typed", topic: "subtraction", grade: 1, prompt: "5 − 2 = ?" };
   const CHOICE: ProblemView = {
@@ -522,7 +482,6 @@ describe("createCombatScreen — fits MIN_VIEWPORT (playtest-01)", () => {
     disabledChoices: [],
   };
 
-  /** Lay the screen out exactly as `main.ts` does for combat: full-viewport, origin 0,0. */
   function layout(screen: ReturnType<typeof createCombatScreen>, viewport = MIN_VIEWPORT): void {
     computeLayout(screen.root, 0, 0, MATE_THEME, { width: viewport.width, height: viewport.height });
   }
@@ -571,8 +530,6 @@ describe("createCombatScreen — fits MIN_VIEWPORT (playtest-01)", () => {
   });
 
   it("also fits the shorter viewport the playtest actually ran at (1280×577)", () => {
-    // Not the contract — MIN_VIEWPORT is — but this is the window the bug was found in, so it stays
-    // as a regression pin.
     const { screen } = makeScreen();
     screen.refresh(baseSnapshot({ phase: "await_answer", problem: TYPED }), "7", DEFAULT_LIFELINES);
     layout(screen, { width: 1280, height: 577 });
@@ -580,13 +537,6 @@ describe("createCombatScreen — fits MIN_VIEWPORT (playtest-01)", () => {
   });
 });
 
-/**
- * playtest-05 (2026-09-20) — the A/B/C tile rings must actually read as rings.
- *
- * Slot 0's ring was `skyBlue` on a `blue` button, which is invisible, and `skyBlue` is ALSO the
- * hover fill, so hovering slot 0 erased its own frame. A colour is only an identity cue if it
- * differs from every fill the thing can have.
- */
 describe("choice tile rings are distinguishable (playtest-05)", () => {
   it("no ring colour collides with any button-state fill", () => {
     const fills = Object.values(MATE_THEME.buttonBg);

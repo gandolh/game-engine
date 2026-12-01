@@ -145,9 +145,6 @@ describe("deliberateFestivalGather — reachability guard", () => {
   }
 
   it("queues festival travel for a connected, on-foot farmer on a festival day", () => {
-    // On their home farm (bridge-connected to the podium) but NOT already at the
-    // podium, so a travel intent is queued. (If the farmer stands ON the podium,
-    // isWithinReach short-circuits — see deliberateFestivalGather.)
     const farm = getRegion("farm-pip").center;
     const farmer = makeFarmer({ tx: farm.x, ty: farm.y, region: "farm-pip", ap: 50 });
     addFestival(farmer);
@@ -179,16 +176,7 @@ describe("deliberateFestivalGather — reachability guard", () => {
     expect(farmer.intentions!.queue).toHaveLength(0);
   });
 
-  // 2026-07-16 festival-priority-bump: root-cause regression coverage. The
-  // measured bug wasn't the call-site priority (-2) — it was inside this
-  // function's own gating (see social.ts's doc comment on FESTIVAL_FRONT_PRIORITY
-  // and DEFAULT_FESTIVAL_DRY_TOLERANCE for the full story).
-
   it("queues festival travel even with LOW AP (attending is free — travel costs 0 AP)", () => {
-    // Previously gated on `ap.current < 40`, copy-pasted from the tavern's
-    // discretionary-luxury heuristic. That wrongly excluded any farmer whose
-    // morning chores had already spent them below 40 AP by the time they
-    // reconsidered — the dominant measured cause of thin gatherings.
     const farm = getRegion("farm-pip").center;
     const farmer = makeFarmer({ tx: farm.x, ty: farm.y, region: "farm-pip", ap: 0 });
     addFestival(farmer);
@@ -198,8 +186,6 @@ describe("deliberateFestivalGather — reachability guard", () => {
   });
 
   it("does NOT queue festival travel when a plot has reached the personality's dry tolerance", () => {
-    // conservative's tolerance is 2 (unchanged baseline) — urgent watering still
-    // outranks the festival for a cautious personality.
     const farm = getRegion("farm-pip").center;
     const farmer = makeFarmer({
       tx: farm.x,
@@ -216,9 +202,6 @@ describe("deliberateFestivalGather — reachability guard", () => {
   });
 
   it("a social personality (aggressive) tolerates more dryness before abandoning the festival", () => {
-    // Same dryness (2) that bails a conservative farmer is still fine for
-    // aggressive/opportunist (dryTolerance 3) — personality-flavored "stay
-    // longer" per the brief.
     const farm = getRegion("farm-pip").center;
     const farmer = makeFarmer({
       tx: farm.x,
@@ -251,21 +234,12 @@ describe("deliberateFestivalGather — reachability guard", () => {
   });
 
   it("festival wins the queue-front TIE against tavern gather when pushed first (both -2)", () => {
-    // The measured bug: tavern gather and festival gather both push at -2, and
-    // `Array.prototype.sort` is stable, so whichever was pushed first into the
-    // queue wins the front slot. Every personality file now calls
-    // deliberateFestivalGather() BEFORE deliberateTavernGather() specifically so
-    // festival wins this tie (see FESTIVAL_FRONT_PRIORITY's doc comment — going
-    // lower than -2 instead would ALSO out-rank committed skilled excursions,
-    // which regressed coral-fishing.integration.test.ts).
     expect(FESTIVAL_FRONT_PRIORITY).toBe(-2);
 
     const farm = getRegion("farm-pip").center;
     const farmer = makeFarmer({ tx: farm.x, ty: farm.y, region: "farm-pip", ap: 50 });
     addFestival(farmer);
-    // Festival pushed FIRST (matches the fixed call order)...
     deliberateFestivalGather(farmer, FESTIVAL_FRONT_PRIORITY);
-    // ...then a competing -2 "front" intent pushed after (e.g. tavern gather).
     farmer.intentions!.queue.push({
       kind: "travel",
       data: { targetTile: { x: VILLAGE.x, y: VILLAGE.y }, tavernGather: true },

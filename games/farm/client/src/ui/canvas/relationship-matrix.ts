@@ -1,35 +1,3 @@
-/**
- * Farm Valley relationship matrix — a farmers x farmers trust grid, rendered IN-CANVAS via
- * `@engine/ui`.
- *
- * Ports the old DOM `ui/relationship-matrix.ts` (`RelationshipMatrixPanel`) onto the
- * create/refresh pattern established by `createResourceHud` (Citadel) / `createWorldClock`
- * (Farm): a retained widget tree built ONCE by {@link createRelationshipMatrix}, then
- * `refresh(data)` rebuilds the grid rows in place when the farmer roster or trust values change
- * (cheap signature check, mirroring the DOM version's `lastSignature` short-circuit).
- *
- * `@engine/ui` has no `<table>` primitive, so the grid is a `box` of row `box`es, each holding one
- * cell `label` per column — a corner blank, a header row of column initials, then one row per
- * farmer (row-label initial + one colour-coded cell per column). Cell colour IS the trust readout
- * (no native title/tooltip in the framework yet); the numeric trust value is embedded in the cell
- * text at low precision so it still reads without hover, matching the DOM legend but staying
- * scannable at a glance via colour.
- *
- * EDG32-only: cell colours mirror the DOM `trustColor` thresds (red <0.35, green >0.65, steel
- * otherwise); header/row-label initials use `personalityColor`.
- *
- * ## Collapsible (brief 117)
- * The panel now defaults CLOSED behind an always-visible `Relations` toggle `button()` — the
- * root's single registered-root shape is preserved (a smaller root, containing only the button,
- * is still a valid root; the host's hidden-root/inert-dispatcher handling is unaffected). Pressing
- * the button (or calling `toggleOpen()`) flips `prefs`, restructures `root.children` immediately
- * (button-only while closed, full title/caption/legend/grid while open), and marks an internal
- * `structureDirty` flag so the very next `refresh()` returns `true` regardless of the data
- * signature (the host gates `computeLayout` on it). While closed, `refresh(data)` skips the grid
- * signature/rebuild work entirely (just consumes `structureDirty` if set). Reopening clears
- * `lastSignature` so the first refresh after opening always rebuilds from the latest data, even if
- * that data was silently stale from being ignored while closed.
- */
 import { EDG } from "@engine/core";
 import { box, button, label, panel } from "@engine/ui";
 import type { ContainerNode, LabelNode } from "@engine/ui";
@@ -66,26 +34,12 @@ function computeSignature(farmers: RelationshipMatrixData["farmers"], trust: Rel
   return s;
 }
 
-/** The retained relationship matrix: its root node plus refresh(). */
 export interface RelationshipMatrix {
-  /** The widget tree root — pass to `computeLayout` / `renderTree` / `mirror.update`. */
   readonly root: ContainerNode;
-  /**
-   * Rebuild the grid from the latest farmers/trust data. Call once per frame; cheap to call
-   * every frame — it short-circuits via an internal signature when nothing changed. While the
-   * panel is closed, this skips the grid signature/rebuild work entirely.
-   * @returns `true` when the grid was rebuilt or the open/closed structure just changed
-   * (layout-affecting); `false` when unchanged.
-   */
   refresh(data: RelationshipMatrixData): boolean;
-  /** Toggle open/closed — identical semantics to pressing the `Relations` button. */
   toggleOpen(): void;
 }
 
-/**
- * Build the retained relationship-matrix widget tree. The grid body is rebuilt wholesale on
- * change (small N x N farmer count keeps this cheap), matching the DOM version's `replaceChildren`.
- */
 export function createRelationshipMatrix(prefs: PanelPrefs<PanelId>): RelationshipMatrix {
   const toggleBtn = button("Relations", { onActivate: () => doToggle() });
   const title = label("Relationships", { color: EDG.white });
@@ -108,7 +62,7 @@ export function createRelationshipMatrix(prefs: PanelPrefs<PanelId>): Relationsh
 
   function doToggle(): void {
     const nowOpen = prefs.toggle("relations");
-    if (nowOpen) lastSignature = ""; // force a rebuild from current data on the next open refresh
+    if (nowOpen) lastSignature = "";
     restructure();
     structureDirty = true;
   }
@@ -149,7 +103,6 @@ export function createRelationshipMatrix(prefs: PanelPrefs<PanelId>): Relationsh
 
   function refresh(data: RelationshipMatrixData): boolean {
     if (!prefs.isOpen("relations")) {
-      // Closed: never touch the grid — just consume a pending structural-change flag.
       if (structureDirty) {
         structureDirty = false;
         return true;

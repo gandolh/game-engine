@@ -82,38 +82,10 @@ export function fruitInventoryValue(inv: Inventory): number {
   return total;
 }
 
-/**
- * Debit `qty` units of `crop` from an inventory, decrementing `crops[crop]`
- * and the matching `cropQuality[crop]` tiers together in lockstep so the two
- * never drift apart (brief 99, review-findings item 28 — "phantom quality
- * tiers"). This is the ONE place that should ever subtract from
- * `inv.crops[crop]`; every debit site in the sim should route through it
- * (directly, or transitively via `deductCrops` below).
- *
- * Tiers are drained lowest-quality-first by default (silver, normal, gold —
- * the ordering the original `take`/sell path already used here), so a
- * partial debit consumes the least valuable stock first and preserves gold
- * tier for festivals/best pricing unless a caller opts into a different
- * order via `preferQuality` (moved to the front of the drain order).
- *
- * Returns the quantity actually debited (capped by on-hand `crops[crop]`).
- */
 export function debitCrop(inv: Inventory, crop: CropKind, qty: number, preferQuality?: CropQuality): number {
   return debitCropDetailed(inv, crop, qty, preferQuality).taken;
 }
 
-/**
- * The single implementation behind {@link debitCrop}, additionally reporting
- * WHICH quality tiers the debit consumed. Callers that have to re-credit the
- * same goods somewhere else (the market wall's escrow, brief 98) need the tier
- * breakdown so gold/silver/normal stock is conserved across the move instead of
- * being silently re-minted as `normal`.
- *
- * If the inventory has no `cropQuality` map for the crop (untracked stock), the
- * whole debit is reported as `normal` — the same convention
- * `cropInventoryValue` already uses to price untracked crops, so no value is
- * created or destroyed.
- */
 export function debitCropDetailed(
   inv: Inventory,
   crop: CropKind,
@@ -140,7 +112,6 @@ export function debitCropDetailed(
       remaining -= d;
     }
   }
-  // Untracked (or under-tracked) stock counts as `normal`.
   tiers.normal += remaining;
   return { taken, tiers };
 }

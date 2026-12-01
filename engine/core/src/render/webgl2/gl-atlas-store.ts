@@ -1,17 +1,3 @@
-// gl-atlas-store.ts — WebGL2 port of ../webgpu/texture-atlas.ts (`GpuAtlasStore`).
-//
-// One `TEXTURE_2D` per atlas image (not `TEXTURE_2D_ARRAY`), shared by the sheets of one runtime page: `layer` is always 0 in
-// the WebGPU original — `AtlasUV.layer` exists in the shape but nothing ever
-// indexes into a texture array with it (`GpuAtlasStore` creates one 2D texture +
-// one bind group per sheet, same as here). Kept the field for shape parity with
-// `AtlasUV` (brief 08 / later passes may read it), but a `TEXTURE_2D_ARRAY` would be
-// unused complexity — checked before deciding, per the brief.
-//
-// v-origin: WebGL stores a source's top row at v=0 (with `UNPACK_FLIP_Y_WEBGL` off), so
-// `uv()` below keeps the same top-left-origin arithmetic as the WebGPU original and
-// nothing is flipped anywhere. The flag is set false on upload because it is
-// context-global state. (It is ignored for an ImageBitmap anyway, which every atlas is;
-// a canvas source with it on would come out upside down — see ./static-layer-pass.ts.)
 import type { LoadedAtlasImage } from "../../assets/loader";
 
 export interface AtlasUV {
@@ -30,7 +16,6 @@ interface GlSheet {
   height: number;
 }
 
-/** A texture and how many sheets draw from it. */
 interface GlImage {
   texture: WebGLTexture;
   users: number;
@@ -81,13 +66,9 @@ export class GlAtlasStore {
 
     gl.bindTexture(gl.TEXTURE_2D, texture);
 
-    // See the file-level comment: source top at v=0, no flip.
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas.bitmap);
 
-    // Nearest-neighbour always (pixel-art engine), clamp-to-edge, no mipmaps —
-    // matches GpuAtlasStore's sampler (`magFilter`/`minFilter: "nearest"`,
-    // `addressModeU`/`V: "clamp-to-edge"`).
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

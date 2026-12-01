@@ -81,14 +81,12 @@ describe("householdLayout", () => {
       makeCommunity(1, [
         { gx: 5, gy: 5 },
         { gx: 7, gy: 5 },
-      ]), // centroid (6, 5)
+      ]),
       makeCommunity(2, [{ gx: 50, gy: 50 }]),
     ];
     const agents = [makeAgent(1, 100, 1), makeAgent(2, 100, 1)];
     const layout = householdLayout(makeSnapshot(agents, communities));
     const pos = layout.get(100)!;
-    // Anchored near (6, 5), not (50, 50) or the grid center — allow for the
-    // small deterministic per-household fan-out offset.
     expect(Math.hypot(pos.x - 6, pos.y - 5)).toBeLessThan(12);
   });
 
@@ -96,7 +94,6 @@ describe("householdLayout", () => {
     const agents = [makeAgent(1, 200, null)];
     const layout = householdLayout(makeSnapshot(agents, []));
     const pos = layout.get(200)!;
-    // GRID_SIZE is 64 -> center (32, 32), plus a small fan-out offset.
     expect(Math.hypot(pos.x - 32, pos.y - 32)).toBeLessThan(12);
   });
 
@@ -118,8 +115,8 @@ describe("homeMeshFor", () => {
 
   it("adds structural detail (more triangles) for a bigger family", () => {
     const small = homeMeshFor(1);
-    const mid = homeMeshFor(3); // crosses the "extra window" threshold
-    const big = homeMeshFor(6); // crosses the "second wing" threshold
+    const mid = homeMeshFor(3);
+    const big = homeMeshFor(6);
     expect(mid.tris.length).toBeGreaterThan(small.tris.length);
     expect(big.tris.length).toBeGreaterThan(mid.tris.length);
   });

@@ -1,11 +1,3 @@
-/**
- * Pure-function tests for the terrain hillshade landform relief.
- *
- * The hillshade math is exercised against SYNTHETIC height samplers (a flat
- * plane, a plane sloping one way or the other) so the assertions pin the
- * lighting model itself, not a particular terrain seed. The grid-aware fill is
- * exercised against small hand-built terrain grids.
- */
 import { describe, it, expect } from "vitest";
 import { CITADEL_PAL as EDG } from "./citadel-palette";
 import { TerrainType } from "@citadel/sim-core";
@@ -31,7 +23,6 @@ const ALL_TYPES: TerrainType[] = [
   TerrainType.Rough,
 ];
 
-/** Build a small terrain grid from a per-cell kind function. */
 function makeGrid(width: number, height: number, kind: (tx: number, ty: number) => TerrainType): TerrainGrid {
   const cells = new Uint8Array(width * height);
   for (let ty = 0; ty < height; ty++) {
@@ -73,22 +64,16 @@ describe("landformHeight (fBm rolling blended with terrain kind)", () => {
   });
 
   it("keeps stone above water even when noise fights the kind", () => {
-    // Stone at its lowest noise must still out-top water at its highest noise —
-    // the kind must dominate so features read as coherent landforms.
     expect(landformHeight(0, TerrainType.Stone)).toBeGreaterThan(landformHeight(1, TerrainType.Water));
   });
 });
 
 describe("hillshade (NW-lit slope shading)", () => {
-  // A flat plane at a fixed height.
   const flat =
     (h: number): HeightSampler =>
     () =>
       h;
-  // A plane whose height RISES toward the west (low tx = high) — its surface
-  // faces the NW sun, so it should read LIT (> 0).
   const risesWest: HeightSampler = (tx) => 0.5 - tx * 0.05;
-  // A plane whose height RISES toward the east — faces away, reads SHADOWED (< 0).
   const risesEast: HeightSampler = (tx) => 0.5 + tx * 0.05;
 
   it("is positive (lit) for a slope facing the NW light", () => {
@@ -104,7 +89,6 @@ describe("hillshade (NW-lit slope shading)", () => {
   });
 
   it("applies a gentle hypsometric bias: high flat ground lighter than low", () => {
-    // Slope is zero on a flat plane, so only the absolute-height term acts.
     expect(hillshade(flat(0.9), 3, 3)).toBeGreaterThan(0);
     expect(hillshade(flat(0.1), 3, 3)).toBeLessThan(0);
   });
@@ -123,8 +107,7 @@ describe("makeHeightSampler (grid-aware heightfield)", () => {
   it("is deterministic and edge-clamps out-of-bounds probes", () => {
     const grid = makeGrid(8, 8, () => TerrainType.Grass);
     const sample = makeHeightSampler(grid);
-    expect(sample(3, 3)).toBe(sample(3, 3)); // memoized/deterministic
-    // Out-of-bounds probe clamps to the border cell (no wrap, no NaN).
+    expect(sample(3, 3)).toBe(sample(3, 3));
     expect(sample(-5, 3)).toBe(sample(0, 3));
     expect(sample(99, 3)).toBe(sample(7, 3));
   });
@@ -159,10 +142,6 @@ describe("landformFill (hillshaded base diamond fill)", () => {
   });
 
   it("shades a stone ridge flanked by water into both lit and shadowed faces", () => {
-    // A stone strip with water on BOTH sides is a ridge: its west flank rises to
-    // the east (away from the NW sun → shadowed/dark) and its east flank rises to
-    // the west (toward the sun → lit/light). Both accents must appear, i.e. the
-    // ridge reads as shaped relief rather than a flat slab of one tone.
     const kind = (tx: number): TerrainType => (tx < 5 || tx >= 11 ? TerrainType.Water : TerrainType.Stone);
     const grid = makeGrid(16, 16, kind);
     const sample = makeHeightSampler(grid);
@@ -176,8 +155,6 @@ describe("landformFill (hillshaded base diamond fill)", () => {
 });
 
 describe("ditherClusters speck bias (unified with hillshade, brief 2026-07-16)", () => {
-  // Same stone-ridge-flanked-by-water grid as the landformFill test above: the
-  // west flank (tx 5..7) is shadowed, the east flank (tx 8..10) is lit.
   const kind = (tx: number): TerrainType => (tx < 5 || tx >= 11 ? TerrainType.Water : TerrainType.Stone);
   const grid = makeGrid(16, 16, kind);
   const sample = makeHeightSampler(grid);
@@ -191,7 +168,7 @@ describe("ditherClusters speck bias (unified with hillshade, brief 2026-07-16)",
     for (let ty = 2; ty < 14; ty++) {
       for (let tx = 5; tx < 11; tx++) {
         const band = shadeBand(hillshade(sample, tx, ty));
-        if (band === 0) continue; // only compare cells the base fill actually bands
+        if (band === 0) continue;
         const cs = ditherClusters(sample, tx, ty, TerrainType.Stone);
         const share = cs.filter((c) => c.hex === accents.light).length / cs.length;
         if (band > 0) {
@@ -209,16 +186,12 @@ describe("ditherClusters speck bias (unified with hillshade, brief 2026-07-16)",
   });
 
   it("agrees with landformFill's dark/light choice cell-by-cell most of the time", () => {
-    // Where the base fill picks the light accent, the specks on that same cell
-    // should also mostly skew light (and dark ↔ dark) — the point of the
-    // unification. "Mostly", not "always": the per-cluster hash still adds its
-    // own texture on top of the shared bias.
     let agree = 0,
       total = 0;
     for (let ty = 2; ty < 14; ty++) {
       for (let tx = 5; tx < 11; tx++) {
         const fill = landformFill(sample, TerrainType.Stone, tx, ty);
-        if (fill !== accents.dark && fill !== accents.light) continue; // skip neutral cells
+        if (fill !== accents.dark && fill !== accents.light) continue;
         const cs = ditherClusters(sample, tx, ty, TerrainType.Stone);
         const lightCount = cs.filter((c) => c.hex === accents.light).length;
         const speckLeansLight = lightCount * 2 >= cs.length;

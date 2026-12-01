@@ -1,26 +1,3 @@
-/**
- * Farm Valley leaderboard — the ranked farmer standings panel, rendered IN-CANVAS via
- * `@engine/ui`.
- *
- * Ports the old DOM `ui/leaderboard.ts` (`LeaderboardPanel`) onto the create/refresh pattern
- * established by `createResourceHud` (Citadel) / `createWorldClock` (Farm): a retained widget
- * tree built ONCE by {@link createLeaderboard}, then `refresh(state, dtMs)` re-textures rows in
- * place each frame from the latest snapshot-derived rows.
- *
- * Row identity is keyed by farmer `id` (stable across re-ranks), mirroring the DOM version's
- * `rowCache`. Rows are re-parented into rank order via array splicing (no DOM insertBefore
- * needed — `computeLayout` just walks `children` in array order).
- *
- * Score-bump animation: when a farmer's `totalValue` increases, its total label plays an
- * `easeOutBack` scale bump (1.0 → PEAK → 1.0), matching the DOM version's CSS-transform bump.
- * `@engine/ui` labels don't support a free transform, so the bump is expressed as `LabelNode.scale`
- * (the bitmap font's per-label text-scale knob) — visually the same "pop" cue. Animation time is
- * injected via `dtMs` (never a wall clock), consistent with the engine's determinism contract for
- * anything render-adjacent that still needs a frame-rate-independent driver.
- *
- * EDG32-only: rank colours mirror the DOM `RANK_COLORS` map (gold/silver/clay for 1st/2nd/3rd,
- * steel otherwise); the personality chip colour reuses `personalityColor`.
- */
 import { EDG } from "@engine/core";
 import { easeOutBack } from "@engine/core/animation";
 import { box, label, panel } from "@engine/ui";
@@ -37,9 +14,7 @@ export interface LeaderboardRow {
   totalValue: number;
 }
 
-/** Duration of the easeOutBack scale bump (1.0 -> PEAK -> 1.0), seconds. */
 const BUMP_DURATION_S = 0.35;
-/** Peak scale factor during the bump. */
 const BUMP_PEAK_SCALE = 1.3;
 
 const RANK_COLORS: Record<number, string> = {
@@ -67,19 +42,8 @@ interface RowNodes {
   prevTotal: number;
 }
 
-/** The retained leaderboard: its root node plus refresh(). */
 export interface Leaderboard {
-  /** The widget tree root — pass to `computeLayout` / `renderTree` / `mirror.update`. */
   readonly root: ContainerNode;
-  /**
-   * Re-bind all rows from the latest ranked rows. Call once per frame.
-   *
-   * @param rows Ranked leaderboard rows (rank 1 first).
-   * @param dtMs Milliseconds elapsed since the last call (drives the score-bump animation only;
-   *   never sim time). Defaults to 0 (no animation advance — useful for a single-shot test call).
-   * @returns `true` when LAYOUT-AFFECTING content changed this call (rows added/removed/reordered,
-   *   or any label text changed). Bump-only scale changes do NOT mark it changed.
-   */
   refresh(rows: readonly LeaderboardRow[], dtMs?: number): boolean;
 }
 
@@ -102,10 +66,6 @@ function buildRow(): RowNodes {
   };
 }
 
-/**
- * Build the retained leaderboard widget tree. The tree is created once; `refresh` mutates it per
- * frame (no re-allocation of already-known rows).
- */
 export function createLeaderboard(): Leaderboard {
   const title = label("Standings", { color: EDG.white });
   const rowsBox = box({ direction: "column", gap: 4, align: "stretch" }, []);
@@ -146,15 +106,12 @@ export function createLeaderboard(): Leaderboard {
         changed = true;
       }
 
-      // Trigger the bump when the total increased since the last refresh.
       if (nodes.prevTotal >= 0 && row.totalValue > nodes.prevTotal) {
         nodes.bump.active = true;
         nodes.bump.elapsed = 0;
       }
       nodes.prevTotal = row.totalValue;
 
-      // Advance the bump animation (scale-only — never marks `changed`, matching the DOM
-      // version's CSS-transform bump not affecting flow layout).
       if (nodes.bump.active) {
         nodes.bump.elapsed += dtSec;
         if (nodes.bump.elapsed >= BUMP_DURATION_S) {
@@ -181,7 +138,6 @@ export function createLeaderboard(): Leaderboard {
       }
     });
 
-    // Rebuild the child order array to match `rows` exactly (cheap — rows.length is small).
     rowsBox.children = rows.map((row) => rowCache.get(row.id)!.root);
 
     const result = changed || firstRefresh;

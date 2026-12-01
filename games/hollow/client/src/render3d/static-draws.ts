@@ -1,25 +1,3 @@
-/**
- * Hollow's static geometry as two merged meshes, each drawn as one instance (corpus brief 31). Brief 24 first
- * built these draws once per change instead of every frame; this goes one step further and merges them, so the
- * ground, the territory, the hearth, the graveyard and the homes cost two draw calls instead of five or more.
- *
- * - The **fixed** mesh: the ground, the hearth and the graveyard. Built from the first snapshot, and rebuilt
- *   only if the hearth's or the graveyard's tile changes (or one appears or goes).
- * - The **changing** mesh: every territory tile, in its community's territory material (`materials.ts`), and
- *   every home. Rebuilt when the territory key (each community's id and tile count, then every tile's `gx` and
- *   `gy` in order) or the homes key (each household's id, its frozen position and its member count) differs
- *   from the last one. Keeping the 8,192 ground triangles out of it means a territory change never re-packs
- *   them.
- *
- * Both are placed exactly where the per-instance draws put them: tiles at `[gx, gy, groundHeightAt(gx, gy) +
- * TERRITORY_TINT_Z_OFFSET]`, the hearth and the graveyard at `[gx + 0.5, gy + 0.5, groundHeightAt(gx, gy)]`,
- * homes at `[x, y, groundHeightAt(round(x), round(y))]`. Each is drawn as one identity instance with
- * `WHITE_TINT` and culled whole by its bounding sphere.
- *
- * Keys are compared without allocating: the new key is written into a scratch array, and only a difference
- * swaps it in. A rebuild uploads the new mesh, then releases the old one (`SceneRenderer3D.releaseMesh`), all
- * timed as `static.merge`. `upload` and `release` are arguments, so tests pass fakes.
- */
 import { packInstances, translate, merge, identity, type Mesh } from "@engine/core/render3d";
 import type { HollowSnapshot } from "@hollow/sim-core/sim-bootstrap";
 import { GRID_SIZE } from "@hollow/sim-core/world";
@@ -30,24 +8,19 @@ import { buildGraveyardMesh } from "./graveyard-mesh";
 import { homeMeshFor, type HouseholdPosition } from "./household-layout";
 import { groundHeightAt } from "./terrain";
 
-/** The one instance a merged mesh is drawn with: the identity model and a white tint. Shared, never written. */
 const MERGED_INSTANCE = packInstances([{ model: identity(), tint: WHITE_TINT }]);
 
-/** A merged mesh's draw, kept until the mesh is rebuilt. With a `MeshHandle` it is a `DrawCall3d`. */
 export interface MergedDraw<H> {
   readonly mesh: H;
   readonly instances: Float32Array;
   readonly instanceCount: number;
 }
 
-/** What `static.merge` is timed with: the app's profiler. */
 export interface MergeTimer {
   time<T>(key: string, fn: () => T): T;
 }
 
-/** Fixed-mesh key: whether the hearth is there and its tile, then the same for the graveyard. */
 const FIXED_KEY_LENGTH = 6;
-/** Homes key entries per home: the household id, its x and y, its member count. */
 const HOME_KEY_STRIDE = 4;
 
 export class StaticMeshes<H> {
@@ -74,7 +47,6 @@ export class StaticMeshes<H> {
   private fixed: MergedDraw<H> | null = null;
   private changing: MergedDraw<H> | null = null;
 
-  /** How many times each mesh was built; tests read them. */
   fixedBuilds = 0;
   changingBuilds = 0;
 
@@ -90,20 +62,14 @@ export class StaticMeshes<H> {
     this.ground = ground;
   }
 
-  /** The ground, hearth and graveyard draw; `null` before the first `update`. */
   get fixedDraw(): MergedDraw<H> | null {
     return this.fixed;
   }
 
-  /** The territory and homes draw; `null` while there is neither. */
   get changingDraw(): MergedDraw<H> | null {
     return this.changing;
   }
 
-  /**
-   * Rebuilds whichever mesh `snapshot` and `homes` change. `homes` are the frozen home positions (`HomeRegistry`)
-   * for this snapshot's households, and `memberCounts` their sizes (a missing count is 1, as the home meshes read).
-   */
   update(
     snapshot: HollowSnapshot,
     homes: ReadonlyMap<number, HouseholdPosition>,
@@ -113,7 +79,6 @@ export class StaticMeshes<H> {
       this.fixedBuilds += 1;
       this.fixed = this.replace(this.fixed, () => this.buildFixed(snapshot));
     }
-    // Both keys are written whatever the other says, so neither falls behind.
     const territoryChanged = this.territoryKeyChanged(snapshot);
     const homesChanged = this.homesKeyChanged(homes, memberCounts);
     if (territoryChanged || homesChanged) {
@@ -122,7 +87,6 @@ export class StaticMeshes<H> {
     }
   }
 
-  /** Uploads the new mesh, then releases the old one. */
   private replace(old: MergedDraw<H> | null, build: () => Mesh | null): MergedDraw<H> | null {
     return this.timer.time("static.merge", () => {
       const mesh = build();
@@ -206,7 +170,6 @@ export class StaticMeshes<H> {
       }
     }
     if (n === this.territoryKeyLength && sameInts(s, this.territoryKey, n)) return false;
-    // Keep the scratch as the new key, and give the old key array back as the next scratch.
     this.territoryScratch = this.territoryKey;
     this.territoryKey = s;
     this.territoryKeyLength = n;
@@ -235,7 +198,6 @@ export class StaticMeshes<H> {
   }
 }
 
-/** Where the hearth's or the graveyard's local-origin mesh goes: the centre of its tile, on the ground. */
 function featureOffset(tile: { readonly gx: number; readonly gy: number }): [number, number, number] {
   return [tile.gx + 0.5, tile.gy + 0.5, groundHeightAt(tile.gx, tile.gy)];
 }

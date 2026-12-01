@@ -1,13 +1,3 @@
-/**
- * Easing functions for `@engine/ui` tweens.
- *
- * Each function maps a normalized time `t ∈ [0, 1]` to an output in `[0, 1]`.
- * They are pure, stateless, and importable individually to keep bundle size minimal.
- *
- * `linear` and `easeOutCubic` live in `@engine/core/animation` (the shared engine
- * curve library) and are re-exported here so `@engine/ui/anim`'s public surface is
- * unchanged. Only the cubic in/in-out curves below are UI-local (core lacks them).
- */
 import { linear, easeOutCubic } from "@engine/core/animation";
 
 export { linear, easeOutCubic };

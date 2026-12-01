@@ -28,12 +28,9 @@ describe("coral geography + boat grid", () => {
   });
 
   it("boat grid: open over ocean (incl. under bridges), blocked on island land", () => {
-    // Brief 93: boats navigate ALL open water, passing under bridges; only island
-    // land blocks them. Dock/reef tiles are force-opened.
     const g = buildBoatGrid();
     const idx = (x: number, y: number) => y * WORLD_WIDTH + x;
 
-    // Coral dock/lane/reef + port docks are open.
     for (const r of CORAL_REEFS) {
       expect(g.cells[idx(r.dock.x, r.dock.y)]).toBe(0);
       for (const l of r.lane) expect(g.cells[idx(l.x, l.y)]).toBe(0);
@@ -41,10 +38,8 @@ describe("coral geography + boat grid", () => {
     }
     for (const p of PORTS) expect(g.cells[idx(p.dock.x, p.dock.y)]).toBe(0);
 
-    // The village interior (island land, not a dock) is blocked for boats.
     expect(g.cells[idx(VILLAGE.x, VILLAGE.y)]).toBe(1);
 
-    // A map corner (open ocean) is navigable.
     expect(g.cells[idx(0, 0)]).toBe(0);
   });
 
@@ -55,8 +50,6 @@ describe("coral geography + boat grid", () => {
         for (let x = b.minX; x <= b.maxX; x++) expected.add(y * WORLD_WIDTH + x);
       }
     };
-    // Regions are organic masks now — only the land tiles count (matches
-    // buildWalkableGrid, which fills via forEachLandTile). Roads stay rects.
     for (const r of REGIONS) forEachLandTile(r, (x, y) => expected.add(y * WORLD_WIDTH + x));
     for (const road of ROADS) mark(road);
 
@@ -77,12 +70,9 @@ describe("coral geography + boat grid", () => {
   });
 
   it("nearestReef picks the closest reef dock (deterministic)", () => {
-    // Derive expectations from the actual generated reef positions (brief 93 —
-    // no hardcoded coords). A point AT each reef's dock returns that reef.
     for (const r of CORAL_REEFS) {
       expect(nearestReef(r.dock.x, r.dock.y).id).toBe(r.id);
     }
-    // Deterministic + stable across calls.
     const a = nearestReef(VILLAGE.x, VILLAGE.y).id;
     const b = nearestReef(VILLAGE.x, VILLAGE.y).id;
     expect(a).toBe(b);

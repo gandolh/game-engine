@@ -1,16 +1,3 @@
-/**
- * MateQuest's Resurrect-64-valued `@engine/ui` chrome theme.
- *
- * `@engine/ui` widgets (panels/buttons) draw their chrome from a `Theme`
- * (see `engine/ui/src/theme/theme.ts`); `DEFAULT_THEME` there is EDG32-valued. MateQuest owns
- * its own theme instead, mirroring `DEFAULT_THEME`'s exact structure but sourcing every colour
- * from `MATE_PAL` (Resurrect-64) under the SAME role name `DEFAULT_THEME` used for that token
- * (e.g. `panelBg` was `EDG.ink`, so here it's `MATE_PAL.ink`) — the same pattern Citadel's
- * `citadel-theme.ts` and Hollow's `hollow-theme.ts` use for their own palettes.
- *
- * Do not edit `engine/ui` — this is a MateQuest-local theme value passed as `renderTree`'s 3rd
- * arg (and to `computeLayout`) wherever the combat screen lays out/renders its chrome.
- */
 import type { Theme } from "@engine/ui";
 import { MATE_PAL } from "./mate-palette";
 

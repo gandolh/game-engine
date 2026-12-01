@@ -187,7 +187,6 @@ describe("walkStepsBetween", () => {
   });
 });
 
-/** Each clip as `loopClip` built it before the declarations (corpus brief 32): the frames, the period of a whole loop. */
 const OLD_CLIPS = [
   {
     name: "foam",

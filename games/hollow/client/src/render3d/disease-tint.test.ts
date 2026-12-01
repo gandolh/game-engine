@@ -4,9 +4,6 @@ import { sicklyTint } from "./disease-tint";
 describe("sicklyTint", () => {
   it("darkens a near-white base tint toward a desaturated green", () => {
     const [r, g, b, a] = sicklyTint([1, 1, 1, 1]);
-    // Green channel should read the strongest (a "sickly green" cast), and
-    // every channel should be dimmer than the untinted base (darkens, not
-    // brightens — the opposite of selection.ts's gold highlight).
     expect(g).toBeGreaterThan(r);
     expect(g).toBeGreaterThan(b);
     expect(r).toBeLessThan(1);

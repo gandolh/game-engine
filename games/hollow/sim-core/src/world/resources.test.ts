@@ -43,32 +43,28 @@ describe("ResourceWorld", () => {
     expect(taken).toBe(40);
     expect(node.stock).toBe(60);
 
-    // Harvesting more than remains only returns what's actually there.
     const over = world.harvest(node.id, 1000);
     expect(over).toBe(60);
     expect(node.stock).toBe(0);
 
-    // A dry node yields nothing.
     expect(world.harvest(node.id, 10)).toBe(0);
   });
 
   it("regenTick renews stock by regenPerTick, clamped to maxStock", () => {
     const world = new ResourceWorld(createRng(3), BASE_OPTS);
     const node = world.nodes[0]!;
-    world.harvest(node.id, 90); // stock now 10 (maxStock 100)
+    world.harvest(node.id, 90);
     expect(node.stock).toBe(10);
 
-    world.regenTick(); // +4
+    world.regenTick();
     expect(node.stock).toBe(14);
 
-    // Regen never exceeds maxStock even after many ticks.
     for (let i = 0; i < 100; i++) world.regenTick();
     expect(node.stock).toBe(node.maxStock);
   });
 
   it("nearestNode picks the closest node of the requested kind, deterministically breaking ties toward the lowest id", () => {
     const world = new ResourceWorld(createRng(4), BASE_OPTS);
-    // Manually pin two food nodes equidistant from a query point to exercise the tie-break.
     const [nodeA, nodeB] = world.nodes.filter((n) => n.kind === "food");
     (nodeA as { gx: number; gy: number }).gx = 10;
     (nodeA as { gx: number; gy: number }).gy = 10;

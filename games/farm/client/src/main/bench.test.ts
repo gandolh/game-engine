@@ -17,7 +17,6 @@ import { panelPrefsConfig, type PanelId } from "./panels";
 
 const PANEL_IDS: readonly PanelId[] = ["observer", "slate", "events", "relations", "wealth", "column"];
 
-/** Drives `runBench` with display ticks `stepMs` apart, until it stops asking for frames. */
 function drive(scene: BenchScene, stepMs: number) {
   const profile = new FrameProfile({ game: "farm", enabled: false });
   const reset = vi.spyOn(profile, "reset");

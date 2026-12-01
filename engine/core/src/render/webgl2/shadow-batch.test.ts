@@ -1,8 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { ShadowBatch } from "./shadow-batch";
 
-// node's vitest env has no real WebGL2. Same mock-GL pattern as ./sprite-batch.test.ts.
-
 interface FakeBuffer {
   __kind: "buffer";
   size: number;
@@ -172,13 +170,12 @@ describe("ShadowBatch#draw", () => {
     const { gl, attribCalls } = makeFakeGl();
     const batch = new ShadowBatch(gl);
     batch.setView({ scaleX: 1, scaleY: -1, offsetX: 0, offsetY: 0 });
-    for (let i = 0; i < 65; i++) batch.add(0, 0, 1, 1, 0, 0, 0, 1); // forces a grow in upload()
+    for (let i = 0; i < 65; i++) batch.add(0, 0, 1, 1, 0, 0, 0, 1);
     batch.upload();
     attribCalls.length = 0;
 
     batch.draw(gl);
 
-    // loc0 pos_radii (vec4) at offset 0, loc1 color (vec4) at offset 16, stride 32.
     const loc0 = attribCalls.find((c) => c.location === 0);
     const loc1 = attribCalls.find((c) => c.location === 1);
     expect(loc0).toMatchObject({ size: 4, stride: 32, offset: 0 });

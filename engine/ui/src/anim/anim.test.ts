@@ -2,10 +2,6 @@ import { describe, expect, it } from "vitest";
 import { easeInCubic, easeInOutCubic, easeOutCubic, linear } from "./easing";
 import { advanceTween, resetTween, tween } from "./tween";
 
-// ---------------------------------------------------------------------------
-// Easing functions
-// ---------------------------------------------------------------------------
-
 describe("linear easing", () => {
   it("returns t unchanged", () => {
     expect(linear(0)).toBe(0);
@@ -42,10 +38,6 @@ describe("easeInOutCubic", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// tween — construction
-// ---------------------------------------------------------------------------
-
 describe("tween — construction", () => {
   it("starts at `from` with elapsed=0 and done=false", () => {
     const tw = tween({ from: 10, to: 50, durationMs: 300 });
@@ -60,10 +52,6 @@ describe("tween — construction", () => {
     expect(tw.value).toBeCloseTo(50, 5);
   });
 });
-
-// ---------------------------------------------------------------------------
-// advanceTween — deterministic interpolation
-// ---------------------------------------------------------------------------
 
 describe("advanceTween — interpolation", () => {
   it("returns `from` at t=0 (no advance)", () => {
@@ -88,7 +76,7 @@ describe("advanceTween — interpolation", () => {
 
   it("applies easeOutCubic: value at midpoint > linear midpoint", () => {
     const tw = tween({ from: 0, to: 100, durationMs: 200, ease: easeOutCubic });
-    const v = advanceTween(tw, 100); // t=0.5
+    const v = advanceTween(tw, 100);
     expect(v).toBeGreaterThan(50);
   });
 
@@ -103,17 +91,17 @@ describe("advanceTween — interpolation", () => {
     const tw = tween({ from: 0, to: 10, durationMs: 50 });
     advanceTween(tw, 50);
     expect(tw.done).toBe(true);
-    const v2 = advanceTween(tw, 100); // advance again — should stay at 10
+    const v2 = advanceTween(tw, 100);
     expect(v2).toBe(10);
-    expect(tw.elapsed).toBe(50); // elapsed must not grow past durationMs
+    expect(tw.elapsed).toBe(50);
   });
 
   it("accumulates elapsed correctly across multiple small steps", () => {
     const tw = tween({ from: 0, to: 100, durationMs: 100 });
-    advanceTween(tw, 25); // t=0.25
-    advanceTween(tw, 25); // t=0.50
-    advanceTween(tw, 25); // t=0.75
-    const v = advanceTween(tw, 25); // t=1.00
+    advanceTween(tw, 25);
+    advanceTween(tw, 25);
+    advanceTween(tw, 25);
+    const v = advanceTween(tw, 25);
     expect(v).toBe(100);
     expect(tw.done).toBe(true);
   });
@@ -126,10 +114,6 @@ describe("advanceTween — interpolation", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// resetTween
-// ---------------------------------------------------------------------------
-
 describe("resetTween — replay", () => {
   it("resets elapsed, value, and done to initial state", () => {
     const tw = tween({ from: 5, to: 50, durationMs: 200 });
@@ -139,18 +123,13 @@ describe("resetTween — replay", () => {
     resetTween(tw);
 
     expect(tw.elapsed).toBe(0);
-    expect(tw.value).toBe(5); // back to `from`
+    expect(tw.value).toBe(5);
     expect(tw.done).toBe(false);
 
-    // Can be re-advanced normally.
     const v = advanceTween(tw, 100);
-    expect(v).toBeCloseTo(27.5, 3); // linear midpoint
+    expect(v).toBeCloseTo(27.5, 3);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Determinism: no Date.now / performance.now leakage
-// ---------------------------------------------------------------------------
 
 describe("tween — pure / deterministic", () => {
   it("same injected sequence always produces same values", () => {

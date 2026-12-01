@@ -1,39 +1,3 @@
-// sprite-batch.ts — WebGL2 port of ../webgpu/sprite-batch.ts (`SpriteBatch`).
-//
-// Read shaders/sprite.vert.glsl + shaders/sprite.frag.glsl's header comments first —
-// they document the per-instance byte layout and the view-transform convention this
-// file packs data for / feeds uniforms into.
-//
-// Blend state: the WebGPU pipeline's blend descriptor (both color and alpha
-// channels) is srcFactor "one", dstFactor "one-minus-src-alpha", operation "add".
-// Translated literally below as:
-//   gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-//   gl.blendEquationSeparate(gl.FUNC_ADD, gl.FUNC_ADD)
-// This is NOT the common SRC_ALPHA/ONE_MINUS_SRC_ALPHA pairing — the fragment
-// shader already outputs premultiplied colour (see sprite.frag.glsl), and the
-// context itself is `premultipliedAlpha: true` (gl-context.ts). Using SRC_ALPHA
-// here would double-multiply alpha into the RGB and produce dark edge fringes.
-//
-// View uniform: WebGPU binds the view via a shared bind group (group 0), set once
-// per render pass by the orchestrator, not by SpriteBatch itself. WebGL2 has no
-// bind-group equivalent for sharing state across independently-compiled programs
-// without a UBO, and the brief permits (does not mandate) a UBO — so this batch
-// exposes one extra method beyond the byte-identical surface, `setView(view)`,
-// which the caller (brief 08's renderer) must call once per frame, before any
-// `drawRange` calls, exactly where it would otherwise do `pass.setBindGroup(0, ...)`.
-// See the handoff notes in the brief's completion report for the exact call order.
-//
-// beginPass/drawRange/endPass (sweep-05): `drawRange` used to re-issue the FULL
-// GL state (program, view uniforms, texture unit, blend mode, VAO bind) on every
-// draw group, even though only the bound texture and the attribute byte offsets
-// (see `_setupInstanceAttribs` below) actually differ between groups. That is 41
-// of 43 GL calls repeated identically per group for no reason. `beginPass` now
-// sets everything invariant ONCE per frame; `drawRange` issues only the two
-// things that vary; `endPass` unwinds the VAO/buffer bind so the next pass in
-// `endFrame` (particles, weather, overlay-light, …) starts from a known state.
-// Callers MUST NOT let another pass touch BLEND, the current program, or the
-// bound VAO between `beginPass()` and `endPass()` — see renderer.ts's endFrame
-// for why the group-draw loop is the only safe place to bracket this.
 import vertSrc from "./shaders/sprite.vert.glsl?raw";
 import fragSrc from "./shaders/sprite.frag.glsl?raw";
 import { compileProgram, uniformLocations, setupAttrib, createVao } from "./program";
@@ -68,9 +32,6 @@ const STRIDE_BYTES = FLOATS_PER_INSTANCE * 4;
 
 const INITIAL_CAPACITY = 512;
 
-/** Attribute locations — MUST match the `layout(location = N)` declarations in
- *  shaders/sprite.vert.glsl exactly. Brief 08 does not touch this file, but if a
- *  future pass ever needs to share these locations, they live here. */
 const LOC = {
   pos: 0,
   size: 1,
@@ -168,9 +129,6 @@ export class SpriteBatch {
       gl.deleteBuffer(this.instanceBuffer);
       this.instanceBuffer = this._createInstanceBuffer(newCap);
       this.instanceCapacity = newCap;
-      // The VAO's attribute state was bound against the old buffer object;
-      // drawRange always rebinds the (current) instance buffer + attribs before
-      // drawing, so no extra VAO surgery is needed here — see drawRange below.
     }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
@@ -201,13 +159,9 @@ export class SpriteBatch {
     gl.uniform1f(this.uniforms.u_time_sec, view.timeSec);
     gl.uniform1f(this.uniforms.u_wind_strength, view.windStrength);
 
-    // The sampler always reads texture unit 0; only WHICH texture is bound to
-    // that unit changes per group, and that bind lives in drawRange.
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(this.uniforms.u_atlas, 0);
 
-    // Premultiplied-alpha blend, translated literally from the WebGPU pipeline's
-    // blend descriptor (see file header comment). Identical for every group.
     gl.enable(gl.BLEND);
     gl.blendEquationSeparate(gl.FUNC_ADD, gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

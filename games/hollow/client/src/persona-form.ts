@@ -1,25 +1,3 @@
-/**
- * `persona-form.ts` — PURE form-state <-> `PersonaSeed` mapping for the
- * director's pre-run authoring screen (chunk hollow-11b). No DOM here —
- * `persona-setup-panel.ts` is the DOM layer that reads/writes this state
- * (mirrors `chronicle-format.ts`'s split from `chronicle-panel.ts`).
- *
- * `ArchetypeRowState` mirrors `@hollow/sim-core/persona`'s `ArchetypeEntry`/
- * `GeneOverrides` shape directly (`behavior`/`aptitude`/`appearance`/`lock`)
- * so `buildPersonaSeed` is close to a 1:1 field copy — every gene slider
- * writes into the SAME field `applyPersonaSeed` (hollow-11a, sim-core) reads
- * as an override; a gene never touched by the director stays `undefined` and
- * rolls from the archetype preset's own template + variance, exactly as
- * hollow-11a documents.
- *
- * `randomizeUnlocked` is an AUTHORING-PREVIEW convenience only (see its own
- * doc) — it does not touch, and is not touched by, the sim's own
- * deterministic unlocked-gene roll (`sim.personaRng`, hollow-11a's
- * `apply.ts`). It's plain client UI code, not sim code, so using `Math.random`
- * as its default source is fine (CLAUDE.md's "never `Math.random()`" rule is
- * about sim-core tick determinism, not authoring-screen preview widgets) —
- * every call site can still inject a deterministic source for tests.
- */
 import {
   BEHAVIOR_GENES,
   APTITUDE_SKILLS,
@@ -38,11 +16,6 @@ import {
 } from "@hollow/sim-core/components";
 import { ARCHETYPE_PRESETS, type PersonaSeed, type ArchetypeEntry, type GeneOverrides } from "@hollow/sim-core/persona";
 
-/** One authoring row: `count` founders of `preset`, plus whatever gene
- *  sliders the director has explicitly touched (`behavior`/`aptitude`/
- *  `appearance`) and which gene names are locked (`lock` — a `BehaviorGene`/
- *  `AptitudeSkill`, or the literal appearance keys `"height"`/`"build"`/
- *  `"skinTone"`/`"hairTone"`, matching `GeneOverrides.lock`'s contract). */
 export interface ArchetypeRowState {
   readonly preset: string;
   readonly count: number;
@@ -68,9 +41,6 @@ export interface PersonaFormState {
   readonly materialNodeRegenPerTick?: number;
 }
 
-/** Same deterministic-seed convention as every other Hollow entry point
- *  (main.ts's old constant) — just a starting point the director can edit,
- *  never itself a source of nondeterminism. */
 export const DEFAULT_PERSONA_SEED_VALUE = 0x1a1100;
 const DEFAULT_ROW_COUNT = 8;
 
@@ -78,9 +48,6 @@ export function emptyArchetypeRow(preset: string, count = 0): ArchetypeRowState 
   return { preset, count, behavior: {}, aptitude: {}, appearance: {}, lock: [] };
 }
 
-/** One row per built-in preset (`ARCHETYPE_PRESETS`' own key order), each
- *  seeded with `DEFAULT_ROW_COUNT` founders (5 presets * 8 = 40, matching
- *  economy/constants.ts's `DEFAULT_POPULATION`) and no overrides/locks. */
 export function defaultPersonaFormState(): PersonaFormState {
   return {
     seed: DEFAULT_PERSONA_SEED_VALUE,
@@ -138,13 +105,6 @@ function pick<T>(rand: () => number, arr: readonly T[]): T {
   return arr[idx] as T;
 }
 
-/**
- * Rolls every UNLOCKED gene slider to a fresh random value in its valid
- * range — an authoring-preview convenience (see this module's header).
- * Locked genes' current values (or absence — an untouched locked slider
- * stays untouched, same as `apply.ts`'s `lockedValue` falling back to the
- * preset template) are left exactly as they were.
- */
 export function randomizeUnlocked(row: ArchetypeRowState, rand: () => number = Math.random): ArchetypeRowState {
   const locked = new Set(row.lock);
 
@@ -187,14 +147,6 @@ function rowOverrides(row: ArchetypeRowState): GeneOverrides | undefined {
   };
 }
 
-/**
- * Builds a `PersonaSeed` from the authoring form. PURE, unit-tested — the
- * only thing `persona-setup-panel.ts`'s "Start" button calls before posting
- * to the worker. Rows with `count <= 0` are dropped entirely (never sent as
- * a zero-count archetype entry — `expandArchetypes`, sim-core, would just
- * loop zero times anyway, but dropping them keeps the wire payload small and
- * the round-trip through `encodeRunDescriptor` shorter).
- */
 export function buildPersonaSeed(form: PersonaFormState): PersonaSeed {
   const archetypes: ArchetypeEntry[] = form.archetypes
     .filter((row) => row.count > 0)

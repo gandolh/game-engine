@@ -14,7 +14,7 @@ describe("OccupancyGrid", () => {
     expect(occ.isOccupied(3, 3)).toBe(true);
     expect(occ.isOccupied(2, 4)).toBe(true);
     expect(occ.isOccupied(3, 4)).toBe(true);
-    expect(occ.isOccupied(4, 3)).toBe(false); // adjacent
+    expect(occ.isOccupied(4, 3)).toBe(false);
   });
 
   it("remove clears footprint tiles", () => {
@@ -64,22 +64,22 @@ describe("rebuildWalkable", () => {
     const occ = new OccupancyGrid(4, 4);
     occ.apply({ x: 1, y: 1, w: 2, h: 2 });
     const walkable = rebuildWalkable(4, 4, occ, () => true);
-    expect(walkable[1 * 4 + 1]).toBe(0); // occupied
-    expect(walkable[0 * 4 + 0]).toBe(1); // free grass
+    expect(walkable[1 * 4 + 1]).toBe(0);
+    expect(walkable[0 * 4 + 0]).toBe(1);
   });
 
   it("non-walkable terrain is blocked regardless of occupancy", () => {
     const occ = new OccupancyGrid(4, 4);
     const walkable = rebuildWalkable(4, 4, occ, (tx) => tx !== 2);
-    expect(walkable[0 * 4 + 2]).toBe(0); // water column
-    expect(walkable[0 * 4 + 0]).toBe(1); // grass
+    expect(walkable[0 * 4 + 2]).toBe(0);
+    expect(walkable[0 * 4 + 0]).toBe(1);
   });
 });
 
 describe("patchWalkable (audit-10: in-place footprint patch)", () => {
   it("patches only the footprint's cells, leaving the rest of the buffer untouched", () => {
     const occ = new OccupancyGrid(6, 6);
-    const walkable = rebuildWalkable(6, 6, occ, () => true); // all walkable initially
+    const walkable = rebuildWalkable(6, 6, occ, () => true);
     const before = Array.from(walkable);
 
     occ.apply({ x: 2, y: 2, w: 2, h: 2 });
@@ -90,9 +90,9 @@ describe("patchWalkable (audit-10: in-place footprint patch)", () => {
         const idx = ty * 6 + tx;
         const inFootprint = tx >= 2 && tx < 4 && ty >= 2 && ty < 4;
         if (inFootprint) {
-          expect(walkable[idx]).toBe(0); // now occupied
+          expect(walkable[idx]).toBe(0);
         } else {
-          expect(walkable[idx]).toBe(before[idx]); // untouched
+          expect(walkable[idx]).toBe(before[idx]);
         }
       }
     }

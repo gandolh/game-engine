@@ -1,9 +1,3 @@
-/**
- * The swatch table for MateQuest's combat creatures (corpus brief 12). A recipe character names a `MATE_PAL`
- * role; `MATE_ROLES` holds the roles the creatures use, with `MATE_PAL`'s values (Resurrect-64 colours).
- * The client's `sprites.test.ts` pins every value to its `MATE_PAL` role, and the cook checks them against
- * Resurrect-64, so neither can drift.
- */
 export const MATE_ROLES = {
   bark: "#45293f",
   black: "#2e222f",
@@ -36,7 +30,6 @@ export const MATE_ROLES = {
 
 export type MateRole = keyof typeof MATE_ROLES;
 
-/** Recipe character → the role it paints. `.` is transparent. */
 export const CHAR_ROLE: Readonly<Record<string, MateRole>> = {
   B: "bark",
   k: "black",
@@ -71,6 +64,5 @@ function rgba(hex: string): [number, number, number, number] {
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), 255];
 }
 
-/** Character → RGBA, for the cook. */
 export const SWATCH: Record<string, [number, number, number, number]> = { ".": [0, 0, 0, 0] };
 for (const [ch, role] of Object.entries(CHAR_ROLE)) SWATCH[ch] = rgba(MATE_ROLES[role]);

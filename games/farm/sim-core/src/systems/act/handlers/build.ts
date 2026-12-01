@@ -68,7 +68,6 @@ export function handleUpgradeTool(farmer: ActingFarmer, intent: Intention, black
   if (idx >= 0) tools[idx] = { kind: toolKind, tier: nextTier, durability: nextTier === "stone" ? 150 : 200 };
 }
 
-/** Location-gated to carpentry. Sends an order to CarpenterSystem; fulfillment is async. */
 export function handleCommissionBuild(
   farmer: ActingFarmer,
   intent: Intention,
@@ -82,11 +81,10 @@ export function handleCommissionBuild(
   const kind = intent.data.kind as import("../../../components").DecorationKind;
   const recipe = DECORATION_RECIPE[kind];
   if (!recipe) return;
-  if (!farmer.resources || farmer.resources.wood < recipe.woodCost) return; // carpenter re-validates authoritatively
+  if (!farmer.resources || farmer.resources.wood < recipe.woodCost) return;
   sendBusMessage(bus, PERFORMATIVE.REQUEST, ONT_COMMISSION.BUILD, farmer.id, carpenterId, { kind }, tick);
 }
 
-/** Same-day AP boost (pure, no RNG). Location-gated to village. Clamped to maxApForDay+HELPER_AP_MARGIN. */
 export function handleHireHelp(farmer: ActingFarmer, day: number): void {
   if (farmer.farmer?.currentRegion !== "village") return;
   if (farmer.farmer.helperHiredDay === day) return;
@@ -95,11 +93,10 @@ export function handleHireHelp(farmer: ActingFarmer, day: number): void {
   farmer.inventory.gold -= HIRE_HELP_GOLD_COST;
   const ceiling = maxApForDay(day) + HELPER_AP_MARGIN;
   farmer.ap.current = Math.min(farmer.ap.current + HELPER_AP_BOOST, ceiling);
-  if (farmer.ap.current > farmer.ap.max) farmer.ap.max = farmer.ap.current; // preserve current ≤ max
+  if (farmer.ap.current > farmer.ap.max) farmer.ap.max = farmer.ap.current;
   farmer.farmer.helperHiredDay = day;
 }
 
-/** Build a coop/barn at carpentry. Pen tile placed on an interior tile to avoid trapping the farmer. */
 export function handleBuildPen(farmer: ActingFarmer, intent: Intention, world: World<GameEntity>): void {
   if (farmer.farmer?.currentRegion !== "carpentry") return;
   if (farmer.id === undefined || !farmer.farmer?.homeRegion) return;
@@ -107,7 +104,6 @@ export function handleBuildPen(farmer: ActingFarmer, intent: Intention, world: W
   const animalKind = intent.data.animal as AnimalKind;
   const recipe = PEN_BUILD_COST[penKind];
   if (!recipe) return;
-  // Wood is an optional discount, not a hard gate.
   const res = farmer.resources;
   const useWood = !!res && res.wood >= recipe.woodCost;
   const goldDue = useWood ? recipe.goldCost - recipe.goldDiscount : recipe.goldCost;
@@ -124,8 +120,6 @@ export function handleBuildPen(farmer: ActingFarmer, intent: Intention, world: W
   }
   if (alreadyHas) return;
 
-  // Pens live on the farm's neighbouring RANCH island (the farmer crosses the bridge
-  // to tend/collect). Fall back to the home farm if a farm somehow has no ranch.
   const homeRegion = farmer.farmer.homeRegion;
   const penRegion = ranchForFarm(homeRegion) ?? homeRegion;
   const regionDef = REGIONS.find((r) => r.id === penRegion);
@@ -148,7 +142,6 @@ export function handleBuildPen(farmer: ActingFarmer, intent: Intention, world: W
     if (e.orchardTree.regionId === penRegion) usedTiles.add(`${e.orchardTree.tileX},${e.orchardTree.tileY}`);
   }
 
-  // SOLID tile — must be interior (one in from every bound) to avoid severing the only walkable exit.
   usedTiles.add(`${farmer.transform?.x},${farmer.transform?.y}`);
   let placed = false;
   const b = regionDef.bounds;
@@ -159,7 +152,7 @@ export function handleBuildPen(farmer: ActingFarmer, intent: Intention, world: W
   outer: for (let ty = innerMinY; ty <= innerMaxY; ty++) {
     for (let tx = innerMinX; tx <= innerMaxX; tx++) {
       if (usedTiles.has(`${tx},${ty}`)) continue;
-      if (!regionMaskAt(regionDef, tx, ty)) continue; // organic mask: skip carved-out ocean tiles
+      if (!regionMaskAt(regionDef, tx, ty)) continue;
       const frame = penKind === "coop" ? "structure/coop" : "structure/barn";
       world.spawn({
         transform: { x: tx, y: ty, prevX: tx, prevY: ty, rotation: 0 },
@@ -186,12 +179,10 @@ export function handleBuildPen(farmer: ActingFarmer, intent: Intention, world: W
   if (!placed) return;
 }
 
-/** Build a greenhouse at carpentry. Wood+stone are optional discount. One per farmer. Spawns SOLID entity + season-immune plots. */
 export function handleBuildGreenhouse(farmer: ActingFarmer, _intent: Intention, world: World<GameEntity>): void {
   if (farmer.farmer?.currentRegion !== "carpentry") return;
   if (farmer.id === undefined || !farmer.farmer?.homeRegion) return;
 
-  // Already has a greenhouse? One per farmer.
   for (const g of world.query("greenhouse")) {
     if (g.greenhouse.ownerId === farmer.id) return;
   }
@@ -229,7 +220,6 @@ export function handleBuildGreenhouse(farmer: ActingFarmer, _intent: Intention, 
   }
   usedTiles.add(`${farmer.transform?.x},${farmer.transform?.y}`);
 
-  // Interior tile (one in from every bound) — same SOLID-tile safety as pens.
   const b = regionDef.bounds;
   const innerMinX = Math.min(b.minX + 1, b.maxX);
   const innerMaxX = Math.max(b.maxX - 1, b.minX);
@@ -240,7 +230,7 @@ export function handleBuildGreenhouse(farmer: ActingFarmer, _intent: Intention, 
   outer: for (let ty = innerMinY; ty <= innerMaxY; ty++) {
     for (let tx = innerMinX; tx <= innerMaxX; tx++) {
       if (usedTiles.has(`${tx},${ty}`)) continue;
-      if (!regionMaskAt(regionDef, tx, ty)) continue; // organic mask: skip carved ocean
+      if (!regionMaskAt(regionDef, tx, ty)) continue;
       structTile = { x: tx, y: ty };
       break outer;
     }
@@ -252,7 +242,7 @@ export function handleBuildGreenhouse(farmer: ActingFarmer, _intent: Intention, 
   plot: for (let ty = innerMinY; ty <= innerMaxY; ty++) {
     for (let tx = innerMinX; tx <= innerMaxX; tx++) {
       if (usedTiles.has(`${tx},${ty}`)) continue;
-      if (!regionMaskAt(regionDef, tx, ty)) continue; // organic mask: skip carved ocean
+      if (!regionMaskAt(regionDef, tx, ty)) continue;
       plotTiles.push({ x: tx, y: ty });
       usedTiles.add(`${tx},${ty}`);
       if (plotTiles.length >= GREENHOUSE_PLOT_COUNT) break plot;
@@ -287,7 +277,6 @@ export function handleBuildGreenhouse(farmer: ActingFarmer, _intent: Intention, 
   }
 }
 
-/** Buy an animal; sold at village or carpentry. Requires matching pen. */
 export function handleBuyAnimal(farmer: ActingFarmer, intent: Intention, world: World<GameEntity>): void {
   const region = farmer.farmer?.currentRegion;
   if (region !== "village" && region !== "carpentry") return;
@@ -309,7 +298,6 @@ export function handleBuyAnimal(farmer: ActingFarmer, intent: Intention, world: 
   penEntity.pen.count += 1;
 }
 
-/** Set fedToday and boost care for the matching pen. */
 export function handleTend(farmer: ActingFarmer, intent: Intention, world: World<GameEntity>): void {
   if (farmer.id === undefined) return;
   const penKind = intent.data.penKind as ("coop" | "barn") | undefined;
@@ -323,16 +311,12 @@ export function handleTend(farmer: ActingFarmer, intent: Intention, world: World
   }
   if (!penEntity) return;
 
-  // Pens live on the farm's ranch island: the farmer must be ON the pen's region to
-  // tend it (deliberateTendPens queues the bridge-crossing travel first). No-op when
-  // not there yet — care decays until the farmer actually crosses over.
   if (farmer.farmer?.currentRegion !== penEntity.pen.regionId) return;
 
   penEntity.pen.fedToday = true;
   penEntity.pen.care = Math.min(1, penEntity.pen.care + CARE_TEND_BOOST);
 }
 
-/** Plant a fruit tree on a free farm tile. */
 export function handlePlantTree(farmer: ActingFarmer, intent: Intention, world: World<GameEntity>): void {
   if (farmer.id === undefined || !farmer.farmer?.homeRegion) return;
   const fruitKind = intent.data.kind as FruitKind;
@@ -369,7 +353,6 @@ export function handlePlantTree(farmer: ActingFarmer, intent: Intention, world: 
   });
 }
 
-/** Harvest ready fruit from the target (or first ready) mature orchard tree. */
 export function handleHarvestFruit(farmer: ActingFarmer, intent: Intention, world: World<GameEntity>): void {
   if (farmer.id === undefined) return;
   const tileX = intent.data.tileX as number | undefined;

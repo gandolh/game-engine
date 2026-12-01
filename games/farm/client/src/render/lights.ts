@@ -2,7 +2,6 @@ import { LIGHT_EMITTERS, emitterPx, type LightEmitter } from "@farm/sim-core/ren
 import { rgbOf, TILE } from "@engine/core/render";
 import type { LightOverlay, LightPool } from "@engine/core/render";
 
-/** One emitter's fixed light: position, radius and the palette-role colour (0..1). */
 interface Glow {
   cx: number;
   cy: number;
@@ -22,7 +21,6 @@ const INTENSITY: readonly number[] = LIGHT_EMITTERS.map((e) => e.intensity);
 
 const NIGHT_GATE = 0.12;
 
-// Reused every frame: one pool object per emitter, and the list the renderer reads.
 const POOLS: LightPool[] = GLOWS.map((g) => ({
   cx: g.cx,
   cy: g.cy,
@@ -34,11 +32,6 @@ const POOLS: LightPool[] = GLOWS.map((g) => ({
 }));
 const OVERLAY = { pools: POOLS, count: 0 };
 
-/**
- * The night light pools for this frame, or `undefined` by day (at or below the night gate). Pools
- * outside `view` are left out. The peak alpha is the emitter's intensity scaled by how deep the night
- * is. The returned object is reused across frames, so a caller must use it before the next call.
- */
 export function makeLightOverlay(
   nightness: number,
   view?: { left: number; right: number; top: number; bottom: number },
@@ -63,7 +56,6 @@ export function makeLightOverlay(
     const peak = intensity * night;
     if (peak <= 0.001) continue;
 
-    // Slots [0, count) are rewritten in order; a pool object is never shared between two slots.
     pool.cx = glow.cx;
     pool.cy = glow.cy;
     pool.radius = r;

@@ -1,28 +1,9 @@
-/**
- * Farm Valley diegetic HUD — in-world signage panels rendered IN-CANVAS via `@engine/ui`.
- *
- * The reinvention half of "render all Farm UI in-canvas" (todo decision #7: "observer data =
- * hybrid diegetic + summon"): rather than only living in fixed screen-corner boxes, key readouts
- * get an in-world HOME attached to a physical structure the world already spawns —
- *  - the **notice-board** (`structure/notice-board` at `NOTICE_BOARD_TILE`) shows the latest events,
- *  - the **standings post** (the auction podium at `AUCTION_PODIUM_TILE`) shows the day/time + the
- *    current top-3 standings.
- * The host anchors each panel over its structure every frame (world → canvas CSS px via
- * `worldToCanvasCss`) so they track as the camera pans, and can also SUMMON them to screen-centre
- * on a key press (the render loop draws them centred instead of world-anchored while summoned).
- *
- * These are compact READOUTS — the full observer panel / leaderboard remain for detail. No new sim
- * state: data comes from the existing event feed + leaderboard snapshots (decision #8).
- *
- * EDG32-only: every colour is an `EDG.*` constant.
- */
 import { EDG } from "@engine/core";
 import { label, panel } from "@engine/ui";
 import type { ContainerNode, LabelNode } from "@engine/ui";
 import type { EventFeedRow } from "./event-feed";
 import type { LeaderboardRow } from "./leaderboard";
 
-/** How many recent events / top standings the compact diegetic readouts show. */
 const NOTICE_LINES = 4;
 const STANDINGS_LINES = 3;
 
@@ -35,7 +16,6 @@ export interface StandingsPostState {
   rows: readonly LeaderboardRow[];
 }
 
-/** A retained diegetic readout: its root plus refresh(). */
 interface DiegeticPanel<S> {
   readonly root: ContainerNode;
   refresh(state: S): boolean;
@@ -50,7 +30,6 @@ function setText(lbl: LabelNode, text: string): boolean {
   return true;
 }
 
-/** Build the notice-board readout: a titled card listing the most recent events (newest first). */
 export function createNoticeBoard(): NoticeBoard {
   const title = label("Notice Board", { color: EDG.tan });
   const lines: LabelNode[] = [];
@@ -62,7 +41,6 @@ export function createNoticeBoard(): NoticeBoard {
 
   function refresh(state: NoticeBoardState): boolean {
     changed = false;
-    // Newest first, matching the event feed's own ordering.
     const recent = state.events.slice(-NOTICE_LINES).reverse();
     for (let i = 0; i < NOTICE_LINES; i++) {
       const row = recent[i];
@@ -80,7 +58,6 @@ export function createNoticeBoard(): NoticeBoard {
   return { root, refresh };
 }
 
-/** Build the standings post readout: day/time header + the current top-3 by total value. */
 export function createStandingsPost(): StandingsPost {
   const header = label("", { color: EDG.silver });
   const rows: LabelNode[] = [];

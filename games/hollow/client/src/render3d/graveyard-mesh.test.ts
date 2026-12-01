@@ -31,18 +31,12 @@ describe("buildGraveyardMesh", () => {
 
   it("is centered near the tile's local origin (so translating to a tile center places it correctly)", () => {
     const bounds = boundsOf(buildGraveyardMesh());
-    // The fence posts are symmetric around x=0/y=0; the headstone cluster is
-    // hand-offset a bit — generous tolerance, just guards against an
-    // accidental large one-sided offset (same tolerance hearth-mesh.test.ts
-    // uses for its own hand-offset flame cluster).
     expect(Math.abs(bounds.min[0] + bounds.max[0])).toBeLessThan(1);
     expect(Math.abs(bounds.min[1] + bounds.max[1])).toBeLessThan(1);
   });
 
   it("encloses the headstone cluster within the fence's footprint", () => {
     const bounds = boundsOf(buildGraveyardMesh());
-    // The fence posts sit at +/-FENCE_HALF_EXTENT (1.1); the whole structure's
-    // footprint should not blow past a bit beyond that (post half-width).
     expect(bounds.max[0]).toBeLessThan(1.3);
     expect(bounds.min[0]).toBeGreaterThan(-1.3);
   });

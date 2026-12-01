@@ -2,20 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount, unmount } from "./os-entry";
 import { mountHollow } from "./mount";
 
-/**
- * The marketplace contract (imbatranimOS `marketplace/README.md`): `unmount`
- * must stop everything `mount` started. A desktop window is closed and
- * reopened in the same page, so anything left running is left running once
- * per reopen — a sim worker still ticking, a frame loop still drawing into a
- * detached canvas.
- *
- * jsdom has no Worker and no WebGL2. The Worker is faked so its `terminate`
- * can be counted; WebGL2 is simply absent, so the scene takes its
- * renderer-unavailable path, which is a real path and leaves the overlay frame
- * loop as the one loop to stop. The GL-context release is `HollowApp.dispose`'s
- * and is checked in a real browser (see the corpus log for the walk).
- */
-
 class FakeWorker {
   static instances: FakeWorker[] = [];
   readonly posted: unknown[] = [];
@@ -30,7 +16,6 @@ class FakeWorker {
   removeEventListener(): void {}
 }
 
-/** Pending frame callbacks by handle, so a test can see what is still scheduled. */
 const frames = new Map<number, FrameRequestCallback>();
 let nextFrame = 1;
 
@@ -46,7 +31,6 @@ beforeEach(() => {
   vi.stubGlobal("cancelAnimationFrame", (handle: number) => {
     frames.delete(handle);
   });
-  // jsdom logs "not implemented" for canvas contexts; the absence is the point.
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -71,8 +55,6 @@ describe("Hollow's marketplace mount/unmount", () => {
     expect(container.children).toHaveLength(1);
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toBe("hollow-root");
-    // The stylesheet travels inside the root. Vitest does not process CSS, so
-    // its text is empty here; the built module carries it.
     expect(root.querySelector("style")).not.toBeNull();
     expect(root.querySelector("canvas.hollow-scene")).not.toBeNull();
     expect(document.body.getAttribute("style")).toBeNull();

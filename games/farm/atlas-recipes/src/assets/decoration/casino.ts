@@ -1,6 +1,3 @@
-// Drawn by sprite-gen's pixel-draw and imported from its grid.txt by recipe-import (corpus brief 13).
-// Touched up for brief 33: the drawing used EDG32's #ff0044, which Farm's swatch table has no key for, on the spire's
-// tip and the red stripes of the crown and the lower band; mapped to Farm's red (`R`, #e43b44), its nearest swatch.
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {

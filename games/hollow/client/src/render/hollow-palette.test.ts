@@ -3,16 +3,6 @@ import { EDG } from "@engine/core";
 import { APOLLO as ENGINE_APOLLO } from "@engine/core/render";
 import { APOLLO, APOLLO_SET, HOLLOW_PAL, nearestApollo } from "./hollow-palette";
 
-// sweep-02: this file used to pin the module's own hand-copied APOLLO to a
-// CANONICAL_APOLLO literal (the same 46 hexes copied a fourth time), to catch
-// this module drifting from the engine-side scan list and from Citadel's own
-// copy. That copy is gone — hollow-palette.ts now imports APOLLO from
-// @engine/core/render (the SAME list Citadel imports), so there is nothing
-// left for this module to drift FROM. What still needs a colocated test (the
-// engine cannot import a game) is that HOLLOW_PAL's own role values stay
-// valid Apollo members — see below.
-
-// Perceived luminance (Rec. 601) — used to assert shading ramps never invert.
 function lum(hex: string): number {
   const n = parseInt(hex.slice(1), 16);
   const r = (n >> 16) & 0xff;

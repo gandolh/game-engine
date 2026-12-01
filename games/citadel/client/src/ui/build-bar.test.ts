@@ -1,9 +1,3 @@
-/**
- * Tests for the in-canvas build bar (build-bar.ts). Exercises the @engine/ui widget tree
- * (a button per toolbar entry), the click→action wiring (selectBuild / setTool), the
- * per-frame state binding (selected→active, tier-locked/unaffordable→disabled, change
- * reporting), and the hover-info text. No real surface — we assert the retained tree.
- */
 import { describe, it, expect } from "vitest";
 import type { ButtonNode, UINode } from "@engine/ui";
 import { createBuildBar, type BuildBarState, type BuildTool } from "./build-bar";
@@ -55,9 +49,9 @@ describe("createBuildBar — tree + wiring", () => {
   it("a build button calls selectBuild(type); a tool button calls setTool(mode)", () => {
     const { bar, builds, tools } = makeBar();
     byLabel(bar.root, "House").onActivate?.();
-    byLabel(bar.root, "Hall").onActivate?.(); // town-hall
+    byLabel(bar.root, "Hall").onActivate?.();
     byLabel(bar.root, "Road").onActivate?.();
-    byLabel(bar.root, "Cancel").onActivate?.(); // → "none"
+    byLabel(bar.root, "Cancel").onActivate?.();
     expect(builds).toEqual(["house", "town-hall"]);
     expect(tools).toEqual(["road", "none"]);
   });
@@ -79,13 +73,13 @@ describe("createBuildBar — per-frame state", () => {
     bar.refresh(state({ mode: "road" }));
     expect(byLabel(bar.root, "Road").state).toBe("active");
     bar.refresh(state({ mode: "none" }));
-    expect(byLabel(bar.root, "Cancel").state).toBe("active"); // "none" ⇒ Cancel reads active
+    expect(byLabel(bar.root, "Cancel").state).toBe("active");
   });
 
   it("disables tier-locked builds until the tier is reached", () => {
     const { bar } = makeBar();
     bar.refresh(state({ peakTier: "Hamlet" }));
-    expect(byLabel(bar.root, "Keep").state).toBe("disabled"); // keep needs Town
+    expect(byLabel(bar.root, "Keep").state).toBe("disabled");
     bar.refresh(state({ peakTier: "Town" }));
     expect(byLabel(bar.root, "Keep").state).not.toBe("disabled");
   });
@@ -93,7 +87,7 @@ describe("createBuildBar — per-frame state", () => {
   it("disables unaffordable builds when build costs are on, re-enables as the stockpile grows", () => {
     const { bar } = makeBar();
     bar.refresh(state({ chargeBuildCost: true, stockpiles: { wood: 0 } }));
-    expect(byLabel(bar.root, "House").state).toBe("disabled"); // house costs 4 wood
+    expect(byLabel(bar.root, "House").state).toBe("disabled");
     bar.refresh(state({ chargeBuildCost: true, stockpiles: { wood: 40 } }));
     expect(byLabel(bar.root, "House").state).toBe("normal");
   });
@@ -101,8 +95,8 @@ describe("createBuildBar — per-frame state", () => {
   it("refresh reports whether any button state changed (for gating the a11y reconcile)", () => {
     const { bar } = makeBar();
     expect(bar.refresh(state({ mode: "place", selectedType: "farm" }))).toBe(true);
-    expect(bar.refresh(state({ mode: "place", selectedType: "farm" }))).toBe(false); // no change
-    expect(bar.refresh(state({ mode: "place", selectedType: "mill" }))).toBe(true); // moved
+    expect(bar.refresh(state({ mode: "place", selectedType: "farm" }))).toBe(false);
+    expect(bar.refresh(state({ mode: "place", selectedType: "mill" }))).toBe(true);
   });
 });
 

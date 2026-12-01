@@ -152,27 +152,6 @@ export class AuctionSystem implements System {
       case "vickrey":
       case "fpsb": {
         if (tick >= a.cfp.closesAtTick) return false;
-        // ONE LIVE BID PER BIDDER, and a re-bid REPLACES the previous one (audit-38).
-        //
-        // WHY DEDUPE AT ALL: the auction window is `round(ticksPerDay * 1.5)` — longer than a
-        // day — the `openAuction` belief survives until `closesAtTick`, and the intention queue
-        // is rebuilt every deliberation, so `bean-valuation.ts` re-queues an `auction-bid` on
-        // every pass. Re-bidding is the NORMAL behaviour of the agent layer, not an abuse, and
-        // the auction is what has to tolerate it. With duplicates in the array,
-        // `resolveVickrey`'s second-price ladder could take the clearing price from the
-        // winner's OWN second bid — the comment there says "the next COMPETING bid", and this
-        // is what makes that word true of the data instead of true of one reader.
-        //
-        // WHY REPLACE RATHER THAN REJECT: each bid is that deliberation's freshly computed
-        // valuation, so the newest one is the farmer's CURRENT willingness to pay — a farmer
-        // whose gold dropped between deliberations should not stay bound to a stale higher
-        // offer. (Solvency is separately re-checked against live gold at resolve time by
-        // `canAfford`.) Rejecting would instead pin the earliest, stalest number.
-        //
-        // The replacement is IN PLACE, so array position stays first-bid order: that keeps
-        // `uniqueParticipants` stable and leaves `compareSealedBids`' total order — which is
-        // determinism-load-bearing — reading a single, well-defined record per bidder.
-        // `tickReceived` moves with the amount: the live bid is the new one, in full.
         const existing = a.bids.findIndex((b) => b.bidderId === bid.bidderId);
         const record = { bidderId: bid.bidderId, amount: bid.amount, tickReceived: tick };
         if (existing >= 0) a.bids[existing] = record;
@@ -225,17 +204,6 @@ export class AuctionSystem implements System {
     this.submitBid({ auctionId: body.auctionId, bidderId, amount: body.amount }, ctx.tick);
   }
 
-  // Settlement solvency. The shopkeeper credits the named winner and, when the
-  // winner cannot pay, retains the AUCTION_RESULT and retries it across ticks —
-  // which loops forever for a bidder who bids more than they will ever hold.
-  // We fix this on the auction side by awarding to the highest bidder that can
-  // actually pay (the runner-up ladder for sealed-bid auctions), rather than
-  // escrowing gold at bid time — escrow would have to reach into farmer
-  // inventory on every bid AND duplicate the shopkeeper's gold accounting,
-  // which is far more invasive and races the shopkeeper's own debit. A bidder
-  // whose entity/inventory cannot be read is ASSUMED solvent, so this only
-  // changes the pathological insolvent-winner case and leaves every other
-  // outcome (and its determinism baseline) untouched.
   private canAfford(bidderId: number, price: number): boolean {
     const bidder = findById(this.world, bidderId, "farmer", "inventory");
     if (!bidder || !bidder.inventory) return true;
@@ -247,14 +215,9 @@ export class AuctionSystem implements System {
     const participants = uniqueParticipants(a.bids.map((b) => b.bidderId));
     const sorted = a.bids.slice().sort(compareSealedBids);
 
-    // Walk the ranked bids top-down; award to the first bidder that clears the
-    // reserve AND can pay the second price. A provably-insolvent leader is
-    // passed over to the runner-up, then down the ladder — never retried. The
-    // second price is the next competing bid below the candidate (max'd with
-    // the reserve); a defaulting higher bidder is dropped, not carried forward.
     for (let i = 0; i < sorted.length; i++) {
       const cand = sorted[i]!;
-      if (cand.amount < a.cfp.reservePrice) break; // sorted desc → nothing below clears reserve
+      if (cand.amount < a.cfp.reservePrice) break;
       const next = sorted[i + 1];
       const paid = next ? Math.max(next.amount, a.cfp.reservePrice) : a.cfp.reservePrice;
       if (!this.canAfford(cand.bidderId, paid)) continue;
@@ -288,12 +251,9 @@ export class AuctionSystem implements System {
     const participants = uniqueParticipants(a.bids.map((b) => b.bidderId));
     const sorted = a.bids.slice().sort(compareSealedBids);
 
-    // Same runner-up ladder as Vickrey; in a first-price auction each bidder
-    // pays their OWN bid, so an insolvent leader hands off to the next bidder
-    // at that bidder's (lower) price.
     for (let i = 0; i < sorted.length; i++) {
       const cand = sorted[i]!;
-      if (cand.amount < a.cfp.reservePrice) break; // sorted desc → nothing below clears reserve
+      if (cand.amount < a.cfp.reservePrice) break;
       if (!this.canAfford(cand.bidderId, cand.amount)) continue;
       this.broadcastResult(
         a.cfp.auctionId,
@@ -323,9 +283,6 @@ export class AuctionSystem implements System {
   private resolveDutch(a: DutchState, ctx: SimContext): void {
     a.resolved = true;
     const participants = Array.from(a.participants);
-    // Clock auctions record only the single accepter — there is no ranked
-    // runner-up to fall back to — so a provably-insolvent winner voids the sale
-    // (no winner) rather than looping settlement forever.
     if (a.winner === null || !this.canAfford(a.winner.bidderId, a.winner.paidPrice)) {
       this.broadcastResult(
         a.cfp.auctionId,
@@ -360,8 +317,6 @@ export class AuctionSystem implements System {
   private resolveEnglish(a: EnglishState, ctx: SimContext): void {
     a.resolved = true;
     const participants = Array.from(a.participants);
-    // Only the current leader is retained (no ranked runner-up), so a
-    // provably-insolvent leader voids the sale rather than looping settlement.
     if (a.leader === null || !this.canAfford(a.leader.bidderId, a.leader.paidPrice)) {
       this.broadcastResult(
         a.cfp.auctionId,

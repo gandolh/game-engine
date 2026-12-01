@@ -45,7 +45,7 @@ describe("loadPatchedImage", () => {
     expect(image.manifest.patches).toHaveLength(2);
     expect(fetched).toEqual(["/game/painted/patches.json"]);
     expect(image.produce(1, { originX: 32, originY: 0, width: 32, height: 32 })).toBeNull();
-    expect(image.produce(1, { originX: 32, originY: 0, width: 32, height: 32 })).toBeNull(); // no second fetch
+    expect(image.produce(1, { originX: 32, originY: 0, width: 32, height: 32 })).toBeNull();
     await flush();
     expect(fetched).toEqual(["/game/painted/patches.json", "/game/painted/patch-1-0.png"]);
     expect(image.produce(1, { originX: 32, originY: 0, width: 32, height: 32 })).not.toBeNull();
@@ -59,10 +59,10 @@ describe("loadPatchedImage", () => {
     image.release?.(0);
     expect(closed).toEqual([0]);
     image.produce(1, { originX: 32, originY: 0, width: 32, height: 32 });
-    image.release?.(1); // in flight
+    image.release?.(1);
     await flush();
     expect(closed).toEqual([0, 1]);
-    expect(image.produce(1, { originX: 32, originY: 0, width: 32, height: 32 })).toBeNull(); // fetched again
+    expect(image.produce(1, { originX: 32, originY: 0, width: 32, height: 32 })).toBeNull();
   });
 
   it("names a bad manifest", async () => {

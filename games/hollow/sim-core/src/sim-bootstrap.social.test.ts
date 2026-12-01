@@ -1,15 +1,3 @@
-/**
- * Full-sim-level tests for chunk hollow-06a's social-verb wiring, driven
- * through the REAL `bootstrapHollowSim` loop (mirrors
- * sim-bootstrap.family.test.ts's rationale: hand-built harnesses in
- * social/*.test.ts prove each system in isolation; these prove END-TO-END
- * wiring — scheduler order, options threading, and interaction with
- * hollow-05's lifecycle system). Intentions are injected directly (this
- * dispatch does NOT touch deliberation — see the brief) by forcing an
- * agent's `fsm.current` to `"ACT"` with the desired intention as its queue,
- * which keeps `HollowDeliberateSystem` (which only re-plans `"PERCEIVE"`-
- * state agents) from immediately overwriting it.
- */
 import { describe, it, expect } from "vitest";
 import { enterState } from "@engine/core";
 import { bootstrapHollowSim, type HollowSimOptions, type BootedHollowSim } from "./sim-bootstrap";
@@ -25,10 +13,6 @@ function findAgent(sim: BootedHollowSim, id: number): Agent {
   throw new Error(`agent ${id} not found`);
 }
 
-/** Forces `actorId`'s next-tick ACT to execute exactly `intention` by
- *  setting `fsm.current: "ACT"` (so HollowDeliberateSystem, which only
- *  re-plans "PERCEIVE"-state agents, leaves it alone) with `intention` as
- *  the sole queued item. */
 function forceIntention(
   sim: BootedHollowSim,
   actorId: number,
@@ -53,8 +37,6 @@ describe("social verbs emerge correctly through the real bootstrapHollowSim sche
     forceIntention(sim, attackerId!, { kind: "attack", data: { targetId }, priority: 1 });
     sim.tick();
 
-    // Same-tick death: ACT (attack) runs before LIFECYCLE in the scheduler
-    // order (sim-bootstrap.ts), so the kill lands within this one tick().
     expect(livingIds(sim)).not.toContain(targetId);
     const entry = sim.lineage.all().find((e) => e.id === targetId);
     expect(entry).toBeDefined();
@@ -88,9 +70,6 @@ describe("determinism (chunk hollow-06a's social verbs)", () => {
     const a = bootstrapHollowSim(opts);
     const b = bootstrapHollowSim(opts);
 
-    // Same seed -> identical founding population (ids/positions/genomes),
-    // so the SAME injected workload against the SAME agent ids is valid
-    // for both sims.
     const [id1, id2, id3] = livingIds(a);
     expect(livingIds(b)).toEqual([id1, id2, id3, ...livingIds(b).slice(3)]);
 

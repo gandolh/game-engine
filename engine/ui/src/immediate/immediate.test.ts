@@ -5,10 +5,6 @@ import type { ButtonNode, ContainerNode, LabelNode } from "../widget";
 import { computeLayout } from "../layout";
 import { assertFitsViewport, MIN_VIEWPORT } from "../layout/fits-viewport";
 
-/**
- * A small sample screen: a panel with a title, a count, two buttons, and an extra row that
- * only shows while `open` is true.
- */
 interface Model {
   count: number;
   open: boolean;
@@ -96,7 +92,7 @@ describe("@engine/ui immediate mode", () => {
     const root = sampleScreen(ui, { count: 0, open: false }, log).root;
     expect(root.children).not.toContain(extra);
     sampleScreen(ui, { count: 0, open: false }, log);
-    sampleScreen(ui, { count: 0, open: true }, log); // unseen for 2 frames: kept
+    sampleScreen(ui, { count: 0, open: true }, log);
     expect(ui.node("extra")).toBe(extra);
   });
 
@@ -126,7 +122,7 @@ describe("@engine/ui immediate mode", () => {
       });
     frame(true);
     btn(ui, "b").onActivate?.();
-    frame(false); // evicted here, click dropped with it
+    frame(false);
     frame(true);
     expect(hits).toEqual([]);
   });

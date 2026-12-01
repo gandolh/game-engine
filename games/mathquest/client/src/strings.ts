@@ -1,26 +1,3 @@
-/**
- * MateQuest — centralized user-facing strings. **Romanian is the default language.**
- *
- * M5 slice 2 (corpus/todos/2026-07-23-mathquest-M5-i18n-toggle.md) turns the M1-M4 single RO
- * `STRINGS` object into the LOCKED bilingual seam: a `Strings` interface (the exact pre-slice-2
- * `STRINGS` shape — every plain label + formatter fn), two implementations `STRINGS_RO`
- * (verbatim, unchanged values) and `STRINGS_EN` (a full translation), and `getStrings(locale)` to
- * pick between them (default RO on anything else, mirroring `@mathquest/sim-core`'s
- * `parseLocale`'s "validate-or-default" story).
- *
- * **Screens receive the resolved `Strings` at CONSTRUCTION** (`createCombatScreen(actions,
- * strings)`, etc.) — see each `ui/*-screen.ts` file. `main.ts` owns the current `locale` +
- * `Strings` and REBUILDS every widget screen on a locale toggle (the LOCKED architecture: toggling
- * locale re-inits the whole sim in the new language, so the client's screens must be rebuilt in
- * lockstep — no mixed-locale UI). `ui/map-screen.ts` (custom-drawn, no widget tree) instead reads
- * the current `Strings` each frame, passed into `render(...)`.
- *
- * Generator-produced `prompt`/`teach` text and enemy `name`/`title` (in
- * `@mathquest/sim-core/combat/generators.ts` / `run/enemies.ts`) are localized SIM-SIDE (the LOCKED
- * M5 slice 2 architecture — see `@mathquest/sim-core/i18n.ts`'s module doc) via the sim's own
- * `locale` init option, not through this module — this file covers CLIENT UI chrome only. All
- * Romanian diacritics render (the @engine/ui font carries them, incl. comma-below ș/ț).
- */
 import { masteryTier } from "@mathquest/sim-core";
 import type {
   CombatAction,
@@ -35,14 +12,9 @@ import type {
   TopicMastery,
 } from "@mathquest/sim-core";
 
-/** The exact shape every pre-slice-2 `STRINGS` call site relied on — plain labels + formatter fns.
- * `STRINGS_RO`/`STRINGS_EN` both satisfy this; `getStrings(locale)` returns one of the two. */
 export interface Strings {
   readonly title: string;
 
-  /** The playable hero's proper name (M5 folklore theming, slice 1) — the classic Făt-Frumos of
-   * Romanian folklore. A folklore PROPER NAME, so it stays IDENTICAL in both locales (mirrors
-   * `@mathquest/sim-core/run/enemies.ts`'s "names are the theme, not translated" rule). */
   readonly heroName: string;
 
   readonly actionLabel: Record<CombatAction, string>;
@@ -63,65 +35,32 @@ export interface Strings {
 
   readonly gradeLabel: Record<Grade, string>;
 
-  /** The combat screen's READ-ONLY class line (the fight's difficulty came from the chosen map
-   * node — `ui/map-screen.ts` — not a mid-fight selector). */
   gradeReadout(grade: Grade): string;
 
   turnLabel(turn: number): string;
 
-  /** The PLAYER's own result-cue line, rendered from `CombatSnapshot.lastPlayer`. Kept on its OWN
-   * line — separate from `enemyResultCue` — so it is never overwritten by the enemy's hit. */
   playerResultCue(last: PlayerResult): string;
 
-  /** The ENEMY's result-cue line, rendered from `CombatSnapshot.lastEnemy`. */
   enemyResultCue(last: EnemyResult, enemyName: string): string;
-
-  // --- map screen ------------------------------------------------------------------------------
 
   readonly mapTitle: string;
   readonly warriorHpLabel: string;
 
-  /** The four zone banners along the horizontal journey, indexed by zone (left→right). The last is
-   * the boss zone. Purely cosmetic (see `ui/map-screen.ts`'s `ZONES`). */
   readonly zoneName: readonly string[];
 
-  /** A map node's one-line label (glyph + class) — currently unused by any screen (kept for parity
-   * with the pre-slice-2 `STRINGS` shape; a future text-fallback legend may use it). */
   nodeLabel(type: NodeType, grade: Grade): string;
 
-  /** Prefixed onto an already-visited node so a cleared node reads differently. */
   readonly visitedPrefix: string;
 
   readonly legendTitle: string;
-  /** Tells the player the map scrolls — it is wider than the viewport (playtest-05). */
   readonly panHint: string;
   readonly legendLabel: Record<NodeType, string>;
 
-  // --- audit-52: the spatial map's DOM accessibility mirror ------------------------------------
-  // The map is custom-drawn, so `@engine/ui`'s widget mirror cannot reach it and node choice —
-  // the roguelike's ONE strategic decision — was reachable only by sighted pointer or by
-  // memorising the 1..9/Enter bindings. In a children's educational game whose UI is entirely
-  // in-canvas, the DOM mirror IS the screen reader; there is no fallback markup behind it.
-
-  /** Accessible name of the map mirror's landmark region. */
   readonly mapMirrorLabel: string;
-  /** Spoken before the choice list — says HOW to act, since the visual affordance is unavailable. */
   mapMirrorInstructions(count: number): string;
-  /** The hero's current status line: level, HP, and how far along the journey. */
   mapMirrorStatus(level: number, hp: number, maxHp: number, cleared: number): string;
-  /**
-   * One reachable node's accessible name.
-   *
-   * Deliberately built from `legendLabel` + `gradeLabel` rather than `nodeLabel`: the latter is
-   * prefixed with glyphs (†, ★, ♥, ♠) that a screen reader announces as symbol names ("dagger",
-   * "black star") or skips entirely. A mirror that lists nine buttons reading "dagger clasa a
-   * II-a" passes an automated check and helps nobody.
-   */
   mapMirrorNode(index: number, total: number, zone: string, type: NodeType, grade: Grade): string;
-  /** Announced in place of the list when the map has no reachable node (should not happen). */
   readonly mapMirrorNone: string;
-
-  // --- run-over screen ------------------------------------------------------------------------
 
   readonly runWon: string;
   readonly runLost: string;
@@ -129,87 +68,37 @@ export interface Strings {
 
   runSummary(nodes: number, hp: number, maxHp: number): string;
 
-  // --- M4a: level-up screen ---------------------------------------------------------------------
-
   readonly levelUpTitle: string;
-
-  // --- M4a: loot screen --------------------------------------------------------------------------
 
   readonly lootTitle: string;
   readonly lootSkip: string;
 
-  // --- M4a: stat bonuses (loot item cards + the map HUD's readout) -------------------------------
-
   readonly statLabel: Record<keyof StatBonuses, string>;
 
-  /** "+2 Atac, +3 Blocaj" (RO) / "+2 Attack, +3 Block" (EN) style summary of every non-zero stat
-   * in a (possibly partial) bonus object, in a FIXED atk/maxHp/block/heal order — used by loot
-   * item cards AND the map HUD's stat readout (`ui/map-screen.ts`'s `drawChrome`). Empty string
-   * when every stat is 0/absent. */
   bonusSummary(bonus: Partial<StatBonuses>): string;
-
-  // --- M4a: map HUD progression readout ------------------------------------------------------------
 
   levelLabel(level: number): string;
   xpLabel(xp: number, xpNext: number): string;
 
-  // --- M4b: lifelines (hint / 50-50 / skip) -------------------------------------------------------
-
   readonly lifelineName: Record<LifelineKind, string>;
 
-  /**
-   * The keyboard key that fires each lifeline, shown ON the button (playtest-01, 2026-09-20).
-   *
-   * Lifelines had no keyboard route at all, so when the panel overflowed they were reachable only by
-   * tabbing to an off-screen button. They are the affordance for the child who is struggling, which
-   * is the child least likely to find an invisible Tab stop.
-   *
-   * The keys are **the same in both locales** — `H`/`F`/`S` are mnemonics for the sim's own
-   * `hint`/`fifty`/`skip` kinds, not Romanian words. That is fine precisely because the key is
-   * printed on the button: a player presses what they can see, so the mnemonic never has to
-   * translate. Digits are off limits (they type the answer) and `L` is taken (locale toggle).
-   */
   readonly lifelineKey: Record<LifelineKind, string>;
 
-  /** A lifeline button's label, e.g. "Indiciu (1)" — `ui/combat-screen.ts`'s lifeline bar. */
   lifelineLabel(kind: LifelineKind, n: number): string;
 
   readonly hintPrefix: string;
 
-  /** "+2 Indiciu" style summary of a loot item's lifeline grant — `ui/loot-screen.ts`'s card, so a
-   * pure-lifeline item (empty `bonus`) isn't left with a blank line. `undefined` (no grant) -> "". */
   lifelineSummary(lifeline: { readonly kind: LifelineKind; readonly charges: number } | undefined): string;
-
-  // --- M4c: persistent per-topic mastery -----------------------------------------------------------
 
   readonly topicName: Record<MathTopic, string>;
 
-  /** One line per topic for the run-over screen's mastery readout, e.g. "Adunare: 12/15 · Nivel 2". */
   masteryLine(topic: MathTopic, m: TopicMastery): string;
 
-  /** The map HUD's compact overall-mastery readout, e.g. "Măiestrie: 5/12" (`sum` is
-   * `overallMasteryTier(store)`, out of a fixed max of 12 — 4 topics × tier 3). */
   masteryHudLabel(sum: number): string;
 
-  // --- M5 slice 2: the locale toggle's HUD indicator (corpus/todos/2026-07-23-mathquest-M5-i18n-
-  // toggle.md) --------------------------------------------------------------------------------------
-
-  /** The fixed two-letter code shown per language in the map HUD's clickable "RO | EN" indicator
-   * — IDENTICAL in both `STRINGS_RO`/`STRINGS_EN` (a language CODE, like a unit abbreviation, is
-   * not itself translated — it names the OTHER bundle just as much as the current one). Routed
-   * through `Strings` anyway (never a raw literal in `ui/map-screen.ts`) per the "no inline
-   * user-facing string literal outside the i18n bundles" rule. */
   readonly languageCode: Record<Locale, string>;
-  /**
-   * Shown beside the language toggle while a run is in progress: switching locale RE-INITS the sim
-   * by design (sim-core/i18n.ts), which discards the run. The reset is locked; saying so is not
-   * (playtest-07).
-   */
   readonly localeSwitchWarning: string;
 
-  /** A short note that toggling the language restarts the CURRENT run's position (progress/
-   * mastery is preserved — see `@mathquest/sim-core/i18n.ts`'s module doc) — shown near the HUD
-   * locale toggle. */
   readonly localeSwitchNote: string;
 }
 
@@ -365,7 +254,6 @@ export const STRINGS_RO: Strings = {
     skip: "Sări",
   } satisfies Record<LifelineKind, string>,
 
-  // Keys are printed on the button by `lifelineLabel`, so they need no translation.
   lifelineKey: { hint: "H", fifty: "F", skip: "S" },
 
   lifelineLabel(kind: LifelineKind, n: number): string {
@@ -403,7 +291,6 @@ export const STRINGS_RO: Strings = {
 export const STRINGS_EN: Strings = {
   title: "MateQuest — Citadel of Numbers",
 
-  // Folklore PROPER NAME — stays identical across locales (see the Strings.heroName doc).
   heroName: "Făt-Frumos",
 
   actionLabel: {
@@ -553,7 +440,6 @@ export const STRINGS_EN: Strings = {
     skip: "Skip",
   } satisfies Record<LifelineKind, string>,
 
-  // Same keys as RO — they are printed on the button, so they need no translation.
   lifelineKey: { hint: "H", fifty: "F", skip: "S" },
 
   lifelineLabel(kind: LifelineKind, n: number): string {
@@ -588,9 +474,6 @@ export const STRINGS_EN: Strings = {
   localeSwitchNote: "Switching language restarts the current run (progress is kept)",
 };
 
-/** Picks `STRINGS_RO`/`STRINGS_EN` by `locale` — mirrors `@mathquest/sim-core`'s `parseLocale`'s
- * "validate-or-default" story: anything other than the exact `"en"` literal (including an absent
- * argument) resolves to `STRINGS_RO` (Romanian is the DEFAULT). */
 export function getStrings(locale?: Locale): Strings {
   return locale === "en" ? STRINGS_EN : STRINGS_RO;
 }

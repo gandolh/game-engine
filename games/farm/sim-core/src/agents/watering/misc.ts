@@ -10,11 +10,6 @@ export function deliberateSleep(farmer: GameEntity): void {
 
   if (phase !== "evening" && phase !== "work") return;
 
-  // Festival-day linger (2026-07-16 brief: festival-day priority bump): don't
-  // pull a farmer who has reached the podium back home mid-festival — see
-  // isLingeringAtFestival's doc comment in social.ts for why this was needed
-  // (deliberateFestivalGather alone can't prevent the eviction; it only
-  // controls the trip THERE).
   if (isLingeringAtFestival(farmer)) return;
 
   const homeRegion = farmer.farmer.homeRegion;

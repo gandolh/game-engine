@@ -1,10 +1,3 @@
-/**
- * Tests for the in-canvas resource HUD (engine-ui chunk 7). Exercises the data-binding
- * (label text + EDG colour thresholds), the speed/pause button → command wiring, and the
- * derived button states (pause label flip, active-speed highlight) — i.e. the parts that
- * don't need a real WebGPU surface. The render/input/a11y plumbing is the framework's own
- * (covered in @engine/ui); here we just prove this consumer drives them correctly.
- */
 import { describe, it, expect } from "vitest";
 import { CITADEL_PAL as EDG } from "../render/citadel-palette";
 import { MIN_VIEWPORT, assertFitsViewport, computeLayout } from "@engine/ui";
@@ -29,7 +22,6 @@ function baseState(overrides: Partial<ResourceHudState> = {}): ResourceHudState 
   };
 }
 
-/** Flatten the tree to all leaf nodes for assertions. */
 function walk(node: UINode, out: UINode[] = []): UINode[] {
   out.push(node);
   for (const c of node.children) walk(c, out);
@@ -79,7 +71,7 @@ describe("createResourceHud — data binding", () => {
     const texts = labels(hud.root).map((l) => l.text);
     expect(texts).toContain("Grain 11");
     expect(texts).toContain("Flour 2");
-    expect(texts).toContain("Bread 30 (+5)"); // bread carries the food-surplus annotation
+    expect(texts).toContain("Bread 30 (+5)");
     expect(texts).toContain("Wood 18");
     expect(texts).toContain("Planks 4");
     expect(texts).toContain("Stone 7");
@@ -161,7 +153,6 @@ describe("createResourceHud — buttons & commands", () => {
     expect(buttonByLabel(hud.root, "2x")?.state).toBe("active");
     expect(buttonByLabel(hud.root, "1x")?.state).toBe("normal");
     expect(buttonByLabel(hud.root, "4x")?.state).toBe("normal");
-    // Switching speed moves the active highlight and releases the previous one.
     hud.refresh(baseState({ speed: 4 }));
     expect(buttonByLabel(hud.root, "4x")?.state).toBe("active");
     expect(buttonByLabel(hud.root, "2x")?.state).toBe("normal");
@@ -169,34 +160,25 @@ describe("createResourceHud — buttons & commands", () => {
 
   it("reports content-changed so the host can gate layout (first frame, then only on change)", () => {
     const hud = createResourceHud({ togglePause: () => {}, setSpeed: () => {} });
-    // First refresh always reports changed (the host must run the initial layout).
     expect(hud.refresh(baseState())).toBe(true);
-    // Identical state → no layout-affecting change.
     expect(hud.refresh(baseState())).toBe(false);
-    // A label-text change (population) IS layout-affecting → changed.
     expect(hud.refresh(baseState({ population: 3 }))).toBe(true);
-    // The pause label flip changes a button label → layout-affecting → changed.
     expect(hud.refresh(baseState({ population: 3, paused: true }))).toBe(true);
-    // Same again → no change.
     expect(hud.refresh(baseState({ population: 3, paused: true }))).toBe(false);
   });
 
   it("does not report changed for a colour-only or speed-highlight change (no layout impact)", () => {
     const hud = createResourceHud({ togglePause: () => {}, setSpeed: () => {} });
-    hud.refresh(baseState({ happiness: 80, speed: 1 })); // prime (returns true)
-    // Happiness colour crosses a threshold (cyan→yellow) but the TEXT "Happy: 50" still
-    // changes value, so that IS a text change. Use a same-text colour case instead:
-    // tier colour map is keyed by tier string, and the tier text is the colour driver, so
-    // pick a speed-highlight change which touches only button.state (not label/text).
+    hud.refresh(baseState({ happiness: 80, speed: 1 }));
     expect(hud.refresh(baseState({ happiness: 80, speed: 2 }))).toBe(false);
   });
 
   it("does not stomp a live hover the dispatcher set on a non-selected speed button", () => {
     const hud = createResourceHud({ togglePause: () => {}, setSpeed: () => {} });
     const btn1 = buttonByLabel(hud.root, "1x")!;
-    btn1.state = "hover"; // simulate the input dispatcher hovering it
-    hud.refresh(baseState({ speed: 2 })); // 1x is not the active speed
-    expect(btn1.state).toBe("hover"); // hover preserved (only a stale "active" is cleared)
+    btn1.state = "hover";
+    hud.refresh(baseState({ speed: 2 }));
+    expect(btn1.state).toBe("hover");
   });
 });
 
@@ -206,7 +188,6 @@ describe("createResourceHud — host-only room control (Citadel 97/13)", () => {
   it("greys pause + all speed controls as `disabled` for a non-host peer", () => {
     const hud = createResourceHud({ togglePause: () => {}, setSpeed: () => {} });
     hud.refresh(baseState({ isHost: false, speed: 2 }));
-    // The engine maps `disabled` to the muted theme colour AND suppresses activation.
     expect(buttons(hud.root).find((b) => b.label === "Pause" || b.label === "Resume")?.state).toBe("disabled");
     for (const s of speedLabels) expect(buttonByLabel(hud.root, s)?.state).toBe("disabled");
   });
@@ -214,7 +195,6 @@ describe("createResourceHud — host-only room control (Citadel 97/13)", () => {
   it("still reflects the authoritative room paused state in the (disabled) label", () => {
     const hud = createResourceHud({ togglePause: () => {}, setSpeed: () => {} });
     hud.refresh(baseState({ isHost: false, paused: true }));
-    // Label mirrors the room state even though the peer can't act on it.
     expect(buttonByLabel(hud.root, "Resume")?.state).toBe("disabled");
     expect(buttonByLabel(hud.root, "Pause")).toBeUndefined();
   });
@@ -223,7 +203,6 @@ describe("createResourceHud — host-only room control (Citadel 97/13)", () => {
     const hud = createResourceHud({ togglePause: () => {}, setSpeed: () => {} });
     hud.refresh(baseState({ isHost: false, speed: 2 }));
     expect(buttonByLabel(hud.root, "2x")?.state).toBe("disabled");
-    // Now this peer is host: controls enable, and the active speed reads as pressed again.
     hud.refresh(baseState({ isHost: true, speed: 2 }));
     expect(buttonByLabel(hud.root, "2x")?.state).toBe("active");
     expect(buttonByLabel(hud.root, "1x")?.state).toBe("normal");
@@ -232,44 +211,29 @@ describe("createResourceHud — host-only room control (Citadel 97/13)", () => {
 
   it("marks content-changed on the enabled↔disabled flip so the a11y mirror reconciles", () => {
     const hud = createResourceHud({ togglePause: () => {}, setSpeed: () => {} });
-    hud.refresh(baseState({ isHost: true })); // prime (first refresh is always changed)
-    // Host → non-host greys four buttons: a state flip the a11y mirror must reflect.
+    hud.refresh(baseState({ isHost: true }));
     expect(hud.refresh(baseState({ isHost: false }))).toBe(true);
-    // Same non-host state again → nothing to reconcile.
     expect(hud.refresh(baseState({ isHost: false }))).toBe(false);
   });
 });
 
-/**
- * playtest-02 (2026-09-20) — the HUD must fit the screen, and must not run under the minimap.
- *
- * Every other test here asserts the retained tree and the derived button states. None asked where
- * the tree LANDED, which is how a 1500px-wide HUD shipped: on a 1280px display `Pause`, `1x`, `2x`
- * and `4x` were laid out off the right edge, unreachable by pointer, in a game where pausing is a
- * core interaction.
- */
 describe("createResourceHud — fits MIN_VIEWPORT (playtest-02)", () => {
-  /** The width actually available to the HUD: the minimap owns the top-right corner. */
   const HUD_X = 8;
   const availableWidth = (viewportWidth: number): number => viewportWidth - MINIMAP_FACE - 8 - HUD_X;
 
   function laidOut(state: ResourceHudState): ReturnType<typeof createResourceHud> {
     const hud = createResourceHud({ togglePause: () => {}, setSpeed: () => {} });
     hud.refresh(state);
-    computeLayout(hud.root, HUD_X, 8); // exactly how render-loop.ts anchors it
+    computeLayout(hud.root, HUD_X, 8);
     return hud;
   }
 
   it("every control is inside the minimum viewport", () => {
     const hud = laidOut(baseState());
-    // `includeContent` matters here: the goods chips are icons + labels, not buttons, and their
-    // spilling outside the panel was one of the reported symptoms. Interactive-only would miss it.
     assertFitsViewport(hud.root, MIN_VIEWPORT, { what: "Citadel resource HUD", includeContent: true });
   });
 
   it("clears the top-right minimap, so the two panels never overlap", () => {
-    // render-loop.ts places the minimap at `clientWidth - MINIMAP_FACE - 8`; the comment there
-    // states the panels must never overlap, and this HUD was the one that broke it.
     const hud = laidOut(baseState());
     const right = hud.root.rect.x + hud.root.rect.width;
     expect(right).toBeLessThanOrEqual(MIN_VIEWPORT.width - MINIMAP_FACE - 8);
@@ -299,7 +263,6 @@ describe("createResourceHud — fits MIN_VIEWPORT (playtest-02)", () => {
   });
 
   it("keeps each row inside the width the minimap leaves", () => {
-    // The point of the two-row split: NEITHER row may be the one that overflows.
     const hud = laidOut(
       baseState({ stockpiles: { grain: 999, flour: 999, bread: 999, wood: 999, planks: 999, stone: 999, tools: 999 } }),
     );
@@ -309,7 +272,6 @@ describe("createResourceHud — fits MIN_VIEWPORT (playtest-02)", () => {
   });
 
   it("a non-host still has its (disabled) controls on screen", () => {
-    // Disabled is not absent: an online guest must still SEE that pause is host-only.
     const hud = laidOut(baseState({ isHost: false }));
     assertFitsViewport(hud.root, MIN_VIEWPORT, { what: "Citadel resource HUD (guest)", includeContent: true });
   });

@@ -1,11 +1,3 @@
-/**
- * Cut a painted image into patches for the static layer:
- *
- *   npm start -w @tool/image-patches -- <source.png> <outDir> [--size <px>]
- *
- * Writes `patch-<col>-<row>.png` files and `patches.json` into `outDir`; a client loads them with
- * `loadPatchedImage("<outDir url>/patches.json")` and shows them with `renderer.bakeStaticImage`.
- */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";

@@ -2,10 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import { GlAtlasStore, createGlAtlasStore } from "./gl-atlas-store";
 import type { LoadedAtlasImage } from "../../assets/loader";
 
-// node's vitest env has no real WebGL2. Per the project convention (../webgpu/
-// renderer.test.ts's fake device, ./program.test.ts's fake GL), GlAtlasStore is
-// exercised against a mock GL object rather than a real context.
-
 interface FakeTexture {
   __kind: "texture";
   deleted: boolean;
@@ -122,7 +118,7 @@ describe("GlAtlasStore: sheets on one page (brief 10)", () => {
     expect(store.uv("crops", "f").u0).toBe(384 / 512);
 
     store.add(fakeAtlas("crops", 64, 64, { f: { x: 0, y: 0, w: 16, h: 16 } }));
-    expect(deletedTextures).toHaveLength(0); // terrain still draws from the page
+    expect(deletedTextures).toHaveLength(0);
     store.add(fakeAtlas("terrain", 64, 64, { f: { x: 0, y: 0, w: 16, h: 16 } }));
     expect(deletedTextures).toHaveLength(1);
   });
@@ -155,8 +151,6 @@ describe("GlAtlasStore#uv", () => {
   });
 
   it("uvInto writes the identical fractions uv() returns, without allocating", () => {
-    // The UI pass calls `uvInto` per quad; if the two ever disagree, every glyph
-    // samples a different part of the sheet than the CPU rasterizer did.
     const { gl } = makeFakeGl();
     const store = new GlAtlasStore(gl);
     store.add(fakeAtlas("sheetA", 100, 200, { f: { x: 10, y: 20, w: 30, h: 40 } }));
@@ -178,9 +172,6 @@ describe("GlAtlasStore#uv", () => {
 
 describe("GlAtlasStore#whiteTexture (sweep-04: solid UI quads)", () => {
   it("gives the white texel the SAME NEAREST/CLAMP_TO_EDGE sampler state as an atlas sheet", () => {
-    // This is half the pixel-fidelity guarantee for the GPU UI path: leaving the
-    // GL defaults on a non-mipmapped texture makes it incomplete (samples as
-    // opaque black), and LINEAR would soften a pixel-art UI.
     const { gl, raw } = makeFakeGl();
     const store = new GlAtlasStore(gl);
 

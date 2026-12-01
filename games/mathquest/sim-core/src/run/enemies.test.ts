@@ -1,9 +1,3 @@
-/**
- * MateQuest M5 folklore theming, slice 1 of 3
- * (corpus/todos/2026-07-23-mathquest-M5-folklore-theming.md) — `enemyFor`'s balance-preservation
- * guarantee (stats EXACTLY equal `ENEMY_ARCHETYPES[kind]`, exhaustively over every zone) plus the
- * roster's name/title table.
- */
 import { describe, it, expect } from "vitest";
 import { ENEMY_ARCHETYPES, enemyFor, type EnemyKind } from "./enemies";
 import type { Zone } from "./map";
@@ -64,10 +58,6 @@ describe("enemyFor — the RO folklore roster (LOCKED names/epithets)", () => {
     }
   });
 });
-
-// =================================================================================================
-// M5 slice 2 (corpus/todos/2026-07-23-mathquest-M5-i18n-toggle.md) — enemyFor(kind, zone, locale)
-// =================================================================================================
 
 describe("enemyFor — locale (M5 slice 2)", () => {
   it("omitting locale is byte-identical to explicitly passing 'ro' (default)", () => {

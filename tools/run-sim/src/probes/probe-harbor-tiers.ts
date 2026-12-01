@@ -3,12 +3,6 @@ import { ONT_HARBOR, type ContractCommittedBody, type ContractPostedBody } from 
 import type { GameEntity } from "@farm/sim-core/components";
 import { makePathfinder } from "../pathfinder";
 
-// Chunk D evidence probe (tiered harbor contracts).
-//
-// 1200 t/d is the sim's REAL default day length — probing at a low tick rate
-// under-reports travel-gated actions (documented methodology trap, see
-// probe-skill-diverge.ts). Run with PATHFINDER=wasm so travel to the harbor
-// region is route-equivalent to the live sim.
 const SEEDS = [0xc0ffee, 1, 42];
 const TICKS_PER_DAY = 1200;
 const MAX_DAYS = 100;
@@ -39,13 +33,6 @@ async function runSeed(seed: number): Promise<void> {
   }
 
   const events: CommitEvent[] = [];
-  // Persistent id->contract map built from CONTRACT_POSTED — the live board's
-  // openContracts array can no longer contain a contract by the time our
-  // (deliberately one-tick-delayed, matching the sim host's notifySubscribers
-  // pattern) COMMITTED handler runs: an immediate-fulfillment commit (farmer
-  // already holds the goods) can deliver in the very same tick, which removes
-  // the contract from openContracts before we look it up. Keeping our own
-  // never-pruned map sidesteps that race entirely.
   const seenContracts = new Map<
     string,
     { tier: string; size: string; quantity: number; crop: string; reward: number }
@@ -79,7 +66,6 @@ async function runSeed(seed: number): Promise<void> {
     });
   });
 
-  // hoarder gold trajectory — sampled once per day for every hoarder farmer.
   const hoarderIds: number[] = [];
   for (const f of world.query("farmer", "personality")) {
     if (f.personality?.kind === "hoarder" && f.id !== undefined) hoarderIds.push(f.id);

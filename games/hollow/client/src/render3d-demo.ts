@@ -1,19 +1,3 @@
-/**
- * Standalone smoke-test harness for the WebGL2 3D render layer
- * (@engine/core/render3d). NOT wired into main.ts / the sim worker — open
- * render3d-demo.html directly (see the "demo3d" package script) in a
- * browser to exercise this end to end.
- *
- * Builds a small deterministic village from engine primitives (ground,
- * houses = box + gable roof + an emissive window quad, a cylinder well, and
- * a handful of stand-in "agent" boxes), instances them through
- * SceneRenderer3D, wires an OrbitCamera to mouse drag/wheel, and resolves
- * clicks to a picked instance via rayFromScreen + pickNearest over each
- * instance's world-space AABB (instanceAABB) — proving the pure render3d
- * core (geometry/mat4/camera3d/pick) and the WebGL2 packing/orchestration
- * work together, without ever needing Math.random or a sim tick (all motion
- * here is render/wall-clock only, via performance.now()).
- */
 import { rgbOf, effectiveDpr } from "@engine/core/render";
 import {
   box,
@@ -43,12 +27,6 @@ import {
 } from "@engine/core/render3d";
 import { HOLLOW_PAL } from "./render/hollow-palette";
 
-// ---------------------------------------------------------------------------
-// Palette-resolved materials (no raw hex anywhere below — every color comes
-// from a HOLLOW_PAL.* role, converted from the palette's 0..255 hex-derived
-// ints to the 0..1 floats the engine's generic `Material.color` expects).
-// ---------------------------------------------------------------------------
-
 function toFloatRgb(hex: string): Vec3 {
   const [r, g, b] = rgbOf(hex);
   return [r / 255, g / 255, b / 255];
@@ -67,10 +45,6 @@ const MATERIALS: Record<MaterialKey, Material> = {
 };
 
 const materialIndexOf = materialIndexMap([...MATERIAL_KEYS]);
-
-// ---------------------------------------------------------------------------
-// Deterministic scene geometry, built from @engine/core/render3d primitives.
-// ---------------------------------------------------------------------------
 
 const GROUND_SIZE = 40;
 const GROUND_THICKNESS = 1;
@@ -92,8 +66,6 @@ function buildHouseMesh(): Mesh {
   const walls = box([HOUSE_W, HOUSE_D, HOUSE_WALL_H], "wood");
   const roof = translate(gable([HOUSE_W, HOUSE_D, HOUSE_ROOF_H], "x", "rust"), [0, 0, HOUSE_WALL_H]);
 
-  // A small glowing window on the house's -y wall face, offset slightly
-  // outward (eps) so its quad doesn't z-fight with the wall face beneath it.
   const windowSize = 0.6;
   const eps = 0.02;
   const wx = HOUSE_W / 2 - windowSize / 2;
@@ -116,11 +88,6 @@ function buildWellMesh(): Mesh {
 function buildAgentMesh(): Mesh {
   return box([0.5, 0.5, 1.0], "skin");
 }
-
-// ---------------------------------------------------------------------------
-// Scene instances: a handful of houses ringing a central well, plus a few
-// stand-in "agent" boxes. Deterministic layout — no RNG needed for a demo.
-// ---------------------------------------------------------------------------
 
 interface SceneInstance {
   readonly label: string;
@@ -149,23 +116,12 @@ const AGENT_LAYOUT: readonly [number, number][] = [
 const WHITE_TINT: readonly [number, number, number, number] = [1, 1, 1, 1];
 const PICKED_TINT: readonly [number, number, number, number] = [1.4, 1.4, 1.05, 1];
 
-// ---------------------------------------------------------------------------
-// Boot
-// ---------------------------------------------------------------------------
-
 async function main(): Promise<void> {
   const canvasEl = document.getElementById("scene");
   const hud = document.getElementById("hud");
   if (!(canvasEl instanceof HTMLCanvasElement)) throw new Error("render3d-demo: #scene canvas missing");
-  // Re-bound to a concretely-typed const: control-flow narrowing from the
-  // `instanceof` guard above does not survive into the nested `function
-  // resize()`/`function frame()` declarations below (they could in principle
-  // run before this line, so TS conservatively widens `canvasEl` back to
-  // `HTMLElement | null` inside them) — `canvas` here has the narrowed type
-  // baked in from its own declaration instead.
   const canvas: HTMLCanvasElement = canvasEl;
 
-  // Background + HUD text colors, sourced from HOLLOW_PAL (not raw hex).
   document.body.style.background = HOLLOW_PAL.ink;
   if (hud) hud.style.color = HOLLOW_PAL.cream;
 
@@ -241,9 +197,6 @@ async function main(): Promise<void> {
 
   let pickedLabel: string | null = null;
 
-  // -------------------------------------------------------------------
-  // Camera: orbit (drag) / pan (shift-drag or right-drag) / zoom (wheel).
-  // -------------------------------------------------------------------
   const camera = new OrbitCamera({
     target: [0, 0, 1],
     distance: 26,
@@ -308,7 +261,6 @@ async function main(): Promise<void> {
       .map((inst) => ({ bounds: instanceAABB(inst.meshData, inst.model), value: inst.label }));
     const picked = pickNearest(ray, pickItems);
     pickedLabel = picked;
-    // The smoke-test contract: click-to-inspect proves out by logging + highlighting the pick.
     // eslint-disable-next-line no-console -- the demo's pick readout
     console.log(`[render3d-demo] picked: ${picked ?? "(none)"}`);
   });
@@ -322,12 +274,7 @@ async function main(): Promise<void> {
     { passive: false },
   );
 
-  // -------------------------------------------------------------------
-  // Resize
-  // -------------------------------------------------------------------
   function resize(): void {
-    // sweep-06: clamp via effectiveDpr() (was the raw, uncapped
-    // window.devicePixelRatio) — same cap the rest of the render stack uses.
     const dpr = effectiveDpr();
     const width = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const height = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -340,10 +287,6 @@ async function main(): Promise<void> {
   window.addEventListener("resize", resize);
   resize();
 
-  // -------------------------------------------------------------------
-  // Render loop — day/night oscillation on the RENDER clock only
-  // (performance.now()), never a sim tick.
-  // -------------------------------------------------------------------
   const DAY_PERIOD_MS = 24000;
   const SUN_DIR: Vec3 = [0.4, 0.55, 0.75];
 
@@ -356,8 +299,6 @@ async function main(): Promise<void> {
     const aspect = canvas.width / Math.max(1, canvas.height);
     const viewProj = multiply(camera.projMatrix(aspect), camera.viewMatrix());
 
-    // Group instances by mesh so each distinct mesh gets exactly one
-    // instanced draw call, per the renderer's contract.
     const byMesh = new Map<MeshHandle, SceneInstance[]>();
     for (const inst of instances) {
       const list = byMesh.get(inst.mesh);

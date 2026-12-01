@@ -5,8 +5,6 @@ describe("CommunityRegistry", () => {
   it("forms a community with sorted members, empty stockpile, and default norms", () => {
     const reg = new CommunityRegistry();
     const c = reg.form([5, 1, 3], [{ gx: 2, gy: 2 }], 10);
-    // form() does not re-sort — the caller is expected to hand in sorted
-    // members; this asserts registry.form is a straight pass-through.
     expect(c.members).toEqual([5, 1, 3]);
     expect(c.stockpile).toEqual({});
     expect(c.formedTick).toBe(10);
@@ -26,11 +24,6 @@ describe("CommunityRegistry", () => {
     const a = reg.form([1], [], 0);
     const b = reg.form([2], [], 0);
     const c = reg.form([3], [], 0);
-    // Dissolve and reform to scramble insertion order relative to id order
-    // is unnecessary here — Map insertion order already matches id order in
-    // this test, so instead assert directly against a manually-reversed
-    // expectation to prove `all()` sorts rather than just returning
-    // insertion order coincidentally.
     expect(reg.all().map((x) => x.id)).toEqual([a.id, b.id, c.id]);
   });
 

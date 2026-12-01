@@ -1,18 +1,3 @@
-/**
- * Mesh projector + z-buffered rasterizer.
- *
- * `renderMeshModel(model)` dimetrically projects every vertex with Citadel's 2:1
- * convention (the SAME factors as `iso.ts`, scaled by `ISO_ART_SCALE`), then for
- * each triangle: computes the face normal, BACK-FACE CULLS (skips tris facing
- * away from the fixed camera), FLAT-SHADES by quantizing the normal onto the
- * material's Apollo ramp, and rasterizes with a PER-PIXEL Z-BUFFER (barycentric
- * fill, nearest depth wins) — correct for curved / interpenetrating geometry, no
- * fragile painter's sort. Finally a 1px darker silhouette + crease outline pass.
- *
- * The frame is sized to `isoArtDims(footprint, heightTiles)` and anchored exactly
- * like the old char-recipe sprites, so buildings map 1:1 onto the same world-px
- * quad (no float / no sink). Pure + deterministic.
- */
 import { ISO_HW, ISO_HH, ISO_HEIGHT_STEP, ISO_ART_SCALE, isoArtDims } from "../../iso";
 import type { RasterizedRecipe } from "../rasterize";
 import { MATERIALS, type Rgba, type FaceTones } from "./materials";
@@ -24,15 +9,9 @@ interface P2 {
   readonly y: number;
 }
 
-// Fixed dimetric viewer direction (toward the camera). In this oblique view the
-// three principal faces (+z, +x, +y) are visible; a face is visible iff its
-// outward normal has a positive component sum.
 const VIEWER: Vec3 = normalize([1, 1, 1]);
-// Sun direction for flat shading: above, biased toward the +y (left) side so the
-// top face is brightest, the +y face mid, and the +x face darkest.
 const SUN: Vec3 = normalize([0.3, 0.5, 0.9]);
 
-/** Quantize a (viewer-facing) normal onto the material's three brightness steps. */
 function toneForNormal(n: Vec3, tones: FaceTones): Rgba {
   const b = dot(n, SUN);
   if (b >= 0.72) return tones.top;
@@ -54,7 +33,6 @@ function makeProjector(model: MeshModel): { W: number; H: number; project: (p: V
   return { W, H, project };
 }
 
-/** View depth: larger = nearer the camera (monotonic along the view axis). */
 function depthOf(p: Vec3): number {
   return p[0] + p[1] + p[2];
 }
@@ -63,14 +41,12 @@ function edge(ax: number, ay: number, bx: number, by: number, px: number, py: nu
   return (px - ax) * (by - ay) - (py - ay) * (bx - ax);
 }
 
-/** Project, cull, shade + z-buffer a mesh model into a `RasterizedRecipe`. */
 export function renderMeshModel(model: MeshModel): RasterizedRecipe {
   const { W, H, project } = makeProjector(model);
   const rgba = new Uint8ClampedArray(W * H * 4);
   const zbuf = new Float32Array(W * H).fill(-Infinity);
-  // Per-pixel outline colour (the material's dark step) for the edge pass.
-  const outlineBuf = new Int32Array(W * H).fill(-1); // packed RGB, -1 = none
-  const depthBuf = zbuf; // alias for readability in the outline pass
+  const outlineBuf = new Int32Array(W * H).fill(-1);
+  const depthBuf = zbuf;
 
   const { positions, tris } = model.mesh;
 
@@ -79,11 +55,8 @@ export function renderMeshModel(model: MeshModel): RasterizedRecipe {
       v1 = positions[t.b]!,
       v2 = positions[t.c]!;
     const n = cross(sub(v1, v0), sub(v2, v0));
-    // Back-face cull: skip triangles whose outward normal faces away from camera.
     if (dot(n, VIEWER) <= 0) continue;
     const tones = MATERIALS[t.material];
-    // Emissive materials (a lamplit window, a hot ember) emit rather than
-    // reflect: skip normal quantization and use one flat tone for every face.
     const fill = tones.emissive ? tones.top : toneForNormal(normalize(n), tones);
     const packedOutline = (tones.outline[0] << 16) | (tones.outline[1] << 8) | tones.outline[2];
 
@@ -100,24 +73,23 @@ export function renderMeshModel(model: MeshModel): RasterizedRecipe {
     const maxY = Math.min(H - 1, Math.ceil(Math.max(s0.y, s1.y, s2.y)));
 
     const area = edge(s0.x, s0.y, s1.x, s1.y, s2.x, s2.y);
-    if (area === 0) continue; // degenerate on screen
+    if (area === 0) continue;
     const inv = 1 / area;
 
     for (let py = minY; py <= maxY; py++) {
       const yc = py + 0.5;
       for (let px = minX; px <= maxX; px++) {
         const xc = px + 0.5;
-        // Barycentric weights (sub-triangle areas), sign-agnostic to winding.
         const w0 = edge(s1.x, s1.y, s2.x, s2.y, xc, yc);
         const w1 = edge(s2.x, s2.y, s0.x, s0.y, xc, yc);
         const w2 = edge(s0.x, s0.y, s1.x, s1.y, xc, yc);
         const b0 = w0 * inv,
           b1 = w1 * inv,
           b2 = w2 * inv;
-        if (b0 < 0 || b1 < 0 || b2 < 0) continue; // outside
+        if (b0 < 0 || b1 < 0 || b2 < 0) continue;
         const depth = b0 * d0 + b1 * d1 + b2 * d2;
         const idx = py * W + px;
-        if (depth <= zbuf[idx]!) continue; // something nearer already here
+        if (depth <= zbuf[idx]!) continue;
         zbuf[idx] = depth;
         const o = idx * 4;
         rgba[o] = fill[0];
@@ -133,12 +105,6 @@ export function renderMeshModel(model: MeshModel): RasterizedRecipe {
   return { name: model.name, width: W, height: H, rgba };
 }
 
-/**
- * 1px darker outline: mark an opaque pixel as an edge if it borders transparency
- * (silhouette) or a large depth discontinuity (a crease where one solid occludes
- * another). Reads the pre-outline mask/depth and writes into `rgba` in place —
- * neighbours are sampled from the depth buffer, which the pass never mutates.
- */
 function outlinePass(
   rgba: Uint8ClampedArray,
   zbuf: Float32Array,
@@ -147,10 +113,10 @@ function outlinePass(
   W: number,
   H: number,
 ): void {
-  const CREASE = 0.9; // view-depth jump (tiles) that reads as an occlusion edge
+  const CREASE = 0.9;
   const isEdge = (x: number, y: number): boolean => {
     const idx = y * W + x;
-    if (rgba[idx * 4 + 3] === 0) return false; // transparent: not an edge itself
+    if (rgba[idx * 4 + 3] === 0) return false;
     const d = depth[idx]!;
     for (const [dx, dy] of [
       [1, 0],
@@ -160,10 +126,10 @@ function outlinePass(
     ] as const) {
       const nx = x + dx,
         ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) return true; // frame border
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) return true;
       const ni = ny * W + nx;
-      if (rgba[ni * 4 + 3] === 0) return true; // borders transparency → silhouette
-      if (d - zbuf[ni]! > CREASE) return true; // this pixel is well in front → crease
+      if (rgba[ni * 4 + 3] === 0) return true;
+      if (d - zbuf[ni]! > CREASE) return true;
     }
     return false;
   };

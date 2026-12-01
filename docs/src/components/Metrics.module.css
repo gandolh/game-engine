@@ -7,7 +7,7 @@
 
 .metric {
   border: 1px solid #e6e6ea;
-  border-top: 3px solid var(--accent, #3e8948); /* EDG32 greenMid */
+  border-top: 3px solid var(--accent, #3e8948);
   border-radius: 12px;
   padding: 1rem 1.1rem;
   background: #fff;

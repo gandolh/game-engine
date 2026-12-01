@@ -1,6 +1,5 @@
 import type { PixelRecipe } from "../../types";
 
-/** Muma Pădurii, the forest hag, facing left, her staff lit. 32 px pixel art, lit from the top-left. */
 const recipe: PixelRecipe = {
   name: "enemy/muma",
   size: 34,

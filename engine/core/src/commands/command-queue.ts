@@ -21,9 +21,6 @@ export interface Command<T extends string = string, P = unknown> {
  *   commands in insertion order and clears the queue.
  */
 export class CommandQueue<C extends Command = Command> {
-  // Double-buffered like MessageBus.flush(): drain() swaps pending↔drained and
-  // returns the live `drained` view (zero allocation), so the caller must consume
-  // it before the next drain(). CommandSystem applies it within the same tick.
   private pending: C[] = [];
   private drained: C[] = [];
 

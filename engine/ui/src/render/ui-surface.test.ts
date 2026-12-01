@@ -4,24 +4,6 @@ import type { RendererLike, UIQuad } from "@engine/core/render";
 import type { LoadedAtlasImage } from "@engine/core/assets";
 import { UISurface } from "./ui-surface";
 
-/**
- * These tests used to drive a whole `Canvas2dRenderer` end-to-end, because that
- * backend rasterized UI straight onto the canvas it was handed, so a stub canvas was
- * enough. Canvas2D is gone (WebGL2-only as of 2026-08-18), and the surviving backend
- * flushes UI through an `Overlay2D` canvas it creates itself — which jsdom cannot
- * hand a 2D context for.
- *
- * So the coverage is split along the real seam instead of faked around it:
- *   1. `UISurface`'s own contract — which `UIQuad`s it submits, and that it submits
- *      nothing without `begin()` — asserted against a recording renderer double.
- *   2. Screen-pixel placement — asserted by running the captured quads through the
- *      REAL `drawUIQuad`, the same production function every backend's flush calls.
- *
- * Nothing is asserted against re-implemented logic. The renderer-side invariant that
- * `beginFrame` resets the UI draw-list lives with the renderer, in
- * `engine/core/src/render/webgl2/renderer.test.ts`.
- */
-
 interface RectCall {
   x: number;
   y: number;
@@ -57,7 +39,6 @@ function makeStubContext(rects: RectCall[]): CanvasRenderingContext2D {
   return ctx as unknown as CanvasRenderingContext2D;
 }
 
-/** Never sampled — a solid-colour UI quad carries no atlas frame. */
 function stubAtlas(): LoadedAtlasImage {
   return {
     manifest: { id: "ui", imageUrl: "", frames: {}, image: { width: 1, height: 1 } } as never,
@@ -66,10 +47,6 @@ function stubAtlas(): LoadedAtlasImage {
   };
 }
 
-/**
- * Records the UI draw-list a `UISurface` submits. Only the four UI-seam methods are
- * real; the cast covers the rest of `RendererLike`, which `UISurface` never touches.
- */
 function makeRecordingRenderer(): { renderer: RendererLike; quads: UIQuad[]; active: () => boolean } {
   const quads: UIQuad[] = [];
   let uiActive = false;
@@ -109,7 +86,6 @@ describe("UISurface screen-space draw", () => {
     expect(q.height).toBe(32);
     expect(q.color).toBe(EDG.black);
     expect(q.alpha).toBeCloseTo(0.5);
-    // A solid quad must carry no atlas frame, or the flush would try to sample one.
     expect(q.atlasId).toBeUndefined();
     expect(q.frame).toBeUndefined();
   });
@@ -125,7 +101,6 @@ describe("UISurface screen-space draw", () => {
     const rects: RectCall[] = [];
     const ctx = makeStubContext(rects);
     const atlases = new Map<string, LoadedAtlasImage>([["ui", stubAtlas()]]);
-    // dpr = 1, matching jsdom (where devicePixelRatio is undefined).
     drawUIQuad(ctx, atlases, quads[0]!, 1);
 
     const ui = rects.find((r) => r.w === 120 && r.h === 32);
@@ -134,7 +109,6 @@ describe("UISurface screen-space draw", () => {
     expect(ui!.y).toBe(24);
     expect(ui!.alpha).toBeCloseTo(0.5);
     expect(ui!.fillStyle).toBe(EDG.black);
-    // Screen space: NOT the world camera transform.
     expect(ui!.m).toEqual([1, 0, 0, 1, 0, 0]);
   });
 
@@ -142,7 +116,6 @@ describe("UISurface screen-space draw", () => {
     const { renderer, quads } = makeRecordingRenderer();
     const surface = new UISurface(renderer);
 
-    // No begin() — pushes are dropped rather than queued for a later flush.
     surface.rect(40, 24, 120, 32, EDG.black);
 
     expect(quads).toHaveLength(0);

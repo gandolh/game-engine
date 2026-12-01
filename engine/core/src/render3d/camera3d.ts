@@ -1,8 +1,3 @@
-/**
- * Orbit/pan/zoom perspective camera — the "god-cam" for a 3D top-down/angled
- * view over a z-up world. Pure state + math; no DOM/input handling here (a
- * client wires pointer/wheel events to `orbit`/`pan`/`zoom`).
- */
 import type { Vec3 } from "./types";
 import { add, cross, normalize } from "./geometry";
 import { lookAt, perspective, type Mat4 } from "./mat4";
@@ -98,8 +93,6 @@ export class OrbitCamera {
   pan(dRight: number, dUp: number): void {
     const b = this.targetBounds;
     if (b !== undefined) {
-      // Bounded: pan along the ground plane (z never changes), so the target cannot lift off the map.
-      // Right and forward are the camera's right and look directions with their z part dropped.
       const cy = Math.cos(this.yaw);
       const sy = Math.sin(this.yaw);
       const x = this.target[0] + -sy * dRight + -cy * dUp;
@@ -110,8 +103,6 @@ export class OrbitCamera {
     const dir = this.direction();
     let right = normalize(cross(WORLD_UP, dir));
     if (right[0] === 0 && right[1] === 0 && right[2] === 0) {
-      // dir parallel to WORLD_UP (looking straight down/up the z axis) — fall
-      // back to a stable right axis.
       right = [1, 0, 0];
     }
     const up = cross(dir, right);

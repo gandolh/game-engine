@@ -32,11 +32,11 @@ describe("createTickPump", () => {
   it("stop() before start() and double-stop are both no-ops", () => {
     const clearIntervalSpy = vi.spyOn(globalThis, "clearInterval");
     const pump = createTickPump({ hz: 20, onTick: () => {} });
-    pump.stop(); // never started
+    pump.stop();
     expect(clearIntervalSpy).not.toHaveBeenCalled();
     pump.start();
     pump.stop();
-    pump.stop(); // already stopped
+    pump.stop();
     expect(clearIntervalSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -44,9 +44,9 @@ describe("createTickPump", () => {
     let fires = 0;
     const pump = createTickPump({ hz: 20, onTick: () => {}, onFire: () => fires++ });
     pump.start();
-    vi.advanceTimersByTime(50); // one period at 20 Hz
+    vi.advanceTimersByTime(50);
     expect(fires).toBe(1);
-    vi.advanceTimersByTime(150); // three more periods
+    vi.advanceTimersByTime(150);
     expect(fires).toBe(4);
     pump.stop();
   });
@@ -60,11 +60,11 @@ describe("createTickPump", () => {
       onTick: () => ticks.push(1),
     });
     pump.start();
-    vi.advanceTimersByTime(50); // one fire
+    vi.advanceTimersByTime(50);
     expect(ticks.length).toBe(3);
 
     speed = 7;
-    vi.advanceTimersByTime(50); // next fire picks up the new speed
+    vi.advanceTimersByTime(50);
     expect(ticks.length).toBe(3 + 7);
     pump.stop();
   });
@@ -94,15 +94,12 @@ describe("createTickPump", () => {
     const pump = createTickPump({ hz: 20, getBatchSize: () => speed, onTick: () => {}, onFire: () => fires++ });
     pump.start();
 
-    // At a fixed 50ms period, 500ms should always yield exactly 10 fires,
-    // no matter what speed was set to along the way — speed changes the
-    // ticks PER fire, never how often fires happen.
     speed = 1;
-    vi.advanceTimersByTime(100); // 2 fires
+    vi.advanceTimersByTime(100);
     speed = 8;
-    vi.advanceTimersByTime(200); // 4 more fires
+    vi.advanceTimersByTime(200);
     speed = 2;
-    vi.advanceTimersByTime(200); // 4 more fires
+    vi.advanceTimersByTime(200);
     expect(fires).toBe(10);
     pump.stop();
   });
@@ -115,8 +112,6 @@ describe("createTickPump", () => {
     pump.start();
     expect(setIntervalSpy).toHaveBeenCalledTimes(1);
 
-    // Changing the batch size is purely external state — the pump never
-    // even sees a "speed changed" event, so there is nothing to restart.
     speed = 4;
     vi.advanceTimersByTime(50);
     speed = 1;
@@ -131,33 +126,22 @@ describe("createTickPump", () => {
   });
 
   it("batch overrun caps the batch and drops debt — never scales ticks by elapsed wall-clock time", () => {
-    // A wall-clock-based catch-up accumulator would read Date.now()/
-    // performance.now() to compute "how many periods have elapsed" and
-    // inflate the next batch to compensate. This pump must never do that:
-    // proven here by jumping Date.now() far ahead before a fire and
-    // confirming the batch is still exactly getBatchSize(), not scaled by
-    // the jump.
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
     let ticks = 0;
     const pump = createTickPump({ hz: 20, getBatchSize: () => 3, onTick: () => ticks++ });
     pump.start();
 
-    nowSpy.mockReturnValue(1_000_000 + 60_000); // simulate a 60s wall-clock jump (e.g. backgrounded tab)
-    vi.advanceTimersByTime(50); // exactly one period elapses on the fake timer clock
-    expect(ticks).toBe(3); // exactly one batch — not 3 * (60000/50)
+    nowSpy.mockReturnValue(1_000_000 + 60_000);
+    vi.advanceTimersByTime(50);
+    expect(ticks).toBe(3);
 
     vi.advanceTimersByTime(50);
-    expect(ticks).toBe(6); // still exactly one batch per fire, no accumulated debt
+    expect(ticks).toBe(6);
     pump.stop();
     nowSpy.mockRestore();
   });
 
   it("a fire whose onTick calls run long does not inflate the NEXT fire's batch", () => {
-    // Model a slow fire (e.g. a heavy sim tick) by doing real synchronous
-    // work inside onTick that consumes wall-clock time on the fake-timer
-    // clock via Date.now(), without ever advancing the fake timers
-    // ourselves mid-callback. The next fire must still run exactly
-    // getBatchSize() ticks — no compensation for the slow fire.
     const ticks: number[] = [];
     let fireIndex = 0;
     const pump = createTickPump({
@@ -169,8 +153,8 @@ describe("createTickPump", () => {
       },
     });
     pump.start();
-    vi.advanceTimersByTime(500); // 10 periods' worth, delivered as 10 discrete fires
-    expect(ticks.length).toBe(10 * 2); // exactly 2 ticks per fire, 10 fires — no more
+    vi.advanceTimersByTime(500);
+    expect(ticks.length).toBe(10 * 2);
     pump.stop();
   });
 

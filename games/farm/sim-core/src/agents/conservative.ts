@@ -101,8 +101,6 @@ export function deliberateConservative(farmer: GameEntity): void {
   }
 
   const features = (farmer.beliefs.data.tileFeatures as TileFeature[] | undefined) ?? [];
-  // Skill-gated non-farm lean (shared valuation): conservative sticks to farming
-  // longest — only leans when a line's skilled marginal clearly beats farming.
   const focus = nonFarmFocus(farmer, TEMPERAMENT.conservative!);
   const gb = gatherBias(focus, 1, 8);
   deliberateResourceGather(farmer, features, gb.maxActions, gb.priority, gb.preferKind);
@@ -212,9 +210,6 @@ export function deliberateConservative(farmer: GameEntity): void {
 
   deliberateSkilledNonFarm(farmer, focus, features, 6);
 
-  // Festival is pushed BEFORE tavern (both -2, stable sort) so a farmer whose
-  // tavern-visit day coincides with a festival heads to the podium, not the
-  // tavern — see FESTIVAL_FRONT_PRIORITY's doc comment in watering/social.ts.
   deliberateFestivalGather(farmer, FESTIVAL_FRONT_PRIORITY);
   deliberateTavernGather(farmer, -2);
   deliberateSleep(farmer);

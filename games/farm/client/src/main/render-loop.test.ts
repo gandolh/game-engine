@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { animationFrameLoop } from "./render-loop";
 
-/** A fake `requestAnimationFrame`: callbacks wait until `flush(ts)` runs them, as a display refresh does. */
 function fakeRaf() {
   let next = 1;
   let queue = new Map<number, (ts: number) => void>();
@@ -15,7 +14,6 @@ function fakeRaf() {
     cancel: (handle: number): void => {
       queue.delete(handle);
     },
-    /** Runs the callbacks requested before this refresh; ones they request wait for the next. */
     flush: (ts: number): void => {
       const due = queue;
       queue = new Map();
@@ -40,7 +38,6 @@ describe("animationFrameLoop", () => {
     for (let i = 1; i <= 5; i += 1) {
       raf.flush(i * 16.7);
       expect(drawn).toHaveLength(i);
-      // Between two refreshes nothing else draws: no timer, no microtask.
       vi.advanceTimersByTime(16);
       vi.runAllTimers();
       expect(drawn).toHaveLength(i);

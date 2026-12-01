@@ -1,19 +1,3 @@
-/**
- * Cross-seed governance/antagonism divergence + real-run emergence
- * acceptance for chunk hollow-12b's "antagonism arcs" (persistent grudge
- * escalation/reconciliation) — a REQUIRED deliverable per the brief, not
- * just unit coverage: `social/feud-system.test.ts` proves the escalation/
- * reconciliation/decay MECHANISM in isolation with hand-built harm/
- * cooperation events; this file proves the mechanism actually EMERGES from
- * real, undirected `bootstrapHollowSim` deliberation, that outcomes
- * genuinely DIVERGE across seeds (not a scripted constant), and that a
- * genome-driven "greedy town" vs "loyal town" skew produces a measurable
- * DIRECTIONAL difference in governance + antagonism outcomes — mirroring
- * sim-bootstrap.governance.test.ts's own real-sim acceptance style.
- *
- * Kept SMALL per this project's constrained-hardware convention:
- * ticksPerDay=20, population 16-18, a few hundred ticks per run.
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapHollowSim, type BootedHollowSim } from "./sim-bootstrap";
 import { createChronicle, countByOntology } from "./observe";
@@ -26,11 +10,6 @@ const POPULATION = 16;
 const ANTAG_VERBS = ["steal", "sabotage", "rumor", "attack"] as const;
 const COOP_VERBS = ["gift", "share", "help", "teach", "trade"] as const;
 
-/** Overwrites EVERY currently-living agent's given behavior genes — a
- *  test-only cohort-skew helper mirroring
- *  sim-bootstrap.social-deliberation.test.ts's own `forceCohortGenome`
- *  (duplicated here rather than exported from production code, per that
- *  file's own "no production change needed" rationale). */
 function forceCohortGenome(sim: BootedHollowSim, overrides: Partial<Record<BehaviorGene, number>>): void {
   for (const e of sim.world.query("genome")) {
     for (const [gene, value] of Object.entries(overrides)) {
@@ -97,12 +76,8 @@ describe("cross-seed governance + antagonism divergence (chunk hollow-12b)", () 
 
     const serialized = summaries.map((s) => JSON.stringify(s));
     const distinct = new Set(serialized);
-    // At least two seeds must produce genuinely different outcomes.
     expect(distinct.size).toBeGreaterThan(1);
 
-    // Sanity: SOME organic social activity actually happened across these
-    // runs (not a "divergence" that's only trivially true because nothing
-    // ever happened in any of them).
     const totalSocial = summaries.reduce((s, r) => s + r.antagCount + r.coopCount, 0);
     expect(totalSocial).toBeGreaterThan(0);
   });
@@ -128,33 +103,16 @@ describe("cross-seed governance + antagonism divergence (chunk hollow-12b)", () 
     }
     expect(a.getSnapshot()).toEqual(b.getSnapshot());
 
-    // The continuation check: `HollowFeudSystem` takes no `Rng` argument at
-    // all (see feud-system.ts's constructor — it's wired into
-    // sim-bootstrap.ts with no `rng.fork(...)` call). Two INDEPENDENTLY
-    // built sims from the same seed continuing to draw IDENTICAL values off
-    // their own root `rng` after a full run is this project's own
-    // established idiom for proving the root fork sequence wasn't disturbed
-    // (see sim-bootstrap.governance.test.ts's own default-tick-scale test,
-    // written when hollow-12a added the GOVERNANCE stage) — a stray fork
-    // anywhere in the new code would still let `a`/`b` agree with EACH
-    // OTHER (both ran the identical current code), so the real guarantee
-    // here is structural (grep confirms no `Rng`/`.fork(` in feud-system.ts,
-    // feud-constants.ts, or the social-verbs.ts grudge-amplification code),
-    // and this check reaffirms that structural fact still holds in practice.
     for (let i = 0; i < 10; i++) {
       expect(a.rng.nextU32()).toBe(b.rng.nextU32());
     }
   });
 
   it("greedy/individualist-skewed towns diverge DIRECTIONALLY from loyal/cooperative-skewed towns: lower share-rate + more sanctions/feuds", () => {
-    const seeds = [11, 12]; // SAME seeds both sides -- isolates the genome skew as the only variable
+    const seeds = [11, 12];
     const GREEDY_LOYAL_TICKS = 700;
     const GREEDY_LOYAL_POPULATION = 20;
 
-    // The exact extreme-cohort shape sim-bootstrap.social-deliberation.test.ts's
-    // own "flip test" already proved (at 700 ticks / population 24) reliably
-    // separates antagonistic from cooperative activity — reused here rather
-    // than re-deriving a milder skew from scratch.
     const greedyGenome: Partial<Record<BehaviorGene, number>> = {
       sociability: 0,
       risk: 1,
@@ -198,12 +156,6 @@ describe("real-run emergence (chunk hollow-12b) -- feud arcs must EMERGE organic
       governanceIntervalTicks: 10,
       communityCheckIntervalTicks: 10,
     });
-    // Same extreme aggressive/greedy/disloyal cohort shape as
-    // sim-bootstrap.social-deliberation.test.ts's proven "flip test" cohort
-    // (known, at this population/tick scale, to actually fire antagonistic
-    // verbs organically — a milder skew was tried first and produced ZERO
-    // antisocial acts in 300-400 ticks at a smaller population; see this
-    // brief's report for the honest negative result before this adjustment).
     forceCohortGenome(sim, { sociability: 0, risk: 1, aggression: 1, loyalty: 0, greed: 1, curiosity: 0 });
     const chronicle = createChronicle(sim.bus);
 
@@ -216,9 +168,6 @@ describe("real-run emergence (chunk hollow-12b) -- feud arcs must EMERGE organic
     const escalated = countByOntology(events, ONT_FEUD.ESCALATED);
     const reconciled = countByOntology(events, ONT_FEUD.RECONCILED);
 
-    // No antisocial acts firing organically would mean this feature is
-    // inert (per the brief's integration guardrail) -- assert real numbers,
-    // not just "the run completed".
     expect(antag).toBeGreaterThan(0);
     expect(started).toBeGreaterThan(0);
     expect(escalated + reconciled).toBeGreaterThan(0);

@@ -103,10 +103,6 @@ export function fontAtlasId(font: UiFont): string {
   return `ui-font-${font.id}`;
 }
 
-/**
- * Uncovered code points already warned about, so the warning below is at most one line per glyph
- * for the life of the process rather than one per frame.
- */
 const warnedMissing = new Set<string>();
 
 /**

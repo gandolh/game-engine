@@ -1,30 +1,3 @@
-/**
- * HollowPairBondSystem — chunk hollow-05's pair-bonding pass. Every tick,
- * greedily bonds eligible ADULT, currently-unbonded agent pairs into new
- * households. Eligibility (ALL required):
- *   - both `lifecycle.stage === "adult"`;
- *   - both `householdId == null` (unbonded — v1 is one partner at a time);
- *   - not close kin (`lineage.areCloseKin` — shared parent or parent/child);
- *   - mutual trust >= `trustThreshold` in BOTH directions
- *     (`relationshipScore`, engine's UNIT_TRUST_SCALE);
- *   - trait-compatibility >= `compatThreshold` (a deterministic metric over
- *     a fixed subset of behavior genes — see `traitCompatibility` below);
- *   - within `proximityTiles` (Chebyshev distance) of each other right now.
- *
- * Deterministic pairing: candidates are sorted ascending by id; for each
- * unbonded `a` (in that order) we scan `b` candidates after it (also
- * ascending) and bond the FIRST eligible match, then move on — so the
- * result depends only on the (already-deterministic) trust ledger, genomes,
- * and positions, never on iteration/Map order. No `Rng` is used or needed
- * here: eligibility is a pure boolean function of already-deterministic
- * state, so there is no genuine coin-flip to fork for (mirrors
- * `community/registry.ts`'s id-assignment rationale).
- *
- * Runs in its own "PAIRBOND" stage, after BELONGING (so it reads this
- * tick's up-to-date trust/community state) and before REPRODUCTION (a
- * household must exist before it can roll for a birth) — see
- * sim-bootstrap.ts's scheduler-order comment.
- */
 import type { SimContext, System, World, MessageBus } from "@engine/core";
 import { PERFORMATIVE, relationshipScore } from "@engine/core/agent";
 import type { HollowEntity } from "../components";
@@ -134,12 +107,6 @@ export class HollowPairBondSystem implements System {
     return Math.max(dx, dy) <= this.proximityTiles;
   }
 
-  /** 1 - normalized L1 distance over a fixed subset of behavior genes
-   *  (`PAIRBOND_COMPAT_GENES`, family/constants.ts) — a deterministic,
-   *  symmetric [0,1] compatibility score (1 = identical on those genes).
-   *  Each gene lives in [0,1] (components/genome.ts), so the per-gene L1
-   *  distance is already in [0,1] and the mean over the subset needs no
-   *  further normalization. */
   private traitCompatibility(a: PairBondEntity, b: PairBondEntity): number {
     let sum = 0;
     for (const gene of PAIRBOND_COMPAT_GENES) {

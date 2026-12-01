@@ -1,7 +1,3 @@
-/**
- * Before the harness starts: write the EDG32 sample painted image (5000×3000) and cut it into
- * 2048 px patches under `harness/public/painted/`, unless that is already there.
- */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";

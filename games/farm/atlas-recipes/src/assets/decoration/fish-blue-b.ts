@@ -1,4 +1,3 @@
-// Derived by hand for brief 33 from decoration/fish-blue-a, which sprite-gen's pixel-draw drew: the tail one row higher, so the pair flicks it up and down.
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {

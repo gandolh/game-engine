@@ -7,14 +7,10 @@ import type { Inventory, InventoryOptions } from "./inventory";
 import { createUIHost } from "./ui-host";
 import type { PlayerInventory, ItemSlotState } from "@farm/sim-core/snapshot";
 
-/** A jsdom canvas + a no-op renderer/host stub; tracks swaps and cleans up each inventory's
- *  window listeners (mirrors hotbar.test.ts's fixture shape). */
 const built: Inventory[] = [];
 let swaps: Array<[number, number]>;
 let ownerFlag: boolean;
 
-// Minimal renderer stand-in — inventory.ts never calls it directly in these tests (no
-// drawIcons/drawGhost pass here), but `createUIHost` requires a `RendererLike`.
 function makeRenderer(): RendererLike {
   return {
     beginUI() {},
@@ -37,8 +33,6 @@ function makeInventory(overrides: Partial<InventoryOptions> = {}): Inventory {
     y: 0,
     toJSON() {},
   });
-  // `createUIHost` is the real host (matches how `panels.ts` wires the inventory) rather than a
-  // hand-rolled fake, so the registered root's dispatcher/mirror plumbing is exercised too.
   const host = createUIHost(makeRenderer(), canvas);
   const inv = createInventory({
     canvas,
@@ -68,11 +62,8 @@ function makeInv(slots: ItemSlotState[], overrides: Partial<PlayerInventory> = {
   return { slots, hotbarSize: 8, selected: 0, gold: 100, ...overrides };
 }
 
-/** First slot's root box (title's sibling grid's first row's first slot). */
 function firstSlotRoot(inv: Inventory): ContainerNode {
   const root = inv.getRoot()!;
-  // root children: [title, gridBox, hint] — gridBox's first child is the first row, whose
-  // first child is the first slot.
   const gridBox = root.children[1] as ContainerNode;
   const firstRow = gridBox.children[0] as ContainerNode;
   return firstRow.children[0] as ContainerNode;
@@ -103,19 +94,9 @@ describe("createInventory", () => {
   });
 
   describe("icon/label overlap (regression)", () => {
-    // Regression: the slot's `glyph` label had no fixed `layout` size, so it measured as its own
-    // one-line-tall empty text — but `drawIcons` paints a full `ICON_SIZE` (30px) sprite over the
-    // glyph's rect. That 30px icon spilled straight down over the caption AND count labels
-    // stacked right below it (the item's icon rendering "on top of / overriding" its own name —
-    // the reported "Inventory items overlap their labels"). hotbar.ts's `buildSlot` already
-    // reserves `{ width: ICON_SIZE, height: ICON_SIZE }` on its glyph node for the same reason;
-    // `inventory.ts` was missing the same fix.
-
     it("a filled slot's glyph node reserves a full ICON_SIZE x ICON_SIZE box, not just one text line", () => {
       const inv = makeInventory();
       inv.setOpen(true);
-      // "tool/hoe" resolves to a real atlas frame (same fixture crop as hotbar.test.ts), so the
-      // icon-drawing path is exercised (glyph text cleared, iconFrame set).
       inv.refresh(makeInv([makeSlot({ frame: "tool/hoe", glyph: "H" })]));
 
       const slotRoot = firstSlotRoot(inv);
@@ -134,7 +115,7 @@ describe("createInventory", () => {
       const slotRoot = firstSlotRoot(inv);
       computeLayout(slotRoot, 0, 0);
       const [glyphLbl, captionLbl, countLbl] = slotRoot.children as [LabelNode, LabelNode, LabelNode];
-      const iconBottom = glyphLbl.rect.y + 30; // ICON_SIZE, mirrors drawIcons' draw rect.
+      const iconBottom = glyphLbl.rect.y + 30;
 
       expect(iconBottom).toBeLessThanOrEqual(captionLbl.rect.y);
       expect(iconBottom).toBeLessThanOrEqual(countLbl.rect.y);

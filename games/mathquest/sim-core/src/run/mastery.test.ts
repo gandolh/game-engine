@@ -1,7 +1,3 @@
-/**
- * MateQuest M4c — `run/mastery.ts` unit tests
- * (corpus/todos/2026-07-23-mathquest-M4c-persistent-mastery.md).
- */
 import { describe, it, expect } from "vitest";
 import type { MathTopic } from "../combat/types";
 import {
@@ -68,10 +64,10 @@ describe("overallMasteryTier — sums the 4 topics", () => {
   });
   it("sums each topic's own tier independently", () => {
     const store = storeWith({
-      addition: topic(5, 5), // tier 1
-      subtraction: topic(15, 20), // tier 2
-      multiplication: topic(30, 40), // tier 3
-      comparison: topic(0, 0), // tier 0
+      addition: topic(5, 5),
+      subtraction: topic(15, 20),
+      multiplication: topic(30, 40),
+      comparison: topic(0, 0),
     });
     expect(overallMasteryTier(store)).toBe(1 + 2 + 3 + 0);
   });
@@ -102,14 +98,14 @@ describe("foldTopicOutcomes — pure fold", () => {
 
     expect(result.topics.addition).toEqual({ correct: 3, attempts: 5 });
     expect(result.topics.subtraction).toEqual({ correct: 0, attempts: 0 });
-    expect(store).toEqual(storeSnapshot); // input untouched
-    expect(outcomes).toEqual(outcomesSnapshot); // input untouched
+    expect(store).toEqual(storeSnapshot);
+    expect(outcomes).toEqual(outcomesSnapshot);
   });
 
   it("crossing 15 correct on a topic unlocks EXACTLY that topic's blueprint id", () => {
     const store = storeWith({ addition: topic(14, 14) });
     const outcomes: Record<MathTopic, TopicMastery> = {
-      addition: topic(1, 1), // 14 -> 15, crosses tier 2
+      addition: topic(1, 1),
       subtraction: topic(0, 0),
       multiplication: topic(0, 0),
       comparison: topic(0, 0),
@@ -121,7 +117,7 @@ describe("foldTopicOutcomes — pure fold", () => {
   it("does NOT unlock a blueprint for a topic still below tier 2", () => {
     const store = storeWith({ addition: topic(4, 4) });
     const outcomes: Record<MathTopic, TopicMastery> = {
-      addition: topic(1, 1), // 4 -> 5, only tier 1
+      addition: topic(1, 1),
       subtraction: topic(0, 0),
       multiplication: topic(0, 0),
       comparison: topic(0, 0),
@@ -173,13 +169,10 @@ describe("blueprintItemsFor", () => {
 
 describe("parseMasteryStore — persistence round-trip + validate-or-reset", () => {
   it("round-trips a well-formed store exactly", () => {
-    const store = storeWith(
-      { addition: topic(7, 9), comparison: topic(20, 25) },
-      [BLUEPRINTS.subtraction.id, BLUEPRINTS.addition.id], // deliberately unsorted input
-    );
-    // Build a version whose `blueprints` is ALREADY the normalized (sorted) form, since a real
-    // store would have come from `foldTopicOutcomes` (already sorted) — parse's OWN normalization
-    // is exercised separately below.
+    const store = storeWith({ addition: topic(7, 9), comparison: topic(20, 25) }, [
+      BLUEPRINTS.subtraction.id,
+      BLUEPRINTS.addition.id,
+    ]);
     const normalized: MasteryStore = { ...store, blueprints: [...store.blueprints].sort() };
     const parsed = parseMasteryStore(JSON.stringify(normalized));
     expect(parsed).toEqual(normalized);
@@ -213,7 +206,6 @@ describe("parseMasteryStore — persistence round-trip + validate-or-reset", () 
 
   it("a NaN topic field -> EMPTY_MASTERY_STORE", () => {
     const store = storeWith({ addition: topic(10, 10) });
-    // JSON.stringify would drop a literal NaN to null, so build the string by hand.
     const malformed = JSON.stringify(store).replace('"correct":10', '"correct":null');
     expect(parseMasteryStore(malformed)).toEqual(EMPTY_MASTERY_STORE);
   });

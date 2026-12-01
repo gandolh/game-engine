@@ -1,21 +1,3 @@
-/**
- * `persona-setup-panel.ts` — the director's pre-run authoring screen (chunk
- * hollow-11b): a full-viewport DOM overlay that builds a `PersonaSeed`
- * (`persona-form.ts`'s pure `buildPersonaSeed`) and hands it to `main.ts` on
- * "Start". Mounted BEFORE the worker is initialized/3D app is booted (see
- * `main.ts`'s boot flow) — nothing here reaches into the sim/worker; it only
- * ever calls `callbacks.onStart(seed)` once, with the fully-built
- * `PersonaSeed`.
- *
- * DOM wiring is intentionally thin: every field write goes through
- * `persona-form.ts`'s pure `with*` helpers, and the row/appearance/gene
- * loops are DATA-DRIVEN off `BEHAVIOR_GENES`/`APTITUDE_SKILLS`/
- * `SKIN_TONE_ROLES`/`HAIR_TONE_ROLES` (not hand-repeated per gene) so this
- * file stays a thin renderer over already-tested pure logic.
- *
- * Palette purity: every color is set via inline `style.color`/`background`
- * from a `HOLLOW_PAL.*` role, same idiom as `inspect-panel.ts`.
- */
 import {
   BEHAVIOR_GENES,
   APTITUDE_SKILLS,
@@ -51,8 +33,6 @@ import {
 } from "./persona-form";
 
 export interface PersonaSetupCallbacks {
-  /** Fired exactly once, when the director presses "Start" — `seed` is the
-   *  fully-built `PersonaSeed` (`buildPersonaSeed(state)`). */
   onStart(seed: PersonaSeed): void;
 }
 
@@ -99,7 +79,6 @@ function optionalNumberInput(
   return input;
 }
 
-/** Builds the (unattached), full-viewport authoring overlay. */
 export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLElement {
   let state: PersonaFormState = defaultPersonaFormState();
 
@@ -119,7 +98,6 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
   subtitle.style.color = HOLLOW_PAL.steel;
   root.appendChild(subtitle);
 
-  // --- seed ------------------------------------------------------------------
   const seedRow = el("div", "hollow-setup-row");
   const seedLabel = el("label", "hollow-setup-label", "Seed");
   seedLabel.style.color = HOLLOW_PAL.silver;
@@ -133,7 +111,6 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
   seedRow.appendChild(seedInput);
   root.appendChild(seedRow);
 
-  // --- resource density --------------------------------------------------
   const densitySection = el("div", "hollow-setup-section");
   const densityTitle = el("h3", "hollow-setup-section-title", "Resource density (blank = default)");
   densityTitle.style.color = HOLLOW_PAL.silver;
@@ -160,7 +137,6 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
   }
   root.appendChild(densitySection);
 
-  // --- archetype rows ------------------------------------------------------
   const archetypesSection = el("div", "hollow-setup-section");
   const archetypesTitle = el("h3", "hollow-setup-section-title", "Founders");
   archetypesTitle.style.color = HOLLOW_PAL.silver;
@@ -229,11 +205,6 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
     return rowEl;
   }
 
-  /** Builds the (data-driven) gene-slider fieldset for row `index` — one
-   *  slider + lock checkbox per `BEHAVIOR_GENES`/`APTITUDE_SKILLS` entry,
-   *  plus height/build sliders and skinTone/hairTone selects, each with its
-   *  own lock checkbox. Returns a `refresh()` callback that re-reads all
-   *  control values from the CURRENT `state` (used after "Randomize"). */
   function buildGenePanel(container: HTMLElement, index: number): () => void {
     const refreshers: (() => void)[] = [];
 
@@ -310,7 +281,7 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
       }
       select.value = read(state.archetypes[index]!) ?? "";
       select.addEventListener("change", () => {
-        if (select.value === "") return; // no un-set-to-random control needed for v1 — locking it is the intended override path
+        if (select.value === "") return;
         const current = state.archetypes[index]!;
         state = withRow(state, index, write(current, select.value as SkinToneRole | HairToneRole));
       });
@@ -410,7 +381,6 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
     };
   }
 
-  // --- start button ----------------------------------------------------------
   const startBtn = el("button", "hollow-setup-start-btn", "Start") as HTMLButtonElement;
   startBtn.type = "button";
   startBtn.style.color = HOLLOW_PAL.ink;

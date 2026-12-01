@@ -1,8 +1,3 @@
-/**
- * The Citadel tick-loop drivers — mirrors tools/run-sim/src/run-core.ts's role
- * (the reusable "run to completion and collect" driver), scoped to the two
- * A/B comparison scenarios (fire, disease) that need to run two sims back to back.
- */
 import { bootstrapSim } from "@citadel/sim-core";
 import type { CitadelCommand, TerrainGrid, RenderSnapshot } from "@citadel/sim-core";
 import type { RunReportEventLog } from "@engine/core/sim";
@@ -17,16 +12,6 @@ import {
 import { buildFireCommands, buildDiseaseScenario } from "./scenarios";
 import { SEED, TICKS_PER_DAY, MAX_DAYS, SCENARIO } from "./env";
 
-/**
- * Run a single headless sim with the given commands and return fire + event stats.
- *
- * `collect`: when true, also samples `getSnapshot(tick)` on EVERY tick (not just
- * at day boundaries) to build a complete report timeline + event log via
- * `createCitadelEventCollector` (see report.ts for why every-tick sampling is the
- * safe cadence against the 20-entry `recentEvents` cap). When false, behavior —
- * including the number and arguments of `getSnapshot` calls — is unchanged from
- * before the report existed.
- */
 export function runOneSim(
   cmds: CitadelCommand[],
   label: string,
@@ -94,12 +79,6 @@ export function runOneSim(
   };
 }
 
-/**
- * Run two disease sims (no-healer vs with-healer) and print a comparison.
- * Report timeline/events cover only the unmitigated (primary) run; `report`
- * gates BOTH the extra per-tick sampling AND whether a report is built at all
- * — false is zero behavior/perf change from before the report existed.
- */
 export function runDiseaseComparison(terrain: TerrainGrid, report: boolean): CitadelComparisonRunReport | null {
   console.log(`\n=== DISEASE COMPARISON: crowded housing (seed=0x${SEED.toString(16)}) ===`);
   const resultCrowded = runOneSim(buildDiseaseScenario(terrain, false), "CROWDED — no healer (unmitigated)", report);
@@ -129,12 +108,6 @@ export function runDiseaseComparison(terrain: TerrainGrid, report: boolean): Cit
   );
 }
 
-/**
- * Run two fire sims (no-well vs with-well) and print a comparison.
- * Report timeline/events cover only the unmitigated (primary) run; `report`
- * gates BOTH the extra per-tick sampling AND whether a report is built at all
- * — false is zero behavior/perf change from before the report existed.
- */
 export function runFireComparison(terrain: TerrainGrid, report: boolean): CitadelComparisonRunReport | null {
   console.log(`\n=== FIRE COMPARISON: dense wooden district (seed=0x${SEED.toString(16)}) ===`);
   const resultDense = runOneSim(buildFireCommands(terrain, false), "DENSE — no well (unmitigated)", report);

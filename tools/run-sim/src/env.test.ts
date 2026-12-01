@@ -1,13 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-/**
- * `./env` reads `process.env` at MODULE-LOAD time (plain top-level consts,
- * not functions) — see src/env.ts. So every test that wants a non-default
- * value must set `process.env` first and then `vi.resetModules()` + a fresh
- * dynamic `import("./env")`, or it will just observe whatever an earlier
- * test's import already froze into the module cache.
- */
-
 const ENV_KEYS = [
   "SEED",
   "WORLD_SEED",

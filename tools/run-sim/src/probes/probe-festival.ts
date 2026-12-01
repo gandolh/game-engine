@@ -5,39 +5,10 @@ import { festivalForDay, festivalStartDayForDay } from "@farm/sim-core/protocols
 import { regionAt } from "@farm/sim-core/world/regions";
 import { makePathfinder } from "../pathfinder";
 
-// Festival-attendance evidence probe (2026-07-17: relocate the festival to the
-// market plaza + make it multi-day, resolving the "festival attendance is
-// geography-bound" open question).
-//
-// 1200 t/d is the sim's REAL default day length — a low-tick-rate probe
-// under-reports travel-gated behaviour (documented trap, see
-// probe-skill-diverge.ts). Run with PATHFINDER=wasm so travel to the plaza is
-// route-equivalent to the live sim.
-//
-// The festival venue is the auction podium at the centre of the "village"
-// market plaza (AUCTION_PODIUM_TILE = snapNear('village',0,0)) — the same plaza
-// farmers already route to for the periodic market visit / selling. It now runs
-// FESTIVAL_DAYS consecutive days (default 2). Because most farms sit 150–360
-// tiles from the plaza at 8 ticks/tile, a same-day arrival is rare and farmers
-// arrive STAGGERED across the window — so "attendance" is measured two ways per
-// festival:
-//   - maxSimultaneous: the most AI farmers (of 20; Pip is player-controlled and
-//     never auto-navigates) physically in the village region AT ONCE.
-//   - cumulativeVisited: distinct AI farmers who were in the village region at
-//     any sampled tick during the multi-day window (the multi-day payoff — a
-//     farmer who travels in on day 1 and celebrates on day 2 counts).
-//   - cumulativeReachedPodium: distinct farmers who got within Chebyshev-1 of the
-//     podium tile itself.
-// Plus a farm-output-dip check: mean day-over-day wealth gain across the festival
-// window vs. the mean gain of the non-festival days immediately around it.
-// Run each seed in its OWN process (SEED=…) for clean evidence: the connectivity
-// component-map cache (world/connectivity.ts) is not reset on setActiveWorld, so
-// running multiple seeds in one process would have later seeds reuse the first
-// seed's connectivity map. `for s in …; do SEED=$s tsx probe-festival.ts; done`.
 const SEEDS = process.env["SEED"] !== undefined ? [Number(process.env["SEED"])] : [0xc0ffee, 1, 42];
 const TICKS_PER_DAY = 1200;
 const MAX_DAYS = 100;
-const SAMPLE_EVERY = 50; // ticks; attendance is sampled this often on festival days
+const SAMPLE_EVERY = 50;
 
 const FESTIVAL_REGION = "village";
 
@@ -52,13 +23,10 @@ async function runSeed(seed: number): Promise<void> {
   const podium = festivalPodiumTile();
   const totalTicks = MAX_DAYS * TICKS_PER_DAY;
 
-  // Per festival (keyed by start day): attendance accumulators.
   const maxSimul = new Map<number, number>();
   const cumVisited = new Map<number, Set<number>>();
   const cumReached = new Map<number, Set<number>>();
 
-  // Daily total-wealth snapshot (once per day, right before midnight) for the
-  // output-dip check.
   const dailyWealth = new Map<number, number>();
 
   for (let tick = 0; tick < totalTicks; tick++) {
@@ -108,7 +76,7 @@ async function runSeed(seed: number): Promise<void> {
     const visited = cumVisited.get(start)!.size;
     const reached = cumReached.get(start)!.size;
     const simul = maxSimul.get(start)!;
-    const isMajority = visited > 10; // >50% of 20
+    const isMajority = visited > 10;
     if (isMajority) majorityVisited++;
     console.log(
       `  festival ${String(start).padStart(3)} (days ${windowDays(start).join(",")}): ` +

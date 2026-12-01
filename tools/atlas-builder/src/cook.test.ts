@@ -13,7 +13,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A two-recipe game with its own two-colour palette, cooked into a fresh temporary folder. */
 function fixtureGame(swatchB: readonly [number, number, number, number] = [0, 0, 255, 255]): AtlasConfig {
   const dir = mkdtempSync(join(tmpdir(), "atlas-fixture-"));
   dirs.push(dir);
@@ -48,7 +47,6 @@ describe("buildAtlas with a game's config", () => {
       frames: Record<string, { x: number; y: number; w: number; h: number }>;
     };
     expect(manifest.imageUrl).toBe("/fixture-atlas/gem.png");
-    // Rows 1 to 3 plus a pixel of padding either side: 5, rounded up to a power of two.
     expect([manifest.width, manifest.height]).toEqual([128, 8]);
     expect(manifest.frames).toEqual({ "gem/red": { x: 1, y: 1, w: 2, h: 2 }, "gem/blue": { x: 4, y: 1, w: 2, h: 3 } });
     const index = JSON.parse(readFileSync(join(config.outDir, "index.json"), "utf8")) as unknown;
@@ -57,7 +55,6 @@ describe("buildAtlas with a game's config", () => {
       pages: [{ id: "page-0", imageUrl: "/fixture-atlas/page-0.png", width: 128, height: 8 }],
       placements: { gem: { page: "page-0", x: 0, y: 0 } },
     });
-    // One sheet: its page is the same pixels.
     const page = PNG.sync.read(readFileSync(join(config.outDir, "page-0.png")));
     expect(page.data.equals(PNG.sync.read(readFileSync(join(config.outDir, "gem.png"))).data)).toBe(true);
 
@@ -68,10 +65,8 @@ describe("buildAtlas with a game's config", () => {
     expect(at(5, 2)).toEqual([0, 0, 255, 255]);
 
     expect(buildAtlas(config)).toEqual({ built: [], cached: ["gem"], pagesBuilt: false });
-    // A new URL base cooks the sheet again, so no manifest points at the old one.
     expect(buildAtlas({ ...config, urlBase: "/elsewhere/" }).built).toEqual(["gem"]);
     expect(buildAtlas(config).built).toEqual(["gem"]);
-    // A hashed input that changes cooks the sheet again.
     writeFileSync(config.hashInputs("gem", config.recipes)[0] ?? "", "v2");
     expect(buildAtlas(config).built).toEqual(["gem"]);
   });

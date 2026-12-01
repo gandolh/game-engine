@@ -1,14 +1,3 @@
-/**
- * `time-control-panel.ts` — the director's time-control DOM bar (chunk
- * hollow-11b): pause/resume, a 1x/2x/4x/8x speed selector, and single-step
- * (enabled only while paused). PURE PACING — every callback here maps
- * straight onto `worker/sim-worker.ts`'s `"setPaused"`/`"setSpeed"`/`"step"`
- * messages, which change ONLY how often/how many times the worker calls
- * `sim.tick()`, never what a tick computes (see that file's header).
- *
- * Palette purity: every color is set via inline `style.color`/`background`
- * from a `HOLLOW_PAL.*` role, same idiom as `export-panel.ts`.
- */
 import { HOLLOW_PAL } from "./render/hollow-palette";
 import { SPEED_OPTIONS, type SpeedMultiplier } from "./time-control";
 
@@ -29,8 +18,6 @@ function el(tag: string, className: string, text?: string): HTMLElement {
   return node;
 }
 
-/** Builds the (unattached) time-control bar. Starts unpaused at 1x, mirroring
- *  the worker's own initial state (see `sim-worker.ts`'s `"init"` handler). */
 export function createTimeControlPanel(callbacks: TimeControlCallbacks): TimeControlPanel {
   let paused = false;
   let speed: SpeedMultiplier = 1;

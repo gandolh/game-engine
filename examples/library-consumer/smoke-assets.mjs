@@ -1,22 +1,8 @@
-// Asset smoke: proves the packed tarballs carry the non-TS runtime files that
-// `tsc` does not emit — today that means @engine/core's GLSL shaders.
-//
-// Why this is a FILE-EXISTENCE check and not an import: the render modules pull
-// their shaders in as `./shaders/x.glsl?raw`, a bundler specifier plain Node
-// cannot resolve. That is exactly why smoke-ui.mjs skips the /render subpath —
-// and it left a hole: @engine/core shipped for weeks with ZERO shaders, because
-// postbuild.mjs still copied `*.wgsl` after WebGPU was deleted, and no smoke
-// could see it (audit-36). Asserting the files are present in the installed
-// package catches that regression class without dragging a bundler into a Node
-// fixture.
-
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// `./package.json` is deliberately NOT in @engine/core's exports map, so resolve
-// through a subpath that IS exported and walk up to the package root.
 const entry = fileURLToPath(await import.meta.resolve("@engine/core/ecs"));
 let corePkgRoot = dirname(entry);
 while (!existsSync(join(corePkgRoot, "package.json"))) {
@@ -43,8 +29,6 @@ function smokeShaderAssets() {
       "@engine/core/render gets unresolvable ./shaders/*.glsl?raw specifiers.",
   );
 
-  // Every `?raw` shader specifier the packed render code imports must resolve to
-  // a file that is actually in the tarball — a partial copy is as broken as none.
   const js = walk(corePkgRoot, (n) => n.endsWith(".js"));
   let checked = 0;
   for (const file of js) {

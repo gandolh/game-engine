@@ -28,7 +28,6 @@ describe("perspective", () => {
     const near = 1;
     const far = 100;
     const m = perspective(Math.PI / 2, 1, near, far);
-    // A point straight down the view -z axis at z=-near.
     const nearView: Vec3 = [0, 0, -near];
     const farView: Vec3 = [0, 0, -far];
     const nearClip = transformPoint(m, nearView);
@@ -50,13 +49,10 @@ describe("lookAt", () => {
     const eye: Vec3 = [5, 0, 0];
     const target: Vec3 = [0, 0, 0];
     const view = lookAt(eye, target, [0, 0, 1]);
-    // The target, transformed into view space, should lie on the -z axis at
-    // distance = |eye-target|, with x=y=0.
     const targetInView = transformPoint(view, target);
     expect(targetInView[0]).toBeCloseTo(0, 4);
     expect(targetInView[1]).toBeCloseTo(0, 4);
     expect(targetInView[2]).toBeCloseTo(-5, 4);
-    // The eye itself must be at the view-space origin.
     const eyeInView = transformPoint(view, eye);
     expect(eyeInView[0]).toBeCloseTo(0, 4);
     expect(eyeInView[1]).toBeCloseTo(0, 4);
@@ -75,9 +71,8 @@ describe("rotationZ", () => {
 
   it("leaves z unchanged and composes with translation as a model matrix", () => {
     const m = multiply(translation([5, 0, 0]), rotationZ(Math.PI));
-    // A point at the local origin rotates in place, then translates.
     const p = transformPoint(m, [1, 0, 2]);
-    expect(p[0]).toBeCloseTo(4, 5); // 5 + (-1)
+    expect(p[0]).toBeCloseTo(4, 5);
     expect(p[1]).toBeCloseTo(0, 5);
     expect(p[2]).toBeCloseTo(2, 5);
   });

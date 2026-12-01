@@ -11,12 +11,6 @@ function center(n: UINode): [number, number] {
   return [n.rect.x + n.rect.width / 2, n.rect.y + n.rect.height / 2];
 }
 
-/**
- * `cancelPointer` exists because every host listens for pointer events on the
- * CANVAS, so a press released outside it never produces a `pointerUp` — and
- * `pointerUp` was the only thing that cleared `active`. The button then rendered
- * as pressed for the rest of the session.
- */
 describe("cancelPointer — a gesture that ends off-canvas", () => {
   it("clears a press that would otherwise stay active forever", () => {
     const btn = button("Atacă");
@@ -29,7 +23,6 @@ describe("cancelPointer — a gesture that ends off-canvas", () => {
     d.pointerDown(x, y);
     expect(btn.state).toBe("active");
 
-    // Before this API existed, neither of these helped — the regression this guards.
     d.pointerMove(9999, 9999);
     d.blur();
     expect(btn.state).toBe("active");
@@ -68,8 +61,8 @@ describe("cancelPointer — a gesture that ends off-canvas", () => {
     const d = createInputDispatcher(() => root);
     const [x, y] = center(btn);
 
-    d.pointerMove(x, y); // hovered...
-    d.pointerDown(x, y); // ...then pressed
+    d.pointerMove(x, y);
+    d.pointerDown(x, y);
     d.cancelPointer();
     expect(btn.state).toBe("normal");
   });

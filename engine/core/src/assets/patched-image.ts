@@ -32,7 +32,6 @@ export async function loadPatchedImage(
 
   const ready = new Map<number, ImageBitmap>();
   const loading = new Set<number>();
-  // A patch released while its fetch was in flight is closed on arrival instead of kept.
   const released = new Set<number>();
 
   const start = (key: number): void => {

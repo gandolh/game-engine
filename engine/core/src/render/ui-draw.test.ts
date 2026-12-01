@@ -5,22 +5,12 @@ import { drawUIQuad } from "./ui-draw";
 import type { UIQuad } from "./renderer";
 import type { Ctx2D } from "./sprite-types";
 
-/**
- * Tests for the textured-quad tint path that Chunk 2 implements in `drawUIQuad`.
- *
- * The tint mirrors `drawSprite`: build a scratch buffer = source × tint (multiply) masked
- * by the source alpha, then blit. These tests record the canvas operations to assert the
- * composite happened (and that the untinted path stays a plain blit — Chunk-1 behaviour).
- */
-
 interface Op {
   op: string;
   fillStyle?: string;
   gco?: string;
   args?: number[];
-  // For drawImage: which image was the source (the atlas bitmap vs the tint buffer).
   src?: string;
-  // globalAlpha in effect when the op ran (draw-time alpha must never be baked into the cache).
   ga?: number;
 }
 
@@ -69,9 +59,6 @@ function makeAtlas(): Map<string, LoadedAtlasImage> {
   return new Map([["ui-font", atlas]]);
 }
 
-// One shared ops array, cleared in place each test. The production `tintBuffer` caches its
-// scratch canvas at module scope, so we must keep the SAME array identity the cached ctx
-// captured rather than reassign — otherwise later tests would record into a stale array.
 const bufOps: Op[] = [];
 const realOffscreen = (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas;
 
@@ -104,14 +91,11 @@ describe("drawUIQuad textured-quad tint", () => {
 
     drawUIQuad(ctx, makeAtlas(), quad, 1);
 
-    // The tint composite happened on the scratch buffer: multiply with the tint colour…
     const mul = bufOps.find((o) => o.op === "fillRect" && o.gco === "multiply");
     expect(mul).toBeDefined();
     expect(mul!.fillStyle).toBe(EDG.gold);
-    // …and was masked back to the source alpha (destination-in drawImage of the bitmap).
     expect(bufOps.some((o) => o.op === "drawImage" && o.gco === "destination-in")).toBe(true);
 
-    // The MAIN ctx blits the tint buffer (not the raw atlas bitmap) at the screen rect.
     const blit = ops.find((o) => o.op === "drawImage");
     expect(blit).toBeDefined();
     expect(blit!.src).toBe("tintbuf");
@@ -125,7 +109,7 @@ describe("drawUIQuad textured-quad tint", () => {
 
     drawUIQuad(ctx, makeAtlas(), quad, 1);
 
-    expect(bufOps.length).toBe(0); // no scratch buffer used
+    expect(bufOps.length).toBe(0);
     const blit = ops.find((o) => o.op === "drawImage");
     expect(blit!.src).toBe("bitmap");
   });
@@ -148,11 +132,9 @@ describe("drawUIQuad textured-quad tint", () => {
     const missing: UIQuad = { x: 0, y: 0, width: 5, height: 7, atlasId: "nope", frame: "g41" };
     const good: UIQuad = { x: 1, y: 1, width: 5, height: 7, atlasId: "ui-font", frame: "g41" };
 
-    // The missing-atlas quad must NOT throw (it would abort the rest of the frame's UI flush).
     expect(() => drawUIQuad(ctx, atlases, missing, 1)).not.toThrow();
     drawUIQuad(ctx, atlases, good, 1);
 
-    // The skipped quad drew nothing; the following good quad still blitted.
     const blits = ops.filter((o) => o.op === "drawImage");
     expect(blits.length).toBe(1);
     expect(blits[0]!.src).toBe("bitmap");
@@ -181,7 +163,6 @@ describe("drawUIQuad textured-quad tint", () => {
     drawUIQuad(ctx, makeAtlas(), quad, 2);
 
     const blit = ops.find((o) => o.op === "drawImage");
-    // src rect unchanged (5..), dest rect doubled (20,40,10,14).
     expect(blit!.args).toEqual([5, 0, 5, 7, 20, 40, 10, 14]);
   });
 });
@@ -205,15 +186,15 @@ describe("drawUIQuad tint cache (brief 118)", () => {
 
     drawUIQuad(ctx, atlases, tinted(), 1);
     const compositeOpsAfterFirst = bufOps.length;
-    expect(compositeOpsAfterFirst).toBeGreaterThan(0); // first draw composites
+    expect(compositeOpsAfterFirst).toBeGreaterThan(0);
 
     drawUIQuad(ctx, atlases, tinted(), 1);
-    drawUIQuad(ctx, atlases, tinted({ x: 50 }), 1); // position doesn't key the cache
+    drawUIQuad(ctx, atlases, tinted({ x: 50 }), 1);
 
-    expect(bufOps.length).toBe(compositeOpsAfterFirst); // no new composite work
+    expect(bufOps.length).toBe(compositeOpsAfterFirst);
     const blits = ops.filter((o) => o.op === "drawImage");
     expect(blits.length).toBe(3);
-    for (const b of blits) expect(b.src).toBe("tintbuf"); // all from the cached canvas
+    for (const b of blits) expect(b.src).toBe("tintbuf");
     expect(blits[2]!.args).toEqual([0, 0, 5, 7, 50, 20, 5, 7]);
   });
 
@@ -226,7 +207,7 @@ describe("drawUIQuad tint cache (brief 118)", () => {
     const afterFirst = bufOps.length;
     drawUIQuad(ctx, atlases, tinted({ color: EDG.red }), 1);
 
-    expect(bufOps.length).toBe(2 * afterFirst); // second colour re-ran the same composite
+    expect(bufOps.length).toBe(2 * afterFirst);
     const fills = bufOps.filter((o) => o.op === "fillRect" && o.gco === "multiply");
     expect(fills.map((o) => o.fillStyle)).toEqual([EDG.gold, EDG.red]);
   });
@@ -237,13 +218,12 @@ describe("drawUIQuad tint cache (brief 118)", () => {
     const atlases = makeAtlas();
 
     drawUIQuad(ctx, atlases, tinted({ alpha: 0.5 }), 1);
-    drawUIQuad(ctx, atlases, tinted({ alpha: 0.25 }), 1); // cache hit, different alpha
+    drawUIQuad(ctx, atlases, tinted({ alpha: 0.25 }), 1);
 
     const blits = ops.filter((o) => o.op === "drawImage");
     expect(blits.map((o) => o.ga)).toEqual([0.5, 0.25]);
-    // The cached composite itself ran at full alpha (alpha would otherwise bake in).
     for (const o of bufOps) expect(o.ga === undefined || o.ga === 1).toBe(true);
-    expect(ctx.globalAlpha).toBe(1); // restored after draw
+    expect(ctx.globalAlpha).toBe(1);
   });
 
   it("a replaced atlas object recomposites (cache keyed by atlas identity, not id)", () => {
@@ -252,7 +232,6 @@ describe("drawUIQuad tint cache (brief 118)", () => {
 
     drawUIQuad(ctx, makeAtlas(), tinted(), 1);
     const afterFirst = bufOps.length;
-    // Same atlas id, NEW LoadedAtlasImage object — as after a re-bake/re-add.
     drawUIQuad(ctx, makeAtlas(), tinted(), 1);
 
     expect(bufOps.length).toBe(2 * afterFirst);

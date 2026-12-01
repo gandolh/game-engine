@@ -1,15 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-/**
- * `./env` reads `process.env` at MODULE-LOAD time (top-level consts, not
- * functions), so every test that wants a non-default value must set
- * `process.env` first, then `vi.resetModules()` + a fresh dynamic import --
- * otherwise it just observes whatever an earlier import froze into the cache.
- *
- * These are pure env-parsing assertions. Nothing here boots a sim (constrained
- * hardware -- see corpus/todos/2026-09-13-audit-20-tool-workspaces-test-scripts.md).
- */
-
 const ENV_KEYS = ["SEED", "TICKS_PER_DAY", "SCENARIO", "MAX_DAYS", "REPORT", "REPORT_FILE"] as const;
 
 let saved: Record<string, string | undefined>;
@@ -37,7 +27,6 @@ afterEach(() => {
 describe("citadel-sim env parsing", () => {
   it("defaults SEED to 0x1a2b3c4d and parses SEED as HEX (not decimal)", async () => {
     expect((await loadEnv({})).SEED).toBe(0x1a2b3c4d);
-    // "10" must read as hex 16, which is what catches a base-10 regression.
     expect((await loadEnv({ SEED: "10" })).SEED).toBe(16);
     expect((await loadEnv({ SEED: "ffffffff" })).SEED).toBe(0xffffffff);
   });
@@ -50,7 +39,6 @@ describe("citadel-sim env parsing", () => {
 
   it("parses TICKS_PER_DAY as DECIMAL, defaulting to 20", async () => {
     expect((await loadEnv({})).TICKS_PER_DAY).toBe(20);
-    // "20" as decimal is 20; a hex regression would make it 32.
     expect((await loadEnv({ TICKS_PER_DAY: "20" })).TICKS_PER_DAY).toBe(20);
     expect((await loadEnv({ TICKS_PER_DAY: "1200" })).TICKS_PER_DAY).toBe(1200);
   });
@@ -61,8 +49,6 @@ describe("citadel-sim env parsing", () => {
   });
 
   it("gives the sack scenario a longer default horizon than the others", async () => {
-    // The coupling that matters: sack is map-geometry-bound (raiders spawn on an
-    // edge of the 192x192 world), so it needs SACK_MAX_DAYS, not the usual 40.
     const grow = await loadEnv({ SCENARIO: "grow" });
     expect(grow.MAX_DAYS).toBe(40);
 
@@ -88,7 +74,6 @@ describe("citadel-sim env parsing", () => {
     expect(viaFile.REPORT).toBe(true);
     expect(viaFile.REPORT_FILE).toBe("/tmp/report.json");
 
-    // Only "1" enables it; any other value must not.
     expect((await loadEnv({ REPORT: "true" })).REPORT).toBe(false);
     expect((await loadEnv({ REPORT: "0" })).REPORT).toBe(false);
   });

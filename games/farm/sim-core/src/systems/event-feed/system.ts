@@ -13,12 +13,6 @@ import type { RunHistorySystem } from "../messaging/run-history";
 import { dramaScore } from "../social/drama";
 import { type EventEntry, type TradeCompletedBody, EVENT_FEED_CAP } from "./types";
 
-// Dedup-key memory cap. `seen` only needs to remember keys long enough to
-// suppress a message that lingers in an inbox across a handful of ticks; keys
-// far older than that can never recur (their source messages are long gone).
-// A generous bound keeps every still-live key while preventing unbounded growth
-// over a long run. Eviction is drop-oldest (Set preserves insertion order), so
-// it never changes observable behaviour in a normal-length run.
 export const EVENT_SEEN_CAP = 4096;
 
 export class EventFeedSystem implements System {
@@ -77,9 +71,6 @@ export class EventFeedSystem implements System {
     }
   }
 
-  // Drop the oldest dedup keys once the set exceeds its cap. Set iteration is
-  // insertion order, and deleting the currently-visited entry mid-iteration is
-  // safe, so this removes exactly the `size - cap` oldest keys.
   private evictSeen(): void {
     if (this.seen.size <= this.seenCap) return;
     let excess = this.seen.size - this.seenCap;
@@ -89,7 +80,6 @@ export class EventFeedSystem implements System {
     }
   }
 
-  /** Test-only: current size of the dedup-key memory. */
   seenSize(): number {
     return this.seen.size;
   }

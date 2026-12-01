@@ -23,7 +23,6 @@ describe("separatedAgentPositions", () => {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dist = Math.sqrt(dx * dx + dy * dy);
-    // radius sum is 2*AGENT_COLLISION_RADIUS — should be pushed apart toward that.
     expect(dist).toBeGreaterThan(2 * AGENT_COLLISION_RADIUS - 1e-6);
   });
 
@@ -49,6 +48,6 @@ describe("separatedAgentPositions", () => {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dist = Math.sqrt(dx * dx + dy * dy);
-    expect(dist).toBeCloseTo(1, 5); // already exactly at the radius-sum boundary
+    expect(dist).toBeCloseTo(1, 5);
   });
 });

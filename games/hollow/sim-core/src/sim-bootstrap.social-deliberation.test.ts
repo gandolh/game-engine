@@ -1,16 +1,3 @@
-/**
- * Full-sim-level tests for chunk hollow-06b's social-verb DELIBERATION —
- * driven through the REAL `bootstrapHollowSim` loop (mirrors
- * sim-bootstrap.social.test.ts's rationale for hollow-06a: hand-built
- * harnesses in agents/villager.test.ts and social/*.test.ts prove the
- * deliberator/effects in isolation; these prove END-TO-END emergence —
- * verbs actually get CHOSEN by real deliberation in a real run, genome
- * measurably shifts that choice, and the choice has a measurable knock-on
- * effect, all without anything being force-injected. Per the brief, this is
- * exactly where "green tests, inert feature" has bitten this project twice
- * before (peer-interaction dormancy, hazard inertness) — every assertion
- * below reads real `socialCounts`/inventory/skill numbers out of a real run.
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapHollowSim, type HollowSimOptions, type BootedHollowSim } from "./sim-bootstrap";
 import type { HollowEntity, BehaviorGene } from "./components";
@@ -32,10 +19,6 @@ function findAgent(sim: BootedHollowSim, id: number): Agent {
   throw new Error(`agent ${id} not found`);
 }
 
-/** Overwrites EVERY currently-living agent's given behavior genes — builds
- *  a deliberately-skewed cohort for the flip test. Test-only (option (a)
- *  from the brief: "tests directly mutate each agent's genome.behavior[gene]
- *  to build cohorts" — no production change needed). */
 function forceCohortGenome(sim: BootedHollowSim, overrides: Partial<Record<BehaviorGene, number>>): void {
   for (const e of sim.world.query("genome")) {
     for (const [gene, value] of Object.entries(overrides)) {
@@ -103,11 +86,8 @@ describe("genome measurably drives verb choice — the flip test (chunk hollow-0
     const aggressiveCooperative = sumVerbs(aggressiveCounts, COOPERATIVE_VERBS);
     const loyalCooperative = sumVerbs(loyalCounts, COOPERATIVE_VERBS);
 
-    // Concrete numbers surfaced in the report (see this test's console output
-    // via the assertions below failing with a useful diff if this regresses).
     expect(aggressiveAntagonistic).toBeGreaterThan(loyalAntagonistic);
     expect(loyalCooperative).toBeGreaterThan(aggressiveCooperative);
-    // Not just "different" -- genuinely present, not two zeros.
     expect(aggressiveAntagonistic).toBeGreaterThan(0);
     expect(loyalCooperative).toBeGreaterThan(0);
   });
@@ -120,50 +100,28 @@ describe("cause -> effect through deliberation, end-to-end (chunk hollow-06b)", 
     const actor = findAgent(sim, actorId!);
     const target = findAgent(sim, targetId!);
 
-    // Co-locate (within SOCIAL_CANDIDATE_RADIUS_TILES) so the target is a
-    // reachable candidate -- position only, NOT the intention itself.
     actor.agent!.gx = 10;
     actor.agent!.gy = 10;
     target.agent!.gx = 10;
     target.agent!.gy = 10;
 
-    // Chunk hollow-14c-2: tick 0 is the day-cycle's WORK/COMMUTE-era
-    // "commute" phase, which now restricts social-verb candidates to
-    // household-mates + high-trust close ties. Make actor/target
-    // household-mates so this stays a pure test of "deliberation-chosen
-    // sabotage has a real effect", independent of that throttle (household
-    // membership is eligible at ANY trust level -- see social-verbs.ts's
-    // `isCloseTie`).
     actor.householdId = 1;
     target.householdId = 1;
 
-    // Force the ACTOR's genome so sabotage is the clear winner of its OWN
-    // deliberation this tick: aggression clears SABOTAGE_AGGRESSION_GATE
-    // (0.6) but deliberately stays BELOW rumor's (0.8) and attack's (0.99)
-    // stricter gates, so those two don't even compete this tick;
-    // greed/loyalty/sociability/curiosity at the floor rule out every
-    // OTHER verb's hard gate (see agents/social-verbs.ts) -- genome only,
-    // not the chosen intention.
     actor.genome!.behavior["aggression"] = 0.7;
     actor.genome!.behavior["greed"] = 0;
     actor.genome!.behavior["loyalty"] = 0;
     actor.genome!.behavior["sociability"] = 0;
     actor.genome!.behavior["curiosity"] = 0;
-    // A firmly low (but not exactly-boundary) trust reading toward the
-    // target -- pushes sabotage's distrust factor high without also
-    // clearing attack's stricter (and separately gated) very-low-trust
-    // floor, so sabotage alone wins this tick's arbitration.
     actor.relationships!.byId.set(targetId!, 0.1);
 
-    // Give the target a real stockpile + skill to damage -- otherwise
-    // there's nothing to measurably destroy.
     target.inventory!.goods[GOOD_MATERIALS] = 40;
     target.skills!.byKind[SKILL_MATERIAL] = 0.5;
 
     const materialsBefore = target.inventory!.goods[GOOD_MATERIALS];
     const skillBefore = target.skills!.byKind[SKILL_MATERIAL];
 
-    sim.tick(); // PERCEIVE -> DELIBERATE (chooses sabotage) -> ACT (executes it), same tick
+    sim.tick();
 
     const counts = sim.getSnapshot().socialCounts;
     expect(counts["sabotage"]).toBeGreaterThan(0);
@@ -184,15 +142,9 @@ describe("cause -> effect through deliberation, end-to-end (chunk hollow-06b)", 
     target.agent!.gx = 20;
     target.agent!.gy = 20;
 
-    // Chunk hollow-14c-2: same household-mate setup as the sabotage test
-    // above, for the same "commute-phase throttle" reason.
     actor.householdId = 1;
     target.householdId = 1;
 
-    // Force the ACTOR's genome so teach is the clear winner: curiosity
-    // clears teach's gate; every OTHER verb's hard gate is floored out
-    // (aggression/greed for the antagonistic verbs, sociability/loyalty for
-    // gift/share/help_labor) -- genome + skill state only, not the intention.
     actor.genome!.behavior["curiosity"] = 1;
     actor.genome!.behavior["sociability"] = 0;
     actor.genome!.behavior["aggression"] = 0;
@@ -202,7 +154,7 @@ describe("cause -> effect through deliberation, end-to-end (chunk hollow-06b)", 
     actor.genome!.aptitude[SKILL_MATERIAL] = 1;
 
     target.skills!.byKind[SKILL_MATERIAL] = 0.1;
-    target.genome!.aptitude[SKILL_MATERIAL] = 1; // no artificial cap blocking the rise
+    target.genome!.aptitude[SKILL_MATERIAL] = 1;
 
     const learnerSkillBefore = target.skills!.byKind[SKILL_MATERIAL];
 
@@ -232,7 +184,6 @@ describe("determinism (chunk hollow-06b's social deliberation)", () => {
     }
     expect(a.getSnapshot()).toEqual(b.getSnapshot());
 
-    // Relationship ledgers aren't in the snapshot -- compare them directly.
     const idsA = livingIds(a);
     const idsB = livingIds(b);
     expect(idsA).toEqual(idsB);

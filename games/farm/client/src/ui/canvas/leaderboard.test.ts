@@ -80,11 +80,9 @@ describe("createLeaderboard — data binding", () => {
     const totalLbl = labels(lb.root).find((l) => l.text === "100g")!;
     expect(totalLbl.scale ?? 1).toBe(1);
 
-    lb.refresh([row({ id: 1, totalValue: 150 })], 100); // 100ms into the 350ms bump
+    lb.refresh([row({ id: 1, totalValue: 150 })], 100);
     expect(totalLbl.scale).toBeGreaterThan(1);
 
-    // Advance past the bump duration (dt is clamped per-call, so tick repeatedly like real
-    // frames) — settles back to scale 1.
     for (let i = 0; i < 10; i++) {
       lb.refresh([row({ id: 1, totalValue: 150 })], 100);
     }

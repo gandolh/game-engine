@@ -1,6 +1,5 @@
 import type { PixelRecipe } from "../../types";
 
-/** The Zmeu, a green dragon facing left, wing up, tail behind. 32 px pixel art, lit from the top-left. */
 const recipe: PixelRecipe = {
   name: "enemy/dragon",
   size: 40,

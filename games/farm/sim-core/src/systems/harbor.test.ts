@@ -69,7 +69,6 @@ describe("generateContracts (pure, deterministic)", () => {
       expect(c.goods.quantity).toBeLessThanOrEqual(5);
     }
     for (const c of bySize.get("large") ?? []) {
-      // "large" ≡ today's pre-brief normal-tier economics exactly.
       expect(c.goods.quantity).toBeGreaterThanOrEqual(4);
       expect(c.goods.quantity).toBeLessThanOrEqual(8);
       expect(c.reward).toBe(Math.round(CROP_SELL_PRICE[c.goods.crop] * 2.0 * c.goods.quantity));

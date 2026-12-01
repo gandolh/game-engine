@@ -1,4 +1,3 @@
-// Derived by hand for brief 33 from decoration/kelp-a, which sprite-gen's pixel-draw drew: the strand sheared to lean left (the top three pixels over, the base as drawn).
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {

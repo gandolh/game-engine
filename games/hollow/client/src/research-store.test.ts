@@ -1,7 +1,3 @@
-/**
- * Unit coverage for the client-side research store (chunk hollow-10a) —
- * pure accumulate/read/subscribe behavior, no worker/DOM involved.
- */
 import { describe, it, expect, afterEach } from "vitest";
 import { CHRONICLE_CAP, type ChronicleEvent, type MetricsRow } from "@hollow/sim-core/observe";
 import {
@@ -74,7 +70,7 @@ describe("ingestEvents / getEvents", () => {
 
     unsubscribe();
     ingestEvents([event({ tick: 3, ontology: "social.gift" })]);
-    expect(received.length).toBe(2); // unsubscribed — no third call
+    expect(received.length).toBe(2);
   });
 });
 
@@ -89,8 +85,6 @@ describe("ingestEvents cap (audit-12) — bounds the client-side chronicle heap"
 
   it("past the cap, retention is bounded, oldest events are dropped, newest are kept, and the tally is exact", () => {
     const overflow = 137;
-    // One big delta so this stays a single ingest call — still exercises the
-    // same per-event eviction path pushEvent uses for a delta of any size.
     const delta: ChronicleEvent[] = [];
     for (let i = 0; i < CHRONICLE_CAP + overflow; i++) {
       delta.push(event({ tick: i, ontology: "social.gift", seq: i }));
@@ -98,11 +92,11 @@ describe("ingestEvents cap (audit-12) — bounds the client-side chronicle heap"
     ingestEvents(delta);
 
     const events = getEvents();
-    expect(events.length).toBe(CHRONICLE_CAP); // bounded
-    expect(getDroppedEventCount()).toBe(overflow); // exact tally
+    expect(events.length).toBe(CHRONICLE_CAP);
+    expect(getDroppedEventCount()).toBe(overflow);
 
-    expect(events[0]!["seq"]).toBe(overflow); // oldest retained
-    expect(events[events.length - 1]!["seq"]).toBe(CHRONICLE_CAP + overflow - 1); // newest retained
+    expect(events[0]!["seq"]).toBe(overflow);
+    expect(events[events.length - 1]!["seq"]).toBe(CHRONICLE_CAP + overflow - 1);
   });
 
   it("keeps evicting correctly across multiple ingests once past the cap", () => {
@@ -118,7 +112,7 @@ describe("ingestEvents cap (audit-12) — bounds the client-side chronicle heap"
     const events = getEvents();
     expect(events.length).toBe(CHRONICLE_CAP);
     expect(events[events.length - 1]!["seq"]).toBe(CHRONICLE_CAP + 1);
-    expect(events[0]!["seq"]).toBe(2); // the two oldest (seq 0, 1) were evicted
+    expect(events[0]!["seq"]).toBe(2);
   });
 
   it("still delivers the FULL new batch to subscribers even when part of it is immediately evicted", () => {
@@ -128,8 +122,6 @@ describe("ingestEvents cap (audit-12) — bounds the client-side chronicle heap"
     const received: (readonly ChronicleEvent[])[] = [];
     onEvents((delta) => received.push(delta));
 
-    // This batch of 3 pushes 2 over the cap — the DOM panel subscriber still
-    // gets to see all 3 (it applies its own, much smaller display cap).
     const batch = [
       event({ tick: 900, ontology: "social.gift", seq: 900 }),
       event({ tick: 901, ontology: "social.gift", seq: 901 }),

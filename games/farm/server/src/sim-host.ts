@@ -23,26 +23,6 @@ const MAX_SPEED_MULTIPLIER = 8;
 const MIN_TICK_RATE_HZ = 1;
 const MAX_TICK_RATE_HZ = 60;
 
-/**
- * Wall-clock budget for one slice of a "skip to highlight" drain (audit-41).
- *
- * `SKIP_MAX_DAYS * ticksPerDay` is **36 000 ticks** at the production `ticksPerDay = 1200`, and
- * the drain used to run all of them inside a single `setInterval` callback. Node's event loop is
- * blocked for that whole stretch, and `RunRegistry` puts one `SimHost` per run in ONE process — so
- * one player pressing Skip in a quiet stretch froze every other connected player's sim, sent no
- * snapshots, and could time their sockets out. A local stutter became a shared-server outage.
- *
- * 12 ms is under one tick period at `MAX_TICK_RATE_HZ` (16.7 ms), so the loop always yields inside
- * a frame even at the fastest rate the host allows.
- *
- * THE TRADE, ACCEPTED: skipping is no longer instant — it now spreads over several interval fires.
- * A responsive server that skips across three fires beats a frozen one that skips in a single fire.
- *
- * This is PACING ONLY. The clock never decides *what* a tick does, only where the drain pauses: the
- * same logical ticks run, in the same order, with the same stop condition, so a skip's sim outcome
- * is byte-identical to the unsliced version. (Determinism is load-bearing here — a tick's output
- * must remain a pure function of the tick count.)
- */
 const SKIP_SLICE_BUDGET_MS = 12;
 
 export type SendFn = (msg: SimOutbound) => void;
@@ -59,21 +39,10 @@ function clampTickRateHz(hz: number): number {
 export interface SimHostOptions {
   pathfinder?: PathfinderLike | null;
 
-  /**
-   * Test seam: the wall clock the skip drain slices against. Defaults to `Date.now`. Injectable so
-   * a test can drive slice boundaries exactly rather than racing a real clock — and so the one
-   * place this host reads wall time is explicit. NEVER read inside a tick.
-   */
   now?: () => number;
 
   pathfinderWasm?: ArrayBuffer | null;
 
-  /**
-   * Test seam only: invoked with the freshly-built `Scheduler` before the
-   * tick loop starts, so tests can `scheduler.add(...)` a throwing system
-   * and exercise the tick-fault policy (see decisions.md) without touching
-   * @farm/sim-core systems themselves. Never set in production.
-   */
   onSchedulerReady?: (scheduler: Scheduler) => void;
 }
 
@@ -88,11 +57,6 @@ export class SimHost {
   private speedMultiplier = 1;
   private pendingStep = false;
   private pendingSkipToHighlight = false;
-  /**
-   * Logical ticks of drain still owed to an in-flight "skip to highlight", or 0 when none is
-   * running. Held as STATE so the drain can be resumed on the next interval fire instead of
-   * running to completion inside one callback (audit-41).
-   */
   private skipTicksRemaining = 0;
 
   private readonly profiler = new Profiler();
@@ -118,12 +82,6 @@ export class SimHost {
   }
 
   handleInbound(msg: SimInbound): void {
-    // Shape guard only (audit-42). FIELD validation is the wire boundary's job — see
-    // `validate-inbound.ts`, which is where every frame from a socket is narrowed before it gets
-    // here, and deliberately NOT smeared across these handlers or into the sim. This one check
-    // exists because `handleInbound` is a public method the registry calls directly: a `null`
-    // frame reaching it dereferenced `msg.type` and threw, which on the publicly reachable server
-    // surfaces as an `uncaughtException`.
     if (typeof msg !== "object" || msg === null) return;
     switch (msg.type) {
       case "stop":
@@ -230,7 +188,6 @@ export class SimHost {
     };
 
     let lastBakedSeason = seasonForDay(dayClock.day);
-    // The start and every season change send the same form: the static layer as a tile grid (corpus brief 34).
     const postStaticLayer = (season: Season): void => {
       const staticMsg: SimStaticLayerMsg = {
         type: "static-layer",
@@ -318,14 +275,6 @@ export class SimHost {
 
         if (snapshot.gameOver) this.stop();
       } catch (err) {
-        // A system threw partway through this tick: 1..N-1 already wrote
-        // their mutations, N..last never ran. That's a world state no
-        // clean tick could ever produce, so — unlike a normal caught
-        // error — we do NOT log-and-continue: the run halts here, the
-        // same way start() halts on a startup fault above. `tick` is
-        // deliberately left un-advanced and no snapshot is sent for it;
-        // the last "snapshot" message the client has is the last known
-        // good state. See decisions.md ("Farm sim-host tick-fault policy").
         console.error(`[sim] tick ${tick} faulted; halting run`, err);
         pendingShock = null;
         const faultMsg: SimFaultMsg = {
@@ -348,7 +297,6 @@ export class SimHost {
   private onInterval(): void {
     if (this.stopped || this.runOneTick === null) return;
 
-    // A freshly requested skip arms the full tick budget; an in-flight one keeps what is left.
     if (this.pendingSkipToHighlight && this.getEventFeedInfo !== null) {
       this.pendingSkipToHighlight = false;
       this.skipTicksRemaining = SKIP_MAX_DAYS * this.ticksPerDay;
@@ -372,13 +320,6 @@ export class SimHost {
     }
   }
 
-  /**
-   * Run one wall-clock-bounded slice of an in-flight skip drain, then return so the event loop —
-   * and therefore every OTHER run in this process — gets a turn.
-   *
-   * The stop condition is evaluated per tick, exactly as it was in the unsliced loop, so the drain
-   * ends on the same logical tick it always did; only where it PAUSES differs.
-   */
   private drainSkipSlice(getInfo: () => { length: number; newestDrama: number }, runOneTick: () => void): void {
     const now = this.opts.now ?? Date.now;
     const deadline = now() + SKIP_SLICE_BUDGET_MS;
@@ -392,14 +333,11 @@ export class SimHost {
         this.skipTicksRemaining = 0;
         return;
       }
-      // Checked AFTER at least one tick, so a slice always makes progress even if the budget is
-      // already spent — otherwise a slow tick could livelock the drain.
       if (now() >= deadline) return;
     }
     this.skipTicksRemaining = 0;
   }
 
-  /** Test seam: logical ticks still owed to an in-flight skip (0 when none is running). */
   skipTicksPending(): number {
     return this.skipTicksRemaining;
   }

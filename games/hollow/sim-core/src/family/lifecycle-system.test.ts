@@ -1,10 +1,3 @@
-/**
- * Real-structure tests for HollowLifecycleSystem, exercising the actual
- * production class directly over a hand-built World (mirrors
- * community/dynamics.test.ts's harness pattern) so death-cause/inheritance
- * scenarios can be engineered precisely and cheaply (no need to run a full
- * villager-driven sim for hundreds of ticks).
- */
 import { describe, it, expect } from "vitest";
 import { World, MessageBus, createRng } from "@engine/core";
 import { makeNeed } from "@engine/core/agent";
@@ -51,10 +44,6 @@ function makeHarness(opts?: LifecycleSystemOptions) {
   const households = new HouseholdRegistry();
   const communities = new CommunityRegistry();
   const lineage = new LineageRegistry();
-  // A no-op Rng stand-in isn't available (no fake in this codebase's Rng
-  // shape) -- use a real seeded Rng; the old-age hazard tests instead force
-  // certainty via `oldAgeHazardBase: 1` / `oldAgeHazardBase: 0` so the ACTUAL
-  // roll outcome is deterministic regardless of the Rng stream.
   const rng = createRng(1);
   const system = new HollowLifecycleSystem(world, bus, households, communities, lineage, rng, opts);
   const deaths: FamilyDeathBody[] = [];
@@ -91,10 +80,10 @@ describe("HollowLifecycleSystem — aging", () => {
     expect(a.lifecycle!.ageTicks).toBe(1);
     expect(a.lifecycle!.stage).toBe("child");
 
-    h.run(2); // ageTicks -> 3
+    h.run(2);
     expect(a.lifecycle!.stage).toBe("adult");
 
-    h.run(3); // ageTicks -> 6
+    h.run(3);
     expect(a.lifecycle!.stage).toBe("elder");
   });
 });
@@ -104,10 +93,10 @@ describe("HollowLifecycleSystem — death causes", () => {
     const h = makeHarness({
       childAdultTicks: 1,
       adultElderTicks: 2,
-      oldAgeHazardBase: 1, // certain death, first elder tick
+      oldAgeHazardBase: 1,
       oldAgeHazardPerTick: 0,
       oldAgeHazardMax: 1,
-      starvationDeathTicks: 1_000_000, // rule out starvation interfering
+      starvationDeathTicks: 1_000_000,
     });
     const a = h.spawn({ stage: "elder", ageTicks: 10 });
 
@@ -187,9 +176,9 @@ describe("HollowLifecycleSystem — inheritance + household cleanup", () => {
 
     expect(h.isAlive(a.id)).toBe(false);
     expect(h.isAlive(b.id)).toBe(true);
-    expect(h.households.get(household.id)).toBeUndefined(); // dissolved
+    expect(h.households.get(household.id)).toBeUndefined();
     expect(b.householdId).toBeNull();
-    expect(b.inventory!.goods.food).toBe(10); // inherited via sharedStock
+    expect(b.inventory!.goods.food).toBe(10);
   });
 
   it("a dying co-resident CHILD's goods pass to the household's sharedStock; the household is NOT dissolved (only the partners dissolve it)", () => {
@@ -207,7 +196,7 @@ describe("HollowLifecycleSystem — inheritance + household cleanup", () => {
 
     expect(h.isAlive(child.id)).toBe(false);
     const survivingHousehold = h.households.get(household.id);
-    expect(survivingHousehold).toBeDefined(); // NOT dissolved
+    expect(survivingHousehold).toBeDefined();
     expect(survivingHousehold!.memberIds).toEqual([a.id, b.id].sort((x, y) => x - y));
     expect(survivingHousehold!.sharedStock.materials).toBe(3);
     expect(a.householdId).toBe(household.id);
@@ -218,7 +207,7 @@ describe("HollowLifecycleSystem — inheritance + household cleanup", () => {
     const h = makeHarness({ starvationDeathTicks: 1, oldAgeHazardBase: 0, oldAgeHazardMax: 0 });
     const a = h.spawn({ stage: "adult", ageTicks: 100, goods: { food: 7 }, foodDepletedTicks: 1 });
 
-    h.run(1); // no throw, no household/community to receive the goods
+    h.run(1);
 
     expect(h.isAlive(a.id)).toBe(false);
   });
@@ -244,14 +233,14 @@ describe("HollowLifecycleSystem — inheritance + household cleanup", () => {
     });
     const a = h.spawn({ stage: "adult", ageTicks: 100 });
     const b = h.spawn({ stage: "adult", ageTicks: 100 });
-    const kid = h.spawn({ stage: "child", ageTicks: 1 }); // becomes adult after 1 more tick
+    const kid = h.spawn({ stage: "child", ageTicks: 1 });
     const household = h.households.form(a.id, b.id, 0);
     a.householdId = household.id;
     b.householdId = household.id;
     kid.householdId = household.id;
     h.households.addMember(household.id, kid.id);
 
-    h.run(1); // ageTicks: 1 -> 2, crosses childAdultTicks
+    h.run(1);
 
     expect(kid.lifecycle!.stage).toBe("adult");
     expect(kid.householdId).toBeNull();

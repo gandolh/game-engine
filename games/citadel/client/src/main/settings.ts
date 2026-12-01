@@ -10,11 +10,6 @@ import { citadelAudio } from "./hud-wiring";
 import { settingsA11yMount, btnSettings } from "./dom";
 import { client } from "./sim-client";
 
-// ---------------------------------------------------------------------------
-// Brief 25: Settings modal — tabbed (Display / Atmosphere / Simulation),
-// a11y tablist with roving tabindex + keyword search. UI-only; wires the
-// render-feature toggles, sim speed, and camera zoom via getters/setters.
-// ---------------------------------------------------------------------------
 export const settingsModal = new SettingsModal({
   toggles: [
     {
@@ -73,10 +68,6 @@ export const settingsModal = new SettingsModal({
     },
   ],
   setSpeed: (n) => client.setSpeed(n),
-  // `camera` is assigned asynchronously by boot.ts (renderer-state.ts's setRendererState); the
-  // in-canvas SettingsModal constructor reads getZoom() eagerly (to seed the zoom slider) at
-  // module load — BEFORE boot runs — so guard against the undefined camera. Falls back to 1×
-  // until the camera exists; the modal resyncs from live state on every show() anyway.
   getZoom: () => (camera as Camera2D | undefined)?.zoom ?? 1,
   setZoom: (z) => {
     (camera as Camera2D | undefined)?.setZoom(clampZoom(z));
@@ -91,18 +82,8 @@ export const settingsModal = new SettingsModal({
   },
 });
 
-// Settings modal (DOM-overlay removal): a SIXTH in-canvas UI root — the tabbed settings
-// dialog (Display / Atmosphere / Simulation), centred + rendered over everything while open
-// (supersedes the DOM modal). Its OWN dispatcher (root null while closed → inert) + a11y
-// mirror (a fifth hidden mount), wired by initSettingsDispatcher() once the a11y mount + camera
-// exist.
 export let settingsDispatcher: InputDispatcher | undefined;
 export let settingsMirror: A11yMirror | undefined;
-/**
- * Settings modal (DOM-overlay removal): wire its dispatcher (root null while closed → inert)
- * + a11y mirror in its own hidden mount (#ui-a11y-settings), so its Tab order is distinct.
- * Called once from boot.ts.
- */
 export function initSettingsDispatcher(): void {
   settingsDispatcher = createInputDispatcher(() => (settingsModal.isOpen() ? settingsModal.root : null));
   if (settingsA11yMount !== null) {
@@ -117,10 +98,6 @@ export function initSettingsDispatcher(): void {
   }
 }
 
-// Open/close the in-canvas settings modal. `show()` resyncs the controls from live state but
-// does NOT relayout/render or touch the a11y mirror — so the render loop runs a layout +
-// mirror reconcile every frame while open to push the synced state to the screen + AT view. On close we clear the modal's a11y mirror so its hidden DOM
-// stops advertising controls that are no longer visible.
 export function openSettings(): void {
   settingsModal.show();
 }

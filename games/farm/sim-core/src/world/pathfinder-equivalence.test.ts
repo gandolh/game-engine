@@ -1,16 +1,3 @@
-// audit-21: the JS (BFS) and WASM (A*) pathfinders both satisfy `PathfinderLike`,
-// but they are only shortest-LENGTH equivalent, not ROUTE equivalent — BFS visits
-// neighbours in a fixed DX/DY order with no tie-break heuristic, A* explores by
-// cost/heuristic order, so on grids with more than one equal-cost path they pick
-// different equal-cost routes. That divergence is known and deliberate (see
-// corpus/wiki/decisions.md → Concurrency, "Pathfinder choice is load-bearing")
-// and headless `run-sim` defaults to JS while everything players actually see
-// (browser clients, both servers) uses WASM (see tools/run-sim/src/pathfinder.ts).
-//
-// This suite does NOT assert route equality — that would be wrong, since routes
-// are expected to differ. It asserts the contract callers actually rely on:
-// same shortest-path length, same reachability verdict, identical wall/blocked
-// handling, and that each implementation is deterministic on repeated calls.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -36,23 +23,16 @@ interface Grid extends PathfinderGrid {
   height: number;
 }
 
-// Builds a width x height grid of open (0) cells, then marks `walls` as blocked (1).
 function buildGrid(width: number, height: number, walls: Point[] = []): Grid {
   const cells = new Uint8Array(width * height);
   for (const w of walls) cells[w.y * width + w.x] = 1;
   return { cells, width, height };
 }
 
-// -- Hand-built fixtures -----------------------------------------------------
-
-// 10x10 open field, no obstacles.
 const OPEN_FIELD: Grid = buildGrid(10, 10);
 const OPEN_START: Point = { x: 0, y: 0 };
 const OPEN_END: Point = { x: 9, y: 9 };
 
-// 10x10 walled corridor: a single vertical wall with one gap forces both
-// pathfinders through the same chokepoint, but they may approach it via
-// different equal-cost detours.
 const CORRIDOR_WALLS: Point[] = [];
 for (let y = 0; y < 10; y++) {
   if (y !== 5) CORRIDOR_WALLS.push({ x: 4, y });
@@ -61,26 +41,22 @@ const CORRIDOR: Grid = buildGrid(10, 10, CORRIDOR_WALLS);
 const CORRIDOR_START: Point = { x: 0, y: 0 };
 const CORRIDOR_END: Point = { x: 9, y: 9 };
 
-// 10x10 U-shaped trap: a 3-sided box open only at the top, forcing a detour
-// up and over rather than a straight line.
 const U_TRAP_WALLS: Point[] = [];
-for (let x = 2; x <= 6; x++) U_TRAP_WALLS.push({ x, y: 7 }); // bottom of the U
+for (let x = 2; x <= 6; x++) U_TRAP_WALLS.push({ x, y: 7 });
 for (let y = 3; y <= 7; y++) {
-  U_TRAP_WALLS.push({ x: 2, y }); // left arm
-  U_TRAP_WALLS.push({ x: 6, y }); // right arm
+  U_TRAP_WALLS.push({ x: 2, y });
+  U_TRAP_WALLS.push({ x: 6, y });
 }
 const U_TRAP: Grid = buildGrid(10, 10, U_TRAP_WALLS);
-const U_TRAP_START: Point = { x: 4, y: 6 }; // inside the U, must exit via the top gap
+const U_TRAP_START: Point = { x: 4, y: 6 };
 const U_TRAP_END: Point = { x: 4, y: 9 };
 
-// 10x10 fully sealed wall with no gap: target is unreachable.
 const SEALED_WALLS: Point[] = [];
 for (let y = 0; y < 10; y++) SEALED_WALLS.push({ x: 5, y });
 const UNREACHABLE: Grid = buildGrid(10, 10, SEALED_WALLS);
 const UNREACHABLE_START: Point = { x: 0, y: 0 };
 const UNREACHABLE_END: Point = { x: 9, y: 9 };
 
-// start === end.
 const SAME_POINT: Grid = buildGrid(10, 10);
 const SAME_POINT_XY: Point = { x: 3, y: 3 };
 
@@ -181,11 +157,6 @@ describe("JS (BFS) vs WASM (A*) pathfinder equivalence", () => {
 
   it("NOTE: routes are expected to differ between implementations on grids with more than one shortest path — do not assert route equality", async () => {
     wasmPf ??= await createPathfinderFromBytes(loadBytes());
-    // Documented, not enforced: BFS (JS) explores neighbours in a fixed DX/DY
-    // order with no tie-break; A* (WASM) explores by cost/heuristic. On the
-    // corridor fixture there are multiple equal-length routes to the gap, so
-    // the two implementations are free to (and observed to) choose different
-    // ones while still agreeing on length and reachability, asserted above.
     const jsPath = jsPf.findPath(CORRIDOR, CORRIDOR_START, CORRIDOR_END);
     const wasmPath = wasmPf.findPath(CORRIDOR, CORRIDOR_START, CORRIDOR_END);
     expect(jsPath.length).toBe(wasmPath.length);

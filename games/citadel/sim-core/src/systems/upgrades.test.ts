@@ -1,16 +1,3 @@
-/**
- * Citadel 08 tests — building upgrades (L1→L3, material-cost, tier-gated).
- *
- * All tests drive bootstrapSim() directly (no Worker).
- *
- * Covers:
- *   - happy path: affordable + tier-allowed upgrade bumps level, raises popCap,
- *     deducts materials;
- *   - reject on insufficient materials;
- *   - reject on tier too low (Hamlet);
- *   - reject at max level;
- *   - defense cap guard: an upgraded tower only gains a modest additive bonus.
- */
 import { describe, it, expect } from "vitest";
 import { localPlayer } from "../sim-state";
 import { bootstrapSim } from "../sim-bootstrap";
@@ -25,7 +12,6 @@ function boot() {
   return bootstrapSim({ seed: 0xabc08, ticksPerDay: TPD });
 }
 
-/** Find a clear (grass) WxH region near (sx,sy). */
 function findGrass(terrain: TerrainGrid, w: number, h: number, sx: number, sy: number): { x: number; y: number } {
   for (let r = 0; r < 40; r++) {
     for (let dy = -r; dy <= r; dy++) {
@@ -67,14 +53,12 @@ describe("building upgrades", () => {
     sim.commands.enqueue(place("house", x, y));
     sim.scheduler.tick({ tick: 0 });
 
-    // House must actually have been placed.
     const placed = sim.getBuildings().find((b) => b.type === "house" && b.x === x && b.y === y);
     expect(placed, "house should be placed on grass").toBeDefined();
     expect(placed!.level).toBe(1);
 
     const popCapBefore = localPlayer(sim.state).popCap;
 
-    // Town tier + plenty of materials.
     localPlayer(sim.state).tier = "Town";
     localPlayer(sim.state).stockpiles.planks = 10;
     localPlayer(sim.state).stockpiles.stone = 10;
@@ -85,12 +69,10 @@ describe("building upgrades", () => {
 
     const after = sim.getBuildings().find((b) => b.type === "house" && b.x === x && b.y === y)!;
     expect(after.level).toBe(2);
-    // L2 house = base 6 + 3 = 9 → +3 over base.
     expect(localPlayer(sim.state).popCap).toBe(popCapBefore + 3);
-    // L2 cost = { planks: 4, stone: 4 }.
     expect(localPlayer(sim.state).stockpiles.planks).toBe(6);
     expect(localPlayer(sim.state).stockpiles.stone).toBe(6);
-    expect(localPlayer(sim.state).stockpiles.tools).toBe(5); // untouched at L2
+    expect(localPlayer(sim.state).stockpiles.tools).toBe(5);
   });
 
   it("rejects upgrade with insufficient materials: level stays 1, no deduction", () => {
@@ -102,8 +84,8 @@ describe("building upgrades", () => {
 
     const popCapBefore = localPlayer(sim.state).popCap;
     localPlayer(sim.state).tier = "Town";
-    localPlayer(sim.state).stockpiles.planks = 1; // need 4
-    localPlayer(sim.state).stockpiles.stone = 1; // need 4
+    localPlayer(sim.state).stockpiles.planks = 1;
+    localPlayer(sim.state).stockpiles.stone = 1;
 
     sim.commands.enqueue(upgradeAt(x, y));
     sim.scheduler.tick({ tick: 1 });
@@ -145,7 +127,6 @@ describe("building upgrades", () => {
     localPlayer(sim.state).stockpiles.stone = 100;
     localPlayer(sim.state).stockpiles.tools = 100;
 
-    // L1→L2→L3 over three ticks.
     sim.commands.enqueue(upgradeAt(x, y));
     sim.scheduler.tick({ tick: 1 });
     sim.commands.enqueue(upgradeAt(x, y));
@@ -153,33 +134,29 @@ describe("building upgrades", () => {
     expect(sim.getBuildings().find((b) => b.x === x && b.y === y)!.level).toBe(3);
 
     const planksBefore = localPlayer(sim.state).stockpiles.planks;
-    // Fourth attempt — already max.
     sim.commands.enqueue(upgradeAt(x, y));
     sim.scheduler.tick({ tick: 3 });
 
     const after = sim.getBuildings().find((b) => b.x === x && b.y === y)!;
     expect(after.level).toBe(3);
-    expect(localPlayer(sim.state).stockpiles.planks).toBe(planksBefore); // no deduction at max
+    expect(localPlayer(sim.state).stockpiles.planks).toBe(planksBefore);
   });
 });
 
 describe("defense cap guard", () => {
   it("effectiveDefenseStrength of a tower rises only modestly across levels (additive, capped)", () => {
     const towerDef = getProductionDef("tower")!;
-    const base = towerDef.defenseStrength!; // 5
+    const base = towerDef.defenseStrength!;
     expect(effectiveDefenseStrength(towerDef, 1)).toBe(base);
-    // +2 per level above 1, NOT a multiplier.
     expect(effectiveDefenseStrength(towerDef, 2)).toBe(base + 2);
     expect(effectiveDefenseStrength(towerDef, 3)).toBe(base + 4);
-    // Guard: an L3 tower is at most base+4 — a multiplicative scheme (e.g. ×2 → base*2=10)
-    // would exceed this. This keeps sieges winnable-losable rather than trivially repelled.
     expect(effectiveDefenseStrength(towerDef, 3)).toBeLessThanOrEqual(base + 4);
     expect(effectiveDefenseStrength(towerDef, 3)).toBeLessThan(base * 2);
   });
 
   it("the keep's effective defense is also additively capped", () => {
     const keepDef = PRODUCTION_DEFS.keep!;
-    const base = keepDef.defenseStrength!; // 8
+    const base = keepDef.defenseStrength!;
     expect(effectiveDefenseStrength(keepDef, 3)).toBe(base + 4);
     expect(effectiveDefenseStrength(keepDef, 3)).toBeLessThan(base * 2);
   });

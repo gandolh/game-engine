@@ -1,7 +1,3 @@
-/**
- * MateQuest M4a — `run/progression.ts` unit tests
- * (corpus/todos/2026-07-23-mathquest-M4a-progression-loot.md).
- */
 import { describe, it, expect } from "vitest";
 import { createRng } from "@engine/core";
 import {
@@ -75,11 +71,11 @@ describe("describeUpgrade", () => {
     for (const kind of ALL_KINDS) {
       const ro = describeUpgrade(kind, "ro");
       const en = describeUpgrade(kind, "en");
-      expect(describeUpgrade(kind)).toEqual(ro); // default = RO
+      expect(describeUpgrade(kind)).toEqual(ro);
       expect(en.kind).toBe(kind);
       expect(en.label.length).toBeGreaterThan(0);
       expect(en.desc.length).toBeGreaterThan(0);
-      expect(en.label).not.toBe(ro.label); // every label genuinely translated
+      expect(en.label).not.toBe(ro.label);
     }
   });
 });
@@ -117,9 +113,6 @@ describe("offerUpgrades", () => {
   });
 });
 
-// A tiny cross-check that xpForSolve's grade-scaling composes sensibly with xpToNext (used by
-// sim-bootstrap.ts's level-up loop) — N correct solves at grade g cross the level-1 threshold
-// (5 xp) once N*g >= 5.
 describe("xpForSolve + xpToNext composition", () => {
   it("N correct grade-g solves cross the level-1 threshold exactly when N*g >= xpToNext(1)", () => {
     const grade: Grade = 2;

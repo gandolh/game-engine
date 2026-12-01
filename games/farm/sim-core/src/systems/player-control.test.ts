@@ -421,13 +421,10 @@ describe("PlayerControlSystem — click-to-act (pendingActionTile)", () => {
 });
 
 describe("PlayerControlSystem — fishing", () => {
-  // Derive a fishing-isle edge tile (seed-generated positions, brief 93) whose
-  // LEFT neighbour is open ocean and RIGHT neighbour is land: facing "left" =
-  // water (fishes), facing "right" = land (won't fish).
   function isleWaterEdge(): { x: number; y: number } {
     const b = getRegion("fishing-isle").bounds;
     const midY = Math.floor((b.minY + b.maxY) / 2);
-    return { x: b.minX, y: midY }; // left edge tile; b.minX-1 is ocean, b.minX+1 is land
+    return { x: b.minX, y: midY };
   }
 
   function standOnIsle(pip: GameEntity): void {
@@ -571,14 +568,12 @@ describe("PlayerControlSystem — feature index (brief 25)", () => {
   it("sees a feature added earlier in the same tick, and one removed earlier in the same tick", () => {
     const s = setup();
     player(s).pendingMoveX = "right";
-    // Warm the index with an empty tile row, then add a tree "by an earlier system" in the same tick.
     tick(s.world, s.control, s.act, 0);
     xf(s).x = PIP.x;
     const tree = feature(s, "tree", PIP.x + 1, PIP.y);
     for (let t = 1; t < 7; t++) tick(s.world, s.control, s.act, t);
     expect(xf(s).x).toBeLessThanOrEqual(PIP.x + 0.2 + 0.001);
 
-    // The tree is removed right before the next run: Pip walks through at once.
     s.world.despawn(tree);
     s.control.run({ tick: 7 });
     expect(xf(s).x).toBeGreaterThan(PIP.x + 0.2 + 0.001);
@@ -637,7 +632,6 @@ describe("PlayerControlSystem — feature index (brief 25)", () => {
     treeFirst.control.run({ tick: 0 });
     expect(intentOf(treeFirst)).toBe("chop-tree");
 
-    // The pickaxe wants stone but the first feature is a tree: no intent, same as the scan.
     const wrongTool = setup();
     feature(wrongTool, "tree", PIP.x + 1, PIP.y);
     feature(wrongTool, "stone", PIP.x + 1, PIP.y);

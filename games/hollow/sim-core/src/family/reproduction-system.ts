@@ -1,26 +1,3 @@
-/**
- * HollowReproductionSystem — chunk hollow-05's conception + birth pass. Each
- * household rolls for a new pregnancy at most once every `birthWindowTicks`
- * ticks (periodic, mirrors community/crystallize-system.ts's check-interval
- * cadence rather than an every-tick coin flip), gated by BOTH partners being
- * adults and food-secure (neither `starving` nor below `foodSecurityFraction`
- * of the `food` need) — the "coupled to scarcity" requirement: a starving
- * village doesn't grow. A successful roll starts a fixed `gestationTicks`
- * delay (tracked on the household itself, `household.pregnancy` — see
- * family/household.ts) before the child actually spawns, with a genome from
- * `crossoverGenomes` (family/genetics.ts).
- *
- * Two SEPARATE `Rng` forks are threaded in (sim-bootstrap.ts): `reproductionRng`
- * for the birth-window roll itself, `geneticsRng` for genome crossover — kept
- * distinct so a later brief tweaking birth-rate tuning can't accidentally
- * perturb genome draws (or vice versa) by changing how many `Rng` calls one
- * side consumes.
- *
- * Runs in its own "REPRODUCTION" stage, after PAIRBOND (a household must
- * exist to reproduce) and before LIFECYCLE (so a same-tick birth isn't aged
- * or evaluated for death the same tick it spawns) — see sim-bootstrap.ts's
- * scheduler-order comment.
- */
 import type { SimContext, System, World, MessageBus, Rng } from "@engine/core";
 import { PERFORMATIVE, needFraction, makeNeed } from "@engine/core/agent";
 import type { HollowEntity } from "../components";
@@ -57,8 +34,6 @@ export interface ReproductionSystemOptions {
   birthChance?: number;
   foodSecurityFraction?: number;
   gestationTicks?: number;
-  /** Per-capita food-regen target for the density-dependent birth brake (see
-   *  BIRTH_PERCAPITA_FOOD_TARGET). */
   perCapitaFoodTarget?: number;
 }
 
@@ -87,8 +62,6 @@ export class HollowReproductionSystem implements System {
   private readonly foodSecurityFraction: number;
   private readonly gestationTicks: number;
   private readonly perCapitaFoodTarget: number;
-  /** Static town-wide food regen supply (sum of food-node regenPerTick) —
-   *  computed once; node regen rates never change (world/resources.ts). */
   private readonly foodSupplyPerTick: number;
 
   constructor(
@@ -127,13 +100,6 @@ export class HollowReproductionSystem implements System {
       byId.set(entity.id, entity);
     }
 
-    // Density-dependent birth brake (the load-bearing population stabilizer —
-    // see BIRTH_PERCAPITA_FOOD_TARGET). Per-capita food regen falls as the town
-    // grows, throttling the effective birth chance continuously so the
-    // population settles at a self-limiting plateau instead of exploding or
-    // collapsing. `aliveCount` is this tick's living agent count (every living
-    // agent carries the full component set queried into `byId`). Computed once
-    // per tick, applied to every household's roll below.
     const aliveCount = byId.size;
     const perCapitaFood = this.foodSupplyPerTick / Math.max(1, aliveCount);
     const densityFactor = Math.max(0, Math.min(1, perCapitaFood / this.perCapitaFoodTarget));
@@ -152,7 +118,7 @@ export class HollowReproductionSystem implements System {
 
       const a = byId.get(household.partnerA);
       const b = byId.get(household.partnerB);
-      if (!a || !b) continue; // a partner despawned without the household dissolving (shouldn't happen)
+      if (!a || !b) continue;
       if (a.lifecycle.stage !== "adult" || b.lifecycle.stage !== "adult") continue;
       if (!this.foodSecure(a) || !this.foodSecure(b)) continue;
 
@@ -172,7 +138,7 @@ export class HollowReproductionSystem implements System {
   private birth(household: Household, byId: Map<number, ReproductionEntity>, tick: number): void {
     const a = byId.get(household.partnerA);
     const b = byId.get(household.partnerB);
-    if (!a || !b) return; // a partner died during gestation -- no birth
+    if (!a || !b) return;
 
     const genome = crossoverGenomes(a.genome, b.genome, this.geneticsRng);
     const spawned = this.world.spawn({
@@ -198,16 +164,8 @@ export class HollowReproductionSystem implements System {
       genome,
       lifecycle: { birthTick: tick, ageTicks: 0, stage: "child" },
       householdId: household.id,
-      // Lived skill LEVELS (chunk hollow-06a) — a newborn starts at 0, same
-      // as a founder (population.ts) — see components/skills.ts's header.
       skills: makeSkills(),
-      // Persistent grudge ledger (chunk hollow-12b) — a newborn starts with
-      // no grudge against anyone, same as a founder (population.ts) — see
-      // components/feud.ts's header.
       feud: makeFeud(),
-      // Leader-assigned job role (chunk hollow-14b) — a newborn starts
-      // "unassigned", same as a founder (population.ts) — see
-      // components/occupation.ts's header.
       occupation: makeOccupation(),
     } satisfies HollowEntity);
 

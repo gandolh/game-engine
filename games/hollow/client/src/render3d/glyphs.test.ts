@@ -26,8 +26,6 @@ describe("glyphForAction", () => {
       expect(typeof g).toBe("string");
       expect(g!.length).toBeGreaterThan(0);
     }
-    // Every notable action gets its OWN symbol (no accidental collisions
-    // that would make two very different verbs read identically).
     expect(new Set(glyphs).size).toBe(glyphs.length);
   });
 
@@ -52,7 +50,6 @@ describe("glyphForOccupation", () => {
       expect(g).not.toBeNull();
       expect(g!.length).toBe(1);
     }
-    // Every role gets its OWN letter — no accidental collisions.
     expect(new Set(glyphs).size).toBe(glyphs.length);
   });
 

@@ -62,9 +62,6 @@ export class Query<E extends object, K extends keyof E = keyof E> implements Ite
     this.version++;
   }
 
-  // Pooled scratch buffers: iteration takes a snapshot of `entities` at loop start,
-  // so despawning mid-loop is safe. Steady-state iteration allocates no array
-  // (pool grows only with concurrent/nested iteration depth).
   private readonly bufferPool: With<E, K>[][] = [];
 
   [Symbol.iterator](): Iterator<With<E, K>> {
@@ -79,7 +76,7 @@ export class Query<E extends object, K extends keyof E = keyof E> implements Ite
     const release = (): void => {
       if (released) return;
       released = true;
-      buf.length = 0; // drop references before returning to the pool
+      buf.length = 0;
       pool.push(buf);
     };
     return {

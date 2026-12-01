@@ -1,26 +1,3 @@
-/**
- * WebGL2 device acquisition for the 3D render layer. Synchronous, mirroring
- * `createGlContext`'s own choice (`../../render/webgl2/gl-context.ts`): WebGL2 has
- * no adapter/device negotiation step, so there is no `Promise` to thread.
- *
- * Reuses `createGlContext` for context acquisition and loss/restore handling rather
- * than rolling a second one, so every bit of `GlContext`'s loss/restore wiring,
- * `resize()` and `dispose()` works here unmodified. This file only adds the
- * depth/cull GL state 3D needs on top.
- *
- * **The depth buffer is the one thing 3D needs that the 2D path does not.** The 2D
- * sprite path is CPU-sorted (painter's algorithm), and depth-testing would fight
- * that ordering, so `GlContext` defaults to `depth: false`. 3D asks for it
- * EXPLICITLY through `GlContextOptions`: `createGlContext(canvas, { depth: true })`.
- *
- * Do not replace that with the older trick of pre-warming the canvas by calling
- * `canvas.getContext("webgl2", { depth: true })` before `createGlContext`. It does
- * work — a canvas's WebGL context is created once per (canvas, contextType) pair, so
- * the FIRST `getContext` wins the attributes and later calls return that same context
- * while silently ignoring their own attrs. But it is order-dependent, and it fails
- * SILENTLY if anything ever creates the context first: no error, just a visibly wrong
- * render. An explicit option cannot be got wrong by accident.
- */
 import { createGlContext, type GlContext } from "../../render/webgl2/gl-context";
 
 /**

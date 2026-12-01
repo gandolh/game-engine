@@ -44,7 +44,6 @@ import { hostClientId } from "./main/host-client-id";
 
 interface Runtime {
   renderer: RendererLike;
-  /** The shared frame profile (corpus brief 05); does nothing without `?profile`. */
   profile: FrameProfile;
   noiseGen: NoiseGenerator | null;
   keyboard: Keyboard;
@@ -70,12 +69,8 @@ async function setupRuntime(canvas: HTMLCanvasElement): Promise<Runtime> {
   const camera = new Camera2D(CAMERA_CONFIG);
   setCamera(camera);
 
-  // A renderer that cannot start must produce a MESSAGE, not a blank canvas — the
-  // pre-migration behaviour, where createRenderer rethrew and nothing caught it.
   let renderer: RendererLike;
   try {
-    // DEV only: `?textureLimit=<px>` makes the static layer behave as on a device with that
-    // MAX_TEXTURE_SIZE (2048 turns Farm's 3840 px bake into patches).
     const textureLimit = import.meta.env.DEV
       ? Number(new URLSearchParams(location.search).get("textureLimit") ?? 0)
       : 0;
@@ -93,7 +88,6 @@ async function setupRuntime(canvas: HTMLCanvasElement): Promise<Runtime> {
     });
     throw err;
   }
-  // Made before the atlases upload, so the profile's texture counters include the boot uploads.
   const profile = new FrameProfile({
     game: "farm",
     enabled: PROFILE_ENABLED,
@@ -103,8 +97,6 @@ async function setupRuntime(canvas: HTMLCanvasElement): Promise<Runtime> {
   for (const atlas of atlasMap.values()) {
     renderer.addAtlas(atlas);
   }
-  // Register the @engine/ui bitmap font atlas so in-canvas UI text (drawText) resolves its glyph
-  // quads (mirrors Citadel's `renderer.addAtlas(await loadFontAtlas())` at boot).
   renderer.addAtlas(await loadFontAtlas());
 
   renderer.clearColor = EDG.blue;
@@ -121,13 +113,8 @@ async function setupRuntime(canvas: HTMLCanvasElement): Promise<Runtime> {
   });
   const noiseGen = await loadNoiseGenerator();
 
-  // The shared in-canvas UI host (surface + per-root dispatchers + capture-phase input routing).
-  // Created once, up front, so the canvas home/loading screens can render through it before the
-  // sim exists — the game panels register their own roots into the same host later.
   const uiHost = createUIHost(renderer, canvas);
 
-  // Audio (client/render concern, never sim-core). Browsers start an AudioContext suspended until
-  // a user gesture — unlock on the first pointer/key press anywhere, one-shot, alongside the other
   // global input wiring above.
   const audio = new FarmAudio();
   const unlockAudio = (): void => {
@@ -141,16 +128,6 @@ async function setupRuntime(canvas: HTMLCanvasElement): Promise<Runtime> {
   return { renderer, profile, noiseGen, keyboard, uiHost, camera, audio };
 }
 
-/**
- * Anchor the DOM seed input (the one documented DOM exception) onto the empty SLOT the canvas
- * seed row reserves for it (`HomeScreen.seedSlot`).
- *
- * This used to guess — centre horizontally, then `panel.height * 0.52` vertically. The guess
- * was only ever coincidentally right, and it broke visibly the moment the in-canvas font
- * changed (the panel got taller, so 52% stopped landing on the row and the input collided with
- * the Randomize button). Position off the laid-out rect, which tracks whatever the text metrics
- * do, instead of a fraction of the panel.
- */
 function positionSeedInput(
   canvas: HTMLCanvasElement,
   input: HTMLInputElement,
@@ -182,7 +159,6 @@ async function boot(): Promise<void> {
   }
   const { renderer, uiHost } = runtime;
 
-  // `?bench` (corpus brief 06): the fixed scene starts a run on the boot seed, with no home screen.
   if (benchRequested()) {
     void startGame(canvas, fatal, runtime, {
       seed: CONFIG.seed,
@@ -192,9 +168,6 @@ async function boot(): Promise<void> {
     return;
   }
 
-  // --- Home screen (in-canvas) ---------------------------------------------------------------
-  // Rendered through the shared UI host each frame until Start is clicked. The seed field is the
-  // one DOM exception (canvas has no text-input widget); we position it over the panel each frame.
   let screenRafId = 0;
   let homeDismissed = false;
   const home = createHomeScreen(
@@ -203,8 +176,8 @@ async function boot(): Promise<void> {
         if (homeDismissed) return;
         homeDismissed = true;
         cancelAnimationFrame(screenRafId);
-        home.destroy(); // removes the DOM seed input
-        homeRoot.mirror?.update(home.root); // clears the AT view (getRoot() now null)
+        home.destroy();
+        homeRoot.mirror?.update(home.root);
         void startGame(canvas, fatal, runtime, { seed, maxDays, ticksPerDay });
       },
     },
@@ -243,7 +216,6 @@ async function startGame(
   const { renderer, noiseGen, keyboard, uiHost, audio } = runtime;
   const { seed, maxDays, ticksPerDay } = run;
 
-  // --- Loading screen (in-canvas) ------------------------------------------------------------
   const loading = createLoadingScreen();
   const loadingRoot = uiHost.registerRoot({
     getRoot: () => (loadingActive ? loading.root : null),
@@ -271,14 +243,11 @@ async function startGame(
   }
   loadingRafId = requestAnimationFrame(renderLoading);
 
-  // The loading screen stays up until the first static layer is baked; the game's render loop starts then, in the
-  // same call, so no frame shows the world without its ground (corpus brief 34).
   const handover = createLoadingHandover(() => {
     loadingActive = false;
     cancelAnimationFrame(loadingRafId);
-    loadingRoot.mirror?.update(loading.root); // clears the AT view (getRoot() now null)
+    loadingRoot.mirror?.update(loading.root);
   });
-  /** Set once the panels exist; starts the `?bench` scene on the first frame with the sim's sprites in it. */
   let startBench: (() => void) | null = null;
 
   try {
@@ -289,8 +258,6 @@ async function startGame(
 
     const juice = new JuiceLayer(document.body, audio);
 
-    // Mute toggle — no dedicated settings surface for audio yet, so a programmatic setter plus one
-    // keybinding ("M"; "P"/"."/"H" are already taken by the playback hotkeys in playback.ts).
     window.addEventListener("keydown", (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
@@ -303,14 +270,11 @@ async function startGame(
 
     const { actions: playbackActions, handlers: playbackHandlers } = wirePlayback(client);
 
-    // Wrap skip-to-highlight so the juice layer resyncs on the jump.
     const origSkip = playbackHandlers.doSkipToHighlight;
     playbackHandlers.doSkipToHighlight = (): void => {
       juice.signalResync();
       origSkip();
     };
-    // The playback panel's Skip button goes through playbackActions.skipToHighlight → doSkip; rewire
-    // it to the juice-aware version.
     playbackActions.skipToHighlight = playbackHandlers.doSkipToHighlight;
 
     document.addEventListener("visibilitychange", () => {
@@ -319,8 +283,6 @@ async function startGame(
 
     registerHotkeys(playbackHandlers);
 
-    // Share side effect (game-over "Share this run"): serialize the run into the URL + clipboard and
-    // stash the resulting status text for the panel to read on its next refresh.
     let shareStatus = "";
     const onShare = (): void => {
       const serialized = serializeRun({ seed, maxDays, ticksPerDay });
@@ -378,16 +340,9 @@ async function startGame(
       tickRateHz: CONFIG.tickRateHz,
       ticksPerDay,
       maxDays,
-      // Unique per tab so each visitor gets a private server run and always
-      // owns their own Pip. UI-side only — never reaches sim logic, so
-      // determinism is unaffected. hostClientId() degrades gracefully when
-      // crypto.randomUUID is unavailable (secure-context-only — see its module
-      // comment), so boot doesn't throw over plain HTTP to a LAN IP.
       clientId: hostClientId(),
     });
 
-    // One display-paced loop for the rest of the page's life (corpus brief 08). It starts on the first bake, when the
-    // loading screen's loop is cancelled; the home screen's already is.
     const renderLoop = createRenderLoop({
       client,
       renderer,
@@ -417,7 +372,6 @@ async function startGame(
   }
 }
 
-// DEV only: `?card` draws the games portal's card art instead of the game (see ./card.ts).
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("card")) {
   const canvasEl = document.getElementById("canvas") as HTMLCanvasElement | null;
   if (canvasEl) void import("./card").then((m) => m.runCard(canvasEl));

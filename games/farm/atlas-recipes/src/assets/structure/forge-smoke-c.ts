@@ -1,4 +1,3 @@
-// Derived by hand for brief 33 from structure/forge-smoke-a, which sprite-gen's pixel-draw drew: the puff drifted left and thinning: no white left and a hole in it.
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {

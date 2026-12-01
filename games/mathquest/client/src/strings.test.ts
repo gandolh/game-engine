@@ -1,15 +1,6 @@
-/**
- * MateQuest M5 slice 2 — `Strings`/`STRINGS_RO`/`STRINGS_EN`/`getStrings`
- * (corpus/todos/2026-07-23-mathquest-M5-i18n-toggle.md). Asserts the two bundles expose the
- * IDENTICAL set of keys (no missing translation), that a representative sample of EN values are
- * non-empty and DIFFER from their RO counterpart, and that `getStrings` resolves correctly
- * (including the "RO is the default" fallback).
- */
 import { describe, it, expect } from "vitest";
 import { getStrings, STRINGS_EN, STRINGS_RO, type Strings } from "./strings";
 
-/** Every key on `Strings` (own enumerable properties — methods included, since they're defined as
- * plain object properties on both bundles, not prototype methods). */
 function keysOf(s: Strings): string[] {
   return Object.keys(s).sort();
 }
@@ -79,9 +70,6 @@ describe("STRINGS_EN — a real translation, not a passthrough (spot-check)", ()
       [STRINGS_EN.topicName, STRINGS_RO.topicName],
       [STRINGS_EN.lifelineName, STRINGS_RO.lifelineName],
     ];
-    // "Boss" is an English loanword MateQuest's own RO text already uses verbatim (see
-    // `legendLabel.boss`); "50-50" (the lifeline name) is a bare numeral, identical in any
-    // language — neither is a missed translation.
     const allowedIdentical = new Set(["boss", "fifty"]);
     for (const [en, ro] of recordPairs) {
       for (const key of Object.keys(ro)) {
@@ -103,8 +91,6 @@ describe("STRINGS_EN — a real translation, not a passthrough (spot-check)", ()
     expect(STRINGS_EN.gradeReadout(2)).not.toBe(STRINGS_RO.gradeReadout(2));
     expect(STRINGS_EN.turnLabel(3)).not.toBe(STRINGS_RO.turnLabel(3));
     expect(STRINGS_EN.levelLabel(4)).not.toBe(STRINGS_RO.levelLabel(4));
-    // xpLabel: "XP" is the SAME abbreviation in both bundles (an intentional loanword, like
-    // "Boss" above) — its VALUE is identical, so only its non-empty-ness is worth asserting here.
     expect(STRINGS_EN.xpLabel(2, 5)).toBe("XP 2/5");
     expect(STRINGS_EN.runSummary(3, 10, 30)).not.toBe(STRINGS_RO.runSummary(3, 10, 30));
     expect(STRINGS_EN.masteryHudLabel(5)).not.toBe(STRINGS_RO.masteryHudLabel(5));
@@ -124,7 +110,6 @@ describe("STRINGS_EN — a real translation, not a passthrough (spot-check)", ()
     expect(STRINGS_EN.enemyResultCue({ kind: "enemy_hit", amount: 4, blocked: 2 }, "Zmeu pui")).not.toBe(
       STRINGS_RO.enemyResultCue({ kind: "enemy_hit", amount: 4, blocked: 2 }, "Zmeu pui"),
     );
-    // "none" is empty in both — not a translation gap, just nothing to show yet.
     expect(STRINGS_EN.playerResultCue({ kind: "none" })).toBe("");
     expect(STRINGS_RO.playerResultCue({ kind: "none" })).toBe("");
   });

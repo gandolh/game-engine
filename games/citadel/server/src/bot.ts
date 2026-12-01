@@ -1,14 +1,3 @@
-/**
- * CitadelBot (Citadel 37) — a seeded NPC that joins a room as a peer and plays
- * through the SAME command surface as a human (no privileged path). Its commands
- * flow into the authoritative log, so a bot-filled match stays deterministic +
- * replayable from its seed. Decisions come from a named `Rng.fork` (never
- * Math.random/Date.now).
- *
- * Thin driver (not full BDI): place a town-hall anchor in its quadrant, then
- * build outward (houses/farms) on a seeded cadence. Enough to populate a lobby
- * and exercise the multi-writer netcode deterministically.
- */
 import { createRng } from "@engine/core";
 import type { Rng } from "@engine/core";
 import { TerrainType } from "@citadel/sim-core/world/terrain";
@@ -34,16 +23,12 @@ export class CitadelBot {
     this.rng = createRng(seed).fork(`citadel-bot-${peer.playerId}`);
   }
 
-  /** Called once per host tick (before the sim advances) — may submit commands. */
   update(): void {
     const sim = this.host.simResult;
     if (sim === null) return;
     this.updates += 1;
 
     if (!this.placedAnchor) {
-      // citadel-38 P3#18: spread anchors over a grid of cells keyed by playerId so
-      // bots 4/5+ don't collide on the same 4 quadrants. A √-sized grid keeps cells
-      // roughly square; cell centres stay inside the world margins.
       const { width, height } = sim.state;
       const id = this.peer.playerId;
       const cols = Math.max(2, Math.ceil(Math.sqrt(id + 1)));
@@ -59,7 +44,6 @@ export class CitadelBot {
       return;
     }
 
-    // Build outward on a seeded cadence (a few tiles from the anchor).
     if (this.anchor !== null && this.rng.nextFloat() < 0.25) {
       const t = BUILD_TYPES[this.rng.int(0, BUILD_TYPES.length)]!;
       const dx = this.rng.int(-4, 5);

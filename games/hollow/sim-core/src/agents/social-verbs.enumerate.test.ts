@@ -1,25 +1,3 @@
-/**
- * Chunk hollow-13's candidate-enumeration refactor (`social-verbs.ts`).
- *
- * The claim under test is BEHAVIOR PRESERVATION: re-expressing
- * `chooseSocialAction` as "enumerate every feasible verb, then take the max"
- * picks the identical verb the pre-hollow-13 single-pass running-max loop
- * picked, in every case INCLUDING exact ties. The whole-sim evidence for
- * that is the 3-seed byte-identical headless export diff recorded in the
- * chunk handoff; this file asserts the same thing structurally, where a
- * regression would actually be readable:
- *
- *  1. `bestCandidateIndex` reproduces the old loop's tie-break exactly —
- *     strict `>`, so a tie keeps the EARLIER entry. This is the only place
- *     the tie-break lives now, so an exact-tie fixture here is a complete
- *     test of it (constructing two social verbs that tie to the last bit
- *     through their real weighted-average scores would test the same branch
- *     far less legibly).
- *  2. Over a sweep of hand-built agents, the enumerate/choose pair upholds
- *     the three invariants that together ARE the old loop's contract:
- *     `VERB_ORDER` ordering, the `SOCIAL_ACTION_MIN_SCORE` gate, and
- *     "`chooseSocialAction` is the first maximum of the enumeration".
- */
 import { describe, it, expect } from "vitest";
 import { createRng } from "@engine/core";
 import { makeNeed } from "@engine/core/agent";
@@ -37,10 +15,6 @@ import {
 } from "./social-verbs";
 import type { NeighborView, HollowDeliberationContext } from "./registry";
 
-/** The fixed evaluation order from `social-verbs.ts`'s `VERB_ORDER` — the
- *  order `enumerateSocialActions` must return candidates in, and therefore
- *  also the tie-break order. Duplicated here on purpose: if someone reorders
- *  `VERB_ORDER`, this test is supposed to notice. */
 const VERB_ORDER_KINDS = [
   "steal",
   "sabotage",
@@ -155,9 +129,6 @@ describe("bestCandidateIndex — the tie-break the old running-max loop had", ()
 });
 
 describe("enumerateSocialActions / chooseSocialAction agree (behavior preservation)", () => {
-  // A deliberately wide sweep: each row drives a different subset of the nine
-  // helpers past their hard gates, so between them the cases cover an empty
-  // enumeration, a single candidate, and several multi-verb sets.
   const specs: readonly ActorSpec[] = [
     {
       label: "inert (every gate closed, nothing on hand)",
@@ -197,23 +168,18 @@ describe("enumerateSocialActions / chooseSocialAction agree (behavior preservati
       const candidates = enumerateSocialActions(actor, ctx);
       const chosen = chooseSocialAction(actor, ctx);
 
-      // 1. every entry cleared the feasibility gate.
       for (const c of candidates) expect(c.score).toBeGreaterThanOrEqual(SOCIAL_ACTION_MIN_SCORE);
 
-      // 2. entries appear in VERB_ORDER order (a subsequence of it).
       const positions = candidates.map((c) => VERB_ORDER_KINDS.indexOf(c.kind as (typeof VERB_ORDER_KINDS)[number]));
       expect(positions).not.toContain(-1);
       for (let i = 1; i < positions.length; i++) {
         expect(positions[i]!).toBeGreaterThan(positions[i - 1]!);
       }
 
-      // 3. the chooser is exactly the first maximum — the old loop's result.
       if (candidates.length === 0) {
         expect(chosen).toBeNull();
       } else {
         expect(chosen).not.toBeNull();
-        // `chooseSocialAction` re-runs the enumeration, so these are equal VALUES,
-        // not the same object identity — hence toStrictEqual.
         expect(chosen).toStrictEqual(candidates[bestCandidateIndex(candidates)]);
         for (const c of candidates) expect(chosen!.score).toBeGreaterThanOrEqual(c.score);
       }
@@ -221,15 +187,10 @@ describe("enumerateSocialActions / chooseSocialAction agree (behavior preservati
   }
 
   it("the restrictToCloseTies filter is applied before enumeration, not after", () => {
-    // A generous actor with no household and no trusted peers: unrestricted
-    // it finds targets, restricted it finds none (the filter runs BEFORE any
-    // deliberate* helper — social-verbs.ts's header).
     const actor = makeActor({ label: "x", behavior: { loyalty: 1, sociability: 1 }, goods: { [GOOD_MATERIALS]: 40 } });
     const ctx = makeContext([neighbor(2, 5, 5)]);
     expect(enumerateSocialActions(actor, ctx, { restrictToCloseTies: false }).length).toBeGreaterThan(0);
     const restricted = enumerateSocialActions(actor, ctx, { restrictToCloseTies: true });
-    // `share` needs no target, so it can survive the filter; anything that
-    // names a peer must not.
     for (const c of restricted) expect(c.data["targetId"]).toBeUndefined();
   });
 });

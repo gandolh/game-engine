@@ -232,10 +232,6 @@ export function buildStaticLayerSprites(world: World<GameEntity>, season: Season
   return out;
 }
 
-/**
- * The static layer as the `static-layer` message carries it (corpus brief 34): the sprites above, packed onto the
- * world's tile grid. `decodeStaticLayer` gives back {@link buildStaticLayerSprites}'s list.
- */
 export function buildStaticLayerGrid(world: World<GameEntity>, season: Season = "spring"): StaticLayerGrid {
   return encodeStaticLayer(buildStaticLayerSprites(world, season), {
     originX: 0,

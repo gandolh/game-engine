@@ -15,7 +15,6 @@ describe("measureText", () => {
   });
 
   it("measures n glyphs as n*glyphWidth + (n-1)*tracking", () => {
-    // "Hi" = 2 glyphs: 2*8 + 1*1 = 17 at scale 1 (body font: unscii-8, 8px wide).
     expect(measureText("Hi")).toBe(2 * M.glyphWidth + 1 * M.tracking);
     expect(measureText("Hi")).toBe(17);
   });
@@ -29,8 +28,6 @@ describe("measureText", () => {
   });
 
   it("measures against the display font when passed explicitly", () => {
-    // Same advance metrics (8w/1 tracking) as body — unscii-8 and unscii-16 share glyph
-    // width, only the cell height differs — so the width formula is identical.
     expect(measureText("Hi", { font: DISPLAY_FONT })).toBe(measureText("Hi", { font: BODY_FONT }));
   });
 });
@@ -50,21 +47,17 @@ describe("layoutText word-wrap", () => {
   });
 
   it("greedily wraps words to maxWidth", () => {
-    // Each word "aaa" = 3 glyphs = 26px; "aaa aaa" = 7 cells = 62px.
-    // maxWidth 30 fits one word per line.
     const l = layoutText("aaa aaa aaa", { maxWidth: 30 });
     expect(l.lines.map((x) => x.text)).toEqual(["aaa", "aaa", "aaa"]);
     for (const line of l.lines) expect(line.width).toBeLessThanOrEqual(30);
   });
 
   it("packs as many words as fit per line", () => {
-    // "aa bb" = 5 cells = 41px fits in 45; adding " cc" (8 cells) does not.
     const l = layoutText("aa bb cc", { maxWidth: 45 });
     expect(l.lines.map((x) => x.text)).toEqual(["aa bb", "cc"]);
   });
 
   it("hard-breaks a single word longer than maxWidth", () => {
-    // "wwwwww" with maxWidth ~ 2 glyphs (17px) must break, never overflow.
     const l = layoutText("wwwwww", { maxWidth: 17 });
     expect(l.lines.length).toBeGreaterThan(1);
     for (const line of l.lines) expect(line.width).toBeLessThanOrEqual(17);
@@ -97,7 +90,6 @@ describe("layoutTextQuads / drawText", () => {
       frame: frameNameFor("H"),
       color: EDG.gold,
     });
-    // Second glyph advances by glyphWidth + tracking.
     expect(quads[1]!.x).toBe(100 + M.advance);
     expect(quads[1]!.frame).toBe(frameNameFor("i"));
   });
@@ -106,7 +98,6 @@ describe("layoutTextQuads / drawText", () => {
     const { quads } = layoutTextQuads("a b", 0, 0, { color: EDG.white });
     expect(quads).toHaveLength(2);
     expect(quads[0]!.x).toBe(0);
-    // 'b' sits two advances along (after 'a' and the space).
     expect(quads[1]!.x).toBe(2 * M.advance);
   });
 
@@ -155,10 +146,7 @@ describe.each([
     for (const ch of allChars()) {
       expect(baked.manifest.frames[frameNameFor(ch)]).toBeDefined();
     }
-    // One frame per covered char, no more, no fewer — guards the codepoint→frame mapping against
-    // the contiguous-range assumption that broke when diacritics were appended after ASCII.
     expect(Object.keys(baked.manifest.frames)).toHaveLength(allChars().length);
-    // The Romanian diacritics specifically must be present (comma-below ș/ț included).
     for (const ch of ["ă", "â", "î", "ș", "ț", "Ă", "Â", "Î", "Ș", "Ț"]) {
       expect(baked.manifest.frames[frameNameFor(ch)], `missing frame for ${ch}`).toBeDefined();
     }
@@ -175,9 +163,6 @@ describe.each([
 
   it("bakes glyphs as opaque white masks (alpha 255, white RGB where lit), space fully transparent", () => {
     const baked = bakeFontAtlas(font);
-    // The 'A' glyph (frame g41): sample its first lit pixel via the glyph table directly
-    // (rather than hard-coding a row/column, which would silently drift if the source .hex
-    // changes, or if a taller cell like unscii-16 pads blank rows above the glyph).
     const cellX = (0x41 - 0x20) * font.metrics.glyphWidth;
     const rows = glyphRows(font, "A");
     let litRow = -1;
@@ -192,14 +177,13 @@ describe.each([
         }
       }
     }
-    expect(litRow).toBeGreaterThanOrEqual(0); // sanity: 'A' does light something
+    expect(litRow).toBeGreaterThanOrEqual(0);
     const o = (litRow * baked.width + cellX + litCol) * 4;
     expect(baked.rgba[o]).toBe(255);
     expect(baked.rgba[o + 1]).toBe(255);
     expect(baked.rgba[o + 2]).toBe(255);
     expect(baked.rgba[o + 3]).toBe(255);
-    // A space glyph (g20) is fully transparent.
-    const spaceO = (0 * baked.width + 2) * 4; // first cell is ' '
+    const spaceO = (0 * baked.width + 2) * 4;
     expect(baked.rgba[spaceO + 3]).toBe(0);
   });
 
@@ -211,7 +195,6 @@ describe.each([
 });
 
 describe("glyphRows fallback", () => {
-  // The fallback now REPORTS (playtest-08); silence it so these deliberate misses stay quiet.
   beforeEach(() => setMissingGlyphReporter(null));
   afterEach(() => setMissingGlyphReporter((m) => console.warn(m)));
 
@@ -221,14 +204,6 @@ describe("glyphRows fallback", () => {
   });
 });
 
-/**
- * playtest-08 (2026-09-20) — a missing glyph must SAY so.
- *
- * Three drawn strings in two games used code points the font never baked, and the substitution was
- * silent, so MateQuest's map-pan hints rendered nothing for the whole life of the feature. This is
- * the choke point every drawn character passes through, so reporting here catches the class exactly
- * when it happens and needs no source scan or allowlist.
- */
 describe("missing-glyph reporting", () => {
   afterEach(() => setMissingGlyphReporter((m) => console.warn(m)));
 
@@ -236,9 +211,8 @@ describe("missing-glyph reporting", () => {
     const seen: string[] = [];
     setMissingGlyphReporter((m) => seen.push(m));
 
-    // U+2039 is the guillemet MateQuest used for its scroll hints; UNSCII has no such glyph.
     glyphRows(BODY_FONT, "\u2039");
-    glyphRows(BODY_FONT, "\u2039"); // again: must NOT warn twice
+    glyphRows(BODY_FONT, "\u2039");
     glyphRows(BODY_FONT, "\u2039");
 
     expect(seen).toHaveLength(1);
@@ -249,7 +223,6 @@ describe("missing-glyph reporting", () => {
   it("says nothing for a covered code point", () => {
     const seen: string[] = [];
     setMissingGlyphReporter((m) => seen.push(m));
-    // The glyphs the games actually draw, including the three baked for playtest-08.
     for (const ch of ["A", "×", "†", "★", "♥", "✓", "◆", "←", "→", "·", "—", "…", "ș", "ț", "Ă"]) {
       glyphRows(BODY_FONT, ch);
     }
@@ -263,8 +236,6 @@ describe("missing-glyph reporting", () => {
       glyphRows(BODY_FONT, ch);
       glyphRows(DISPLAY_FONT, ch);
     }
-    // A code point listed in EXTRA_CODEPOINTS but absent from the vendored .hex would surface here
-    // rather than as a "?" on someone's screen.
     expect(seen).toEqual([]);
   });
 });

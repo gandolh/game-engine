@@ -1,9 +1,3 @@
-/**
- * The offline stub provider (chunk hollow-13) and the request builder's
- * payload discipline. Both are small, but both are contracts other chunks
- * are written against: the stub is CI's default provider, and the request is
- * the exact shape chunk 4's real provider has to turn into a prompt.
- */
 import { describe, it, expect } from "vitest";
 import { createRng } from "@engine/core";
 import { makeNeed } from "@engine/core/agent";
@@ -80,11 +74,9 @@ function makeContext(neighbors: readonly NeighborView[], tick = 77): HollowDelib
 
 function buildRequest(): RationalizerRequest {
   const agent = makeAgent();
-  // A spread of trust readings so the "most extreme ties" ranking has
-  // something to rank; ids 2 and 3 are candidate targets.
   const neighbors = Array.from({ length: 14 }, (_, i) => neighbor(i + 2));
   for (const n of neighbors) agent.relationships.byId.set(n.id, 0.5 + (n.id % 5) * 0.05);
-  agent.relationships.byId.set(11, 0.02); // a deeply distrusted peer
+  agent.relationships.byId.set(11, 0.02);
   return buildRationalizerRequest(agent, makeContext(neighbors), CANDIDATES, 0);
 }
 
@@ -94,7 +86,7 @@ describe("createStubRationalizer", () => {
     const request = buildRequest();
     stub.submit(request);
     const [result] = stub.poll();
-    expect(result!.request).toBe(request); // echoed verbatim, not re-authored
+    expect(result!.request).toBe(request);
     expect(result!.response).toEqual({ choiceIndex: request.bdiChoiceIndex, rationale: stubRationale(request) });
     expect(result!.error).toBeUndefined();
   });
@@ -150,21 +142,15 @@ describe("buildRationalizerRequest — small, structured, plain data", () => {
   });
 
   it("projects only the declared belief keys — internal state never leaks by accident", () => {
-    // `pendingDeathCause` is on the entity but not in BELIEF_KEYS, so it must
-    // not travel. A future system adding a belief field should not silently
-    // start shipping it to a model.
     expect(Object.keys(request.beliefs).sort()).toEqual(["foodDepletedTicks", "starving"]);
   });
 
   it("includes every candidate target, plus a bounded number of extreme ties, ascending by id", () => {
     const ids = request.relationships.map((r) => r.peerId);
     expect(ids).toEqual([...ids].sort((a, b) => a - b));
-    // Both candidate targets present regardless of how ordinary their trust is…
     expect(ids).toContain(2);
     expect(ids).toContain(3);
-    // …and the most distrusted peer made the extreme-tie cut…
     expect(ids).toContain(11);
-    // …but not all 14 neighbors: the budget holds.
     expect(ids.length).toBeLessThanOrEqual(RELATIONSHIP_BUDGET + 2);
     expect(request.relationships.filter((r) => r.isCandidateTarget).map((r) => r.peerId)).toEqual([2, 3]);
   });

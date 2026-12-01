@@ -1,99 +1,3 @@
-/**
- * HollowGovernanceSystem — chunk hollow-12a's PERIODIC (mirrors the
- * community pass's own cadence — see `GOVERNANCE_INTERVAL_TICKS`'s doc)
- * governance pass: per-member standing, a contestable emergent leader,
- * votable community norms, and collective sanctions. Runs in its own
- * "GOVERNANCE" stage, placed between TRUST-ACCRUAL and COMMUNITY
- * (sim-bootstrap.ts) so this pass's trust/belonging effects (sanctions'
- * trust penalty, norm-clash erosion) are visible to the SAME tick's
- * `HollowCommunitySystem` LEAVE/SPLIT dynamics — this system feeds that
- * EXISTING machinery for defection/splitting, it never reimplements it (no
- * `registry.setMembers`/split logic lives here beyond the one direct
- * `removeMember` call a sanction's EXCLUSION performs, which mirrors
- * `HollowCommunitySystem`'s own LEAVE removal one-for-one).
- *
- * Four deterministic sub-passes, in this fixed order, over every extant
- * community (`registry.all()`, ascending id; every per-community loop below
- * also iterates `community.members`, which `CommunityRegistry` keeps sorted
- * ascending — see community/community.ts's header):
- *
- *  a) STANDING + LEADER — each member's standing is a weighted blend of
- *     lifetime contribution (goods shared into the stockpile), lifetime
- *     help given (GIFT/HELP/TEACH toward a FELLOW member), trust HELD
- *     (average incoming trust from fellow members — the one ingredient that
- *     genuinely fluctuates tick to tick, since the other three are
- *     lifetime-cumulative and rarely reverse), and tenure (ticks since
- *     joining). The highest-standing member (ties broken by lowest agent
- *     id) becomes leader; `ONT_GOVERNANCE.LEADER_CHANGED` fires only when
- *     that identity actually changes.
- *  b) NORM VOTE — every member's genome (loyalty/greed) implies a preferred
- *     value for each of the three `CommunityNorms` fields (loyal/unselfish
- *     -> prefers the high end; greedy -> prefers the low end); each
- *     member's vote is weighted by `STANDING_VOTE_WEIGHT_FLOOR + standing`
- *     (the leader's vote additionally multiplied by
- *     `LEADER_VOTE_WEIGHT_MULTIPLIER` — influence, not dictatorship: the
- *     standing-weighted sum of every OTHER member can still outweigh a
- *     mediocre-standing leader). The norm drifts toward that
- *     standing-weighted target by AT MOST `NORM_VOTE_STEP` this pass (a
- *     bounded step, so norms evolve rather than snap); `NORM_CHANGED` fires
- *     when the move clears `NORM_CHANGE_EMIT_EPSILON`.
- *  c) SANCTIONS — a member "hoarding" (holding >= `SANCTION_HOARD_MIN_GOODS`
- *     total goods while their lifetime contribution sits well below what
- *     the community's CURRENT `shareRate` would imply) or who committed an
- *     antisocial act (steal/sabotage/attack) against a FELLOW member
- *     accrues violation severity; at or above
- *     `SANCTION_EXCLUSION_SEVERITY_THRESHOLD` the sanction is EXCLUSION
- *     (removed from the community, feeding the existing belonging-decay/
- *     dissolve machinery — see `HollowBelongingSystem`/
- *     `HollowCommunitySystem`'s LEAVE); otherwise it's a FINE (a
- *     severity-scaled fraction of the violator's current holdings
- *     transferred to the stockpile) plus a trust penalty (every fellow
- *     member's trust toward the violator drops). `SANCTIONED` fires either
- *     way.
- *  d) NORM-CLASH -> DEFECTION — a member whose genome-implied preference for
- *     `shareRate` clashes strongly (>= `NORM_CLASH_THRESHOLD`) with the
- *     community's (just-updated, sub-pass b) actual `shareRate` has their
- *     OUTGOING trust toward every fellow member nudged down, and their
- *     `belonging` need nudged down directly — feeding the EXISTING
- *     COMMUNITY-stage LEAVE/SPLIT pass (which runs immediately after this
- *     one, same tick) so norm disagreement can genuinely drive a factional
- *     split, not just raw trust collapse. This sub-pass NEVER removes a
- *     member itself.
- *
- * ── per-agent tallies (contribution / help / violation) ─────────────────
- * Fed by `bus.subscribeOntology` on the relevant `ONT_SOCIAL.*` ontologies,
- * same "subscribe once at construction" pattern as sim-bootstrap.ts's
- * `bornCount`/`socialCounts` running totals — those subscriptions fire from
- * `bus.notifySubscribers()`, called once per tick AFTER the scheduler
- * finishes (see sim-bootstrap.ts's `tick()`), so a governance pass always
- * reads tallies reflecting every tick UP TO AND INCLUDING the previous one
- * — a one-tick lag, same rationale as `HollowSocialWitnessSystem`'s
- * rumor/steal-detected fold. Community-membership gating for help/violation
- * events (only counts if actor and target currently share a community) is
- * resolved at TALLY-CONSUMPTION time (this pass's `run()`), not at
- * subscription time, since membership can change between the event and the
- * next governance pass.
- *
- * ── the leader's vote, through the rationalizer (hollow-17) ───────────────
- * With a `RationalizerSeam` configured, sub-pass (b) asks it how the leader
- * casts their own `shareRate` vote: `low`, `own` (the genome-implied
- * preference, which is the default) or `high`. Only the leader's vote changes
- * — every other member's standing-weighted vote still counts — and only by
- * replacing the leader's term in the weighted sum, so with no seam, or a seam
- * that keeps the default, the arithmetic is the one below unchanged. See
- * corpus/wiki/decisions.md → Hollow — the LLM-rationalizer seam.
- *
- * ── determinism ───────────────────────────────────────────────────────────
- * No `Rng` anywhere in this system — every decision here is arithmetic over
- * already-deterministic inputs (trust ledger scores, genome floats, sorted
- * member/community ids), with every genuine tie (leader, in practice never
- * exactly-equal standing but specified for completeness) broken by lowest
- * agent id, mirroring community/trust.ts's own tie-break convention. `run()`
- * always builds its `byId` map from a freshly-sorted-by-id entity list
- * (never trusts `World.query`'s incidental iteration order) before doing
- * anything positional, same discipline as `HollowTrustAccrualSystem`/
- * `HollowCommunitySystem`.
- */
 import type { SimContext, System, World, MessageBus, AgentMessage } from "@engine/core";
 import {
   PERFORMATIVE,
@@ -157,15 +61,11 @@ export interface GovernanceSystemOptions {
   leaderVoteWeightMultiplier?: number;
   sanctionExclusionSeverityThreshold?: number;
   normClashThreshold?: number;
-  /** hollow-17: the seam that may cast the leader's `shareRate` vote. Absent
-   *  (the default) means the leader votes their own preference, as before. */
   rationalizer?: RationalizerSeam | null;
 }
 
-/** The kind every leader-vote candidate carries (hollow-17). */
 export const SHARE_RATE_VOTE_KIND = "share-rate-vote";
 
-/** The leader's possible stances, in candidate order. `own` is the default. */
 export const SHARE_RATE_VOTE_STANCES = ["low", "own", "high"] as const;
 
 type GovernanceEntity = HollowEntity & {
@@ -215,17 +115,11 @@ export class HollowGovernanceSystem implements System {
   private readonly normClashThreshold: number;
   private readonly rationalizer: RationalizerSeam | null;
 
-  // --- per-agent lifetime tallies, fed by ONT_SOCIAL subscriptions (see header) ---
   private readonly contributionTally = new Map<number, number>();
   private readonly helpLog: TargetedEvent[] = [];
   private readonly violationLog: ViolationEvent[] = [];
-  /** Persistent (residual-decayed, not reset every pass — see
-   *  `SANCTION_RESIDUAL_FRACTION`) antisocial violation severity per agent,
-   *  carried ACROSS governance passes so repeated smaller violations can
-   *  still accumulate toward exclusion. */
   private readonly persistentAntisocialSeverity = new Map<number, number>();
 
-  // --- tenure bookkeeping (see header + `refreshJoinTicks`) ---
   private joinTick = new Map<string, number>();
   private seenCommunityIds = new Set<number>();
 
@@ -290,9 +184,6 @@ export class HollowGovernanceSystem implements System {
 
     this.refreshJoinTicks(ctx.tick);
 
-    // Per-community, per-member standing (needed by both the leader
-    // computation below and the norm vote's weighting) — computed once up
-    // front so sub-passes (b)/(d) can reuse it without recomputing.
     const standingByCommunity = new Map<number, Map<number, number>>();
     const helpCountByActor = this.aggregateHelp(byId);
     const freshViolationByActor = this.aggregateViolations(byId);
@@ -300,8 +191,6 @@ export class HollowGovernanceSystem implements System {
     for (const community of this.communities.all()) {
       standingByCommunity.set(community.id, this.computeStanding(community, byId, helpCountByActor, ctx.tick));
     }
-    // Both logs are fully consumed into this pass's aggregates above — clear
-    // them so the NEXT pass only sees events from the ticks in between.
     this.helpLog.length = 0;
     this.violationLog.length = 0;
 
@@ -311,21 +200,6 @@ export class HollowGovernanceSystem implements System {
     this.runNormClashDefection(byId, ctx.tick);
   }
 
-  // ---- tenure bookkeeping -----------------------------------------------
-
-  /**
-   * Rebuilds `joinTick` fresh every pass from the CURRENT membership of
-   * every extant community: a member already tracked keeps their original
-   * join tick; a member appearing for the first time in an ALREADY-SEEN
-   * community is treated as having just joined (tenure starts now — an
-   * approximation for a GROW-pass joiner, since this system only observes
-   * membership once per governance interval); a member of a community seen
-   * for the very FIRST time is a founder, backdated to `community.formedTick`.
-   * Rebuilding wholesale (rather than mutating) means a member who left
-   * (LEAVE/SPLIT/dissolve) is automatically dropped — no stale entry lingers
-   * to falsely inflate tenure if they (or a same-id-reused community) ever
-   * reappear.
-   */
   private refreshJoinTicks(tick: number): void {
     const next = new Map<string, number>();
     const nextSeen = new Set<number>();
@@ -341,8 +215,6 @@ export class HollowGovernanceSystem implements System {
     this.joinTick = next;
     this.seenCommunityIds = nextSeen;
   }
-
-  // ---- a) standing + leader -----------------------------------------------
 
   private aggregateHelp(byId: Map<number, GovernanceEntity>): Map<number, number> {
     const counts = new Map<number, number>();
@@ -417,9 +289,6 @@ export class HollowGovernanceSystem implements System {
       let leaderScore = -Infinity;
       for (const memberId of community.members) {
         const score = standing.get(memberId) ?? 0;
-        // Strict `>` so the FIRST member to reach a given score (ascending
-        // member-id iteration order) keeps it — the deterministic
-        // lowest-id tie-break the brief requires.
         if (score > leaderScore) {
           leaderScore = score;
           leader = memberId;
@@ -442,13 +311,6 @@ export class HollowGovernanceSystem implements System {
     }
   }
 
-  // ---- b) votable norms ---------------------------------------------------
-
-  /** Blend of `loyalty` and `(1 - greed)`, in [0, 1] — high for
-   *  loyal/unselfish members (who prefer the HIGH end of every norm's
-   *  authoring range below), low for greedy/individualist ones (who prefer
-   *  the LOW end). Missing genes (hand-built test harnesses) default to a
-   *  neutral 0.5, same fallback convention as `relationshipScore`'s. */
   private preferenceScalar(member: GovernanceEntity): number {
     const loyalty = member.genome?.behavior["loyalty"] ?? 0.5;
     const greed = member.genome?.behavior["greed"] ?? 0.5;
@@ -503,9 +365,6 @@ export class HollowGovernanceSystem implements System {
       }
       if (totalWeight <= 0) continue;
 
-      // hollow-17: the seam may cast the leader's shareRate vote differently.
-      // Replacing only the leader's term leaves the sum untouched when it does
-      // not (no seam, or the default kept).
       const leaderShift = this.consultLeaderVote(community, byId, leaderWeight, weightedShare / totalWeight, tick);
       if (leaderShift !== 0) weightedShare += leaderWeight * leaderShift;
 
@@ -515,14 +374,6 @@ export class HollowGovernanceSystem implements System {
     }
   }
 
-  /**
-   * hollow-17: asks the seam how the leader casts their `shareRate` vote and
-   * returns how far that vote moves from the leader's own preference (0 when
-   * there is no seam, no leader, or the default stands). Consulted only for a
-   * community with a living leader and at least two members, and only asked
-   * anew when the vote is live: the target, with the leader voting their own
-   * preference, would move the norm this pass.
-   */
   private consultLeaderVote(
     community: Community,
     byId: Map<number, GovernanceEntity>,
@@ -540,10 +391,7 @@ export class HollowGovernanceSystem implements System {
     const valueOf = { low: NORM_SHARE_RATE_MIN, own, high: NORM_SHARE_RATE_MAX } as const;
     const candidates: ScoredChoice[] = SHARE_RATE_VOTE_STANCES.map((stance) => ({
       kind: SHARE_RATE_VOTE_KIND,
-      // Identity: this community, this leader, this stance. A changed leader
-      // makes every answer reasoned by the previous one stale.
       data: { communityId: community.id, leaderId: leader.id, stance },
-      // The substrate's valuation: closeness to the leader's own preference.
       score: 1 - Math.abs(valueOf[stance] - own) / range,
     }));
     const current = community.norms.shareRate;
@@ -582,8 +430,6 @@ export class HollowGovernanceSystem implements System {
     }
   }
 
-  // ---- c) sanctions --------------------------------------------------------
-
   private runSanctions(
     freshViolationByActor: Map<number, number>,
     byId: Map<number, GovernanceEntity>,
@@ -595,10 +441,6 @@ export class HollowGovernanceSystem implements System {
       const leaderStanceMultiplier = clamp(0.5 + leaderLoyalty, 0.5, 1.5);
       const cooperationMultiplier = 0.5 + community.norms.cooperationExpectation;
 
-      // Snapshot membership up front — a sanction this pass may EXCLUDE a
-      // member (mutating `community.members`), and we must still finish
-      // evaluating every OTHER member who was present at the start of the
-      // pass, same rationale as HollowCommunitySystem's LEAVE snapshot.
       for (const memberId of [...community.members]) {
         const member = byId.get(memberId);
         if (!member) continue;
@@ -673,8 +515,6 @@ export class HollowGovernanceSystem implements System {
     }
   }
 
-  // ---- d) norm-clash -> defection ------------------------------------------
-
   private runNormClashDefection(byId: Map<number, GovernanceEntity>, tick: number): void {
     for (const community of this.communities.all()) {
       const range = NORM_SHARE_RATE_MAX - NORM_SHARE_RATE_MIN;
@@ -693,8 +533,6 @@ export class HollowGovernanceSystem implements System {
       }
     }
   }
-
-  // ---- shared helper --------------------------------------------------------
 
   private emit(ontology: string, body: Record<string, unknown>, tick: number): void {
     this.bus.send({ performative: PERFORMATIVE.INFORM, ontology, sender: "world", recipient: "broadcast", body }, tick);

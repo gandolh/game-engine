@@ -7,7 +7,6 @@ import { BASE_RECIPES, RECIPES, RECIPES_SRC_DIR } from "@farm/atlas-recipes";
 import { ATLAS_CONFIG } from "@farm/atlas-recipes/atlas";
 import { buildAtlas as cook } from "./cook";
 
-/** Cooks Farm, the one registered game these tests are about. */
 const buildAtlas = (opts: { force?: boolean } = {}) => cook(ATLAS_CONFIG, opts);
 
 const HERE = dirname(fileURLToPath(import.meta.url));

@@ -5,10 +5,6 @@ import { FLOATS_PER_MATERIAL, packInstances, type Material } from "../buffers";
 import { identity, translation } from "../mat4";
 import type { Mesh } from "../types";
 
-// node's vitest env has no real WebGL2 / DOM. Per the project convention (see
-// pipeline-cache.test.ts / gl-buffers.test.ts / device3d.test.ts), everything
-// here runs against a mock GL object — never a real context.
-
 interface Calls {
   frontFace: number[];
   cullFace: number[];
@@ -44,7 +40,6 @@ function makeFakeGl(): { gl: WebGL2RenderingContext; calls: Calls } {
   let nextVaoId = 0;
 
   const gl = {
-    // constants — opaque tokens, only compared against this same fake's own values.
     FLOAT: 5126,
     UNSIGNED_INT: 5125,
     VERTEX_SHADER: 1,
@@ -63,8 +58,6 @@ function makeFakeGl(): { gl: WebGL2RenderingContext; calls: Calls } {
     BACK: 1029,
     LESS: 513,
 
-    // shader/program compile — always succeeds (compileProgram's own error
-    // paths are covered by program.test.ts, not re-tested here).
     createShader: vi.fn(() => ({ __kind: "shader" })),
     shaderSource: vi.fn(),
     compileShader: vi.fn(),
@@ -242,7 +235,6 @@ describe("SceneRenderer3D#render", () => {
     renderer.setMaterials([{ color: [1, 1, 1] }]);
     const mesh = renderer.uploadMesh(TRI_MESH, materialIndexOf);
     const at = (x: number) => ({ model: translation([x, 0, 0.5]), tint: [1, 1, 1, 1] as const });
-    // FRAME's viewProj is the identity: the visible box is x, y in [-1, 1], z in [0, 1].
     const mixed = packInstances([at(0), at(40), at(-0.5)]);
     const outside = packInstances([at(40), at(-40)]);
 
@@ -279,7 +271,6 @@ describe("SceneRenderer3D#releaseMesh", () => {
 
   it("deletes every GL object it created over ten upload, draw and release rounds", () => {
     const { renderer, calls } = readyRenderer();
-    // The frame and materials uniform buffers live as long as the renderer.
     const before = calls.createdBuffers.length;
     for (let i = 0; i < 10; i++) {
       const mesh = renderer.uploadMesh(TRI_MESH, materialIndexOf);
@@ -287,7 +278,6 @@ describe("SceneRenderer3D#releaseMesh", () => {
       renderer.releaseMesh(mesh);
     }
     const created = calls.createdBuffers.slice(before);
-    // A vertex, an index and an instance buffer per round.
     expect(created).toHaveLength(30);
     expect(new Set(calls.deletedBuffers)).toEqual(new Set(created));
     expect(calls.deletedBuffers).toHaveLength(30);

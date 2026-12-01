@@ -28,8 +28,6 @@ describe("deliberateCoralFishing", () => {
     const travel = f.intentions!.queue.find((i) => i.kind === "travel");
     expect(travel).toBeDefined();
 
-    // Targets the dock of whichever reef is nearest the farmer (positions are
-    // seed-generated, so derive the expectation rather than hardcoding a reef).
     const near = nearestReef(f.transform!.x, f.transform!.y);
     expect(travel!.data.targetTile).toEqual({ x: near.dock.x, y: near.dock.y });
   });

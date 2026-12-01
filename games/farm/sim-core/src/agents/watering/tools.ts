@@ -47,9 +47,6 @@ export function deliberateTill(
   const farmDef = REGIONS.find((r) => r.id === farmer.farmer!.homeRegion);
   if (!farmDef || farmDef.kind !== "farm") return;
 
-  // Only offer mask-land tiles (forEachLandTile skips carved-out ocean tiles).
-  // forEachLandTile has no break, so a `full` guard stops collecting once we
-  // have enough candidates (preserves the old maxNewPlots*3 early-out).
   const candidates: Array<{ tileX: number; tileY: number }> = [];
   let full = false;
   forEachLandTile(farmDef, (tx, ty) => {

@@ -1,10 +1,3 @@
-/**
- * Determinism + real-effect proofs for `HollowShockSystem` (chunk hollow-11a).
- * Every scenario runs through the REAL `bootstrapHollowSim` scheduler (not a
- * hand-built harness) so the "SHOCK is the very first stage, before
- * PERCEIVE" placement is exercised end to end, exactly like a real caller
- * would drive it via `scheduleShock`.
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapHollowSim, type HollowSimOptions } from "../sim-bootstrap";
 import { NEED_REST } from "../economy";
@@ -24,17 +17,14 @@ const NO_AGENTS: HollowSimOptions = {
 describe("HollowShockSystem — famine/boom (regen multiplier)", () => {
   it("famine measurably drops the effective regen rate for the targeted resource kind only", () => {
     const sim = bootstrapHollowSim(NO_AGENTS);
-    // Deplete every food node so regen (not harvesting) is the only thing
-    // that can move stock — isolates the shock's effect cleanly.
     for (const node of sim.resources.nodes) sim.resources.harvest(node.id, node.maxStock);
 
     sim.scheduleShock({ kind: "famine", resourceKind: "food", factor: 0.1, durationTicks: 5 });
-    sim.tick(); // shock applies at this tick boundary (SHOCK runs before RESOURCE-REGEN, same tick)
+    sim.tick();
 
     for (const node of sim.resources.nodes) {
-      if (node.kind === "food")
-        expect(node.stock).toBeCloseTo(1, 10); // 10 * 0.1
-      else expect(node.stock).toBeCloseTo(5, 10); // material untouched — still full regenPerTick
+      if (node.kind === "food") expect(node.stock).toBeCloseTo(1, 10);
+      else expect(node.stock).toBeCloseTo(5, 10);
     }
   });
 
@@ -46,7 +36,7 @@ describe("HollowShockSystem — famine/boom (regen multiplier)", () => {
     sim.tick();
 
     for (const node of sim.resources.nodes.filter((n) => n.kind === "food")) {
-      expect(node.stock).toBeCloseTo(20, 10); // 10 * 2
+      expect(node.stock).toBeCloseTo(20, 10);
     }
   });
 
@@ -54,21 +44,19 @@ describe("HollowShockSystem — famine/boom (regen multiplier)", () => {
     const sim = bootstrapHollowSim(NO_AGENTS);
     for (const node of sim.resources.nodes) sim.resources.harvest(node.id, node.maxStock);
 
-    // 3 ticks of normal regen first.
     sim.tick();
     sim.tick();
     sim.tick();
     const beforeShock = sim.resources.nodes.find((n) => n.kind === "food")!.stock;
-    expect(beforeShock).toBeCloseTo(30, 10); // 3 * 10, no shock yet
+    expect(beforeShock).toBeCloseTo(30, 10);
 
-    // Scheduled for the NEXT boundary (tick 3) with a 2-tick window.
     sim.scheduleShock({ kind: "famine", resourceKind: "food", factor: 0, durationTicks: 2 });
-    sim.tick(); // tick 3 — famine active, regen contributes 0
-    sim.tick(); // tick 4 — still active
+    sim.tick();
+    sim.tick();
     const duringShock = sim.resources.nodes.find((n) => n.kind === "food")!.stock;
-    expect(duringShock).toBeCloseTo(beforeShock, 10); // unchanged — factor 0 the whole window
+    expect(duringShock).toBeCloseTo(beforeShock, 10);
 
-    sim.tick(); // tick 5 — window [3,5) has ended, regen resumes at full rate
+    sim.tick();
     const afterShock = sim.resources.nodes.find((n) => n.kind === "food")!.stock;
     expect(afterShock).toBeCloseTo(duringShock + 10, 10);
   });
@@ -99,13 +87,9 @@ describe("HollowShockSystem — disaster (one-shot node destruction)", () => {
     const b = run();
     expect(a).toEqual(b);
 
-    // Real effect: exactly one food node was hit (stock below max — see this
-    // file's header: RESOURCE-REGEN still runs later in the SAME tick, so a
-    // destroyed node isn't left at a bare 0, just far below max), the rest
-    // stayed at full stock.
     const hit = a.filter((stock) => stock < 100);
     expect(hit).toHaveLength(1);
-    expect(hit[0]).toBeLessThan(20); // regenPerTick(10) << maxStock(100)
+    expect(hit[0]).toBeLessThan(20);
   });
 });
 
@@ -130,7 +114,7 @@ describe("HollowShockSystem — plague (bounded need drain)", () => {
 
     expect(plaguedRest).toHaveLength(baselineRest.length);
     for (let i = 0; i < baselineRest.length; i++) {
-      expect(baselineRest[i]! - plaguedRest[i]!).toBeCloseTo(3 * 5, 10); // 5 ticks * amountPerTick
+      expect(baselineRest[i]! - plaguedRest[i]!).toBeCloseTo(3 * 5, 10);
     }
   });
 });

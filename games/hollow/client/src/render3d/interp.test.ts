@@ -98,13 +98,11 @@ describe("SnapshotBuffer", () => {
   it("interpolates between the two latest snapshots as render time advances, never extrapolating past alpha=1", () => {
     const buf = new SnapshotBuffer();
     buf.ingest(makeSnapshot(0, [makeAgent(1, 0, 0)]), 0);
-    buf.ingest(makeSnapshot(1, [makeAgent(1, 10, 0)]), 50); // measured interval: 50ms
+    buf.ingest(makeSnapshot(1, [makeAgent(1, 10, 0)]), 50);
 
-    // Halfway through the measured interval since the latest snapshot arrived.
     expect(buf.alpha(75)).toBeCloseTo(0.5, 5);
     expect(buf.interpolatedAgentPositions(75).get(1)).toEqual({ x: 5, y: 0 });
 
-    // Well past the interval (a stalled worker) — holds at latest, never overshoots.
     expect(buf.alpha(500)).toBe(1);
     expect(buf.interpolatedAgentPositions(500).get(1)).toEqual({ x: 10, y: 0 });
   });
@@ -113,10 +111,10 @@ describe("SnapshotBuffer", () => {
     const buf = new SnapshotBuffer();
     expect(buf.interpolatedTick(0)).toBe(0);
     buf.ingest(makeSnapshot(10, [makeAgent(1, 0, 0)]), 0);
-    expect(buf.interpolatedTick(0)).toBe(10); // no history yet -> exact
+    expect(buf.interpolatedTick(0)).toBe(10);
     buf.ingest(makeSnapshot(11, [makeAgent(1, 0, 0)]), 50);
     expect(buf.interpolatedTick(75)).toBeCloseTo(10.5, 5);
-    expect(buf.interpolatedTick(500)).toBe(11); // clamped, never past latest
+    expect(buf.interpolatedTick(500)).toBe(11);
   });
 
   it("getLatest() exposes the most recently ingested snapshot unmodified", () => {

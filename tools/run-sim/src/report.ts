@@ -69,14 +69,6 @@ export function buildFarmRunReport(
   };
 }
 
-/**
- * Incrementally harvests a COMPLETE cumulative event log from the Farm
- * EventFeedSystem, which only retains a capped tail (EVENT_FEED_CAP). Call
- * `harvest` every tick (or at least every few ticks) with the booted sim —
- * it tracks a tick high-water mark and only appends entries newer than the
- * last harvest, so nothing is double-counted and nothing is missed as long
- * as no single tick emits more than the feed's cap in one shot.
- */
 export function createFarmEventHarvester(): {
   harvest: (sim: ReturnType<typeof bootstrapSim>) => void;
   collected: () => RunReportEvent[];
@@ -95,7 +87,6 @@ export function createFarmEventHarvester(): {
   };
 }
 
-/** Mirrors emitExport's (format.ts) file-vs-stdout precedent. */
 export function emitReport(report: FarmRunReport, reportFile?: string): void {
   const payload = JSON.stringify(report, null, 2) + "\n";
   if (reportFile) {

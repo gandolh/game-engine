@@ -2,9 +2,6 @@ import { describe, expect, it } from "vitest";
 import { AudioEngine } from "./audio-engine";
 import type { AudioContextLike } from "./types";
 
-// The fakes below model only the Web Audio surface `AudioContextLike` exposes; each is cast to the
-// DOM type it stands in for (the node test env has no Web Audio implementation, only the types).
-
 class FakeParam {
   value = 0;
   readonly events: Array<{ kind: string; value: number; time: number }> = [];
@@ -176,7 +173,6 @@ describe("AudioEngine", () => {
   it("plays a buffer spec through an AudioBufferSourceNode", () => {
     const ctx = runningCtx();
     const audio = engineWith(ctx);
-    // Only `duration` is read (to schedule the voice's lifetime).
     const buffer = { duration: 0.25 } as unknown as AudioBuffer;
     audio.register("sample", { kind: "buffer", buffer });
 
@@ -232,7 +228,6 @@ describe("AudioEngine", () => {
     expect(audio.play("blip")).toBe(false);
     expect(ctx.oscillators).toHaveLength(3);
 
-    // a finished voice frees its slot via onended
     const first = ctx.oscillators[0];
     if (first === undefined) throw new Error("no voice built");
     first.onended?.();
@@ -245,18 +240,18 @@ describe("AudioEngine", () => {
   it("reaps voices past their scheduled end even if onended never fires", () => {
     const ctx = runningCtx();
     const audio = engineWith(ctx, { maxVoices: 2 });
-    audio.register("blip", BLIP); // 80ms
+    audio.register("blip", BLIP);
 
     expect(audio.play("blip")).toBe(true);
     expect(audio.play("blip")).toBe(true);
     expect(audio.play("blip")).toBe(false);
 
-    ctx.currentTime = 1; // both voices are long finished
+    ctx.currentTime = 1;
     expect(audio.play("blip")).toBe(true);
   });
 
   it("pre-unlock play is a safe no-op; unlock() drives the context to running", async () => {
-    const ctx = new FakeAudioContext(); // suspended, as a browser hands it over
+    const ctx = new FakeAudioContext();
     const audio = engineWith(ctx);
     audio.register("blip", BLIP);
 
@@ -270,7 +265,7 @@ describe("AudioEngine", () => {
     expect(audio.unlocked).toBe(true);
     expect(audio.play("blip")).toBe(true);
 
-    await audio.unlock(); // already running — no redundant resume
+    await audio.unlock();
     expect(ctx.resumeCalls).toBe(1);
   });
 

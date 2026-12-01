@@ -1,4 +1,3 @@
-// Canonical pair/directed keys are the engine's relationship primitives.
 export { pairKey, directedKey } from "@engine/core/agent";
 
 export const RIVAL_CUTOFF = 0.25;

@@ -1,34 +1,3 @@
-/**
- * HollowSocialActSystem — chunk hollow-06a's ACT-stage dispatch for the nine
- * social verbs (the brief's "shared intention-kind contract"): gift, share,
- * help_labor, teach, trade, steal, sabotage, rumor, attack. A dedicated
- * sibling of `HollowActSystem` (not new `case`s bolted onto it) — nine
- * verbs is enough that folding them into `act.ts` would double that file's
- * size and mix two genuinely separate concerns (subsistence work vs.
- * inter-agent social moves). Registered in the SAME "ACT" stage right after
- * `HollowActSystem` (sim-bootstrap.ts); like that system, it only acts on
- * "ACT"-state agents whose TOP intention is one it owns, and pops the
- * intention on completion (see `runHelpLabor`'s note on the one exception —
- * a multi-tick verb that stays queued while travelling).
- *
- * `systems/act.ts`'s own ACT-stage dispatch has a defensive default case
- * that drops any intention `kind` it doesn't recognize (stall-prevention).
- * A social verb's kind is exactly such an "unrecognized kind" from
- * `HollowActSystem`'s point of view, so `social/constants.ts`'s
- * `SOCIAL_VERB_KINDS` set is consulted there to whitelist these nine kinds
- * through untouched, leaving them for this system to execute (and pop) —
- * see act.ts's updated default-case comment.
- *
- * Every verb here does a REAL, observable thing and emits exactly one
- * `ONT_SOCIAL.*` event (see protocols/social.ts) — nothing here is a no-op
- * dressed up as a mechanic. Guards (missing/despawned target, insufficient
- * goods, self-target) resolve to a silent no-op (intention still popped —
- * a bad/stale intention should never stall an agent), never a throw.
- *
- * Target lookups resolve `targetId` via a small id -> entity index built
- * once per `run()` call (ascending entity-id order — determinism,
- * CLAUDE.md), not a fresh `world.query` scan per verb.
- */
 import type { SimContext, System, World, MessageBus, Rng, Intention } from "@engine/core";
 import { PERFORMATIVE, applyRelationshipDelta, replenishNeed, OfferLedger } from "@engine/core/agent";
 import type { HollowEntity, HollowFsmState, HollowAgent, Skills } from "../components";
@@ -73,12 +42,8 @@ import {
 const ACT_STATE: HollowFsmState = "ACT";
 
 export interface SocialActSystemOptions {
-  /** Probability a `steal` is detected — defaults to `STEAL_DETECTION_PROB`.
-   *  Override to 0/1 to force the undetected/detected branch deterministically. */
   stealDetectionProb?: number;
-  /** Probability an `attack` is lethal — defaults to `ATTACK_LETHALITY_PROB`. */
   attackLethalityProb?: number;
-  /** Probability a `sabotage` is detected — defaults to `SABOTAGE_DETECTION_PROB`. */
   sabotageDetectionProb?: number;
 }
 
@@ -93,8 +58,6 @@ type SocialAgent = HollowEntity & {
   relationships: NonNullable<HollowEntity["relationships"]>;
 };
 
-/** The payload an in-flight `trade` offer's `OfferLedger` entry carries —
- *  everything needed to settle it (see `runTrade`). */
 interface TradeOfferPayload {
   actorId: number;
   targetId: number;
@@ -104,10 +67,6 @@ interface TradeOfferPayload {
   wantAmount: number;
 }
 
-/** Steps `agent` one tile toward (targetGx, targetGy); returns true once
- *  arrived. Copied from systems/act.ts's private helper of the same name
- *  (identical grid-stepping contract — no pathfinder, M1 scope) rather than
- *  exported/shared, to keep the two ACT-stage systems fully independent. */
 function stepToward(agent: HollowAgent, targetGx: number, targetGy: number): boolean {
   if (agent.gx === targetGx && agent.gy === targetGy) {
     agent.moveTarget = null;
@@ -119,10 +78,6 @@ function stepToward(agent: HollowAgent, targetGx: number, targetGy: number): boo
   return false;
 }
 
-/** Lazily attaches a `Skills` component (all-zero) to an entity that
- *  doesn't have one yet — defensive only: production code (population.ts,
- *  family/reproduction-system.ts) always seeds one at spawn; this guards
- *  hand-built test harnesses / pre-hollow-06a entities from throwing. */
 function ensureSkills(entity: HollowEntity): Skills {
   if (!entity.skills) entity.skills = makeSkills();
   return entity.skills;
@@ -216,11 +171,9 @@ export class HollowSocialActSystem implements System {
     }
   }
 
-  // --- cooperative verbs -----------------------------------------------------
-
   private runGift(entity: SocialAgent, intention: Intention, byId: Map<number, SocialAgent>, tick: number): void {
-    entity.agent.currentAction = "gift"; // render-only (chunk hollow-09a)
-    entity.intentions.queue.shift(); // always resolves (or no-ops) in one tick
+    entity.agent.currentAction = "gift";
+    entity.intentions.queue.shift();
     const targetId = intention.data.targetId as number;
     if (targetId === entity.id) return;
     const target = byId.get(targetId);
@@ -229,7 +182,7 @@ export class HollowSocialActSystem implements System {
     const amount = intention.data.amount as number;
 
     const taken = takeGoods(entity.inventory, good, amount);
-    if (taken <= 0) return; // actor had nothing to give
+    if (taken <= 0) return;
     addGoods(target.inventory, good, taken);
     applyRelationshipDelta(target.relationships, entity.id, GIFT_TRUST_DELTA);
 
@@ -238,10 +191,10 @@ export class HollowSocialActSystem implements System {
   }
 
   private runShare(entity: SocialAgent, intention: Intention, tick: number): void {
-    entity.agent.currentAction = "share"; // render-only (chunk hollow-09a)
+    entity.agent.currentAction = "share";
     entity.intentions.queue.shift();
     const communityId = entity.communityId;
-    if (communityId == null) return; // unaffiliated -- nowhere to share into
+    if (communityId == null) return;
     const good = intention.data.good as string;
     const amount = intention.data.amount as number;
 
@@ -253,13 +206,6 @@ export class HollowSocialActSystem implements System {
     this.emit(ONT_SOCIAL.SHARE, entity.id, body, tick);
   }
 
-  /** Actor works ONE tick of a material node (travel + harvest, same
-   *  mechanic as systems/act.ts's `runWork`) but the produce lands in the
-   *  TARGET's inventory and replenishes the TARGET's `wealth` need — the
-   *  actor's own inventory never changes. Multi-tick like `runWork`: while
-   *  still travelling, `stepToward` returns false and the intention stays
-   *  queued (NOT popped) so the same intention resumes next tick — this is
-   *  the one social verb that can span more than one tick. */
   private runHelpLabor(entity: SocialAgent, intention: Intention, byId: Map<number, SocialAgent>, tick: number): void {
     const targetId = intention.data.targetId as number;
     if (targetId === entity.id) {
@@ -278,10 +224,10 @@ export class HollowSocialActSystem implements System {
       return;
     }
     if (!stepToward(entity.agent, node.gx, node.gy)) {
-      entity.agent.currentAction = "walk"; // render-only (chunk hollow-09a)
+      entity.agent.currentAction = "walk";
       return;
     }
-    entity.agent.currentAction = "help"; // render-only (chunk hollow-09a)
+    entity.agent.currentAction = "help";
 
     const actorSkill = entity.skills?.byKind[SKILL_MATERIAL] ?? 0;
     const harvested = this.resources.harvest(node.id, MATERIAL_HARVEST_PER_TICK * (1 + SKILL_YIELD_BONUS * actorSkill));
@@ -304,11 +250,8 @@ export class HollowSocialActSystem implements System {
     if (full || harvested === 0) entity.intentions.queue.shift();
   }
 
-  /** Raises the TARGET's skill toward the ACTOR's, capped by the target's
-   *  own aptitude — a strict no-op (still popped, no event) if the actor
-   *  isn't actually better than the learner. */
   private runTeach(entity: SocialAgent, intention: Intention, byId: Map<number, SocialAgent>, tick: number): void {
-    entity.agent.currentAction = "teach"; // render-only (chunk hollow-09a)
+    entity.agent.currentAction = "teach";
     entity.intentions.queue.shift();
     const targetId = intention.data.targetId as number;
     if (targetId === entity.id) return;
@@ -319,50 +262,28 @@ export class HollowSocialActSystem implements System {
     const actorSkill = entity.skills?.byKind[skillKind] ?? 0;
     const targetSkills = ensureSkills(target);
     const before = targetSkills.byKind[skillKind] ?? 0;
-    if (actorSkill <= before) return; // teacher isn't better than the learner -- no-op
+    if (actorSkill <= before) return;
 
-    // Move the learner toward the ACTOR's level (not the learner's own
-    // aptitude cap — `practiceSkill`'s `cap` argument here is "what we're
-    // approaching", which for `teach` is the teacher's skill, not a hard
-    // ceiling), then separately clamp the result to the learner's own
-    // aptitude cap — exactly the brief's
-    // `min(targetAptitudeCap, target.skill + TEACH_RATE*(actor.skill - target.skill))`.
     const targetCap = target.genome?.aptitude[skillKind] ?? GENE_MAX;
     practiceSkill(targetSkills, actorSkill, skillKind, TEACH_RATE);
     const uncapped = targetSkills.byKind[skillKind] ?? before;
     const after = Math.min(targetCap, uncapped);
     targetSkills.byKind[skillKind] = after;
-    if (after <= before) return; // already at (or somehow above) the achievable ceiling
+    if (after <= before) return;
 
     applyRelationshipDelta(target.relationships, entity.id, TEACH_TRUST_DELTA);
     const body: TeachBody = { actorId: entity.id, targetId, skill: skillKind, before, after, tick };
     this.emit(ONT_SOCIAL.TEACH, entity.id, body, tick);
   }
 
-  /**
-   * `trade` — a CNP handshake shape (PROPOSE implied by the offer, then a
-   * settled ACCEPT/REJECT) over `OfferLedger`, but resolved SYNCHRONOUSLY
-   * within this single ACT pass rather than a genuine multi-tick round trip
-   * — both inventories are already fully knowable this tick (both entities
-   * are in `byId`), so there is nothing a later tick's re-check would learn
-   * that this tick doesn't already know. A richer negotiation (the target
-   * reasoning about whether the trade BENEFITS it, a counter-offer, a delay
-   * before replying) is a documented SEAM for a later brief — this dispatch
-   * only proves the settlement mechanism: the ACCEPT rule here is the
-   * straightforward "both sides can actually honor the trade" case the
-   * brief calls out as the acceptable fallback. `OfferLedger.add`/
-   * `.claimHandshake`/`.remove` are still exercised (not merely imported
-   * for show) so a genuinely multi-tick follow-up brief can extend this
-   * without changing the ledger's usage contract.
-   */
   private runTrade(entity: SocialAgent, intention: Intention, byId: Map<number, SocialAgent>, tick: number): void {
     const targetId = intention.data.targetId as number;
     const offerGood = intention.data.offerGood as string;
     const offerAmount = intention.data.offerAmount as number;
     const wantGood = intention.data.wantGood as string;
     const wantAmount = intention.data.wantAmount as number;
-    entity.agent.currentAction = "trade"; // render-only (chunk hollow-09a)
-    entity.intentions.queue.shift(); // always settles (accept or reject) this tick
+    entity.agent.currentAction = "trade";
+    entity.intentions.queue.shift();
 
     if (targetId === entity.id) return;
     const target = byId.get(targetId);
@@ -376,11 +297,11 @@ export class HollowSocialActSystem implements System {
         tick,
       )
     ) {
-      return; // an offer with this exact id is already in flight (shouldn't happen -- defensive)
+      return;
     }
     if (!this.tradeOffers.claimHandshake(offerId)) {
       this.tradeOffers.remove(offerId);
-      return; // already resolved this round (shouldn't happen for a freshly-added id -- defensive)
+      return;
     }
 
     const actorHasOffer = (entity.inventory.goods[offerGood] ?? 0) >= offerAmount;
@@ -424,10 +345,8 @@ export class HollowSocialActSystem implements System {
     this.emit(ONT_SOCIAL.TRADE, entity.id, body, tick, PERFORMATIVE.ACCEPT);
   }
 
-  // --- antagonistic verbs ------------------------------------------------------
-
   private runSteal(entity: SocialAgent, intention: Intention, byId: Map<number, SocialAgent>, tick: number): void {
-    entity.agent.currentAction = "steal"; // render-only (chunk hollow-09a)
+    entity.agent.currentAction = "steal";
     entity.intentions.queue.shift();
     const targetId = intention.data.targetId as number;
     if (targetId === entity.id) return;
@@ -437,12 +356,9 @@ export class HollowSocialActSystem implements System {
     const amount = intention.data.amount as number;
 
     const taken = takeGoods(target.inventory, good, amount);
-    if (taken <= 0) return; // target had nothing to steal
+    if (taken <= 0) return;
     addGoods(entity.inventory, good, taken);
 
-    // Rolled unconditionally (not short-circuited) so the draw always
-    // happens once per executed steal, mirroring HollowLifecycleSystem's
-    // "rolled unconditionally" determinism note.
     const detected = this.stealDetectionRng.nextFloat() < this.stealDetectionProb;
     if (detected) {
       applyRelationshipDelta(target.relationships, entity.id, -STEAL_DETECTED_TRUST_DELTA);
@@ -460,13 +376,8 @@ export class HollowSocialActSystem implements System {
     this.emit(ONT_SOCIAL.STEAL, entity.id, body, tick);
   }
 
-  /** Destroys a fraction of the target's material stockpile AND dents its
-   *  `material` skill LEVEL — a production-capability hit layered on top of
-   *  the inventory loss. No third-party fan-out (unlike steal/rumor) — see
-   *  social/constants.ts's header for why this verb only affects the direct
-   *  target->actor trust score, and only on detection. */
   private runSabotage(entity: SocialAgent, intention: Intention, byId: Map<number, SocialAgent>, tick: number): void {
-    entity.agent.currentAction = "sabotage"; // render-only (chunk hollow-09a)
+    entity.agent.currentAction = "sabotage";
     entity.intentions.queue.shift();
     const targetId = intention.data.targetId as number;
     if (targetId === entity.id) return;
@@ -496,16 +407,12 @@ export class HollowSocialActSystem implements System {
     this.emit(ONT_SOCIAL.SABOTAGE, entity.id, body, tick);
   }
 
-  /** Spreads reputation damage about `targetId` to THIRD parties — no
-   *  direct actor->target (or actor->self) effect here at all; the fan-out
-   *  is folded by `social/witness-system.ts`, which subscribes to
-   *  `ONT_SOCIAL.RUMOR`. */
   private runRumor(entity: SocialAgent, intention: Intention, byId: Map<number, SocialAgent>, tick: number): void {
-    entity.agent.currentAction = "rumor"; // render-only (chunk hollow-09a)
+    entity.agent.currentAction = "rumor";
     entity.intentions.queue.shift();
     const targetId = intention.data.targetId as number;
     if (targetId === entity.id) return;
-    if (!byId.has(targetId)) return; // no-op: target doesn't exist
+    if (!byId.has(targetId)) return;
 
     const body: RumorBody = {
       actorId: entity.id,
@@ -517,13 +424,8 @@ export class HollowSocialActSystem implements System {
     this.emit(ONT_SOCIAL.RUMOR, entity.id, body, tick);
   }
 
-  /** With probability `attackLethalityProb`, sets the hollow-05 lifecycle
-   *  seam (`beliefs.data.violentDeath = true` — see
-   *  family/lifecycle-system.ts's class doc) so the NEXT LIFECYCLE stage
-   *  pass kills the target with cause "violence". Otherwise, a hard direct
-   *  trust hit (no death). */
   private runAttack(entity: SocialAgent, intention: Intention, byId: Map<number, SocialAgent>, tick: number): void {
-    entity.agent.currentAction = "attack"; // render-only (chunk hollow-09a)
+    entity.agent.currentAction = "attack";
     entity.intentions.queue.shift();
     const targetId = intention.data.targetId as number;
     if (targetId === entity.id) return;
@@ -542,10 +444,6 @@ export class HollowSocialActSystem implements System {
     this.emit(ONT_SOCIAL.ATTACK, entity.id, body, tick);
   }
 
-  /** `body` is one of protocols/social.ts's typed shapes at every call site
-   *  above; the cast to `Record<string, unknown>` mirrors the idiom already
-   *  used throughout this package (e.g. family/reproduction-system.ts's
-   *  `emit`) for handing a typed body to the ontology-agnostic bus. */
   private emit(
     ontology: string,
     sender: number,

@@ -1,11 +1,3 @@
-/**
- * Skill-gated intention valuation (2026-07-16 brief) — pins the pure valuation
- * layer the personalities deliberate through: marginals rise with the tier in a
- * line (the divergence flywheel), affinity follows the owned-resource endowment,
- * temperament scales commitment, and the gather bias only fires for a leaning
- * farmer. The 100-day behavioural acceptance lives in the run-sim probe
- * (`probe-skill-diverge.ts`); these tests pin the mechanism.
- */
 import { describe, it, expect } from "vitest";
 import type { GameEntity } from "../components";
 import {
@@ -22,7 +14,6 @@ import {
   NON_FARM_LINES,
 } from "./skill-valuation";
 
-/** Minimal farmer stub — skill-valuation reads only skills/beliefs/farmer.name. */
 function stub(opts: {
   name?: string;
   skills?: Partial<Record<"farming" | "foraging" | "fishing" | "mining", number>>;
@@ -41,7 +32,7 @@ function stub(opts: {
   } as unknown as GameEntity;
 }
 
-const HIGH_XP = 10_000; // safely past the top SKILL_LEVEL_XP threshold
+const HIGH_XP = 10_000;
 
 describe("baseline + marginals", () => {
   it("farm baseline g/AP is positive and finite", () => {
@@ -76,7 +67,7 @@ describe("affinity from owned endowment", () => {
 
   it("below the threshold, falls back to a deterministic name bucket", () => {
     const a = nonFarmAffinity(stub({ name: "Cora" }));
-    expect(a).toBe(nonFarmAffinity(stub({ name: "Cora" }))); // stable
+    expect(a).toBe(nonFarmAffinity(stub({ name: "Cora" })));
     expect(NON_FARM_LINES).toContain(a);
   });
 
@@ -89,7 +80,6 @@ describe("affinity from owned endowment", () => {
 
 describe("temperament + focus", () => {
   it("TEMPERAMENT covers every AI personality kind (registry side-effect imports in sim-bootstrap)", () => {
-    // The four base kinds every AI farmer dispatches through; Pip deliberates by hand.
     for (const kind of ["conservative", "aggressive", "hoarder", "opportunist"]) {
       expect(TEMPERAMENT[kind], `missing temperament for ${kind}`).toBeDefined();
     }

@@ -54,14 +54,6 @@ beforeAll(() => {
   wasmBytes = loadWasmBytes();
 });
 
-/**
- * Test-only system (audit-17): throws exactly once, on the given tick, so
- * tests can exercise SimHost's tick-fault policy without touching
- * @farm/sim-core systems. Injected via SimHostOptions.onSchedulerReady,
- * which appends it to the end of the scheduler — so it runs *after* every
- * real system for that tick (e.g. DayClockSystem), letting a test throw on
- * the exact tick a real gameOver transition would land on.
- */
 function faultSystemAt(tick: number): System {
   return {
     name: "test-fault-injector",
@@ -99,7 +91,6 @@ describe("SimHost message stream", () => {
 describe("the static layer on the wire (corpus brief 34)", () => {
   it("is a tile grid at the start and again at the season change", async () => {
     const pf = (await createPathfinderFromBytes(wasmBytes)) as unknown as PathfinderLike;
-    // Day 26 is the first of summer (25-day seasons); 4 ticks a day keeps the run short.
     const msgs = await runHostToCompletion(0xc0ffee, 4, 26, pf);
     const statics = msgs.filter((m): m is Extract<SimOutbound, { type: "static-layer" }> => m.type === "static-layer");
 
@@ -335,7 +326,6 @@ describe("tick-fault policy (audit-17)", () => {
 
     host.handleInbound({ type: "pause", paused: true });
 
-    // Ticks 0,1,2 succeed; tick 3 faults; ticks 4,5 must never run.
     for (let i = 0; i < 6; i++) {
       host.handleInbound({ type: "step" });
       await vi.advanceTimersByTimeAsync(1000);
@@ -349,8 +339,6 @@ describe("tick-fault policy (audit-17)", () => {
     expect(snaps.length).toBe(3);
     for (const s of snaps) expect(s.snapshot.tick).toBeLessThan(3);
 
-    // The loop must not advance onto the corrupted state: further step
-    // attempts produce nothing more (the run is dead, interval cleared).
     const snapCount = snaps.length;
     for (let i = 0; i < 3; i++) {
       host.handleInbound({ type: "step" });
@@ -367,13 +355,6 @@ describe("tick-fault policy (audit-17)", () => {
     const pf = (await createPathfinderFromBytes(wasmBytes)) as unknown as PathfinderLike;
     const msgs: SimOutbound[] = [];
 
-    // ticksPerDay=20, maxDays=1 → day flips to 1 (gameOver = day >= maxDays)
-    // exactly at tick 20. The fault system is appended *after* every real
-    // system (including DayClockSystem), so by the time it throws on tick
-    // 20, the day has already flipped — gameOver "would have been set" —
-    // but the throw happens before buildRenderSnapshot ever runs for that
-    // tick, so the normal `if (snapshot.gameOver) this.stop()` branch never
-    // executes. Only the catch's halt-and-report path can stop this run.
     const FAULT_TICK = 20;
     const host = new SimHost((m) => msgs.push(m), {
       pathfinder: pf,

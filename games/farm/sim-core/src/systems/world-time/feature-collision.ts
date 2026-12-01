@@ -24,8 +24,6 @@ export class FeatureCollisionSystem implements System {
   }
 
   run(_ctx: SimContext): void {
-    // Features and solids change only when one is chopped, mined, built or regrown (never moved in
-    // place), so the stamp is redone only when the index was rebuilt since the last one.
     const revision = this.cells.revision;
     if (revision === this.stampedRevision) return;
     this.stampedRevision = revision;

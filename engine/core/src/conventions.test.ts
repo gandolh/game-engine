@@ -3,16 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Three repo-wide "locked conventions" guards (CLAUDE.md), all currently enforced by
-// nothing but comments and reviewer memory (corpus/todos/2026-09-19-sweep-01). Same
-// house pattern as the two existing repo-wide guards this file sits beside:
-// engine/core/src/layering.test.ts (path-scoped scan, discover-from-disk, loud-not-
-// vacuous tripwires) and engine/core/src/render/palette.test.ts (ALLOWLIST with a
-// mandatory reason, scanned-file-count tripwire). This file lives in @engine/core but
-// only *reads* game/tool sources as text — the engine still imports nothing.
-
 const HERE = fileURLToPath(new URL(".", import.meta.url));
-// HERE = <repo>/engine/core/src/ — three levels up is the repo root.
 const REPO_ROOT = join(HERE, "..", "..", "..");
 const SELF = "engine/core/src/conventions.test.ts";
 
@@ -37,24 +28,6 @@ function relPath(abs: string): string {
   return relative(REPO_ROOT, abs).split(sep).join("/");
 }
 
-/**
- * Strip `//` line comments and `/* *\/` block comments (JSDoc included) out of a
- * source file, replacing their content with spaces so line numbers — and therefore
- * every file:line the scans below report — stay correct. String/template literal
- * contents are tracked separately so a `//` or `/*` inside a quoted string does not
- * flip the scanner into "comment" mode.
- *
- * This is the single most important detail in this file: the repo documents the
- * determinism rule in comments AT the sites it constrains ("no Math.random() is
- * used", "never `Math.random()`/`Date.now()`"), so a naive grep returns a false
- * positive on every one of those comments. Every current Math.random/Date.now match
- * across the four sim-cores today is one of these comments — verified by hand before
- * writing this guard. Strip comments first, or the guard fails immediately on a
- * clean tree.
- *
- * Not a full tokenizer (no regex-literal handling), but sufficient for TypeScript
- * source that doesn't hide banned calls inside a regex literal — none does today.
- */
 function stripComments(src: string): string {
   let out = "";
   let i = 0;
@@ -111,7 +84,6 @@ function stripComments(src: string): string {
       i += 1;
       continue;
     }
-    // state === "string"
     if (c === "\\") {
       out += c + c2;
       i += 2;
@@ -129,16 +101,6 @@ function stripComments(src: string): string {
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// Scan 1: determinism. "All randomness flows through the seeded mulberry32 Rng
-// … Never use Math.random() or Date.now() in sim code." (CLAUDE.md)
-// ---------------------------------------------------------------------------
-
-// audit-51's lesson (applied here, not just in layering.test.ts): do NOT hand-write
-// the list of sim-core roots. Discover every games/*/sim-core/src from disk, and
-// assert one root per game directory that actually exists under games/ — a fifth
-// game with no scanned sim-core root must fail loudly, naming it, not silently ship
-// unguarded.
 const GAMES_DIR = join(REPO_ROOT, "games");
 const GAME_DIRS_ON_DISK: string[] = isDir(GAMES_DIR)
   ? readdirSync(GAMES_DIR).filter((name) => isDir(join(GAMES_DIR, name)))
@@ -155,9 +117,6 @@ for (const game of GAME_DIRS_ON_DISK) {
   }
 }
 
-// The engine-side determinism-relevant scopes named explicitly by the spec — these
-// are fixed subdirectories of the one engine package, not something to discover a
-// list of, unlike the per-game sim-core roots above.
 const ENGINE_DETERMINISM_ROOTS = ["sim", "ecs", "runtime"].map((name) => ({
   game: null as string | null,
   dir: join(HERE, name),
@@ -169,9 +128,6 @@ const TEST_FILE_RE = /\.test\.ts$/;
 const TS_EXT_RE = /\.ts$/;
 const DTS_RE = /\.d\.ts$/;
 
-// Mirrors palette.test.ts's ALLOWLIST_FILES: empty today, and asserted empty below.
-// If a legitimate exception is ever needed, it goes here with a written reason —
-// never a silent skip.
 const ALLOWLIST: Record<string, string> = {};
 
 const BANNED_PATTERNS: ReadonlyArray<{ name: string; re: RegExp }> = [
@@ -189,7 +145,7 @@ describe("determinism — no Math.random/Date.now/performance.now/new Date in si
     const files: string[] = [];
     walk(dir, TS_EXT_RE, TEST_FILE_RE, files);
     for (const file of files) {
-      if (DTS_RE.test(file)) continue; // declaration files carry no runtime code
+      if (DTS_RE.test(file)) continue;
       const rel = relPath(file);
       if (rel === SELF) continue;
       scannedFiles.push(rel);
@@ -216,8 +172,6 @@ describe("determinism — no Math.random/Date.now/performance.now/new Date in si
             `scanning them:\n  ${GAMES_MISSING_SIM_CORE.join("\n  ")}\n`
         : "",
     ).toEqual([]);
-    // The other half: the discovery must have actually found something, so an empty
-    // `games/` (or a broken glob) can't pass this by vacuously finding no games at all.
     expect(
       GAME_DIRS_ON_DISK.length,
       "found zero directories under games/ — the discovery glob is broken",
@@ -226,17 +180,12 @@ describe("determinism — no Math.random/Date.now/performance.now/new Date in si
   });
 
   it("actually reached files — a broken glob must fail loudly, not pass vacuously", () => {
-    // audit-44's lesson: assert the scan reached a non-trivial number of files, not
-    // just that the violations list is empty (which is also true of a scan that
-    // opened nothing at all).
     expect(
       scannedFiles.length,
       `scanned only ${scannedFiles.length} file(s) across ${DETERMINISM_ROOTS.length} ` +
         "determinism root(s) — the walk is not reaching real source; check DETERMINISM_ROOTS " +
         "and the sim-core discovery glob",
     ).toBeGreaterThan(300);
-    // And each declared root must individually have contributed at least one file —
-    // otherwise one dead root could hide behind the others' totals.
     for (const { game, dir } of DETERMINISM_ROOTS) {
       const owner = game ?? "engine";
       const prefix = relPath(dir);
@@ -263,15 +212,8 @@ describe("determinism — no Math.random/Date.now/performance.now/new Date in si
   });
 });
 
-// ---------------------------------------------------------------------------
-// Scan 2: "No .js import suffixes." Extensionless TypeScript-style imports only.
-// ---------------------------------------------------------------------------
-
 const IMPORT_SCAN_ROOTS = ["engine", "games", "tools"];
 const IMPORT_SOURCE_EXT_RE = /\.(ts|tsx)$/;
-// A relative or `@scope/...`/bare specifier ending in a literal `.js` (optionally
-// with a query string, as Vite asset imports use) inside a static `from "..."`,
-// dynamic `import("...")`, or `require("...")`.
 const JS_SUFFIX_IMPORT_RE = /(?:from\s+|import\(\s*|require\(\s*)["']([^"']+\.js)["']/g;
 
 describe("no .js import suffixes in engine/games/tools source", () => {
@@ -324,19 +266,8 @@ describe("no .js import suffixes in engine/games/tools source", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Scan 3: "Pinned versions. No ^/~ in any package.json." Reproducibility.
-// ---------------------------------------------------------------------------
-
 const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 
-// Expand the exact glob shapes used by the root package.json's own "workspaces"
-// field (read from disk, not hand-copied) into concrete directories that may hold a
-// package.json: a literal directory name, one "*" wildcard segment, or two "*"
-// wildcard segments. This is the same discover-from-disk posture as the sim-core
-// roots above — if the workspaces field ever grows a new shape, this simply finds
-// no matching directories for it rather than silently scanning nothing while
-// looking like it worked.
 function expandWorkspaceGlob(pattern: string): string[] {
   const parts = pattern.split("/");
   let dirs = [""];
@@ -367,7 +298,7 @@ const rootPkgRaw = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf
 const WORKSPACE_GLOBS = rootPkgRaw.workspaces ?? [];
 
 describe("pinned versions — no ^/~ ranges in any workspace package.json", () => {
-  const workspaceDirs = new Set<string>([""]); // "" = repo root's own package.json
+  const workspaceDirs = new Set<string>([""]);
   for (const glob of WORKSPACE_GLOBS) {
     for (const dir of expandWorkspaceGlob(glob)) workspaceDirs.add(dir);
   }

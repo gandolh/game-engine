@@ -1,7 +1,3 @@
-/**
- * Pure-function tests for the day/night wash + night light pool (brief 15).
- * No GPU — these exercise the pure helpers headlessly.
- */
 import { describe, it, expect } from "vitest";
 import { CITADEL_PAL as EDG } from "./citadel-palette";
 import { dayFractionOf, nightFactorOf, computeWash, emittersOf, lightPoolQuads, LIGHT_EMITTERS } from "./atmosphere";
@@ -111,9 +107,7 @@ describe("emittersOf + lightPoolQuads", () => {
 
   it("emits glow quads only at night, only for emitters", () => {
     const quads = lightPoolQuads(emittersOf(buildings), 1);
-    // 4 emitters × 3 rings = 12 quads (all alpha > 0 at full night).
     expect(quads.length).toBe(4 * 3);
-    // All quads are translucent (alpha byte < 0xff packed in the low byte).
     for (const q of quads) {
       expect(q.tintRgba & 0xff).toBeLessThan(0xff);
       expect(q.tintRgba & 0xff).toBeGreaterThan(0);
@@ -123,7 +117,6 @@ describe("emittersOf + lightPoolQuads", () => {
   it("glow alpha scales down with the night factor", () => {
     const full = lightPoolQuads(emittersOf([mkBuilding("bakery")]), 1);
     const half = lightPoolQuads(emittersOf([mkBuilding("bakery")]), 0.5);
-    // Compare the brightest (core) ring alpha byte.
     const fullCore = Math.max(...full.map((q) => q.tintRgba & 0xff));
     const halfCore = Math.max(...half.map((q) => q.tintRgba & 0xff));
     expect(halfCore).toBeLessThan(fullCore);

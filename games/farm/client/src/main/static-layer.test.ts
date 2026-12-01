@@ -9,11 +9,6 @@ import { makeGroundNoiseDecorator } from "../render/ground-noise";
 import { makeShoreDescentDecorator } from "../render/shore-descent";
 import { makeWaterDepthDecorator } from "../render/water-depth";
 
-// The tile-chunk spike (corpus brief 21) draws the bake's three decorators as shader terms from per-tile
-// data. These tests run each decorator against a recording canvas and check that the per-tile data, read
-// the way the engine's tile-chunk.frag.glsl reads it, paints the same fills. The GLSL itself only runs in a
-// browser: see corpus/verify/2026-11-24-tile-chunk-spike/.
-
 interface Fill {
   x: number;
   y: number;
@@ -47,11 +42,9 @@ function recordingCtx(): { ctx: CanvasRenderingContext2D; fills: Fill[] } {
 
 const SEED = 0xc0ffee;
 const WORLD_PX = { w: WORLD_WIDTH * TILE, h: WORLD_HEIGHT * TILE };
-/** A coast with sand shores and shallow water (tiles 170-210 × 105-135). */
 const COAST = { originX: 170 * TILE, originY: 105 * TILE, width: 40 * TILE, height: 30 * TILE };
 const decor = buildTileChunkDecor([], SEED);
 
-/** The shader's band alpha for one edge bit at local pixel (lx, ly). */
 function bandAlpha(bit: number, lx: number, ly: number): number {
   const last = TILE - 1;
   const d = bit === 1 ? ly : bit === 2 ? last - lx : bit === 4 ? last - ly : lx;
@@ -101,7 +94,6 @@ describe("buildTileChunkDecor", () => {
   it("gives the shore descent's bands, pixel by pixel, from each tile's edge mask", () => {
     const { ctx, fills } = recordingCtx();
     makeShoreDescentDecorator(TILE)(ctx, WORLD_PX.w, WORLD_PX.h);
-    // Per pixel, the alphas the decorator multiplied in, and the ones the shader would.
     const drawn = new Map<string, number[]>();
     for (const f of fills) {
       expect([f.op, f.color]).toEqual(["multiply", EDG.skinMid]);

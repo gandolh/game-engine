@@ -79,7 +79,7 @@ describe("createExportPanel", () => {
   it("droppedEventsNoteText is empty below the cap, explicit and exact past it", () => {
     expect(droppedEventsNoteText(0)).toBe("");
     expect(droppedEventsNoteText(1)).toContain("1 event");
-    expect(droppedEventsNoteText(1)).not.toContain("1 events"); // singular, not "1 events"
+    expect(droppedEventsNoteText(1)).not.toContain("1 events");
     expect(droppedEventsNoteText(42)).toContain("42 events");
   });
 
@@ -105,9 +105,6 @@ describe("createExportPanel", () => {
     expect(note!.textContent).toBe(droppedEventsNoteText(overflow));
     expect(note!.textContent).toContain(`${overflow} events`);
 
-    // And the export itself is exactly the (now-capped) getEvents() — this
-    // module never claims completeness it doesn't have; the note is how it
-    // says so.
     buttonByLabel(root, "Export events.jsonl").click();
     expect(await capturedBlobText()).toBe(eventsJsonl(getEvents()));
     expect(getEvents().length).toBe(CHRONICLE_CAP);

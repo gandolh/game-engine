@@ -67,15 +67,15 @@ describe("the grid", () => {
 });
 
 describe("the plan", () => {
-  const grid = patchGrid({ originX: 0, originY: 0, width: 320, height: 320 }, 32); // 10×10
+  const grid = patchGrid({ originX: 0, originY: 0, width: 320, height: 320 }, 32);
 
   it("lists the visible patches, the ring not yet live, and live patches two rings out", () => {
     const range = { c0: 4, r0: 4, c1: 5, r1: 4 };
-    const live = new Set([44, 33, 22, 99]); // in view, ring 1, ring 2, far
+    const live = new Set([44, 33, 22, 99]);
     const plan = planPatches(grid, range, live);
     expect(plan.visible).toEqual([44, 45]);
     expect(plan.ahead).not.toContain(33);
-    expect(plan.ahead).toHaveLength(10 - 1); // the 4×3 ring block minus the 2 visible, minus live 33
+    expect(plan.ahead).toHaveLength(10 - 1);
     expect([...plan.evict].sort((a, b) => a - b)).toEqual([22, 99]);
   });
 
@@ -93,9 +93,9 @@ describe("sprite culling", () => {
   });
 
   it("keeps the sprites that overlap a rect, in their order", () => {
-    const a = sprite({ x: 8, y: 8 }); // 0..16
-    const b = sprite({ x: 40, y: 8 }); // 32..48
-    const c = sprite({ x: 30, y: 8 }); // 22..38, straddles 32
+    const a = sprite({ x: 8, y: 8 });
+    const b = sprite({ x: 40, y: 8 });
+    const c = sprite({ x: 30, y: 8 });
     expect(spritesInRect([a, b, c], { originX: 32, originY: 0, width: 32, height: 32 })).toEqual([b, c]);
     expect(spritesInRect([a, b, c], { originX: 0, originY: 0, width: 32, height: 32 })).toEqual([a, c]);
   });

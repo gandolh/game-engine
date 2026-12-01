@@ -15,7 +15,6 @@ import {
   uncoveredHouseTiles,
 } from "./coverage";
 
-/** Minimal building-snapshot factory for the geometry tests. */
 function b(type: string, x: number, y: number, w = 1, h = 1): BuildingSnapshot {
   return {
     type,
@@ -57,7 +56,6 @@ describe("serviceRadius / serviceTint", () => {
     expect(serviceTint("market")).toBe(NEED_TINT.goods);
     expect(serviceTint("watchpost")).toBe(NEED_TINT.safety);
     expect(serviceTint("public-square")).toBe(NEED_TINT.festival);
-    // a radius'd building that isn't one of the four needs → neutral, not a need colour
     expect(serviceTint("well")).not.toBe(NEED_TINT.faith);
     expect(COVERAGE_SERVICE.well).toBeUndefined();
   });
@@ -67,9 +65,7 @@ describe("catchmentTiles", () => {
   it("returns the Manhattan ball with a correct count well inside the map", () => {
     const r = 3;
     const tiles = catchmentTiles(20, 20, r);
-    // Manhattan-ball tile count = 2r^2 + 2r + 1
     expect(tiles.length).toBe(2 * r * r + 2 * r + 1);
-    // every tile within radius; edges exactly on the perimeter
     for (const t of tiles) {
       const d = Math.abs(t.tx - 20) + Math.abs(t.ty - 20);
       expect(d).toBeLessThanOrEqual(r);
@@ -85,7 +81,6 @@ describe("catchmentTiles", () => {
       expect(t.tx).toBeLessThan(WORLD_WIDTH);
       expect(t.ty).toBeLessThan(WORLD_HEIGHT);
     }
-    // a quarter of a diamond plus the axes — strictly fewer than the full ball
     expect(tiles.length).toBeLessThan(2 * 25 + 2 * 5 + 1);
   });
 
@@ -96,7 +91,6 @@ describe("catchmentTiles", () => {
 
 describe("rectCatchmentTiles", () => {
   it("returns a w×h rectangle centred (even-span anchored to +x/+y)", () => {
-    // 8 wide × 6 tall around (20,20): cols 16..23, rows 17..22.
     const tiles = rectCatchmentTiles(20, 20, 8, 6);
     expect(tiles.length).toBe(8 * 6);
     const xs = tiles.map((t) => t.tx);
@@ -129,9 +123,7 @@ describe("serviceCatchment (shape dispatch)", () => {
     const rect = SERVICE_RECTS.well!;
     const tiles = serviceCatchment("well", 20, 20);
     expect(tiles.length).toBe(rect.w * rect.h);
-    // Identical to the direct rect helper — single source of truth.
     expect(tiles).toEqual(rectCatchmentTiles(20, 20, rect.w, rect.h));
-    // Every previewed tile is inside the sim's coversRect for the same centre.
     for (const t of tiles) {
       expect(coversRect("well", 20, 20, t.tx, t.ty)).toBe(true);
     }
@@ -149,12 +141,7 @@ describe("serviceCatchment (shape dispatch)", () => {
 
 describe("housesInRadius", () => {
   it("counts only houses within the Manhattan radius (house centre)", () => {
-    const buildings = [
-      b("house", 10, 10), // dist 0
-      b("house", 13, 10), // dist 3
-      b("house", 18, 10), // dist 8 — just out at r=7
-      b("chapel", 10, 10, 2, 2), // not a house
-    ];
+    const buildings = [b("house", 10, 10), b("house", 13, 10), b("house", 18, 10), b("chapel", 10, 10, 2, 2)];
     expect(housesInRadius(buildings, 10, 10, 7)).toBe(2);
     expect(housesInRadius(buildings, 10, 10, 8)).toBe(3);
     expect(housesInRadius(buildings, 10, 10, 0)).toBe(1);
@@ -165,7 +152,7 @@ describe("coverageByNeed", () => {
   it("groups by need and de-duplicates overlapping tiles into a flat fill", () => {
     const groups = coverageByNeed([
       b("chapel", 10, 10, 2, 2),
-      b("chapel", 12, 10, 2, 2), // overlaps the first → union, not double-counted
+      b("chapel", 12, 10, 2, 2),
       b("market", 30, 30, 2, 2),
       b("public-square", 50, 50, 2, 2),
     ]);
@@ -177,7 +164,6 @@ describe("coverageByNeed", () => {
     expect(goods).toBeDefined();
     expect(festival).toBeDefined();
     expect(festival!.hex).toBe(NEED_TINT.festival);
-    // overlay tiles carry no per-tile edge (flat wash) and are unique
     const keys = new Set(faith!.tiles.map((t) => `${t.tx},${t.ty}`));
     expect(keys.size).toBe(faith!.tiles.length);
     expect(faith!.tiles.every((t) => t.edge === false)).toBe(true);
@@ -190,7 +176,6 @@ describe("coverageByNeed", () => {
 });
 
 describe("uncoveredHouseTiles", () => {
-  /** A house with all three core needs met (the fully-covered case). */
   function coveredHouse(x: number, y: number): BuildingSnapshot {
     return { ...b("house", x, y), lacksFaith: false, lacksSafety: false, lacksGoods: false };
   }
@@ -205,10 +190,6 @@ describe("uncoveredHouseTiles", () => {
   });
 
   it("tracks the SIM's lacksGoods (stockpile-gated), not just market geometry", () => {
-    // A house with a market in range but an empty town stockpile still reads
-    // lacksGoods=true from the sim — the pulse must fire so it never contradicts
-    // the withheld contentment banner. (Regression: the old geometry-only check
-    // would have gone quiet here.)
     const house = { ...coveredHouse(10, 10), lacksGoods: true };
     expect(uncoveredHouseTiles([house])).toEqual([{ tx: 10, ty: 10 }]);
   });

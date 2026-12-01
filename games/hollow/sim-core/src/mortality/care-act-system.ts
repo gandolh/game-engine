@@ -1,33 +1,3 @@
-/**
- * HollowCareActSystem — chunk hollow-15's ACT-stage executor for the three
- * care intentions the grave-digger / medic routines queue (agents/villager.ts).
- * A sibling of `HollowActSystem`/`HollowSocialActSystem` in the same "ACT"
- * stage, registered right AFTER them (sim-bootstrap.ts): `HollowActSystem`'s
- * `default` case whitelists these kinds through (see `CARE_ACT_KINDS`, consumed
- * there) instead of dropping them, so a multi-tick approach isn't clobbered
- * before this system finishes it. Movement toward a corpse/patient/graveyard
- * uses the ordinary `"goto"` intention (handled by `HollowActSystem`); this
- * system only runs the terminal, on-arrival interactions:
- *
- *   - "collect_corpse" {corpseId}: a grave-digger standing on/next to an
- *     unburied, un-carried corpse picks it up (`corpse.carriedBy = diggerId`,
- *     `agent.carryingCorpseId = corpseId`). The corpse then follows the digger
- *     (mortality/corpse-system.ts's carry-follow).
- *   - "bury_corpse": a digger carrying a corpse and standing on the graveyard
- *     tile buries it — the corpse entity is despawned and `ONT_MORTALITY.BURIED`
- *     fires (bootstrap counts it into `buriedCount`).
- *   - "treat" {patientId}: a medic adjacent to a still-sick, untreated patient
- *     (with daily capacity left) flips the patient's `disease.treated` latch
- *     (dropping its recovery target to the medic days) and spends one unit of
- *     its daily budget. The 10%/day mortality is unchanged (treatment speeds
- *     recovery, never lowers the death odds).
- *
- * Each intention completes (pops) the tick it's attempted, whether or not it
- * succeeded (a stale target — corpse already taken, patient moved out of reach
- * or already treated — just pops and the agent re-deliberates next tick). No
- * `Rng` anywhere: every decision is arithmetic over deterministic state, agents
- * processed in ascending-id order.
- */
 import type { SimContext, System, World, MessageBus, Intention } from "@engine/core";
 import { PERFORMATIVE } from "@engine/core/agent";
 import type { HollowEntity, HollowFsmState } from "../components";
@@ -39,8 +9,6 @@ import { medicTreatsRemaining, recordMedicTreatment } from "./medic";
 
 const ACT_STATE: HollowFsmState = "ACT";
 
-/** Intention kinds this system owns — `HollowActSystem`'s `default` case
- *  imports this set to whitelist them through untouched. */
 export const CARE_ACT_KINDS: ReadonlySet<string> = new Set(["collect_corpse", "bury_corpse", "treat"]);
 
 export interface CareActSystemOptions {
@@ -70,8 +38,6 @@ export class HollowCareActSystem implements System {
   }
 
   run(ctx: SimContext): void {
-    // Index every corpse + agent by id once (deterministic; care acts look up
-    // their target by the id carried on the intention).
     const corpseById = new Map<number, HollowEntity>();
     for (const e of this.world.query("corpse")) {
       if (e.id !== undefined) corpseById.set(e.id, e);
@@ -113,16 +79,16 @@ export class HollowCareActSystem implements System {
     corpseById: Map<number, HollowEntity>,
   ): void {
     const pos = actor.agent!;
-    if (actor.agent!.carryingCorpseId != null) return; // already carrying — ignore
+    if (actor.agent!.carryingCorpseId != null) return;
     const corpseId = intention.data.corpseId as number | undefined;
     if (corpseId === undefined) return;
     const corpseEntity = corpseById.get(corpseId);
     const corpse = corpseEntity?.corpse;
-    if (!corpse || corpse.buried || corpse.carriedBy != null) return; // stale target
-    if (chebyshev(pos.gx, pos.gy, corpse.gx, corpse.gy) > 1) return; // not close enough
+    if (!corpse || corpse.buried || corpse.carriedBy != null) return;
+    if (chebyshev(pos.gx, pos.gy, corpse.gx, corpse.gy) > 1) return;
     corpse.carriedBy = actor.id;
     pos.carryingCorpseId = corpseId;
-    pos.currentAction = "work"; // render-only
+    pos.currentAction = "work";
   }
 
   private runBury(actor: HollowEntity & { id: number }, corpseById: Map<number, HollowEntity>, tick: number): void {
@@ -130,14 +96,14 @@ export class HollowCareActSystem implements System {
     const corpseId = pos.carryingCorpseId;
     if (corpseId == null) return;
     pos.carryingCorpseId = null;
-    if (chebyshev(pos.gx, pos.gy, GRAVEYARD_TILE.gx, GRAVEYARD_TILE.gy) > 1) return; // not at the graveyard — drops the load (corpse-system releases it next tick)
+    if (chebyshev(pos.gx, pos.gy, GRAVEYARD_TILE.gx, GRAVEYARD_TILE.gy) > 1) return;
     const corpseEntity = corpseById.get(corpseId);
     if (!corpseEntity?.corpse) return;
     corpseEntity.corpse.buried = true;
     corpseEntity.corpse.carriedBy = null;
     const deceasedId = corpseEntity.corpse.deceasedId;
     this.world.despawn(corpseEntity);
-    pos.currentAction = "work"; // render-only
+    pos.currentAction = "work";
     const body: BuriedBody = { corpseId, deceasedId, diggerId: actor.id, tick };
     this.emit(ONT_MORTALITY.BURIED, body as unknown as Record<string, unknown>, tick);
   }
@@ -150,16 +116,16 @@ export class HollowCareActSystem implements System {
   ): void {
     const pos = actor.agent!;
     const dayOfRun = dayPhase(tick, this.ticksPerDay).dayOfRun;
-    if (medicTreatsRemaining(actor, dayOfRun, this.medicCap) <= 0) return; // out of daily budget
+    if (medicTreatsRemaining(actor, dayOfRun, this.medicCap) <= 0) return;
     const patientId = intention.data.patientId as number | undefined;
     if (patientId === undefined) return;
     const patient = agentById.get(patientId);
     const disease = patient?.disease;
-    if (!patient || !disease || disease.treated) return; // stale — recovered/died/already treated
-    if (chebyshev(pos.gx, pos.gy, patient.agent!.gx, patient.agent!.gy) > 1) return; // patient moved out of reach
+    if (!patient || !disease || disease.treated) return;
+    if (chebyshev(pos.gx, pos.gy, patient.agent!.gx, patient.agent!.gy) > 1) return;
     disease.treated = true;
     recordMedicTreatment(actor, dayOfRun);
-    pos.currentAction = "help"; // render-only (reuse the caretaking pose)
+    pos.currentAction = "help";
     const body: TreatedBody = { medicId: actor.id, patientId, tick };
     this.emit(ONT_MORTALITY.TREATED, body as unknown as Record<string, unknown>, tick);
   }

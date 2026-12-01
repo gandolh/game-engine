@@ -1,12 +1,3 @@
-/**
- * Determinism proofs for `applyPersonaSeed` (chunk hollow-11a). These are
- * the sim-core-side acceptance tests the brief calls "the whole point":
- * same seed + same `PersonaSeed` must roll byte-identical founder genomes,
- * locked genes must hold their authored value exactly, archetype counts
- * must produce the right population composition, and applying a persona
- * seed must NOT perturb any OTHER system's `Rng` draw order (positions,
- * decay-rate jitter, ...).
- */
 import { describe, it, expect } from "vitest";
 import { bootstrapHollowSim, type HollowSimOptions } from "../sim-bootstrap";
 import { applyPersonaSeed, personaSeedToSimOptions, expandArchetypes } from "./apply";
@@ -60,13 +51,11 @@ describe("applyPersonaSeed — determinism (chunk hollow-11a)", () => {
     const cooperatorTemplate = ARCHETYPE_PRESETS["cooperator"]!.behavior;
     const opportunistTemplate = ARCHETYPE_PRESETS["opportunist"]!.behavior;
 
-    // Founders 0-1: cooperator — high loyalty/sociability, low greed/aggression.
     for (const f of founders.slice(0, 2)) {
       expect(f.genome.behavior["loyalty"]).toBeGreaterThan(cooperatorTemplate.loyalty! - 0.15);
       expect(f.genome.behavior["sociability"]).toBeGreaterThan(cooperatorTemplate.sociability! - 0.15);
       expect(f.genome.behavior["greed"]).toBeLessThan(cooperatorTemplate.greed! + 0.15);
     }
-    // Founders 2-3: opportunist — high greed/risk.
     for (const f of founders.slice(2, 4)) {
       expect(f.genome.behavior["greed"]).toBeGreaterThan(opportunistTemplate.greed! - 0.15);
       expect(f.genome.behavior["risk"]).toBeGreaterThan(opportunistTemplate.risk! - 0.15);
@@ -83,10 +72,6 @@ describe("applyPersonaSeed — determinism (chunk hollow-11a)", () => {
         },
       ],
     };
-    // population MUST match the archetype total (2) — otherwise the extra
-    // founders are left untouched (natural randomGenome), which is a
-    // deliberate, separately-tested behavior (see "archetype counts..."
-    // above), not what THIS test is proving.
     const opts: HollowSimOptions = { seed: 0xf00d, ticksPerDay: 20, population: 2 };
     const simA = bootstrapHollowSim(opts);
     applyPersonaSeed(simA, seed);
@@ -97,13 +82,10 @@ describe("applyPersonaSeed — determinism (chunk hollow-11a)", () => {
     const foundersB = sortedFounders(simB);
 
     for (const f of [...foundersA, ...foundersB]) {
-      expect(f.genome.behavior["loyalty"]).toBe(0.99); // locked, exact, no roll
+      expect(f.genome.behavior["loyalty"]).toBe(0.99);
     }
-    // Unlocked genes (e.g. sociability) are identical ACROSS runs (fork-deterministic) ...
     expect(foundersA[0]!.genome.behavior["sociability"]).toBe(foundersB[0]!.genome.behavior["sociability"]);
     expect(foundersA[1]!.genome.behavior["sociability"]).toBe(foundersB[1]!.genome.behavior["sociability"]);
-    // ... but the two founders (rolled independently, same fork stream advancing)
-    // aren't forced to the same value as each other.
     expect(foundersA[0]!.genome.behavior["sociability"]).not.toBe(foundersA[1]!.genome.behavior["sociability"]);
   });
 
@@ -178,8 +160,6 @@ describe("applyPersonaSeed — determinism (chunk hollow-11a)", () => {
     });
     expect(opts).toEqual({ seed: 42, population: 5, foodNodeCount: 5 });
 
-    // exactOptionalPropertyTypes guard: an entirely-empty seed produces an
-    // entirely-empty partial (no explicit `undefined` keys).
     expect(personaSeedToSimOptions({})).toEqual({});
   });
 });

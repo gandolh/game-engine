@@ -11,12 +11,6 @@ export function deliberateResourceGather(
   tileFeatures: Array<{ kind: "tree" | "stone" | "bush"; tileX: number; tileY: number; ownerId: number }>,
   maxActions: number,
   priority: number,
-  /**
-   * Skill-gated bias (2026-07-16): when set, gatherable features of this kind are
-   * mined/gathered FIRST, so a focus farmer's action budget builds the skill it
-   * is leaning into — `stone` → mining xp, `bush` → foraging xp. Undefined keeps
-   * the historical y,x scan order (behaviour-preserving for existing callers).
-   */
   preferKind?: "tree" | "stone" | "bush",
 ): void {
   if (!farmer.intentions || farmer.id === undefined) return;
@@ -147,12 +141,6 @@ export function deliberateResourceZoneVisit(
   ownFarmFeatures: readonly TileFeature[],
   preferKind: "tree" | "stone",
   priority: number,
-  /**
-   * Skill-gated (2026-07-16): a mining/forestry leaner travels to the owned zone
-   * (quarry/forest, ~20 features) to work it EVEN when a stray feature sits on
-   * their farm — otherwise a single farm stone suppresses the whole line. Default
-   * false preserves the historical "only when the farm has none" upkeep behaviour.
-   */
   force = false,
 ): void {
   if (!farmer.intentions || !farmer.farmer) return;

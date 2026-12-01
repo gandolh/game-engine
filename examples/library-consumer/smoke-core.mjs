@@ -1,9 +1,3 @@
-// Smoke test for @engine/core, installed from the npm-pack tarball (dist/, not src/).
-//
-// Exercises three subpaths: /ecs (World spawn/query/despawn), /runtime (seeded Rng +
-// fork determinism), /sim (MessageBus send/flush/receive). API shapes verified against
-// engine/core/src/{ecs/world.ts, runtime/rng.ts, sim/message-bus.ts}.
-
 import assert from "node:assert/strict";
 import { World } from "@engine/core/ecs";
 import { createRng } from "@engine/core/runtime";
@@ -46,7 +40,6 @@ function smokeSim() {
     { performative: "inform", ontology: "test.ping", sender: "world", recipient: "broadcast", body: { hello: true } },
     0,
   );
-  // Not yet visible — send() only queues inflight.
   assert.equal(bus.drain().length, 0, "messages are inflight until flush()");
 
   bus.flush();

@@ -8,7 +8,6 @@ function makeQueue(seed: number, n: number): Sprite[] {
   const rng = createRng(seed);
   const q: Sprite[] = [];
   for (let i = 0; i < n; i += 1) {
-    // Few distinct layers and coarse y values, so exact ties are everywhere.
     const y = Math.floor(rng.nextFloat() * 40);
     const s: Sprite = {
       x: i,
@@ -35,7 +34,6 @@ function sortWith(sorter: SpriteSorter, queue: Sprite[], n: number): void {
   sorter.sort(queue, n);
 }
 
-/** Index of the first place two queues hold different sprites (identity, so ties are pinned), or -1. */
 function firstDiff(actual: Sprite[], expected: Sprite[]): number {
   if (actual.length !== expected.length) return Math.min(actual.length, expected.length);
   return expected.findIndex((s, k) => actual[k] !== s);
@@ -49,7 +47,6 @@ describe("SpriteSorter", () => {
     sortWith(sorter, q, q.length);
     expect(firstDiff(q, expected)).toBe(-1);
 
-    // Second frame: the same push order, some sprites moved, so last frame's order is a near miss.
     const rng = createRng(seed * 101);
     const q2 = makeQueue(seed, 3000);
     for (const s of q2) {
@@ -59,7 +56,6 @@ describe("SpriteSorter", () => {
     sortWith(sorter, q2, q2.length);
     expect(firstDiff(q2, expected2)).toBe(-1);
 
-    // Third frame: a different length, then a reshuffled scene (the fallback path).
     const q3 = makeQueue(seed + 50, 2500);
     const expected3 = q3.slice().sort(compareSprite);
     sortWith(sorter, q3, q3.length);

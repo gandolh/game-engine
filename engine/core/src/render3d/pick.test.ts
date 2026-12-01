@@ -8,7 +8,7 @@ describe("rayIntersectAABB", () => {
     const ray = { origin: [0, 0, 10] as Vec3, dir: [0, 0, -1] as Vec3 };
     const t = rayIntersectAABB(ray, [-1, -1, 0], [1, 1, 2]);
     expect(t).not.toBeNull();
-    expect(t as number).toBeCloseTo(8); // travels from z=10 to the box top at z=2
+    expect(t as number).toBeCloseTo(8);
   });
 
   it("misses an AABB offset to the side", () => {
@@ -73,8 +73,6 @@ describe("rayFromScreen", () => {
     const proj = perspective(Math.PI / 2, 1, 1, 100);
     const viewProj = multiply(proj, view);
     const ray = rayFromScreen(400, 300, 800, 600, viewProj);
-    // Screen center should unproject to a ray pointing straight down -z
-    // (from eye toward target).
     expect(ray.dir[0]).toBeCloseTo(0, 2);
     expect(ray.dir[1]).toBeCloseTo(0, 2);
     expect(ray.dir[2]).toBeCloseTo(-1, 2);

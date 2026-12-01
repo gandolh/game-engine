@@ -1,7 +1,3 @@
-/**
- * The combat sprites (corpus brief 12): every enemy id draws its own atlas frame at a whole-number scale with
- * its feet on the ground line, and the recipe package's colours are `MATE_PAL`'s, role for role.
- */
 import { describe, expect, it } from "vitest";
 import type { EnemySprite } from "@mathquest/sim-core";
 import { COMBAT_ATLAS_ID, COMBAT_SPRITES, MATE_ROLES } from "@mathquest/atlas-recipes";
@@ -18,7 +14,6 @@ interface Quad {
   color?: string;
 }
 
-/** Minimal `UISurface` stand-in: records `rect` (the shadow) and `sprite` (the creature). */
 function recordingSurface(): { rect: (...a: unknown[]) => void; sprite: (...a: unknown[]) => void; quads: Quad[] } {
   const quads: Quad[] = [];
   return {
@@ -58,8 +53,8 @@ describe("combat sprites", () => {
       if (sprite === undefined || meta === undefined) continue;
       const k = frameScale(3.7, meta);
       expect(sprite).toMatchObject({ atlasId: COMBAT_ATLAS_ID, frame, w: meta.width * k, h: meta.height * k });
-      expect(sprite.y + sprite.h).toBe(201); // feet on the rounded ground line
-      expect(sprite.x + meta.anchorX * k).toBe(300); // the centre line on the rounded cx
+      expect(sprite.y + sprite.h).toBe(201);
+      expect(sprite.x + meta.anchorX * k).toBe(300);
       for (const q of surf.quads.filter((r) => r.color !== undefined)) expect(q.color).toBe(MATE_PAL.ink);
     }
   });

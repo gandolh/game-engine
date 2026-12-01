@@ -32,8 +32,6 @@ async function handleJob(job: DeterminismJob): Promise<void> {
   parentPort!.postMessage(out);
 }
 
-// The listener must return void. `void` keeps what an async listener always did with a failure: it
-// is an unhandled rejection, which ends the worker and reaches the parent.
 parentPort.on("message", (job: DeterminismJob) => {
   void handleJob(job);
 });

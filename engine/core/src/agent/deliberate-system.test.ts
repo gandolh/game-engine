@@ -94,7 +94,6 @@ describe("createDeliberateSystem", () => {
     sys.run({ tick: 1 });
 
     expect(ran).toBe(false);
-    // skipped agents stay in PERCEIVE (never advanced)
     expect(a.fsm!.current).toBe("PERCEIVE");
   });
 });

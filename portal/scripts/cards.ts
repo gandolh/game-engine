@@ -1,13 +1,3 @@
-/**
- * Retake the portal's card art: each game's DEV-only `?card` scene, captured at 640×480 and mapped
- * onto that game's palette (washes and Hollow's 3D shading aren't on it), written to
- * `public/cards/<id>.png`.
- *
- *   npm run cards -w @game-engine/portal
- *
- * Needs `agent-browser` on the PATH (as `docs/images/shots.md` does). A game's dev server that is
- * already up is reused; one that isn't is started and stopped again.
- */
 import { spawn, execFileSync } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -40,7 +30,6 @@ async function up(port: number): Promise<boolean> {
   }
 }
 
-/** Start a dev server in its own process group, so stopping it stops Vite too. */
 async function startServer(workspace: string, port: number): Promise<ChildProcess> {
   const child = spawn("npm", ["run", "dev", "-w", workspace, "--", "--port", String(port), "--strictPort"], {
     cwd: ROOT,
@@ -56,7 +45,6 @@ function hex(c: string): [number, number, number] {
   return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 }
 
-/** Map every pixel to the nearest palette colour (RGB distance), opaque. */
 function toPalette(png: PNG, palette: readonly string[]): PNG {
   const swatches = palette.map(hex);
   const memo = new Map<number, [number, number, number]>();

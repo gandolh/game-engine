@@ -1,19 +1,3 @@
-/**
- * Run every game's `?bench` scene (corpus brief 06) in headless Chromium and write one JSON per game:
- * the `game-engine-profile/1` export plus the scene name.
- *
- *   npm run bench -- <folder> [farm|citadel|hollow|mathquest …]
- *
- * Needs `agent-browser` on the PATH (as portal/scripts/cards.ts does). A dev server that is already up is
- * reused; one that isn't is started and stopped again. Farm's client needs its sim server on :8787 too.
- *
- * In a sandbox the renderer is SwiftShader, a CPU rasterizer, so frame times say nothing about a real
- * GPU. When the renderer string names it, every frame-time field is replaced with "gpu-not-real". What
- * stays comparable is the counters: draw groups, GL calls, UI quads, texture bytes, and the CPU
- * milliseconds of the named steps.
- *
- * Runs with Node's own type stripping (`node scripts/bench.ts`), so it imports only Node built-ins.
- */
 import { spawn, execFileSync } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -23,12 +7,10 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const SESSION = "game-engine-bench";
 const STAMP = "gpu-not-real";
-/** Boot, the 3 s warm-up and the 30 s run, with room for a slow software renderer. */
 const RESULT_TIMEOUT_MS = 150_000;
 const VIEWPORT = { width: 1280, height: 800 };
 
 interface Server {
-  /** The npm arguments that start it, from the repo root. */
   args: string[];
   port: number;
 }
@@ -36,7 +18,6 @@ interface Server {
 interface BenchGame {
   id: string;
   client: Server;
-  /** Servers the client needs as well (Farm's sim host). */
   needs: Server[];
 }
 
@@ -70,7 +51,6 @@ const ab = (...args: string[]): string =>
     maxBuffer: 64 * 1024 * 1024,
   }).trim();
 
-/** Whether anything answers HTTP on the port (the sim host answers a plain request with an error). */
 async function up(port: number): Promise<boolean> {
   try {
     await fetch(`http://localhost:${port}/`);
@@ -80,7 +60,6 @@ async function up(port: number): Promise<boolean> {
   }
 }
 
-/** Start a server in its own process group, so stopping it stops its children too. */
 async function startServer(server: Server): Promise<ChildProcess> {
   const child = spawn("npm", server.args, { cwd: ROOT, detached: true, stdio: "ignore" });
   for (let i = 0; i < 120 && !(await up(server.port)); i++) await sleep(500);
@@ -92,7 +71,6 @@ function stop(child: ChildProcess | null): void {
   if (child?.pid !== undefined) process.kill(-child.pid, "SIGTERM");
 }
 
-/** `agent-browser eval` prints a string result as JSON; unwrap it. */
 function evalString(expression: string): string {
   const out = ab("eval", expression);
   if (out.startsWith('"')) {
@@ -108,13 +86,11 @@ function isRecord(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Replaces the named fields of `obj` with the stamp, leaving counts in place. */
 function stampFields(obj: unknown, keys: readonly string[]): void {
   if (!isRecord(obj)) return;
   for (const key of keys) if (key in obj) obj[key] = STAMP;
 }
 
-/** Stamps every frame-time field when the result came from SwiftShader. Returns whether it did. */
 function stampIfSoftware(result: Json): boolean {
   const device = isRecord(result.device) ? result.device : {};
   const renderer = typeof device.renderer === "string" ? device.renderer : "";
@@ -157,7 +133,6 @@ if (folderArg === undefined) {
   console.error("usage: npm run bench -- <folder> [farm|citadel|hollow|mathquest …]");
   process.exit(2);
 }
-// npm runs a script from the repo root; a relative folder is read from where `npm run` was typed.
 const folder = resolve(process.env.INIT_CWD ?? process.cwd(), folderArg);
 mkdirSync(folder, { recursive: true });
 ab("set", "viewport", String(VIEWPORT.width), String(VIEWPORT.height));

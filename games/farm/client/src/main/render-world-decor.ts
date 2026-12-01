@@ -1,15 +1,3 @@
-/**
- * World-decor sprite pushes for the Farm render loop (audit-25 slice 2/4): the fixed structures
- * (forge, waterfall, campfire, weather beacon, volcano) plus the ambient particle FX anchored to
- * them, and the mature-crop pollen drift. Split out of `renderFrame`'s inline sequence verbatim —
- * same push calls, same order, same view-culling math — just given explicit parameters instead of
- * closing over renderFrame's locals.
- *
- * Draw order matters: `pushWorldDecor` must run at the same point in `renderFrame` the original
- * inline block did (after `renderer.beginFrame()`/water-scroll setup, before `pushSprites`), since
- * layer numbers alone don't fully order same-layer pushes — push call order is itself part of the
- * renderer's draw sequence for ties.
- */
 import type { RendererLike, ParticleSystem } from "@engine/core";
 import { EDG } from "@engine/core";
 import {
@@ -29,7 +17,6 @@ import { WATERFALL_TILE, CAMPFIRE_TILE, VOLCANO_CRATER_TILE } from "@farm/sim-co
 import type { RenderSnapshot } from "@farm/sim-core/snapshot";
 import { TILE } from "./config";
 
-/** The view-space bounds (world px, camera-relative) decor pushes cull particle spawns against. */
 export interface ViewBounds {
   left: number;
   right: number;
@@ -39,12 +26,6 @@ export interface ViewBounds {
 
 const WATERFALL_FALL_ROWS = 2;
 
-/**
- * Push the fixed-structure sprites (forge fire/smoke, waterfall, campfire, weather beacon, volcano)
- * for this frame, and emit their anchored ambient particles (waterfall mist/spray, volcano ash).
- * Unconditional pushes (always in view logically, since they're few and cheap); the particle
- * emitters are still view-culled, exactly as before.
- */
 export function pushWorldDecor(
   renderer: RendererLike,
   particles: ParticleSystem,
@@ -194,10 +175,6 @@ export function pushWorldDecor(
   }
 }
 
-/**
- * Occasional pollen drift off mature crop sprites in the latest snapshot — a low-rate, low-chance
- * cosmetic emitter (unchanged 0.15 outer / 0.05 per-sprite gate from the original inline block).
- */
 export function spawnCropPollenParticles(particles: ParticleSystem, snap: RenderSnapshot | null): void {
   if (Math.random() >= 0.15) return;
   if (!snap) return;

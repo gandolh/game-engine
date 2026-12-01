@@ -1,13 +1,3 @@
-/**
- * Tests for the in-canvas wealth graph (wealth-graph.ts) — pure drawing, no real 2D context.
- *
- * The chart is now a {@link custom} escape-hatch node: bind the series with `setSeries`, lay the
- * node out with `computeLayout`, then `renderTree` invokes its draw callback against a `UISurface`.
- * Rather than standing up a real renderer (as `ui-surface.test.ts` does), we hand it a minimal fake
- * that records every `rect`/`push` call. This asserts the module never reaches for a Canvas2D
- * context (there isn't one) and emits the expected primitives for a sample series — mirroring the
- * geometry-only style of `minimap.test.ts` and the label style of `world-clock.test.ts`.
- */
 import { describe, it, expect } from "vitest";
 import type { UIQuad } from "@engine/core/render";
 import { EDG } from "@engine/core";
@@ -18,7 +8,6 @@ import { createWealthGraph, createWealthToggle } from "./wealth-graph";
 import type { PanelPrefs } from "@engine/ui";
 import type { PanelId } from "../../main/panels";
 
-/** Bind `series`, lay the node out at (`x`,`y`), and render it into `surface` — the new draw path. */
 function drawGraph(
   graph: ReturnType<typeof createWealthGraph>,
   surface: FakeSurface,
@@ -31,7 +20,6 @@ function drawGraph(
   renderTree(surface as never, graph.root);
 }
 
-/** Records every `rect`/`push` submission. Matches the subset of `UISurface`'s API used here. */
 class FakeSurface {
   readonly rects: { x: number; y: number; w: number; h: number; color: string }[] = [];
   readonly quads: UIQuad[] = [];
@@ -42,7 +30,6 @@ class FakeSurface {
   push(quad: UIQuad): void {
     this.quads.push(quad);
   }
-  /** `UISurface.quad` reuses one record per call, so keep a copy. */
   quad(
     x: number,
     y: number,
@@ -89,10 +76,8 @@ describe("createWealthGraph", () => {
 
     drawGraph(graph, surface, []);
 
-    // Backing panel only.
     expect(surface.rects.length).toBe(1);
     expect(surface.rects[0]!.color).toBe(EDG.black);
-    // "no data yet" drawn via bitmap-font text quads, not a 2D context fillText.
     expect(surface.quads.length).toBeGreaterThan(0);
   });
 
@@ -114,16 +99,12 @@ describe("createWealthGraph", () => {
 
     drawGraph(graph, surface, [s1, s2]);
 
-    // Backing panel + 2 axis rects + many line-dot rects + 2 crossing markers (lines cross).
     expect(surface.rects.length).toBeGreaterThan(3);
-    // At least one rect drawn in each farmer's colour (line dots).
     const colors = new Set(surface.rects.map((r) => r.color));
-    expect(colors.has(EDG.skyBlue)).toBe(true); // conservative
-    expect(colors.has(EDG.orange)).toBe(true); // aggressive
-    // A crossing marker in yellow (the two series' gold values cross between day 1 and 5).
+    expect(colors.has(EDG.skyBlue)).toBe(true);
+    expect(colors.has(EDG.orange)).toBe(true);
     expect(colors.has(EDG.yellow)).toBe(true);
 
-    // Endpoint initials + axis labels drawn as bitmap-font glyph quads.
     expect(surface.quads.length).toBeGreaterThan(0);
   });
 
@@ -134,7 +115,6 @@ describe("createWealthGraph", () => {
   });
 });
 
-/** Minimal fake PanelPrefs — in-memory, records every toggle/setOpen call, defaults closed. */
 function makeFakePrefs(): PanelPrefs<PanelId> & { calls: Array<{ op: string; id: PanelId; value?: boolean }> } {
   const open = new Set<PanelId>();
   const calls: Array<{ op: string; id: PanelId; value?: boolean }> = [];

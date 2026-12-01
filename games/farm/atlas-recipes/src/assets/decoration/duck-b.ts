@@ -1,4 +1,3 @@
-// Derived by hand for brief 33 from decoration/duck-a, which sprite-gen's pixel-draw drew: the ripples under the duck shifted, the duck as drawn.
 import type { PixelRecipe } from "../../types";
 
 const recipe: PixelRecipe = {

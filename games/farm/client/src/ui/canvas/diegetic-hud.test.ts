@@ -37,7 +37,7 @@ describe("createNoticeBoard", () => {
     expect(changed).toBe(true);
     const texts = labelTexts(nb.root);
     expect(texts).toContain("Notice Board");
-    expect(texts).toContain("Day 3: rain came"); // newest first
+    expect(texts).toContain("Day 3: rain came");
     expect(texts.indexOf("Day 3: rain came")).toBeLessThan(texts.indexOf("Day 2: sold radish"));
   });
 
@@ -70,7 +70,6 @@ describe("createStandingsPost", () => {
     expect(texts).toContain("Day 12  12:00 PM");
     expect(texts).toContain("1. Cora  500g");
     expect(texts).toContain("3. Hannah  300g");
-    // Only top-3 rendered.
     expect(texts.some((t) => t.includes("Otto"))).toBe(false);
     const first = findLabel(sp.root, "1. Cora");
     expect(first?.color).toBe(EDG.gold);

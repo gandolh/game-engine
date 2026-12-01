@@ -14,7 +14,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Serves `files` by URL; images come back as blobs whose bitmaps remember their URL. */
 function serve(files: Record<string, unknown>): string[] {
   const fetched: string[] = [];
   vi.stubGlobal("fetch", async (url: string) => {

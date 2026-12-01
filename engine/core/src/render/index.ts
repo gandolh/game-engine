@@ -69,20 +69,12 @@ export type {
 export {
   lerp,
   // Exported with no external caller today — it is used internally by `computeSnapshotAlpha` and
-  // `lerpEntityPositions`. KEPT on purpose (audit-50): it is a legitimate primitive for a consumer
-  // building its own alpha path, and pulling it would be a breaking change to the published
-  // `@engine/core` surface for no gain now that `SnapshotInterpBuffer` beside it has a real
-  // adopter (Hollow's `render3d/interp.ts`).
   clampAlpha,
   computeSnapshotAlpha,
   lerpEntityPositions,
   SnapshotInterpBuffer,
 } from "./snapshot-interp";
 export type { InterpEntityLike, InterpPosition } from "./snapshot-interp";
-// TYPE-ONLY on purpose: a value export would statically pull the WebGL2 passes — and
-// their `*.glsl?raw` imports — into every consumer of this barrel, including the Node
-// servers and headless tools, which crash on `.glsl`. Renderers are constructed
-// through `createRenderer`, which imports the module dynamically.
 export type { WebGl2Renderer } from "./webgl2/renderer";
 export { createRenderer } from "./create-renderer";
 export type { CreateRendererOptions } from "./create-renderer";

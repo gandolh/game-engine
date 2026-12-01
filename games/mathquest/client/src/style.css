@@ -1,12 +1,10 @@
-/*
- * MateQuest client styles — M0 scaffold: a full-bleed canvas, nothing more.
- * Layout/sizing only — CSS can't import the TS palette module, so palette
- * purity (root CLAUDE.md) is upheld by setting `body`'s background/color
- * from `MATE_PAL` in `main.ts` instead of a hex literal here (same
- * convention as Hollow's style.css).
- */
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body {
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html,
+body {
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -21,7 +19,5 @@ canvas#scene {
   display: block;
   width: 100%;
   height: 100%;
-  /* The canvas takes every touch as pointer events (brief 35): the browser neither scrolls nor
-     zooms the page under a finger, nor cancels the press to do so. */
   touch-action: none;
 }

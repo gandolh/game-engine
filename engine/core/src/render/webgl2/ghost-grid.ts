@@ -1,8 +1,3 @@
-/**
- * The ghost check on a uniform grid. A ghost candidate (an occludable sprite) is redrawn see-through when a
- * later sprite in the sorted queue overlaps it. The plain scan tests every later sprite; the grid tests only
- * the sprites in the cells the candidate's rectangle touches. The answer is the same for every candidate.
- */
 import { spritesOverlap } from "../raster2d";
 import type { Sprite } from "../sprite-types";
 
@@ -47,7 +42,6 @@ export class GhostGrid {
   private _cell = 1;
   private _minX = 0;
   private _minY = 0;
-  // Compressed rows: `_start[c]..._start[c + 1]` indexes `_items`, queue indices ascending within a cell.
   private _start = new Int32Array(2);
   private _fill = new Int32Array(2);
   private _items = new Int32Array(0);
@@ -104,7 +98,6 @@ export class GhostGrid {
       return;
     }
 
-    // One occluder's width per cell, grown when the view would need more than the cap along an axis.
     let cell = widthN > 0 ? Math.max(MIN_CELL, widthSum / widthN) : 16;
     cell = Math.max(cell, (maxX - minX) / MAX_CELLS_PER_AXIS, (maxY - minY) / MAX_CELLS_PER_AXIS);
     this._cell = cell;
@@ -119,7 +112,6 @@ export class GhostGrid {
     }
     this._start.fill(0, 0, cells + 1);
 
-    // Pass one counts the entries per cell, pass two places them in ascending queue order.
     let total = 0;
     for (let i = 0; i < queueLen; i += 1) {
       const s = queue[i];
@@ -182,7 +174,6 @@ export class GhostGrid {
       for (let c = c0; c <= c1; c += 1) {
         const cellIdx = r * this._cols + c;
         const end = this._start[cellIdx + 1] as number;
-        // Entries ascend, so jump past the ones at or before the candidate.
         let lo = this._start[cellIdx] as number;
         let hi = end;
         while (lo < hi) {

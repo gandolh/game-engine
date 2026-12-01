@@ -31,9 +31,6 @@ describe("buildHearthMesh", () => {
 
   it("is centered near the tile's local origin (so translating to a tile center places it correctly)", () => {
     const bounds = boundsOf(buildHearthMesh());
-    // Roughly symmetric around x=0/y=0 (flame cluster is hand-offset a bit,
-    // stone base is perfectly centered) — a generous tolerance, just guards
-    // against an accidental large one-sided offset.
     expect(Math.abs(bounds.min[0] + bounds.max[0])).toBeLessThan(1);
     expect(Math.abs(bounds.min[1] + bounds.max[1])).toBeLessThan(1);
   });

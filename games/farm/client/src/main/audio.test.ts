@@ -5,7 +5,6 @@ import type { SnapshotEvent } from "@farm/sim-core/snapshot";
 import { Camera2D } from "@engine/core";
 import type { SoundSpec } from "@engine/core/audio";
 
-/** Records `play()` calls instead of touching a real AudioContext (none exists under jsdom). */
 class FakePlayer implements AudioPlayer {
   readonly registered = new Map<string, SoundSpec>();
   readonly played: string[] = [];
@@ -140,9 +139,6 @@ describe("JuiceLayer + FarmAudio — the resync/skip guarantee", () => {
     const camera = makeCamera();
     const canvas = makeCanvas();
 
-    // Simulate a burst of historical events arriving right after a resync (e.g. skip-to-highlight,
-    // or tab refocus) — this is exactly the scenario the brief calls out: without the skip guard,
-    // this whole backlog would replay as one burst of sound.
     const backlog: SnapshotEvent[] = [
       tradeEvent(10),
       rankFlipEvent(),

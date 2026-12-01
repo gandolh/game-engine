@@ -28,7 +28,6 @@ function data(overrides: Partial<RelationshipMatrixData> = {}): RelationshipMatr
   };
 }
 
-/** Minimal fake PanelPrefs — in-memory, defaults every id to closed. */
 function makeFakePrefs(): PanelPrefs<PanelId> {
   const open = new Set<PanelId>();
   return {
@@ -91,14 +90,13 @@ describe("createRelationshipMatrix — collapse (brief 117)", () => {
     const prefs = makeFakePrefs();
     const rm = createRelationshipMatrix(prefs);
 
-    // Open then close: closing leaves a pending structural-change flag.
     rm.toggleOpen();
     rm.refresh(data());
     rm.toggleOpen();
     expect(prefs.isOpen("relations")).toBe(false);
 
-    expect(rm.refresh(data())).toBe(true); // consumes the close's structural flag
-    expect(rm.refresh(data({ trust: { 1: { 2: 0.1 } } }))).toBe(false); // closed: no rebuild, no signal
+    expect(rm.refresh(data())).toBe(true);
+    expect(rm.refresh(data({ trust: { 1: { 2: 0.1 } } }))).toBe(false);
 
     const btns = buttons(rm.root);
     expect(btns.length).toBe(1);
@@ -111,10 +109,10 @@ describe("createRelationshipMatrix — collapse (brief 117)", () => {
 
     rm.toggleOpen();
     rm.refresh(data({ trust: { 1: { 2: 0.8 }, 2: { 1: 0.2 } } }));
-    rm.toggleOpen(); // close
-    rm.refresh(data({ trust: { 1: { 2: 0.8 }, 2: { 1: 0.2 } } })); // ignored while closed
+    rm.toggleOpen();
+    rm.refresh(data({ trust: { 1: { 2: 0.8 }, 2: { 1: 0.2 } } }));
 
-    rm.toggleOpen(); // reopen
+    rm.toggleOpen();
     const changed = rm.refresh(data({ trust: { 1: { 2: 0.9 }, 2: { 1: 0.2 } } }));
     expect(changed).toBe(true);
 
@@ -159,7 +157,6 @@ describe("createRelationshipMatrix — collapse (brief 117)", () => {
     const pipInitial = labels(rm.root).filter((l) => l.text === "P");
     expect(pipInitial.length).toBeGreaterThan(0);
     for (const l of pipInitial) {
-      // conservative -> skyBlue per personalityColor
       expect(l.color).toBe(EDG.skyBlue);
     }
   });
@@ -168,7 +165,7 @@ describe("createRelationshipMatrix — collapse (brief 117)", () => {
     const prefs = makeFakePrefs();
     const rm = createRelationshipMatrix(prefs);
     rm.toggleOpen();
-    expect(rm.refresh(data())).toBe(true); // consumes the open's structural flag + rebuilds
+    expect(rm.refresh(data())).toBe(true);
     expect(rm.refresh(data())).toBe(false);
     expect(rm.refresh(data({ trust: { 1: { 2: 0.9 }, 2: { 1: 0.2 } } }))).toBe(true);
   });
@@ -179,7 +176,6 @@ describe("createRelationshipMatrix — collapse (brief 117)", () => {
     rm.toggleOpen();
     const changed = rm.refresh({ farmers: [], trust: {} });
     expect(changed).toBe(true);
-    // No grid rows (no header, no farmer initials) beyond the static title/caption/legend.
     const texts = labels(rm.root).map((l) => l.text);
     expect(texts).not.toContain("P");
     expect(texts).not.toContain("A");

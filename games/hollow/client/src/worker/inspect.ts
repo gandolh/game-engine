@@ -1,26 +1,3 @@
-/**
- * `buildInspectDetail` — assembles an `InspectDetail` (chunk hollow-09c) from
- * a LIVE `BootedHollowSim` by READING existing component/registry APIs —
- * `world.query`, `CommunityRegistry.get`, `HouseholdRegistry.get`,
- * `LineageRegistry.get`/`all` — never mutating the world, never advancing a
- * tick, never drawing from any `Rng` (the sim/render determinism boundary,
- * CLAUDE.md: an inspect request is a pure snapshot-style read, same
- * contract as `getSnapshot()`). Runs on the Worker thread
- * (`worker/sim-worker.ts`'s `"inspect"` message handler); the assembled
- * `InspectDetail` then crosses `postMessage` back to the main thread, so
- * every field must be plain, structured-clone-safe data (see
- * `inspect-detail.ts`'s header).
- *
- * Two branches, per the brief:
- *  - ALIVE: the agent still has live ECS components — full detail
- *    (needs/BDI/relationships/community all populated from current state).
- *  - DEAD/despawned: the ECS components are gone (lifecycle.ts's death
- *    handling despawns them — see family/lifecycle-system.ts), but the
- *    PERMANENT `LineageRegistry` entry survives forever (its own header
- *    explains why) — a REDUCED detail (genome + kin + death info only,
- *    `alive:false`) is built from that instead.
- *  - Neither found (an id that was never spawned): `null`.
- */
 import type { BootedHollowSim } from "@hollow/sim-core/sim-bootstrap";
 import type { HollowEntity } from "@hollow/sim-core/sim-bootstrap";
 import type { Genome } from "@hollow/sim-core/components";
@@ -36,15 +13,8 @@ import type {
   InspectRelationship,
 } from "../inspect-detail";
 
-/** How many top trust ties to include — a compact panel, not a full dump of
- *  every peer an agent has ever brushed past. */
 const RELATIONSHIP_TOP_N = 5;
 
-/** The exact component set `buildInspectDetail` needs off a live entity —
- *  its own `world.query` call (distinct from `getSnapshot()`'s own query
- *  key, which doesn't need `relationships`/`intentions`) — see
- *  `ecs/world.ts`'s `Query` caching: a new key just registers a second
- *  cached query, it does not disturb the existing one. */
 type InspectableEntity = HollowEntity &
   Required<
     Pick<
@@ -126,9 +96,6 @@ function buildAliveDetail(sim: BootedHollowSim, entity: InspectableEntity): Insp
   if (entity.communityId !== null) {
     const c = sim.communities.get(entity.communityId);
     if (c) {
-      // audit-63: the snapshot has carried `leaderId` and `standing` every tick since hollow-12a
-      // with NO reader anywhere in the client. Rather than deleting them, they get the reader they
-      // were emitted for — governance is now observable in the app whose purpose is observing it.
       const leaderId = c.leaderId;
       community = {
         id: c.id,
@@ -139,9 +106,6 @@ function buildAliveDetail(sim: BootedHollowSim, entity: InspectableEntity): Insp
         leaderId,
         leaderName: leaderId === null ? null : agentName(leaderId),
         isLeader: leaderId === agentId,
-        // Only THIS agent's standing crosses the boundary, not the whole `Record`. The panel shows
-        // one agent, so shipping every member's score would be paying for data nobody reads —
-        // which is exactly the shape of the problem this brief exists to fix.
         standing: c.standing[agentId] ?? 0,
       };
     }
@@ -204,8 +168,6 @@ function buildDeadDetail(sim: BootedHollowSim, entry: LineageEntry, currentTick:
   };
 }
 
-/** Read-only: assembles `agentId`'s `InspectDetail`, or `null` if `agentId`
- *  was never spawned in this sim at all. */
 export function buildInspectDetail(sim: BootedHollowSim, currentTick: number, agentId: number): InspectDetail | null {
   const live = findLiveEntity(sim, agentId);
   if (live) return buildAliveDetail(sim, live);

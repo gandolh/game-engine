@@ -9,11 +9,6 @@ export interface CoralReef {
   lane: ReadonlyArray<{ x: number; y: number }>;
 }
 
-/**
- * Coral reefs sit off the GENERATED fishing-isle positions (brief 93), so they
- * are derived lazily and rebuilt when setActiveWorld swaps the world (via
- * invalidateCoralCache). The reef hangs off the isle's south edge.
- */
 let _reefs: readonly CoralReef[] | undefined;
 let _reefTiles: ReadonlySet<string> | undefined;
 let _dockTiles: ReadonlySet<string> | undefined;
@@ -24,7 +19,6 @@ export function invalidateCoralCache(): void {
   _dockTiles = undefined;
 }
 
-// Rebuild reefs from the new isle positions whenever the world is swapped.
 onWorldSwap(invalidateCoralCache);
 
 function reefOffIsle(id: CoralReef["id"], isleId: "fishing-isle" | "fishing-isle-2"): CoralReef {
@@ -88,20 +82,12 @@ export function nearestReef(x: number, y: number): CoralReef {
   return best;
 }
 
-/**
- * Boat grid (brief 93): boats navigate ALL open water, including UNDER bridges
- * (a bridge is an elevated deck — ocean flows beneath). So only ISLAND land
- * blocks boats, never roads/bridges; otherwise a fully bridge-connected land
- * graph could wall the ocean into disconnected basins and strand port-to-port
- * trips. Dock and reef tiles (island edge / just offshore) are force-opened so a
- * boat can reach the dock and the reef stub even though the dock tile is land.
- */
 export function buildBoatGrid(): PathfinderGrid {
-  const cells = new Uint8Array(WORLD_WIDTH * WORLD_HEIGHT); // 0 = navigable
+  const cells = new Uint8Array(WORLD_WIDTH * WORLD_HEIGHT);
   for (const region of REGIONS) {
     forEachLandTile(region, (x, y) => {
       cells[y * WORLD_WIDTH + x] = 1;
-    }); // island land blocks boats
+    });
   }
   const open = (x: number, y: number) => {
     if (x >= 0 && y >= 0 && x < WORLD_WIDTH && y < WORLD_HEIGHT) cells[y * WORLD_WIDTH + x] = 0;

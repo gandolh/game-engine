@@ -1,12 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { createArrayBuffer, createElementArrayBuffer, createUniformBuffer } from "./gl-buffers";
 
-// node's vitest env has no real WebGL2. Per the project convention (see
-// ../../render/webgl2/program.test.ts), these are exercised against a mock
-// GL object rather than a real context. GL constant values below are opaque
-// tokens — the helpers only compare them for equality against the same
-// fake's own constants.
-
 interface Call {
   target: number;
   buffer: unknown;

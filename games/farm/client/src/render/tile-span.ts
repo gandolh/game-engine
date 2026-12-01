@@ -1,4 +1,3 @@
-/** A world-px rect, as the static-layer bake hands its decorators (the engine's `StaticRegion`). */
 export interface TileRegionPx {
   readonly originX: number;
   readonly originY: number;
@@ -6,11 +5,6 @@ export interface TileRegionPx {
   readonly height: number;
 }
 
-/**
- * The tiles a decorator has to paint for a bake of `region` (the whole `cols × rows` grid when
- * absent): every tile that overlaps it, as half-open ranges. A patch bake then paints its own
- * tiles only; the canvas clips anything outside the patch anyway.
- */
 export function tileSpan(
   cols: number,
   rows: number,

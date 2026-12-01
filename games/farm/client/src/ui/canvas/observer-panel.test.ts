@@ -5,7 +5,6 @@ import type { ObserverPanelActions } from "./observer-panel";
 import type { UINode, ButtonNode } from "@engine/ui";
 import type { ObserverSnapshot } from "@farm/sim-core/snapshot";
 
-/** Collect every button in the tree, in pre-order. */
 function buttons(node: UINode, out: ButtonNode[] = []): ButtonNode[] {
   if (node.kind === "button") out.push(node);
   for (const child of node.children) buttons(child, out);
@@ -101,7 +100,6 @@ describe("createObserverPanel", () => {
     pipRow.onActivate?.();
     expect(actions.calls).toEqual([1]);
 
-    // Re-refresh to reflect the follow, then click again to unfollow.
     panel.refresh(makeSnapshot());
     const pipRowAgain = buttons(panel.root).find((b) => b.label.includes("Pip"))!;
     pipRowAgain.onActivate?.();
@@ -163,11 +161,6 @@ describe("createObserverPanel", () => {
   });
 
   describe("layout stability (flicker regression)", () => {
-    // Regression: `visibleRows.layout = { width, height }` used to REPLACE the whole layout
-    // object (dropping `align: "stretch"`), so each farmer row fell back to its own intrinsic
-    // width — the widest line of its multi-line label. That text changes almost every tick, so
-    // the row (and, transitively, the panel) visibly grew/shrank in width on nearly every
-    // refresh — the reported "Farmers window flickers when changes are applied".
     it("the panel's width stays pinned regardless of how long a farmer's row text is", () => {
       const panel = createObserverPanel(makeActions());
       panel.refresh(makeSnapshot());

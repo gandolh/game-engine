@@ -2,11 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import { EDG } from "../palette";
 import { CloudShadowPass } from "./cloud-shadow-pass";
 
-// node's vitest env has no real WebGL2. Per this project's convention (see
-// ./program.test.ts's fake GL and ../webgpu/cloud-shadow-pass.test.ts's fake
-// device), CloudShadowPass is exercised against a mock GL object rather than
-// a real context.
-
 interface FakeShader {
   __kind: "shader";
   compiled: boolean;

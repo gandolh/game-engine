@@ -1,11 +1,3 @@
-/**
- * Unit coverage for chunk hollow-12b's grudge-amplification term in the
- * antagonistic `deliberate*` helpers (social-verbs.ts) — proves the
- * MECHANISM in isolation via hand-built genome/relationships/feud state and
- * a direct `chooseSocialAction` call (no full `bootstrapHollowSim` needed
- * here; the real-run emergence claim is covered separately by
- * `sim-bootstrap.divergence.test.ts`).
- */
 import { describe, it, expect } from "vitest";
 import { createRng } from "@engine/core";
 import { makeNeed } from "@engine/core/agent";
@@ -37,7 +29,7 @@ function makeActor(): SocialAgent {
       },
     },
     inventory: { goods: {} },
-    genome: flatGenome({ greed: STEAL_GREED_GATE + 0.1 }), // clears steal's hard gate
+    genome: flatGenome({ greed: STEAL_GREED_GATE + 0.1 }),
     relationships: { byId: new Map() },
     skills: { byKind: { food: 0, material: 0 } },
   };
@@ -56,10 +48,6 @@ function makeContext(neighbors: readonly NeighborView[]): HollowDeliberationCont
     materialNodeMaxStock: 0,
     materialNodeRegenPerTick: 0,
   });
-  // `ticksPerDay`/`communities` (chunk hollow-14c) are unused by
-  // `chooseSocialAction` itself (only `agents/villager.ts`'s
-  // `applyRoutine` reads them) — present only so this fixture satisfies
-  // `HollowDeliberationContext`'s shape.
   return {
     tick: 0,
     resources,
@@ -75,10 +63,6 @@ function makeContext(neighbors: readonly NeighborView[]): HollowDeliberationCont
 describe("grudge amplification (chunk hollow-12b)", () => {
   it("a held grudge tips target SELECTION toward the resented peer over an equally-trusted, lower-id rival", () => {
     const actor = makeActor();
-    // Both candidates hold identical (neutral) trust and identical food/
-    // materials -- a genuine tie on every existing factor. Candidate 2 (the
-    // LOWER id) would normally win the tie-break (strict `<` keeps the
-    // first-seen candidate -- see social-verbs.ts's header).
     const candidates = [candidate(2, 1, 0, 20), candidate(3, 2, 0, 20)];
     actor.relationships.byId.set(2, 0.5);
     actor.relationships.byId.set(3, 0.5);
@@ -86,11 +70,9 @@ describe("grudge amplification (chunk hollow-12b)", () => {
     const withoutGrudge = chooseSocialAction(actor, makeContext(candidates));
     expect(withoutGrudge).not.toBeNull();
     expect(withoutGrudge!.kind).toBe("steal");
-    expect(withoutGrudge!.data.targetId).toBe(2); // lowest-id tie-break, no grudge in play
+    expect(withoutGrudge!.data.targetId).toBe(2);
 
-    // Now the actor holds a grudge against candidate 3 -- selection should
-    // flip toward it despite candidate 2's tie-break priority.
-    actor.feud = { byId: new Map([[3, 1]]) }; // FEUD_MAX
+    actor.feud = { byId: new Map([[3, 1]]) };
     const withGrudge = chooseSocialAction(actor, makeContext(candidates));
     expect(withGrudge).not.toBeNull();
     expect(withGrudge!.kind).toBe("steal");
@@ -105,12 +87,10 @@ describe("grudge amplification (chunk hollow-12b)", () => {
     const withoutGrudge = chooseSocialAction(actor, makeContext(candidates));
     expect(withoutGrudge).not.toBeNull();
 
-    actor.feud = { byId: new Map([[2, 1]]) }; // FEUD_MAX
+    actor.feud = { byId: new Map([[2, 1]]) };
     const withGrudge = chooseSocialAction(actor, makeContext(candidates));
     expect(withGrudge).not.toBeNull();
 
-    // Same target either way here (only one candidate); the grudge only
-    // moves the SCORE, by at most FEUD_DELIBERATION_WEIGHT.
     expect(withGrudge!.data.targetId).toBe(withoutGrudge!.data.targetId);
     expect(withGrudge!.score - withoutGrudge!.score).toBeCloseTo(FEUD_DELIBERATION_WEIGHT, 6);
   });

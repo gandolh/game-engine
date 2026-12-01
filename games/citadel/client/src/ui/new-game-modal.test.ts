@@ -1,17 +1,7 @@
-/**
- * Tests for the Citadel new-game mode picker (brief 103). Headless — the retained `@engine/ui`
- * tree is plain objects, so no renderer or DOM is needed; we walk it for the two mode buttons and
- * drive their `onActivate` exactly as the input dispatcher / a11y mirror would.
- *
- * The load-bearing invariants: the picker hands back the string the worker's `init` expects, it
- * opens only when no mode was pre-chosen (the `?mp` / `?challenge` fast-paths skip it), and it
- * fires AT MOST ONCE — a second activation must not re-init a running sim.
- */
 import { describe, it, expect, vi } from "vitest";
 import type { ButtonNode, UINode } from "@engine/ui";
 import { NewGameModal, type GameMode } from "./new-game-modal";
 
-/** Every button in the tree, in tree order (cozy then challenge). */
 function buttonsOf(node: UINode): ButtonNode[] {
   const out: ButtonNode[] = [];
   const walk = (n: UINode): void => {
@@ -59,7 +49,7 @@ describe("NewGameModal", () => {
     const { modal, onChoose } = makeModal();
     const [cozy, challenge] = buttonsOf(modal.root);
     cozy!.onActivate?.();
-    challenge!.onActivate?.(); // e.g. a queued key event landing after the close
+    challenge!.onActivate?.();
     cozy!.onActivate?.();
     expect(onChoose).toHaveBeenCalledTimes(1);
     expect(onChoose).toHaveBeenCalledWith("cozy");

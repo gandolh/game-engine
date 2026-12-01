@@ -18,11 +18,9 @@ describe("dayPhase", () => {
   it("maps each fraction of the day to the boundary table's phase, on both sides of every boundary", () => {
     for (const ticksPerDay of TICKS_PER_DAY_VALUES) {
       for (const boundary of DAY_PHASE_BOUNDARIES) {
-        // A tick just inside the phase's start (its own boundary tick).
         const startTick = Math.round(boundary.start * ticksPerDay);
         expect(dayPhase(startTick, ticksPerDay).phase).toBe(boundary.phase);
 
-        // A tick one below the phase's end boundary is still this phase.
         const lastTickInPhase = Math.round(boundary.end * ticksPerDay) - 1;
         if (lastTickInPhase >= startTick) {
           expect(dayPhase(lastTickInPhase, ticksPerDay).phase).toBe(boundary.phase);
@@ -76,12 +74,11 @@ describe("dayPhase", () => {
 
   it("fractionThroughPhase goes from 0 (phase start) toward 1 (phase end) within a phase", () => {
     const ticksPerDay = 200;
-    // work phase is [0.15, 0.7) -> ticks [30, 140)
     const atStart = dayPhase(30, ticksPerDay);
     expect(atStart.phase).toBe("work");
     expect(atStart.fractionThroughPhase).toBe(0);
 
-    const atMid = dayPhase(85, ticksPerDay); // halfway through [30,140)
+    const atMid = dayPhase(85, ticksPerDay);
     expect(atMid.phase).toBe("work");
     expect(atMid.fractionThroughPhase).toBeCloseTo(0.5, 5);
 

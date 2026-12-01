@@ -64,7 +64,6 @@ export function deliberatePlantOrchard(
 
   const occupied = new Set<string>((farmer.beliefs?.data["occupiedTiles"] as string[] | undefined) ?? []);
 
-  // Only consider mask-land tiles for orchard planting (skip carved-out ocean).
   const free: Array<{ tileX: number; tileY: number }> = [];
   forEachLandTile(farmDef, (tx, ty) => {
     if (!occupied.has(`${tx},${ty}`)) free.push({ tileX: tx, tileY: ty });

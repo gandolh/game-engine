@@ -7,10 +7,6 @@ import { SEASON_ORDER } from "../protocols/weather";
 import type { SimStaticLayerMsg } from "./messages";
 import { decodeStaticLayer, encodeStaticLayer, type StaticLayerGrid, type TileGridShape } from "./static-layer-codec";
 
-// Corpus brief 34: the static layer travels as a tile grid. The bake draws its sprites in list order within a layer
-// and row, so the decoded list must be the list the server built, sprite for sprite and in the same order.
-
-/** Through JSON, as the message crosses the socket. */
 function overTheWire(grid: StaticLayerGrid): StaticLayerGrid {
   return JSON.parse(JSON.stringify(grid)) as StaticLayerGrid;
 }
@@ -46,9 +42,7 @@ describe("the static layer of seed 0xc0ffee's world, as a tile grid", () => {
 
       expect(decoded).toHaveLength(sprites.length);
       expect(decoded).toEqual(sprites);
-      // Every static sprite Farm makes is one tile at a tile's centre, so none travels whole.
       expect(grid.sprites).toEqual([]);
-      // The season's grass is in the ground's frame table.
       expect(grid.looks.some((l) => l.frame === `tile/grass-${season}`)).toBe(true);
     });
 

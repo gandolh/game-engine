@@ -59,11 +59,6 @@ interface PopupSpec {
   label: string;
 }
 
-/**
- * Shared text matchers, factored out so the audio layer (audio.ts) can key off exactly the same
- * "gold trade" / "victory" / "misfortune" predicates as the popups below, instead of duplicating
- * the regexes/strings and risking drift between what plays a sound and what spawns a popup.
- */
 export const GOLD_TRADE_RE = /\((\d+)g\)/;
 
 export function isVictoryEvent(t: string): boolean {
@@ -132,8 +127,6 @@ function shouldHitstop(ev: SnapshotEvent): boolean {
 }
 
 function worldToCss(wx: number, wy: number, camera: Camera2D, canvas: HTMLCanvasElement): { cx: number; cy: number } {
-  // World → CSS-logical px (no dpr — see `screen-to-tile.ts`: the renderer's backing dpr cancels
-  // against the display down-scale, so world-anchored effects land on the sprite at every dpr).
   const scaleX = camera.worldUnitsX / canvas.clientWidth;
   const scaleY = camera.worldUnitsY / canvas.clientHeight;
   const cx = (wx - (camera.centerX - camera.worldUnitsX / 2)) / scaleX;
@@ -141,11 +134,6 @@ function worldToCss(wx: number, wy: number, camera: Camera2D, canvas: HTMLCanvas
   return { cx, cy };
 }
 
-/**
- * The audio layer's hook into juice's own new-event pass. An interface (not a concrete import of
- * `FarmAudio`) so `JuiceLayer` stays constructible — in tests and otherwise — with no audio wired;
- * audio.ts depends on juice.ts (for the shared matchers above), not the other way around.
- */
 export interface JuiceAudioSink {
   onEvent(ev: SnapshotEvent): void;
 }
@@ -268,8 +256,6 @@ export class JuiceLayer {
   }
 
   private processEvent(ev: SnapshotEvent): void {
-    // Same gating as the popups/shake below: processEvent only runs for new (ev.tick > markBefore)
-    // events while !skipping, so audio automatically inherits the resync-skip guarantee.
     this.audioSink?.onEvent(ev);
 
     if (shouldShake(ev)) {

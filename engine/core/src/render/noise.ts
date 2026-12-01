@@ -27,26 +27,18 @@
  * family and is left where it is; only its hillshade is shared, via {@link hillshadeFrom}.
  */
 
-// ---------------------------------------------------------------------------
-// 1. The shader family — mirrors cloud.frag.glsl EXACTLY. Do not "improve".
-// ---------------------------------------------------------------------------
-
 /**
  * The GLSL constants this family mirrors, named so `noise.glsl-parity.test.ts` can check them
  * against the shader source rather than trusting a comment.
  */
 export const SHADER_NOISE_CONSTANTS = {
-  /** `dot(coord, vec2(127.1, 311.7))` */
   hashDotX: 127.1,
   hashDotY: 311.7,
-  /** `fract(sin(...) * 43758.5453)` */
   hashScale: 43758.5453,
-  /** `fbm3` octave count, and its geometric-series normaliser 0.5 + 0.25 + 0.125. */
   octaves: 3,
   fbmNorm: 0.875,
 } as const;
 
-/** GLSL `fract` — `x - floor(x)`. Differs from `%` for negatives, which is the point. */
 function fract(x: number): number {
   return x - Math.floor(x);
 }
@@ -92,10 +84,6 @@ export function fbm3(px: number, py: number): number {
   }
   return val / SHADER_NOISE_CONSTANTS.fbmNorm;
 }
-
-// ---------------------------------------------------------------------------
-// 2. The seeded family — Farm's ground noise.
-// ---------------------------------------------------------------------------
 
 /** Integer bit-mixing hash: `(x, y, seed)` → float in [0, 1). */
 export function hash2(x: number, y: number, seed: number): number {
@@ -145,10 +133,6 @@ export function fbm(x: number, y: number, seed: number, octaves: number, lacunar
   }
   return ampSum > 0 ? sum / ampSum : 0;
 }
-
-// ---------------------------------------------------------------------------
-// 3. Hillshade — the central-difference relief gradient.
-// ---------------------------------------------------------------------------
 
 /** Samples a height field in [0, 1] at integer-ish coordinates. */
 export type HeightSampler = (x: number, y: number) => number;

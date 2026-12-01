@@ -31,7 +31,6 @@ export function computeScrollContent(
     return;
   }
 
-  // Wrap in a transient box so computeLayout can measure all children together.
   const wrapper = box(
     {
       direction: contentLayout.direction ?? "column",

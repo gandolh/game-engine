@@ -15,18 +15,6 @@ import {
   RESOURCE_DENSITY_REFERENCE_AREA,
 } from "./terrain";
 
-// ---------------------------------------------------------------------------
-// Local helpers for the Phase I clustering + solvability tests below. The
-// box-scan (findCoreBox) and box dims are now imported from terrain.ts — the
-// SINGLE source of truth the cold open also calls — rather than hand-mirrored,
-// so these tests validate the true cold-open contract, not a copied constant.
-// The flood-fill below stays local (it only observes the public `cells` grid).
-// ---------------------------------------------------------------------------
-
-/**
- * 4-connected flood-fill from `startIdx` over walkable tiles (Water/Rough are
- * walls). Returns a Uint8Array mask of reachable tiles.
- */
 function floodFillWalkable(cells: Uint8Array, width: number, height: number, startIdx: number): Uint8Array {
   const reachable = new Uint8Array(width * height);
   const stack: number[] = [startIdx];
@@ -71,7 +59,6 @@ describe("generateTerrain", () => {
   it("different seeds → different grids", () => {
     const a = generateTerrain(1);
     const b = generateTerrain(2);
-    // With high probability (near certainty) different seeds produce different results
     let differs = false;
     for (let i = 0; i < a.cells.length; i++) {
       if (a.cells[i] !== b.cells[i]) {
@@ -162,7 +149,6 @@ describe("isWalkable", () => {
 
   it("water tiles are not walkable", () => {
     const grid = generateTerrain(42);
-    // Find a water tile
     let found = false;
     for (let ty = 0; ty < WORLD_HEIGHT; ty++) {
       for (let tx = 0; tx < WORLD_WIDTH; tx++) {
@@ -206,7 +192,6 @@ describe("bootstrapSim determinism", () => {
 });
 
 describe("resource clustering (Phase I)", () => {
-  // 4-connected same-type neighbour check for a single tile.
   function hasSameTypeNeighbour(cells: Uint8Array, width: number, height: number, tx: number, ty: number): boolean {
     const t = cells[ty * width + tx]!;
     const neighbors: Array<[number, number]> = [
@@ -262,9 +247,6 @@ describe("resource clustering (Phase I)", () => {
 });
 
 describe("solvability guarantee (Phase I)", () => {
-  // Scattered sample across 0..49 plus a few larger seeds, rather than every
-  // integer 0..49, to keep the suite fast while still exercising a wide
-  // spread of RNG streams (including seeds reported to trigger repair).
   const seeds = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
     31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
@@ -273,7 +255,6 @@ describe("solvability guarantee (Phase I)", () => {
   it("every generated map has a buildable core box (via the shared findCoreBox), reachable from it", () => {
     for (const seed of seeds) {
       const grid = generateTerrain(seed);
-      // Call the SAME exported helper the cold open uses — full-grid scan.
       const anchor = findCoreBox(grid.cells, grid.width, grid.height);
       expect(anchor, `seed ${seed}: no buildable ${CORE_BOX_W}x${CORE_BOX_H} core box found`).not.toBeNull();
     }
@@ -303,19 +284,12 @@ describe("solvability guarantee (Phase I)", () => {
   });
 
   it("the guarantee and the cold open agree: findCoreBox returns an all-buildable box, and calling it twice is stable", () => {
-    // The guarantee (inside generateTerrain) and the cold open (seedFoundingTown)
-    // BOTH call the exported findCoreBox on the finished grid. Proving the helper
-    // is deterministic and always returns a fully-buildable box on the finished
-    // grid proves the two sites are in lockstep — they cannot anchor different
-    // boxes because they run the identical scan over the identical grid.
     for (const seed of seeds) {
       const grid = generateTerrain(seed);
       const a = findCoreBox(grid.cells, grid.width, grid.height);
       const b = findCoreBox(grid.cells, grid.width, grid.height);
       expect(a, `seed ${seed}: findCoreBox returned null on a repaired grid`).not.toBeNull();
-      // Same helper, same grid → identical anchor (what makes the two sites agree).
       expect(a).toEqual(b);
-      // Every tile of the returned box is buildable (the contract the guarantee ensures).
       for (let dy = 0; dy < CORE_BOX_H; dy++) {
         for (let dx = 0; dx < CORE_BOX_W; dx++) {
           const t = grid.cells[(a!.y + dy) * grid.width + (a!.x + dx)]!;
@@ -339,15 +313,6 @@ describe("solvability guarantee (Phase I)", () => {
 
 describe("solvability repair determinism", () => {
   it("same seed → byte-identical cells across repeated generateTerrain calls, for seeds known to trigger repair", () => {
-    // We don't know which seeds trigger a paint, so we scan a deterministic range;
-    // the assertion (same seed twice → identical grid) covers the repair path
-    // regardless, since repairSolvability runs unconditionally inside
-    // generateTerrain. Under the distance bound (#25) roughly 1 seed in 20 now
-    // triggers a stone repair at the default size, so 50 seeds still exercises it.
-    //
-    // 50, not 100: the default world is 192×192 since brief 110, so each
-    // generateTerrain does 4× the work of the 96×96 one this test was written
-    // against, and 100 seeds × 2 grids overran the 20s budget.
     const SEEDS = 50;
 
     for (let seed = 0; seed < SEEDS; seed++) {
@@ -371,17 +336,6 @@ describe("solvability repair determinism", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Brief 110 / decisions #22 + #25 — the world grew to 192×192, which turned two
-// latent assumptions in this file's subject into real bugs.
-// ---------------------------------------------------------------------------
-
-/**
- * Walk distance (4-connected, Water/Rough are walls) from the core-box centre to
- * the nearest tile of `type`. `-1` if unreachable. Mirrors the BFS inside
- * `repairSolvability`, independently, so the test does not just re-run the code
- * it is checking.
- */
 function nearestResourceDistance(cells: Uint8Array, width: number, height: number, type: TerrainType): number {
   const anchor = findCoreBox(cells, width, height);
   if (anchor === null) return -1;
@@ -416,14 +370,8 @@ function nearestResourceDistance(cells: Uint8Array, width: number, height: numbe
 }
 
 describe("resource density is anchored to a fixed reference area (#22)", () => {
-  // `areaScale` used to divide by WORLD_WIDTH*WORLD_HEIGHT — the *mutable default*
-  // dims — so the default world always scored areaScale = 1 however large it grew.
-  // Growing the default to 192×192 silently quartered resource density across the
-  // whole game, with every test still green. The reference is now a constant.
   it("the reference area is 96×96, not the current default world", () => {
     expect(RESOURCE_DENSITY_REFERENCE_AREA).toBe(96 * 96);
-    // The default world has since outgrown it — which is exactly the drift that
-    // deriving the scale from WORLD_WIDTH would have hidden.
     expect(WORLD_WIDTH * WORLD_HEIGHT).not.toBe(RESOURCE_DENSITY_REFERENCE_AREA);
   });
 
@@ -437,8 +385,6 @@ describe("resource density is anchored to a fixed reference area (#22)", () => {
     const big = generateTerrain(7, 192, 192);
     const smallForest = count(small.cells, TerrainType.Forest);
     const bigForest = count(big.cells, TerrainType.Forest);
-    // Blob placement is seeded and radii vary, so allow a wide band — the point is
-    // that it scales with AREA (≈4×) rather than staying flat (≈1×).
     const ratio = bigForest / smallForest;
     expect(ratio).toBeGreaterThan(2.0);
     expect(ratio).toBeLessThan(6.0);
@@ -446,9 +392,6 @@ describe("resource density is anchored to a fixed reference area (#22)", () => {
 });
 
 describe("repairSolvability guarantees resources are NEAR, not just reachable (#25)", () => {
-  // 25 seeds: each generateTerrain at the 192×192 default is 4× the work of the
-  // 96×96 world these suites were sized against. The full 100-seed sweep that
-  // calibrated RESOURCE_MAX_DISTANCE lives in the brief, not in the test budget.
   it("every seed puts a Forest and a Stone within RESOURCE_MAX_DISTANCE of the core box", () => {
     for (let seed = 0; seed < 25; seed++) {
       const g = generateTerrain(seed, WORLD_WIDTH, WORLD_HEIGHT);
@@ -462,8 +405,6 @@ describe("repairSolvability guarantees resources are NEAR, not just reachable (#
   });
 
   it("the bound is enforced on a world large enough to violate it naturally", () => {
-    // At 192×192 the *unrepaired* stone tail reached 86 tiles; the guarantee clips
-    // it. A pure reachability guarantee would let that stand.
     const g = generateTerrain(3, 192, 192);
     const s = nearestResourceDistance(g.cells, g.width, g.height, TerrainType.Stone);
     expect(s).toBeLessThanOrEqual(RESOURCE_MAX_DISTANCE);

@@ -17,20 +17,6 @@ process.on("uncaughtException", (err) => {
   console.error("[server] uncaught exception:", err);
 });
 
-/**
- * Load the committed pathfinder artifact.
- *
- * FATAL IN PRODUCTION (audit-40). Without a pathfinder, `bootstrapSim` omits `TravelSystem`
- * entirely, so every travel-gated action silently no-ops — farmers never move, and the run looks
- * *dormant* rather than broken. That is the exact false-dormancy trap recorded in
- * `wiki/open-questions.md`, and the only signal used to be one `console.warn` on a container's
- * stdout, under a process pm2/compose report as healthy. **A server that serves a sim whose
- * farmers cannot move is worse than a server that refuses to start.**
- *
- * Outside production the warning stands: `@tool/run-sim`'s pure-JS fallback is a deliberate path,
- * and a developer who has not run `npm run build-wasm` should get a diagnosable message rather
- * than a hard stop.
- */
 async function loadPathfinderWasm(): Promise<ArrayBuffer | null> {
   const here = dirname(fileURLToPath(import.meta.url));
   const wasmPath = resolve(here, "../../../../engine/wasm-modules/dist/pathfinding.wasm");
@@ -77,9 +63,6 @@ async function main(): Promise<void> {
     };
 
     ws.on("message", (data) => {
-      // audit-42: ONE narrowing guard at the wire boundary, before anything reaches
-      // `bootstrapSim` or the ECS. Nothing below this line may throw on hostile input — this
-      // socket is publicly reachable, and a throw here surfaces as an `uncaughtException`.
       let parsed: unknown;
       try {
         parsed = JSON.parse(data.toString());

@@ -151,14 +151,10 @@ export function createInputDispatcher(
   const dragThreshold = opts.dragThreshold ?? CLICK_SLOP_PX;
   const onDrag = opts.onDrag;
 
-  // Tracked by identity (node ref) so state survives a tree rebuild that keeps the same node.
-  // Hover/active/focus apply uniformly to every interactive leaf (button/slider/checkbox); they
-  // all carry a `state: ButtonState` the dispatcher drives.
   let hovered: FocusableNode | null = null;
   let active: FocusableNode | null = null;
   let focusedNode: FocusableNode | null = null;
 
-  // Press/drag tracking for the primary button.
   let pressNode: UINode | null = null;
   let pressX = 0;
   let pressY = 0;
@@ -171,7 +167,6 @@ export function createInputDispatcher(
 
   function setHover(node: FocusableNode | null): void {
     if (hovered === node) return;
-    // Restore the previously-hovered button (unless it's the pressed/active one).
     if (hovered && hovered !== active && hovered.state !== "disabled") {
       hovered.state = "normal";
     }
@@ -189,10 +184,6 @@ export function createInputDispatcher(
   function pointerMove(x: number, y: number): ConsumeResult {
     const hit = ht(x, y);
 
-    // Track an in-progress drag regardless of what we're now over. Drag *detection* (the
-    // `dragging` flag + threshold) is independent of the optional `onDrag` hook: crossing the
-    // threshold must suppress the click even when no `onDrag` callback is registered. The hook
-    // is merely notified when present.
     if (pressNode) {
       const dx = x - pressX;
       const dy = y - pressY;
@@ -200,15 +191,11 @@ export function createInputDispatcher(
         dragging = true;
         onDrag?.({ phase: "start", node: pressNode, x, y, startX: pressX, startY: pressY, dx, dy });
       }
-      // A slider owns its value↔pixel mapping; the dispatcher just routes the pointer x to it, from
-      // the first pixel (the slop decides click-vs-drag, never how finely a slider can be set).
       if (pressNode.kind === "slider") pressNode.setValueFromPointerX(x);
-      // The generic `onDrag` hook, for any other draggable the host wires.
       if (dragging) onDrag?.({ phase: "move", node: pressNode, x, y, startX: pressX, startY: pressY, dx, dy });
     }
 
     setHover(asFocusable(hit));
-    // A live press/drag, or a pointer over any hittable node, is ours.
     return { consumed: pressNode !== null || hit !== null };
   }
 
@@ -220,7 +207,6 @@ export function createInputDispatcher(
   ): ConsumeResult {
     const hit = ht(x, y);
     if (button !== "primary") {
-      // Non-primary press: consumed iff over UI, but no activation/drag/focus change.
       return { consumed: hit !== null };
     }
 
@@ -234,8 +220,7 @@ export function createInputDispatcher(
     if (leaf && leaf.state !== "disabled") {
       active = leaf;
       leaf.state = "active";
-      focusedNode = leaf; // pointer focus follows the press
-      // A press on a slider jumps the value to the pointer (track-click), then drag continues it.
+      focusedNode = leaf;
       if (leaf.kind === "slider") leaf.setValueFromPointerX(x);
     }
     return { consumed: hit !== null };
@@ -258,16 +243,12 @@ export function createInputDispatcher(
 
     const hit = ht(x, y);
 
-    // Resolve the active button's resting state (hover if still over it, else normal).
     if (active) {
       const stillOver = hit === active;
       active.state = stillOver ? "hover" : "normal";
       hovered = stillOver ? active : null;
     }
 
-    // Click = primary press + release on the *same* interactive leaf, with no drag. The action
-    // depends on the kind: a button activates, a checkbox toggles. A slider has no click action —
-    // its value was already set on the press (and any drag); a no-movement press is a track-jump.
     let activated = false;
     const releasedLeaf = asFocusable(hit);
     if (!wasDragging && releasedLeaf && releasedLeaf === startedOn && releasedLeaf.state !== "disabled") {
@@ -283,13 +264,10 @@ export function createInputDispatcher(
     return { consumed };
   }
 
-  /** See {@link InputDispatcher.cancelPointer}. */
   function cancelPointer(): void {
     if (pressNode === null && active === null) return;
 
     if (pressNode && onDrag && dragging) {
-      // Reported at the press origin with zero delta: the pointer's real
-      // position is unknowable here (that is why this path exists at all).
       onDrag({
         phase: "end",
         node: pressNode,
@@ -303,8 +281,6 @@ export function createInputDispatcher(
       });
     }
 
-    // Resting state, never "hover": the pointer is not over this node — it is
-    // off-canvas or the window lost focus.
     if (active) active.state = "normal";
     if (hovered === active) hovered = null;
 
@@ -317,9 +293,6 @@ export function createInputDispatcher(
     return { consumed: ht(x, y) !== null };
   }
 
-  // Enter/Space activation, dispatched by the focused leaf's kind: button → `onActivate`,
-  // checkbox → `toggle`. A slider has no activate action (arrow keys adjust it instead), so
-  // Enter/Space on a focused slider is a no-op — and reported not-consumed so the host may act.
   function activateFocused(): boolean {
     if (!focusedNode || focusedNode.state === "disabled") return false;
     if (focusedNode.kind === "button") {
@@ -333,7 +306,6 @@ export function createInputDispatcher(
     return false;
   }
 
-  // Arrow keys adjust a focused slider by one step (Left/Down decrement, Right/Up increment).
   function nudgeFocused(dir: 1 | -1): boolean {
     if (focusedNode && focusedNode.kind === "slider" && focusedNode.state !== "disabled") {
       focusedNode.nudge(dir);
@@ -366,7 +338,7 @@ export function createInputDispatcher(
         return { consumed: moveFocus(!evt.shiftKey) };
       case "Enter":
       case " ":
-      case "Spacebar": // legacy key value
+      case "Spacebar":
         return { consumed: activateFocused() };
       case "ArrowRight":
       case "ArrowUp":

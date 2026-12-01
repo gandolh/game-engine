@@ -1,22 +1,3 @@
-// Post-emit fixups for the packable dist/ build of @engine/core.
-//
-// Why this exists: the engine source uses extensionless, TS-style relative
-// imports (a locked repo convention). tsc with moduleResolution "Bundler"
-// faithfully preserves those specifiers in the emitted .js/.d.ts, but Node's
-// native ESM loader requires explicit file extensions. This script rewrites
-// every RESOLVABLE relative specifier to its concrete emitted target
-// (`./foo` -> `./foo.js`, a directory `./bar` -> `./bar/index.js`) so the
-// tarball is loadable under plain Node ESM without a bundler.
-//
-// It is intentionally conservative: a specifier is only rewritten when it
-// resolves to a real emitted file. Non-resolvable specifiers (e.g. Vite's
-// `./shaders/x.glsl?raw` bundler imports) are left untouched and reported.
-//
-// It also copies non-TS runtime assets that tsc does not emit (GLSL shaders)
-// into dist so the render subpath ships complete.
-//
-// Zero dependencies on purpose — runs on the repo's pinned Node.
-
 import { readdirSync, statSync, readFileSync, writeFileSync, copyFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname, relative, posix } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,7 +12,6 @@ if (!existsSync(distDir)) {
   process.exit(1);
 }
 
-/** Recursively collect files under `dir` matching `pred`. */
 function walk(dir, pred, out = []) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
@@ -42,9 +22,7 @@ function walk(dir, pred, out = []) {
   return out;
 }
 
-// --- 1. Rewrite relative import/export specifiers to add explicit extensions.
 const codeFiles = walk(distDir, (n) => n.endsWith(".js") || n.endsWith(".d.ts"));
-// Matches the specifier in: `from "..."`, `import("...")`, and bare `import "..."`.
 const SPEC_RE = /((?:\bfrom|\bimport)\s*\(?\s*["'])(\.[^"']*)(["'])/g;
 
 const unresolved = new Set();
@@ -54,7 +32,6 @@ for (const file of codeFiles) {
   const fileDir = dirname(file);
   let changed = false;
   const next = readFileSync(file, "utf8").replace(SPEC_RE, (m, pre, spec, post) => {
-    // Already extensioned or carries a query (bundler asset) — leave alone.
     if (spec.endsWith(".js") || spec.includes("?")) return m;
     const abs = join(fileDir, spec);
     if (existsSync(abs + ".js")) {
@@ -73,7 +50,6 @@ for (const file of codeFiles) {
   if (changed) writeFileSync(file, next);
 }
 
-// --- 2. Copy non-TS runtime assets (GLSL shaders) tsc does not emit.
 let assets = 0;
 for (const shader of walk(srcDir, (n) => n.endsWith(".glsl"))) {
   const dest = join(distDir, relative(srcDir, shader));

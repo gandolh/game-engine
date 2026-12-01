@@ -2,15 +2,12 @@ import { describe, it, expect } from "vitest";
 import { createRng } from "@engine/core";
 import { generateMap, zoneForRow, type MapNode, type RunMap, type Zone } from "./map";
 
-/** M5 folklore theming's `ROW_COUNT` — duplicated as a literal here (mirrors `map.ts`'s own
- * `BOSS_NODE_GRADE` comment) so this test file has no dependency on the module's private const. */
 const ROW_COUNT = 6;
 
 function byId(map: RunMap): Map<number, MapNode> {
   return new Map(map.nodes.map((n) => [n.id, n]));
 }
 
-/** Every id reachable from `from` by following `next` (BFS), INCLUDING `from` itself. */
 function reachableFrom(map: RunMap, from: number): Set<number> {
   const nodes = byId(map);
   const seen = new Set<number>([from]);
@@ -81,7 +78,7 @@ describe("generateMap — connected DAG", () => {
       const incoming = new Set<number>();
       for (const node of map.nodes) for (const next of node.next) incoming.add(next);
       for (const node of map.nodes) {
-        if (node.row === 0) continue; // row 0 is the start — no incoming required
+        if (node.row === 0) continue;
         expect(incoming.has(node.id)).toBe(true);
       }
     });
@@ -148,7 +145,7 @@ describe("generateMap — difficulty", () => {
       const rests = map.nodes.filter((n) => n.type === "rest");
       expect(rests.length).toBeGreaterThanOrEqual(1);
       const restRows = new Set(rests.map((r) => r.row));
-      expect(restRows.size).toBe(2); // 2 distinct rows get a rest — a deliberate above-minimum choice
+      expect(restRows.size).toBe(2);
       for (const rest of rests) {
         expect(rest.row).toBeGreaterThanOrEqual(1);
         expect(rest.row).toBeLessThanOrEqual(4);
@@ -165,10 +162,6 @@ describe("generateMap — difficulty", () => {
     }
   });
 });
-
-// =================================================================================================
-// M4c — the elite (hard-branch) gate (corpus/todos/2026-07-23-mathquest-M4c-persistent-mastery.md)
-// =================================================================================================
 
 describe("generateMap — M4c eliteUnlocked gate", () => {
   it("defaults to true: a bare generateMap(rng) call (no opts) always has an elite, unchanged from pre-M4c", () => {
@@ -192,15 +185,12 @@ describe("generateMap — M4c eliteUnlocked gate", () => {
       const eliteNode = unlocked.nodes.find((n) => n.type === "elite")!;
       const gatedSameSlot = gated.nodes.find((n) => n.row === eliteNode.row && n.col === eliteNode.col)!;
       expect(gatedSameSlot.type).toBe("combat");
-      // Every OTHER node in the row is unaffected — only the elite slot itself changed.
       const rowBase = unlocked.nodes.filter((n) => n.row === eliteNode.row && n.type !== "elite");
       for (const n of rowBase) {
         const gatedSibling = gated.nodes.find((g) => g.row === n.row && g.col === n.col)!;
         expect(gatedSibling.type).toBe(n.type);
         expect(gatedSibling.grade).toBe(n.grade);
       }
-      // Usually strictly less (no +1 bump while gated); equal only when the branch row's base
-      // grade is ALREADY 4 (the elite's own +1 clamps back down to 4 too — see `clampGrade`).
       expect(gatedSameSlot.grade).toBeLessThanOrEqual(eliteNode.grade);
     }
   });
@@ -222,7 +212,6 @@ describe("generateMap — M4c eliteUnlocked gate", () => {
     for (let seed = 1; seed <= 10; seed++) {
       const unlocked = generateMap(createRng(seed).fork("map"), { eliteUnlocked: true });
       const gated = generateMap(createRng(seed).fork("map"), { eliteUnlocked: false });
-      // Every node's row/col/next is identical between the two; only elite-slot type/grade differ.
       expect(unlocked.nodes.length).toBe(gated.nodes.length);
       for (let i = 0; i < unlocked.nodes.length; i++) {
         const u = unlocked.nodes[i]!;
@@ -248,11 +237,6 @@ describe("generateMap — M4c eliteUnlocked gate", () => {
   });
 });
 
-// =================================================================================================
-// M5 folklore theming, slice 1 (corpus/todos/2026-07-23-mathquest-M5-folklore-theming.md) — zone
-// as a sim concept: `zoneForRow` + `MapNode.zone`.
-// =================================================================================================
-
 describe("zoneForRow", () => {
   it("returns 0/0/1/1/2/2 for rows 0..5 and 3 for the boss row (ROW_COUNT) — the thirds+boss split", () => {
     const expected: Zone[] = [0, 0, 1, 1, 2, 2];
@@ -262,11 +246,8 @@ describe("zoneForRow", () => {
     expect(zoneForRow(ROW_COUNT)).toBe(3);
   });
 
-  /** Pins `zoneForRow` to `client/src/ui/map-screen.ts`'s `zoneOfCol` — reproduced here (not
-   * imported, sim-core has no dependency on the client) — for THIS map's fixed shape: 6 rows + 1
-   * boss row = 7 "columns", `colsPerZone = ceil((colCount-1)/3) = ceil(6/3) = 2`. */
   it("agrees with the client's rows->thirds+boss column split for every row 0..ROW_COUNT", () => {
-    const colCount = ROW_COUNT + 1; // 6 regular rows + 1 boss row, read as "columns" client-side
+    const colCount = ROW_COUNT + 1;
     const bossColIndex = colCount - 1;
     const colsPerZone = Math.max(1, Math.ceil((colCount - 1) / 3));
     const zoneOfCol = (i: number): number => (i >= bossColIndex ? 3 : Math.min(2, Math.floor(i / colsPerZone)));

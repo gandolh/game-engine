@@ -10,7 +10,7 @@ import {
   COOP_VERBS,
   ANTAG_VERBS,
   type LivingAgentRead,
-} from "./metrics";
+} from "@hollow/sim-core/observe";
 import { BEHAVIOR_GENES } from "@hollow/sim-core/components";
 import type { HollowSnapshot } from "@hollow/sim-core/sim-bootstrap";
 
@@ -37,7 +37,6 @@ describe("gini", () => {
     const n = 100;
     const values = new Array(n - 1).fill(0);
     values.push(100);
-    // Exactly (n-1)/n for a one-holder distribution at any finite n.
     expect(gini(values)).toBeCloseTo((n - 1) / n, 6);
     expect(gini(values)).toBeGreaterThan(0.9);
   });
@@ -74,7 +73,6 @@ describe("meanPairwiseTrust", () => {
       agent({ id: 2, relationshipScores: [] }),
       agent({ id: 3, relationshipScores: [0.5] }),
     ];
-    // (0.8 + 0.2 + 0.5) / 3
     expect(meanPairwiseTrust(agents)).toBeCloseTo(1.5 / 3, 10);
   });
 });
@@ -96,7 +94,6 @@ describe("meanGenes", () => {
     expect(Object.keys(genes)).toEqual([...BEHAVIOR_GENES]);
     expect(genes["sociability"]).toBeCloseTo(0.5, 10);
     expect(genes["risk"]).toBeCloseTo(0.5, 10);
-    // A gene no agent has data for still gets a (0, empty-mean) entry, not `undefined`.
     expect(genes["curiosity"]).toBe(0);
   });
 });
@@ -136,7 +133,7 @@ describe("communityStats", () => {
 describe("sumSocialCounts", () => {
   it("sums the given verb keys and defaults missing ones to 0", () => {
     const counts = { gift: 3, share: 2, help: 0 };
-    expect(sumSocialCounts(counts, COOP_VERBS)).toBe(5); // gift+share+help+teach(0)+trade(0)
+    expect(sumSocialCounts(counts, COOP_VERBS)).toBe(5);
     expect(sumSocialCounts(counts, ANTAG_VERBS)).toBe(0);
   });
 });

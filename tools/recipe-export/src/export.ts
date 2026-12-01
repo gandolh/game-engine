@@ -1,10 +1,3 @@
-/**
- * A recipe as an indexed PNG (corpus brief 23). The PNG's palette is the game's swatch table in order, so
- * index 0 (`.`) is transparent and a pixel editor offers only the game's colours. Each pixel's index is its
- * swatch character's position in the table.
- *
- * `pngjs` writes no indexed PNGs, so the chunks are written here: signature, IHDR, PLTE, tRNS, IDAT, IEND.
- */
 import { deflateSync, crc32 } from "node:zlib";
 import type { AtlasConfig, AtlasRecipe } from "@tool/atlas-builder";
 
@@ -27,7 +20,6 @@ export function recipeHeightOf(r: AtlasRecipe): number {
   return r.height ?? r.size;
 }
 
-/** The swatch characters in table order: the PNG palette's index order. */
 export function swatchOrder(config: AtlasConfig): string[] {
   const chars = Object.keys(config.swatches);
   if (chars.length > 256) throw new Error(`game "${config.id}": ${chars.length} swatches do not fit an 8-bit palette`);
@@ -44,7 +36,7 @@ export function recipeToPng(config: AtlasConfig, recipe: AtlasRecipe): Buffer {
   const h = recipeHeightOf(recipe);
   if (recipe.pixels.length !== h) throw new Error(`${recipe.name}: ${recipe.pixels.length} rows, expected ${h}`);
 
-  const raw = Buffer.alloc((w + 1) * h); // each row: filter byte 0, then w indices
+  const raw = Buffer.alloc((w + 1) * h);
   recipe.pixels.forEach((row, y) => {
     if (row.length !== w) throw new Error(`${recipe.name}: row ${y} has ${row.length} columns, expected ${w}`);
     for (let x = 0; x < w; x++) {
@@ -57,8 +49,8 @@ export function recipeToPng(config: AtlasConfig, recipe: AtlasRecipe): Buffer {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(w, 0);
   ihdr.writeUInt32BE(h, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 3; // colour type: indexed
+  ihdr[8] = 8;
+  ihdr[9] = 3;
   const plte = Buffer.alloc(order.length * 3);
   const alphas = order.map((ch) => (config.swatches[ch] as readonly number[])[3] as number);
   order.forEach((ch, i) => {

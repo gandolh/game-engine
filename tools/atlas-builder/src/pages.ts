@@ -1,14 +1,3 @@
-/**
- * Runtime pages (corpus brief 10): a game's sheets packed as whole blocks into as few images as possible, so
- * the renderer binds one texture where it bound one per sheet. Sheets stay the authoring and cache unit.
- *
- * The rule: blocks go tallest first (ties keep the config's sheet order) into columns, top to bottom, a new
- * column when the next block would pass the page's height. A page is the smallest power-of-two rectangle
- * that holds its blocks that way, the squarer one on a tie, at most `MAX_PAGE_SIDE` a side. Blocks that do
- * not all fit one such page open a second, and so on.
- */
-
-/** The largest page side: every WebGL2 device supports 2048 px textures. */
 export const MAX_PAGE_SIDE = 2048;
 
 export interface Block {
@@ -29,7 +18,6 @@ export interface PackedPage {
   placements: PagePlacement[];
 }
 
-/** Column packing into a `width`×`height` page, or `null` when the blocks don't all fit. */
 function columns(blocks: readonly Block[], width: number, height: number): PagePlacement[] | null {
   const placements: PagePlacement[] = [];
   let x = 0;
@@ -53,7 +41,6 @@ function columns(blocks: readonly Block[], width: number, height: number): PageP
 const POW2_SIDES: number[] = [];
 for (let side = 1; side <= MAX_PAGE_SIDE; side *= 2) POW2_SIDES.push(side);
 
-/** The smallest power-of-two page that holds `blocks`, the squarer on a tie, or `null` past the limit. */
 function smallestPage(blocks: readonly Block[]): PackedPage | null {
   const area = blocks.reduce((sum, b) => sum + b.w * b.h, 0);
   const sizes: { width: number; height: number }[] = [];
@@ -72,9 +59,7 @@ function smallestPage(blocks: readonly Block[]): PackedPage | null {
   return null;
 }
 
-/** Packs `blocks` (in the config's sheet order) into pages, following the rule in this module's header. */
 export function packPages(blocks: readonly Block[]): PackedPage[] {
-  // Array.prototype.sort is stable, so equal heights keep the sheet order.
   let remaining = [...blocks].sort((a, b) => b.h - a.h || b.w - a.w);
   for (const b of remaining) {
     if (b.w > MAX_PAGE_SIDE || b.h > MAX_PAGE_SIDE) {
@@ -88,7 +73,7 @@ export function packPages(blocks: readonly Block[]): PackedPage[] {
       if (columns([...taken, b], MAX_PAGE_SIDE, MAX_PAGE_SIDE) !== null) taken.push(b);
     }
     const page = smallestPage(taken);
-    if (page === null) throw new Error("atlas-builder: page packing failed"); // `taken` fits 2048² by construction
+    if (page === null) throw new Error("atlas-builder: page packing failed");
     pages.push(page);
     remaining = remaining.filter((b) => !taken.includes(b));
   }

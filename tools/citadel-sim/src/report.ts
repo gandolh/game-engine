@@ -1,14 +1,3 @@
-/**
- * Citadel headless run report — builds the shared `RunReport<TDay, TEnd>`
- * envelope (`@engine/core/sim`) from data this tool already has on hand:
- * `getSnapshot()` results collected during (events, per-day timeline) and
- * after (end state) a run. Pure observer: nothing here feeds back into a
- * tick, an RNG draw, or a command — emitting a report cannot move a
- * determinism baseline.
- *
- * See tools/run-sim/src/report.ts for the Farm-side sibling this mirrors
- * (same envelope, same `emitReport`-to-stdout-or-file shape).
- */
 import { writeFileSync } from "node:fs";
 import {
   capReportEvents,
@@ -19,7 +8,6 @@ import {
 } from "@engine/core/sim";
 import { getProductionDef, type BuildingSnapshot, type RenderSnapshot } from "@citadel/sim-core";
 
-/** Per-day compact aggregate — mirrors the per-day console line this tool already prints. */
 export interface CitadelDaySummary {
   readonly day: number;
   readonly season: string;
@@ -35,14 +23,6 @@ export interface CitadelDaySummary {
   readonly threatLevel: number;
 }
 
-/**
- * Building counts by role, split the way the settlement-tier ladder splits them
- * (see `countsTowardTier` in games/citadel/sim-core/src/systems/tiers.ts, which
- * this mirrors using the publicly exported `getProductionDef` rather than the
- * unexported helper itself): roads/bridges, walls, and gates are infrastructure
- * and fortification, not settlement size, so they're bucketed apart from the
- * "real" structures counted by type.
- */
 export interface CitadelBuildingCounts {
   readonly nonRoad: Readonly<Record<string, number>>;
   readonly road: number;
@@ -50,7 +30,6 @@ export interface CitadelBuildingCounts {
   readonly gate: number;
 }
 
-/** Full end-of-run state — the complete picture, once (unlike the timeline, which is compact per day). */
 export interface CitadelEndState {
   readonly tier: string;
   readonly population: number;
@@ -65,13 +44,6 @@ export interface CitadelEndState {
   readonly gameOver: boolean;
 }
 
-/**
- * `fire` and `disease` each run TWO sims for comparison (unmitigated vs
- * mitigated). Keeping this simple per the brief: `endState` carries both
- * halves, and `timeline`/`events` cover only the primary (unmitigated) run —
- * that's the run the hazard is proven against; the mitigated run is a
- * control, not the story being told.
- */
 export interface CitadelComparisonEndState {
   readonly comparison: {
     readonly unmitigated: CitadelEndState;
@@ -146,26 +118,6 @@ export function summarizeEndState(snap: RenderSnapshot): CitadelEndState {
   };
 }
 
-/**
- * Incrementally harvests a COMPLETE cumulative event log from Citadel's
- * `recentEvents` — a MAX_EVENTS=20 capped tail (see `pushEvent` in
- * games/citadel/sim-core/src/sim-state.ts) — by diffing the monotonic
- * `eventsSeq` counter against each snapshot's tail.
- *
- * Sampling cadence: call `absorb` with `getSnapshot(tick)` on EVERY tick.
- * That bounds the gap between observations to a single tick's worth of
- * `pushEvent` calls, which is always far below the 20-entry cap in practice
- * (no system pushes anywhere near 20 events in one tick) — so `missed` should
- * read 0 for every scenario this tool ships. The gap math below is a safety
- * net for that assumption, not a currently-exercised path: if a future
- * scenario (or a coarser cadence) ever pushes more than 20 events between two
- * `absorb` calls, the excess is counted as `missed` rather than silently
- * dropped or double-counted.
- *
- * Citadel events are plain strings with no tick of their own — each is
- * stamped with the SAMPLING tick/day (the tick `absorb` was called at), not
- * the tick it actually fired on.
- */
 export function createCitadelEventCollector(): {
   absorb: (snap: RenderSnapshot) => void;
   finish: () => RunReportEventLog;
@@ -183,8 +135,6 @@ export function createCitadelEventCollector(): {
             collected.push({ tick: snap.tick, day: snap.day, text });
           }
         } else {
-          // More events were pushed since the last observation than the tail
-          // can hold — some are gone for good. Count them; don't fabricate text.
           missed += delta - tail.length;
           for (const text of tail) {
             collected.push({ tick: snap.tick, day: snap.day, text });
@@ -195,8 +145,6 @@ export function createCitadelEventCollector(): {
     },
     finish(): RunReportEventLog {
       const capped = capReportEvents(collected);
-      // capReportEvents always reports missed:0 (it only sees what made it into
-      // `collected`); our sampling-gap count is orthogonal, so merge it in.
       return { ...capped, missed };
     },
   };
@@ -251,7 +199,6 @@ export function buildCitadelComparisonRunReport(
   };
 }
 
-/** Mirrors tools/run-sim/src/report.ts's `emitReport`: stdout when no file, else write + a stderr note. */
 export function emitCitadelReport(
   report: CitadelRunReport | CitadelComparisonRunReport,
   reportFile: string | undefined,

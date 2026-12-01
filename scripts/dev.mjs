@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-/**
- * dev.mjs — zero-dep concurrent dev runner (brief 58).
- *
- * Spawns a game's Node sim server + its Vite client together, prefixes their
- * output, and tears both down when either exits or on Ctrl-C — so there's one
- * command and no orphaned processes. Kept dependency-free (no `concurrently`).
- *
- * Usage: `node scripts/dev.mjs [farm|citadel]` (default: farm).
- *   farm    — `npm run dev` (Farm sim runs server-side; client always needs it).
- *   citadel — `npm run citadel` (server + client; open the client with `?mp`
- *             for online multiplayer — solo Citadel runs in an in-browser Worker
- *             and doesn't need the server).
- */
 import { spawn } from "node:child_process";
 
 const TARGETS = {

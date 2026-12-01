@@ -1,12 +1,6 @@
-/** Military meshes: watchpost, tower, garrison, keep. Crenellated + bannered. */
 import { box, cylinder, gable, banner, merlonRim, merlonRing, translate, merge } from "../geometry";
 import type { Mesh, MeshModel, Vec3 } from "../types";
 
-/**
- * Raised guard LOOKOUT (height 2): four tall stilt legs, a railed deck, an
- * ENCLOSED cabin with a window slit, and a pitched gable roof. The railing +
- * enclosed cabin stop it reading as a table.
- */
 export function watchpost(): MeshModel {
   const legAt: Vec3[] = [
     [0.3, 0.3, 0],
@@ -18,7 +12,6 @@ export function watchpost(): MeshModel {
   const deck = translate(box([1.3, 1.3, 0.16], "darkwood"), [0.35, 0.35, 2.3]);
   const rail = translate(merlonRim(1.3, 1.3, 2.46, 0.1, 0.24, "timber"), [0.35, 0.35, 0]);
   const cabin = translate(box([1.0, 1.0, 0.85], "plaster"), [0.5, 0.5, 2.46]);
-  // A dark window slit on the +y (front) wall.
   const window = translate(box([0.36, 0.06, 0.26], "stone"), [0.82, 1.47, 2.78]);
   const roof = translate(gable([1.16, 1.16, 0.6], "x", "tile"), [0.42, 0.42, 3.31]);
   return {
@@ -30,7 +23,6 @@ export function watchpost(): MeshModel {
   };
 }
 
-/** Tall round CRENELLATED stone tower + banner (height 3 — should loom). */
 export function tower(): MeshModel {
   const body = translate(cylinder(0.6, 4.6, 16, "stone"), [1.0, 1.0, 0]);
   const battlement = translate(merlonRing(0.6, 4.6, 10, 0.16, 0.36, "stone"), [1.0, 1.0, 0]);
@@ -38,7 +30,6 @@ export function tower(): MeshModel {
   return { name: "bld/tower", footprintW: 2, footprintD: 2, heightTiles: 3, mesh: merge(body, battlement, flag) };
 }
 
-/** Long fortified stone hall + a raised crenellated gatehouse + banner (3×2, h2). */
 export function garrison(): MeshModel {
   const hall = translate(box([2.6, 1.6, 2.3], "stone"), [0.2, 0.2, 0]);
   const hallRim = translate(merlonRim(2.6, 1.6, 2.3, 0.22, 0.3, "stone"), [0.2, 0.2, 0]);
@@ -54,7 +45,6 @@ export function garrison(): MeshModel {
   };
 }
 
-/** The big blocky CRENELLATED donjon: battlements + four corner turrets + banner (3×3, h3). */
 export function keep(): MeshModel {
   const body = translate(box([2.5, 2.5, 4.0], "stone"), [0.25, 0.25, 0]);
   const bodyRim = translate(merlonRim(2.5, 2.5, 4.0, 0.25, 0.4, "stone"), [0.25, 0.25, 0]);

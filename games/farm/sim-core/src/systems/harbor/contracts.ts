@@ -38,9 +38,6 @@ export const TIER_QTY: Record<"normal" | "silver" | "gold", [number, number]> = 
   gold: [8, 16],
 };
 
-// Size is only rolled within the "normal" tier (always available, rep 0) —
-// silver/gold stay single-size ("large"), i.e. today's rare, hoarder-shaped
-// big hauls, untouched by this brief. See ContractSize's doc comment.
 export const CONTRACT_SIZES: readonly ContractSize[] = ["small", "medium", "large"];
 
 export function generateContracts(day: number, count: number, rng: Rng, farmerReputations: number[]): HarborContract[] {

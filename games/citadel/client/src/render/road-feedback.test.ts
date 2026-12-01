@@ -1,13 +1,7 @@
-/**
- * Tests for the road-feedback helpers — which buildings warrant a "no road"
- * marker. Pure logic (reads getProductionDef + the snapshot `connected` flag),
- * so these run headlessly.
- */
 import { describe, it, expect } from "vitest";
 import { needsRoadConnection, disconnectedBuildings } from "./road-feedback";
 import type { BuildingSnapshot } from "@citadel/sim-core";
 
-/** Minimal building snapshot with sensible defaults; override per test. */
 function bld(partial: Partial<BuildingSnapshot> & { type: string }): BuildingSnapshot {
   return {
     type: partial.type,
@@ -58,12 +52,12 @@ describe("needsRoadConnection", () => {
 describe("disconnectedBuildings", () => {
   it("returns only connectable buildings that are disconnected", () => {
     const buildings: BuildingSnapshot[] = [
-      bld({ type: "farm", connected: false }), // mark
-      bld({ type: "farm", connected: true }), // connected → skip
-      bld({ type: "house", connected: false }), // mark
-      bld({ type: "road", connected: false }), // infra → skip
-      bld({ type: "wall", connected: false }), // infra → skip
-      bld({ type: "storehouse", connected: true }), // connected → skip
+      bld({ type: "farm", connected: false }),
+      bld({ type: "farm", connected: true }),
+      bld({ type: "house", connected: false }),
+      bld({ type: "road", connected: false }),
+      bld({ type: "wall", connected: false }),
+      bld({ type: "storehouse", connected: true }),
     ];
     const out = disconnectedBuildings(buildings);
     expect(out.map((b) => b.type).sort()).toEqual(["farm", "house"]);

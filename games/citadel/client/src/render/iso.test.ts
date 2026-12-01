@@ -1,17 +1,7 @@
-/**
- * Iso projection tests — the linchpin. The inverse powers all placement /
- * selection, so the round-trip identity is tested exhaustively across the grid.
- *
- * Brief 110: the projection is now built per world size by `makeIso`, so these
- * exercise it at BOTH the solo 96×96 and the MP 256×256 world, and pin the
- * property that made the old compile-time constants a bug — a projection built
- * for one world size does not describe another.
- */
 import { describe, it, expect } from "vitest";
 import { WORLD_WIDTH, WORLD_HEIGHT } from "@citadel/sim-core";
 import { ISO_TILE_W, ISO_TILE_H, ISO_ORIGIN_Y, makeIso, isoDepth } from "./iso";
 
-/** The solo world's projection — what every test below used implicitly before. */
 const iso = makeIso(WORLD_WIDTH, WORLD_HEIGHT);
 
 describe("iso constants (2:1 dimetric)", () => {
@@ -29,8 +19,8 @@ describe("tileToIso forward projection", () => {
 
   it("+1 tileX moves down-right; +1 tileY moves down-left", () => {
     const base = iso.tileToIso(5, 5);
-    const east = iso.tileToIso(6, 5); // +x: right + down
-    const south = iso.tileToIso(5, 6); // +y: left + down
+    const east = iso.tileToIso(6, 5);
+    const south = iso.tileToIso(5, 6);
     expect(east.x).toBeGreaterThan(base.x);
     expect(east.y).toBeGreaterThan(base.y);
     expect(south.x).toBeLessThan(base.x);
@@ -83,17 +73,16 @@ describe("isoToTile inverse — round-trip identity (the placement-critical path
   });
 
   it("points just inside a diamond's four edges resolve to that diamond", () => {
-    // Sample near (but inside) each corner of a mid-grid tile's diamond.
     const tx = 10,
       ty = 12;
     const c = iso.tileCenterToIso(tx, ty);
     const eps = 1.5;
     const probes = [
-      { x: c.x, y: c.y }, // centre
-      { x: c.x + ISO_TILE_W / 2 - eps, y: c.y }, // near right point
-      { x: c.x - ISO_TILE_W / 2 + eps, y: c.y }, // near left point
-      { x: c.x, y: c.y + ISO_TILE_H / 2 - eps }, // near bottom
-      { x: c.x, y: c.y - ISO_TILE_H / 2 + eps }, // near top
+      { x: c.x, y: c.y },
+      { x: c.x + ISO_TILE_W / 2 - eps, y: c.y },
+      { x: c.x - ISO_TILE_W / 2 + eps, y: c.y },
+      { x: c.x, y: c.y + ISO_TILE_H / 2 - eps },
+      { x: c.x, y: c.y - ISO_TILE_H / 2 + eps },
     ];
     for (const p of probes) {
       expect(iso.isoToTile(p.x, p.y)).toEqual({ tx, ty });
@@ -148,10 +137,8 @@ describe("makeIso — one projection per world size (brief 110)", () => {
   it("derives origin + extents from the world it was built for", () => {
     expect(iso.originX).toBe((WORLD_HEIGHT - 1) * (ISO_TILE_W / 2));
     expect(mp.originX).toBe((MP - 1) * (ISO_TILE_W / 2));
-    expect(mp.worldPxW).toBe((MP + MP) * (ISO_TILE_W / 2)); // 8192
-    expect(mp.worldPxH).toBe((MP + MP) * (ISO_TILE_H / 2) + ISO_TILE_H); // 4112
-    // Two projections coexist without disturbing each other — the reason this is
-    // an object and not mutable module state.
+    expect(mp.worldPxW).toBe((MP + MP) * (ISO_TILE_W / 2));
+    expect(mp.worldPxH).toBe((MP + MP) * (ISO_TILE_H / 2) + ISO_TILE_H);
     expect(iso.originX).not.toBe(mp.originX);
   });
 
@@ -165,7 +152,6 @@ describe("makeIso — one projection per world size (brief 110)", () => {
     ] as const) {
       const c = mp.tileCenterToIso(tx, ty);
       expect(mp.isoToTile(c.x, c.y)).toEqual({ tx, ty });
-      // …and stays inside its own non-negative extents.
       expect(c.x).toBeGreaterThanOrEqual(0);
       expect(c.y).toBeGreaterThanOrEqual(0);
       expect(c.x).toBeLessThanOrEqual(mp.worldPxW);
@@ -174,27 +160,16 @@ describe("makeIso — one projection per world size (brief 110)", () => {
   });
 
   it("regression: a centre tile falls OUTSIDE a projection built for a smaller world", () => {
-    // Brief 108's bug, as arithmetic. The client used a 96×96 projection while
-    // attached to a 256×256 sim, so the settlement at the world's own centre
-    // (coreBoxCenter ⇒ ~128,128) projected below the baked terrain and off-canvas.
-    //
-    // Pinned to an explicit 96 — this is a fact about *that* projection, not about
-    // whatever the default world happens to be. (It is 192×192 since brief 110 /
-    // decision #22, which is why reading WORLD_WIDTH here would silently defuse
-    // the regression: tile 128 fits inside a 192 world.)
     const small = makeIso(96, 96);
-    const centre = small.tileToIso(128, 128); // the WRONG projection for a 256 world
-    expect(centre.y).toBeGreaterThan(small.worldPxH); // off the bottom of the 96×96 world
+    const centre = small.tileToIso(128, 128);
+    expect(centre.y).toBeGreaterThan(small.worldPxH);
 
-    // The right projection puts it comfortably inside.
     const right = mp.tileToIso(128, 128);
     expect(right.y).toBeLessThan(mp.worldPxH);
     expect(right.x).toBeGreaterThanOrEqual(0);
   });
 
   it("the default projection is the 192×192 world, and contains its own centre", () => {
-    // Decision #22. The bug above is unrepresentable at the default size, so assert
-    // the default separately rather than leaning on it to prove the regression.
     expect(iso.worldTilesW).toBe(192);
     const centre = iso.tileToIso(96, 96);
     expect(centre.y).toBeLessThan(iso.worldPxH);

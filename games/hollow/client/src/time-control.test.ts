@@ -16,7 +16,7 @@ describe("normalizeSpeedMultiplier", () => {
   });
 
   it("snaps an invalid multiplier to the nearest option", () => {
-    expect(normalizeSpeedMultiplier(3)).toBe(2); // |3-2|=1 < |3-4|=1 -> tie broken toward slower
+    expect(normalizeSpeedMultiplier(3)).toBe(2);
     expect(normalizeSpeedMultiplier(100)).toBe(8);
     expect(normalizeSpeedMultiplier(-5)).toBe(1);
     expect(normalizeSpeedMultiplier(0)).toBe(1);

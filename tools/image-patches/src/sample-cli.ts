@@ -1,8 +1,3 @@
-/**
- * Write the generated EDG32 sample painted image:
- *
- *   npm run sample -w @tool/image-patches -- <out.png> [<width> <height>]
- */
 import { writeFileSync } from "node:fs";
 import { PNG } from "pngjs";
 import { makeSamplePng } from "./sample";

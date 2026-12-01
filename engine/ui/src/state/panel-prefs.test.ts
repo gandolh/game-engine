@@ -5,7 +5,6 @@ type Id = "alpha" | "beta" | "gamma";
 const ALL_IDS: readonly Id[] = ["alpha", "beta", "gamma"];
 const STORAGE_KEY = "test.ui.panels.v1";
 
-/** Minimal fake Storage — isolated from jsdom's real localStorage, and easy to break on demand. */
 function makeFakeStorage(initial?: Record<string, string>): Storage {
   const data = new Map<string, string>(Object.entries(initial ?? {}));
   return {
@@ -128,7 +127,6 @@ describe("createPanelPrefs — per-id defaults (the capability Farm gains but mu
       defaults: { alpha: true },
     });
     expect(prefs.isOpen("alpha")).toBe(true);
-    // Ids with no entry in `defaults` still default closed.
     expect(prefs.isOpen("beta")).toBe(false);
     expect(prefs.isOpen("gamma")).toBe(false);
   });
@@ -148,7 +146,7 @@ describe("createPanelPrefs — per-id defaults (the capability Farm gains but mu
       ids: ALL_IDS,
       defaults: { alpha: true },
     });
-    expect(prefs.toggle("alpha")).toBe(false); // default true -> false
+    expect(prefs.toggle("alpha")).toBe(false);
     expect(prefs.toggle("alpha")).toBe(true);
   });
 
@@ -184,7 +182,6 @@ describe("createPanelPrefs — hardening", () => {
     const prefs = createPanelPrefs({ storageKey: STORAGE_KEY, ids: ALL_IDS, storage });
 
     expect(() => prefs.setOpen("alpha", true)).not.toThrow();
-    // The in-memory fallback still reflects the set, even though storage.setItem threw.
     expect(prefs.isOpen("alpha")).toBe(true);
 
     expect(() => prefs.toggle("beta")).not.toThrow();

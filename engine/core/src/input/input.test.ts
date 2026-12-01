@@ -96,7 +96,6 @@ describe("Keyboard — focus loss releases held keys (audit-47)", () => {
     expect(kb.isDown("KeyD")).toBe(true);
     kb.endFrame();
 
-    // Alt-Tab: the OS delivers the keyup to the OTHER window, so no keyup arrives here.
     (win as unknown as EventTarget).dispatchEvent(new dom.window.Event("blur"));
 
     expect(kb.isDown("KeyD")).toBe(false);
@@ -108,7 +107,6 @@ describe("Keyboard — focus loss releases held keys (audit-47)", () => {
     kb.endFrame();
 
     (win as unknown as EventTarget).dispatchEvent(new dom.window.Event("blur"));
-    // A consumer polling edge transitions must see a real release, not a key that vanished.
     expect(kb.justReleased("KeyD")).toBe(true);
 
     kb.endFrame();
@@ -180,8 +178,6 @@ describe("Keyboard — focus loss releases held keys (audit-47)", () => {
       );
       expect(kb2.isDown("KeyQ")).toBe(true);
 
-      // An element never receives `blur` for an Alt-Tab, so the reset must be bound to the
-      // element's OWNING window — resolved via ownerDocument.defaultView, not a global.
       (win as unknown as EventTarget).dispatchEvent(new dom.window.Event("blur"));
       expect(kb2.isDown("KeyQ")).toBe(false);
     } finally {
@@ -190,7 +186,6 @@ describe("Keyboard — focus loss releases held keys (audit-47)", () => {
   });
 
   it("detach removes every listener attach added — counted, not self-reported", () => {
-    // Instrument the real hosts so a future added listener cannot leak unnoticed.
     const live = new Set<string>();
     const instrument = (host: EventTarget, tag: string): void => {
       const origAdd = host.addEventListener.bind(host);
@@ -213,7 +208,6 @@ describe("Keyboard — focus loss releases held keys (audit-47)", () => {
 
     const kb2 = new Keyboard();
     kb2.attach(win);
-    // keydown + keyup + blur + pagehide on the window, visibilitychange on the document.
     expect(live.size).toBe(5);
     expect(kb2.listenerCount).toBe(5);
 

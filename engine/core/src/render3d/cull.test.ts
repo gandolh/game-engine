@@ -4,8 +4,6 @@ import { FLOATS_PER_INSTANCE, packInstances } from "./buffers";
 import { lookAt, multiply, perspective, scaling, translation } from "./mat4";
 import type { Mesh } from "./types";
 
-// Camera at the origin looking down -z, 90 degree fov, square aspect: the frustum is |x| <= -z, |y| <= -z,
-// 1 <= -z <= 100.
 const viewProj = multiply(perspective(Math.PI / 2, 1, 1, 100), lookAt([0, 0, 0], [0, 0, -1], [0, 1, 0]));
 const planes = extractFrustumPlanes(viewProj);
 
@@ -77,7 +75,6 @@ describe("cullInstances", () => {
   });
 
   it("keeps a scaled instance whose unscaled sphere is outside but whose scaled sphere crosses a plane", () => {
-    // Centre at x = 13 at depth 10: the right plane is x = 10, so the unit sphere (reach 12..14) is outside.
     const model = multiply(translation([13, 0, -10]), scaling([5, 2, 3]));
     expect(run([{ model: translation([13, 0, -10]) }]).kept).toBe(0);
     expect(run([{ model }]).kept).toBe(1);

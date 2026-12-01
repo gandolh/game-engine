@@ -1,23 +1,9 @@
-/**
- * audit-60 — the invariant the 15 copies of `TILE = 16` were silently relying on.
- *
- * The tile→world-pixel scale is load-bearing on BOTH sides of the sim↔render boundary:
- * `@farm/sim-core`'s render-systems emit sprite coordinates in `tile * TILE` space, and the client
- * inverts that with `screenToTile`'s `Math.floor(wx / TILE)`. While it was 15 private constants,
- * changing the atlas frame size meant 15 coordinated edits across 4 packages — and missing one
- * under `sim-core/render-systems/` put the sim's sprite grid and the client's hit-mapping on
- * different scales, so **hover and click silently target the wrong tile** while every unit test
- * stayed green, because the tests hardcoded their own 16 too.
- *
- * Nothing checked the round trip. This does.
- */
 import { describe, it, expect } from "vitest";
 import { Camera2D, TILE as ENGINE_TILE } from "@engine/core/render";
 import { emitterPx } from "@farm/sim-core/render-systems";
 import { TILE as CLIENT_TILE } from "./config";
 import { screenToTile, worldToCanvasCss, screenToWorld } from "./screen-to-tile";
 
-/** jsdom reports clientWidth/Height as 0; the mapping divides by them, so stub them. */
 function makeCanvas(w = 800, h = 600): HTMLCanvasElement {
   return { clientWidth: w, clientHeight: h } as unknown as HTMLCanvasElement;
 }
@@ -26,7 +12,6 @@ function makeCamera(): Camera2D {
   return new Camera2D({ worldUnitsX: 640, worldUnitsY: 480, centerX: 512, centerY: 384 });
 }
 
-/** The SIM's tile→world-px conversion, taken from real exported sim-core code, not re-derived. */
 function simTileCentrePx(tx: number, ty: number): { x: number; y: number } {
   const p = emitterPx({ tx, ty, radiusTiles: 1, color: "#ffffff", intensity: 1 });
   return { x: p.x, y: p.y };
@@ -38,7 +23,6 @@ describe("one TILE, shared by the engine, the sim and the client", () => {
   });
 
   it("the sim's sprite grid is built on that same constant", () => {
-    // emitterPx is `tx * TILE + TILE / 2` inside @farm/sim-core.
     for (const t of [0, 1, 7, 42]) {
       expect(simTileCentrePx(t, t).x).toBe(t * ENGINE_TILE + ENGINE_TILE / 2);
     }

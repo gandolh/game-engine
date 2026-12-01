@@ -88,7 +88,6 @@ export function stepFocusGlide(
   return { center: { x: rawTarget.x, y: rawTarget.y }, gliding: false, elapsedSec: 0 };
 }
 
-/** Clamp a pan offset so base + offset stays inside the world rectangle; returns the clamped offset. */
 export function clampPanOffset(
   base: { x: number; y: number },
   offset: { x: number; y: number },
@@ -121,7 +120,6 @@ export function applyFocusAndPan(camera: Camera2D, sprites?: SnapshotSprite[], d
     baseX = (WORLD_WIDTH * TILE) / 2;
     baseY = (WORLD_HEIGHT * TILE) / 2;
   }
-  // The centre of the view stays on the map; store the clamped offset so there is no dead zone on the way back.
   panOffset = clampPanOffset({ x: baseX, y: baseY }, panOffset, WORLD_WIDTH * TILE, WORLD_HEIGHT * TILE);
   const rawTarget = { x: baseX + panOffset.x, y: baseY + panOffset.y };
   if (dtSec > 0) {
@@ -151,8 +149,6 @@ export function setupCameraListeners(canvas: HTMLCanvasElement, camera: Camera2D
   let camStartX = 0;
   let camStartY = 0;
 
-  // Pointer events (brief 35): one path for a mouse, a pen and a finger. The UI host captures each
-  // press to the canvas, so a drag's moves and release keep coming wherever the pointer goes.
   canvas.addEventListener("pointermove", (e: PointerEvent) => {
     const rect = canvas.getBoundingClientRect();
     mousePos.x = e.clientX - rect.left;
@@ -179,9 +175,6 @@ export function setupCameraListeners(canvas: HTMLCanvasElement, camera: Camera2D
   window.addEventListener("pointermove", (e: PointerEvent) => {
     if (!isDragging) return;
 
-    // CSS-px → world scale (no dpr — see `screen-to-tile.ts`; the renderer's backing-store dpr
-    // cancels against the browser's display down-scale, so a drag of N CSS px pans N * this world
-    // units at every device-pixel-ratio).
     const scaleX = camera.worldUnitsX / canvas.clientWidth;
     const scaleY = camera.worldUnitsY / canvas.clientHeight;
     panOffset = {
@@ -189,7 +182,6 @@ export function setupCameraListeners(canvas: HTMLCanvasElement, camera: Camera2D
       y: camStartY - (e.clientY - dragStartY) * scaleY,
     };
     applyFocusAndPan(camera);
-    // Re-anchor the drag on the clamped offset so dragging past the edge leaves no dead zone on the way back.
     dragStartX = e.clientX;
     dragStartY = e.clientY;
     camStartX = panOffset.x;
@@ -199,7 +191,6 @@ export function setupCameraListeners(canvas: HTMLCanvasElement, camera: Camera2D
   window.addEventListener("pointerup", () => {
     isDragging = false;
   });
-  // The browser took the pointer away mid-drag: the pan just stops where it is.
   window.addEventListener("pointercancel", () => {
     isDragging = false;
   });

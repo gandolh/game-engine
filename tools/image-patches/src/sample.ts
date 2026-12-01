@@ -1,11 +1,6 @@
 import { PNG } from "pngjs";
 import { EDG, rgbOf } from "@engine/core/render";
 
-/**
- * A generated painted image on EDG32, for tests and the patch harness: a sky, three hill bands
- * and a sun, with a 1 px checker on every patch-sized block edge, so a seam or an off-by-one at a
- * patch boundary shows as a break in the pattern.
- */
 export function makeSamplePng(width: number, height: number, markEvery = 256): PNG {
   const png = new PNG({ width, height });
   const sky = rgbOf(EDG.skyBlue);

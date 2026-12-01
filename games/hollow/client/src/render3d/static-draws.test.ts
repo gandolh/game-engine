@@ -42,7 +42,6 @@ function snapshot(
   };
 }
 
-/** A fake renderer: each upload is a numbered handle, and the log records uploads and releases in order. */
 function harness(): {
   meshes: StaticMeshes<number>;
   uploaded: Mesh[];

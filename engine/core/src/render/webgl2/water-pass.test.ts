@@ -1,14 +1,9 @@
-// water-pass.test.ts — WebGL2 sibling coverage for ./water-pass.ts. Mock-GL only (see
-// ./static-layer-pass.test.ts's header for why); the real render proof is the tracker screenshot.
 import { describe, it, expect, vi } from "vitest";
 import { WaterPass } from "./water-pass";
 import type { GlContext } from "./gl-context";
 import type { LoadedAtlasImage } from "../../assets/loader";
 import type { ViewUniform } from "../view-uniform";
 
-// See ../render/webgl2/static-layer-pass.test.ts's identical stub for why: `bakePattern`/
-// `setDepthMask`... actually only `bakePattern` calls `createOffscreen`, which falls back to
-// `document.createElement("canvas")` in node.
 const g = globalThis as unknown as Record<string, unknown>;
 g.document ??= {
   createElement: (tag: string) => {
@@ -198,7 +193,6 @@ describe("WaterPass", () => {
   it("uploads the depth mask as CLAMP_TO_EDGE + LINEAR, with UNPACK_ALIGNMENT set to 1 then restored", () => {
     const { gl, calls } = makeFakeGl();
     const pass = new WaterPass(fakeGlContext(gl));
-    // tilesX=3 is not a multiple of 4 — exactly the case UNPACK_ALIGNMENT=1 guards against.
     pass.setDepthMask(new Uint8Array([1, 2, 3, 4, 5, 6]), 3, 2, 300, 200, 100);
 
     const wrapCalls = calls.texParameteri.filter(
@@ -238,7 +232,6 @@ describe("WaterPass", () => {
   it("setScroll wraps by tileSize; a no-op before any bakePattern (tileSize still 0)", () => {
     const { gl } = makeFakeGl();
     const pass = new WaterPass(fakeGlContext(gl));
-    // No throw, no visible effect — tileSize is 0 until bakePattern runs.
     expect(() => pass.setScroll(37, -12)).not.toThrow();
   });
 
