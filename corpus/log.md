@@ -4582,3 +4582,7 @@ moved to pointer events with capture and `touch-action: none`; Hollow's orbit ca
 [engine-ui.md](wiki/engine-ui.md) (which retires sweep-03's rejection of pointer capture),
 [citadel-controls.md](wiki/citadel-controls.md) and [status.md](wiki/status.md). brief-board was not available in this
 session.
+
+## [2026-12-01] todo | Task 36: Find the AI tells in the games' UI text
+
+Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief per project with an interface. It reads the UI text against the unslop skill's patterns, presents the findings in `wiki/ui-text.md`, and puts the proposed changes in a todo for the owner's go. No code changes. See [briefs/todo/36-find-the-ai-tells-in-the-ui-text.md](briefs/todo/36-find-the-ai-tells-in-the-ui-text.md).
