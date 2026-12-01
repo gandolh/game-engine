@@ -24,6 +24,7 @@ import {
   appearTileKey,
   placementScale,
   easeQuad,
+  PLACEMENT_EASE_MS,
   gaitOffset,
   villagerById,
   wellServedGlowQuads,
@@ -39,6 +40,7 @@ import { canvas } from "./dom";
 import { camera, renderer, iso } from "./renderer-state";
 import { terrain } from "./terrain";
 import { placementState } from "./placement-wiring";
+import { pendingPlacements, PENDING_PLACEMENT_ALPHA } from "./pending-placements";
 import {
   renderToggles,
   particles,
@@ -211,6 +213,12 @@ export function loop(): void {
   // data that only changes once per sim snapshot (20 Hz; see
   // `lastSyncedBuildings`'s doc comment). Gate on the reference actually
   // having changed since the last frame.
+  // Brief 35: a building the player placed is drawn at once, as a stamp, until the sim's snapshot
+  // brings it (pending-placements.ts). The real one then shows settled, not eased in from nothing:
+  // it was already on screen. Seeded before syncAppearMap, which only stamps buildings it lacks.
+  for (const p of pendingPlacements.sync(currentBuildings, nowMs)) {
+    appearAt.set(appearTileKey(p), nowMs - PLACEMENT_EASE_MS);
+  }
   if (currentBuildings !== lastSyncedBuildings) {
     lastSyncedBuildings = currentBuildings;
 
@@ -284,12 +292,13 @@ export function loop(): void {
     renderer,
     iso,
     {
-      buildings: currentBuildings,
+      buildings: pendingPlacements.withPending(currentBuildings),
       villagers: currentVillagers,
       raiders: currentRaiders,
     },
     {
       building: (b, quad) => {
+        if (pendingPlacements.isStamp(b)) return { quad, alpha: PENDING_PLACEMENT_ALPHA };
         const born = appearAt.get(appearTileKey(b));
         if (born === undefined) return { quad, alpha: 1 };
         const fx = placementScale(nowMs - born);

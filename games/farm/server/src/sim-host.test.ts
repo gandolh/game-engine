@@ -6,7 +6,10 @@ import type { AddressInfo } from "node:net";
 import { WebSocketServer, WebSocket } from "ws";
 import { createPathfinderFromBytes } from "@engine/core";
 import type { Scheduler, System, SimContext } from "@engine/core/sim";
+import { decodeStaticLayer } from "@farm/sim-core/protocol";
 import type { SimOutbound, SimInbound } from "@farm/sim-core/protocol";
+import { bootstrapSim } from "@farm/sim-core/sim-bootstrap";
+import { buildStaticLayerSprites } from "@farm/sim-core/render-systems";
 import type { PathfinderLike } from "@farm/sim-core/sim-bootstrap";
 import { SimHost, isValidSwapIndex } from "./sim-host";
 
@@ -91,6 +94,25 @@ describe("SimHost message stream", () => {
     const last = snaps[snaps.length - 1]!;
     expect(last.type === "snapshot" && last.snapshot.gameOver).toBe(true);
   });
+});
+
+describe("the static layer on the wire (corpus brief 34)", () => {
+  it("is a tile grid at the start and again at the season change", async () => {
+    const pf = (await createPathfinderFromBytes(wasmBytes)) as unknown as PathfinderLike;
+    // Day 26 is the first of summer (25-day seasons); 4 ticks a day keeps the run short.
+    const msgs = await runHostToCompletion(0xc0ffee, 4, 26, pf);
+    const statics = msgs.filter((m): m is Extract<SimOutbound, { type: "static-layer" }> => m.type === "static-layer");
+
+    expect(statics.map((m) => m.season)).toEqual(["spring", "summer"]);
+    for (const m of statics) {
+      expect(JSON.stringify(m).length).toBeLessThanOrEqual(400 * 1024);
+      expect(decodeStaticLayer(m.grid).some((s) => s.frame === `tile/grass-${m.season ?? ""}`)).toBe(true);
+    }
+    const [first] = statics;
+    if (first === undefined) throw new Error("no static-layer message");
+    const { world } = bootstrapSim({ seed: 0xc0ffee, ticksPerDay: 4, maxDays: 26 });
+    expect(decodeStaticLayer(first.grid)).toEqual(buildStaticLayerSprites(world, "spring"));
+  }, 30_000);
 });
 
 describe("transport transparency", () => {

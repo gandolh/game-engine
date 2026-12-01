@@ -1,6 +1,7 @@
 import { type FrameProfile, type Keyboard, type ParticleSystem, type RainField, expSmooth } from "@engine/core";
 import { EDG } from "@engine/core";
 import type { RendererLike } from "@engine/core";
+import { clickSlopPx, pastSlop } from "@engine/ui";
 import type { UIHost } from "../ui/canvas/ui-host";
 import {
   pushSnapshotSprites,
@@ -308,21 +309,26 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     profile.start();
   }
 
+  // A still right-click uses the selected tool on the tile under it. Pointer events (brief 35): a
+  // right press is a `pointerdown`, or — when another button is already down — a `pointermove`
+  // with `button` 2 (pointer events send one pointerdown per gesture); its release likewise.
   let clickStartX = 0;
   let clickStartY = 0;
+  let rightDown = false;
 
-  canvas.addEventListener("mousedown", (e: MouseEvent) => {
-    if (e.button !== 2) return;
+  function rightPress(e: PointerEvent): void {
+    rightDown = true;
     clickStartX = e.clientX;
     clickStartY = e.clientY;
-  });
+  }
 
-  canvas.addEventListener("mouseup", (e: MouseEvent) => {
-    if (e.button !== 2) return;
+  function rightRelease(e: PointerEvent): void {
+    if (!rightDown) return;
+    rightDown = false;
     if (!client.owner) return;
 
-    const dist = Math.hypot(e.clientX - clickStartX, e.clientY - clickStartY);
-    if (dist >= 5) return;
+    // Moved past the click slop: that was no click.
+    if (pastSlop(e.clientX - clickStartX, e.clientY - clickStartY, clickSlopPx(e.pointerType))) return;
 
     const cam = _camera;
     if (cam === null) return;
@@ -333,6 +339,21 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     const tile = screenToTile(cam, canvas, cx, cy);
 
     client.sendInput(lastPlayerMoveX, lastPlayerMoveY, true, null, tile);
+  }
+
+  canvas.addEventListener("pointerdown", (e: PointerEvent) => {
+    if (e.button === 2) rightPress(e);
+  });
+  canvas.addEventListener("pointermove", (e: PointerEvent) => {
+    if (e.button !== 2) return;
+    if ((e.buttons & 2) !== 0) rightPress(e);
+    else rightRelease(e);
+  });
+  canvas.addEventListener("pointerup", (e: PointerEvent) => {
+    if (e.button === 2) rightRelease(e);
+  });
+  canvas.addEventListener("pointercancel", () => {
+    rightDown = false;
   });
 
   let lastCursorKey = "";

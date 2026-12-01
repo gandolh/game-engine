@@ -6,28 +6,34 @@
  *  - an ORDERED list of UI roots, each with its own {@link InputDispatcher} + optional a11y
  *    mirror (Citadel's per-root pattern — one dispatcher/mirror per panel so their Tab orders
  *    and click-consumption stay independent),
- *  - the CAPTURE-PHASE mouse/wheel/key listeners on the canvas that give the UI first dibs on
+ *  - the CAPTURE-PHASE pointer/wheel/key listeners on the canvas that give the UI first dibs on
  *    every gesture before the world's own (bubble-phase) handlers act.
  *
  * ## Coordinates
  * The UISurface + `computeLayout` work in CSS **logical** px (canvas-relative, top-left origin) —
- * the same space the renderer's UI seam uses, NOT device px. `eventToCssPx` converts a mouse
+ * the same space the renderer's UI seam uses, NOT device px. `eventToCssPx` converts a pointer
  * event with `clientX/Y − rect.left/top` and does NOT multiply by devicePixelRatio.
+ *
+ * ## Pointer events (brief 35)
+ * `pointerdown`/`pointermove`/`pointerup`/`pointercancel`, not mouse events: one path for a mouse,
+ * a pen and a finger. Every press takes `setPointerCapture`, so its release comes back to the
+ * canvas wherever it lands, and each press hands the dispatchers the click slop for its pointer
+ * (`clickSlopPx`: a finger gets more room than a mouse before a press stops being a click).
  *
  * ## Gesture ownership (pointer "capture")
  * The OWNER of a pointer gesture is decided at PRESS, not per-event. `uiPressActive` is true while
- * a gesture whose mousedown the UI consumed is in flight; it (not a per-event hit-test) decides
- * whether the world is blocked for that gesture's move/up/click. This copies Citadel's fix for pan
- * stutter / lost drags / release-point mis-routing (see citadel `main.ts` ~293-410).
+ * a gesture whose press the UI consumed is in flight; it (not a per-event hit-test) decides
+ * whether the world is blocked for that gesture's moves and release. This copies Citadel's fix for
+ * pan stutter / lost drags / release-point mis-routing (see citadel `main/input.ts`). Ownership ends
+ * with the release or a cancel, so nothing carries over into the next press.
  *
  * ## Gestures that end off-canvas
- * A press released outside the canvas never produces a canvas `mouseup`, which is the only thing
- * that clears a dispatcher's `active` node — so the widget would render pressed forever. This host
- * abandons such a gesture via `dispatcher.cancelPointer()` (`@engine/ui`, see
- * corpus/wiki/engine-ui.md → "Pointer gestures that end off-canvas") from a window-level `mouseup`
- * outside the canvas and from `blur`, converged 2026-09-19 onto the same primitive MateQuest uses
- * (sweep-03). `uiGestureWasUI` stays host-side: suppressing the stray canvas `click` for a gesture
- * that ended outside is a host concern the dispatcher has no way to know about.
+ * With capture, a release off the canvas still comes back to it (no widget under it, so nothing
+ * activates). When capture fails, or focus goes with no release at all (Alt-Tab), the press would
+ * leave a dispatcher's `active` node rendering pressed forever. This host abandons such a gesture
+ * via `dispatcher.cancelPointer()` (`@engine/ui`, see corpus/wiki/engine-ui.md → "Pointer gestures
+ * that end off-canvas") from a window-level `pointerup` outside the canvas and from `blur`,
+ * converged 2026-09-19 onto the same primitive MateQuest uses (sweep-03).
  *
  * ## Extensibility
  * Later chunks register their own panels via {@link UIHost.registerRoot}, which wires a dispatcher
@@ -38,7 +44,7 @@
  *
  * EDG32: this module emits NO colours (it only wires plumbing); panels own their palette.
  */
-import { UISurface, createInputDispatcher, createA11yMirror } from "@engine/ui";
+import { UISurface, clickSlopPx, createInputDispatcher, createA11yMirror } from "@engine/ui";
 import type { InputDispatcher, A11yMirror, UINode } from "@engine/ui";
 import type { RendererLike } from "@engine/core";
 
@@ -84,7 +90,7 @@ export interface UIHost {
   isPressActive(): boolean;
 }
 
-/** Map a mouse event to canvas-relative CSS-logical px (NO devicePixelRatio multiply). */
+/** Map a pointer event to canvas-relative CSS-logical px (NO devicePixelRatio multiply). */
 function eventToCssPx(canvas: HTMLCanvasElement, e: MouseEvent): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
   return { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -105,10 +111,8 @@ export function createUIHost(renderer: RendererLike, canvas: HTMLCanvasElement):
   const roots: UIRootHandle[] = [];
 
   // Gesture ownership: decided at PRESS (see module doc). `uiPressActive` is live between a
-  // UI-consumed mousedown and its mouseup; `uiGestureWasUI` carries that ownership to the
-  // click that fires just after mouseup (so we suppress the world click only for UI gestures).
+  // UI-consumed press and its release (or cancel).
   let uiPressActive = false;
-  let uiGestureWasUI = false;
 
   /** After a focus-moving event, mirror each root's dispatcher focus into its a11y DOM. */
   function syncFocusToMirrors(): void {
@@ -116,16 +120,23 @@ export function createUIHost(renderer: RendererLike, canvas: HTMLCanvasElement):
   }
 
   canvas.addEventListener(
-    "mousedown",
+    "pointerdown",
     (e) => {
       if (roots.length === 0) return;
+      // The release, the moves and a cancel of this press all come back to the canvas, even off it.
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Not an active pointer (a synthetic event): the window listeners below still end it.
+      }
       const { x, y } = eventToCssPx(canvas, e);
       const btn = pointerButtonOf(e);
+      const slop = clickSlopPx(e.pointerType);
       let consumed = false;
       // Forward to every root (inert while its getRoot() is null); the gesture is UI-owned if ANY
       // consumed the press.
       for (const r of roots) {
-        if (r.dispatcher.pointerDown(x, y, btn).consumed) consumed = true;
+        if (r.dispatcher.pointerDown(x, y, btn, slop).consumed) consumed = true;
       }
       if (consumed) {
         uiPressActive = true;
@@ -137,7 +148,7 @@ export function createUIHost(renderer: RendererLike, canvas: HTMLCanvasElement):
   );
 
   canvas.addEventListener(
-    "mouseup",
+    "pointerup",
     (e) => {
       if (roots.length === 0) return;
       const { x, y } = eventToCssPx(canvas, e);
@@ -146,16 +157,26 @@ export function createUIHost(renderer: RendererLike, canvas: HTMLCanvasElement):
       // UI owns this gesture. A world-owned release — even over a panel — must reach the world.
       for (const r of roots) r.dispatcher.pointerUp(x, y, btn);
       if (uiPressActive) e.stopImmediatePropagation();
-      // click fires after mouseup; capture ownership now (cleared on next mousedown), so a stray
-      // click without a press can't inherit stale ownership.
-      uiGestureWasUI = uiPressActive;
+      // The gesture ends here, and its ownership with it.
       uiPressActive = false;
     },
     { capture: true },
   );
 
+  // The browser took the pointer away (a system gesture, a palm): a UI-owned press ends without
+  // activating anything, and the world never hears of it.
   canvas.addEventListener(
-    "mousemove",
+    "pointercancel",
+    (e) => {
+      if (roots.length === 0 || !uiPressActive) return;
+      endGesture();
+      e.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
+
+  canvas.addEventListener(
+    "pointermove",
     (e) => {
       if (roots.length === 0) return;
       const { x, y } = eventToCssPx(canvas, e);
@@ -170,11 +191,12 @@ export function createUIHost(renderer: RendererLike, canvas: HTMLCanvasElement):
 
   // audit-48 / sweep-03 — THE INVARIANT: a gesture that can START must always be able to END.
   //
-  // The canvas-bound `mouseup` above only fires when the release lands on the canvas. Press a
-  // slider, drag onto the browser chrome or a second monitor, release there, and `uiPressActive`
-  // stays `true` forever — from then on the capture-phase `mousemove` stopImmediatePropagation()s
-  // every event, so world hover, camera drag and pan all go dead until a full press+release back
-  // inside the canvas happens to clear it. To the player the game simply stops responding.
+  // With pointer capture the release of every press comes back to the canvas. Capture can fail,
+  // though (a pointer the browser no longer tracks), and before audit-48 a press released off the
+  // canvas left `uiPressActive` set forever — from then on the capture-phase move
+  // stopImmediatePropagation()d every event, so world hover, camera drag and pan all went dead
+  // until a full press+release back inside the canvas happened to clear it. To the player the game
+  // simply stopped responding.
   //
   // Farm's own camera drag already solved this three files over (`main/camera.ts` releases on
   // `window`); this brings the UI host in line. The capture-phase canvas listener keeps owning
@@ -189,51 +211,34 @@ export function createUIHost(renderer: RendererLike, canvas: HTMLCanvasElement):
   // event, with `cancelled: true`, reported at the press origin, so it settles rather than sticking.
   //
   // ORDERING: the window listener is BUBBLE phase, so for a release inside the canvas the canvas
-  // capture listener has already run and set `uiGestureWasUI`. When it owned the gesture it also
-  // called stopImmediatePropagation(), so the event never even reaches here. The containment guard
-  // makes that independent of the propagation detail rather than reliant on it.
+  // capture listener has already run. When it owned the gesture it also called
+  // stopImmediatePropagation(), so the event never even reaches here. The containment guard makes
+  // that independent of the propagation detail rather than reliant on it.
   const hostWindow = canvas.ownerDocument.defaultView ?? window;
 
-  function endGestureOutsideCanvas(): void {
+  function endGesture(): void {
     if (!uiPressActive) return;
     // Abandon the press in every root rather than replaying it as a pointerUp at a coordinate that
     // may not even correspond to anything (outside the canvas, or absent entirely on a blur).
     for (const r of roots) r.dispatcher.cancelPointer();
+    // Leaving ownership set would eat the player's NEXT world press.
     uiPressActive = false;
-    // No `click` will reach the canvas for this gesture: a click fires on the nearest common
-    // ancestor of the press and release targets, which is not the canvas when the release landed
-    // outside it. So there is nothing to suppress, and leaving ownership set would instead eat the
-    // player's NEXT legitimate world click. `cancelPointer()` has no notion of "the click that was
-    // about to fire" — suppressing it is a host-level concern, so `uiGestureWasUI` stays here.
-    uiGestureWasUI = false;
   }
 
-  hostWindow.addEventListener("mouseup", (e) => {
+  hostWindow.addEventListener("pointerup", (e) => {
     if (roots.length === 0) return;
     const target = e.target;
-    // Released inside the canvas → the capture-phase listener above already did the bookkeeping.
+    // Released on the canvas (or captured to it) → the capture-phase listener above already did it.
     if (target instanceof Node && (target === canvas || canvas.contains(target))) return;
-    endGestureOutsideCanvas();
+    endGesture();
   });
 
-  // Belt and braces: focus can be lost mid-drag with no mouseup delivered anywhere (Alt-Tab, a
+  // Belt and braces: focus can be lost mid-drag with no release delivered anywhere (Alt-Tab, a
   // native context menu, an OS-level window switch). Twin of audit-47's keyboard reset.
   hostWindow.addEventListener("blur", () => {
     if (roots.length === 0) return;
-    endGestureOutsideCanvas();
+    endGesture();
   });
-
-  canvas.addEventListener(
-    "click",
-    (e) => {
-      if (roots.length === 0) return;
-      // Activation already happened on mouseup. Suppress the world `click` only when this gesture's
-      // initiating mousedown was UI-consumed.
-      if (uiGestureWasUI) e.stopImmediatePropagation();
-      uiGestureWasUI = false;
-    },
-    { capture: true },
-  );
 
   canvas.addEventListener(
     "wheel",

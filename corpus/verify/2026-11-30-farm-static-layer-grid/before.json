@@ -1,0 +1,188 @@
+{
+  "url": "http://localhost:4183/",
+  "throttle": {
+    "preset": "Fast 4G",
+    "offline": false,
+    "latency": 165,
+    "downloadThroughput": 1012500,
+    "uploadThroughput": 168750
+  },
+  "runs": [
+    {
+      "run": "warm-up",
+      "staticKiB": 4817.7,
+      "attachMs": 624,
+      "staticArriveMs": 5614,
+      "staticHandlerMs": 633,
+      "parseMs": 30,
+      "firstBakedFrameMs": 6486,
+      "firstSnapshotMs": 6503,
+      "longTasksAfterStart": [
+        {
+          "atMs": 7,
+          "ms": 259
+        },
+        {
+          "atMs": 267,
+          "ms": 76
+        },
+        {
+          "atMs": 3188,
+          "ms": 67
+        },
+        {
+          "atMs": 3405,
+          "ms": 53
+        },
+        {
+          "atMs": 5581,
+          "ms": 666
+        },
+        {
+          "atMs": 6322,
+          "ms": 175
+        },
+        {
+          "atMs": 6507,
+          "ms": 106
+        },
+        {
+          "atMs": 6618,
+          "ms": 54
+        }
+      ],
+      "shots": []
+    },
+    {
+      "run": 1,
+      "staticKiB": 4817.7,
+      "attachMs": 696,
+      "staticArriveMs": 5728,
+      "staticHandlerMs": 773,
+      "parseMs": 33,
+      "firstBakedFrameMs": 6771,
+      "firstSnapshotMs": 6866,
+      "longTasksAfterStart": [
+        {
+          "atMs": 9,
+          "ms": 400
+        },
+        {
+          "atMs": 3348,
+          "ms": 50
+        },
+        {
+          "atMs": 5696,
+          "ms": 804
+        },
+        {
+          "atMs": 6554,
+          "ms": 219
+        },
+        {
+          "atMs": 6779,
+          "ms": 82
+        },
+        {
+          "atMs": 6871,
+          "ms": 119
+        }
+      ],
+      "shots": []
+    },
+    {
+      "run": 2,
+      "staticKiB": 4817.7,
+      "attachMs": 759,
+      "staticArriveMs": 5783,
+      "staticHandlerMs": 801,
+      "parseMs": 29,
+      "firstBakedFrameMs": 6822,
+      "firstSnapshotMs": 6841,
+      "longTasksAfterStart": [
+        {
+          "atMs": 7,
+          "ms": 406
+        },
+        {
+          "atMs": 498,
+          "ms": 57
+        },
+        {
+          "atMs": 3335,
+          "ms": 58
+        },
+        {
+          "atMs": 5746,
+          "ms": 838
+        },
+        {
+          "atMs": 6659,
+          "ms": 177
+        },
+        {
+          "atMs": 6847,
+          "ms": 91
+        },
+        {
+          "atMs": 6941,
+          "ms": 74
+        }
+      ],
+      "shots": []
+    },
+    {
+      "run": 3,
+      "staticKiB": 4817.7,
+      "attachMs": 541,
+      "staticArriveMs": 5544,
+      "staticHandlerMs": 926,
+      "parseMs": 35,
+      "firstBakedFrameMs": 6704,
+      "firstSnapshotMs": 6821,
+      "longTasksAfterStart": [
+        {
+          "atMs": 7,
+          "ms": 322
+        },
+        {
+          "atMs": 1654,
+          "ms": 56
+        },
+        {
+          "atMs": 3273,
+          "ms": 54
+        },
+        {
+          "atMs": 5500,
+          "ms": 969
+        },
+        {
+          "atMs": 6524,
+          "ms": 192
+        },
+        {
+          "atMs": 6720,
+          "ms": 97
+        },
+        {
+          "atMs": 6828,
+          "ms": 111
+        },
+        {
+          "atMs": 6940,
+          "ms": 74
+        }
+      ],
+      "shots": []
+    }
+  ],
+  "median": {
+    "staticKiB": 4817.7,
+    "staticArriveMs": 5728,
+    "staticHandlerMs": 801,
+    "parseMs": 33,
+    "firstBakedFrameMs": 6771,
+    "firstSnapshotMs": 6841
+  }
+}

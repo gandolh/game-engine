@@ -2,7 +2,6 @@ import type {
   SimInbound,
   SimOutbound,
   SimInitMsg,
-  SimStaticLayerMsg,
   RenderSnapshot,
   SnapshotSprite,
   SnapshotRivalry,
@@ -15,12 +14,20 @@ import type {
 } from "@farm/sim-core/snapshot";
 import type { ProfileReport } from "@engine/core";
 import type { ShopOffer } from "@farm/sim-core/agents/shop-slate";
-import { computeSnapshotAlpha, lerp } from "@engine/core/render";
+import { decodeStaticLayer } from "@farm/sim-core/protocol";
+import { computeSnapshotAlpha, lerp, type Sprite } from "@engine/core/render";
 import { smoothstep, copySprite } from "./interp";
 import { showFaultBanner } from "./fault-banner";
 
 const MAX_LERP_DIST_PX = 2 * 16;
 const MAX_LERP_DIST_SQ = MAX_LERP_DIST_PX * MAX_LERP_DIST_PX;
+
+/** The static layer a `static-layer` message carries, its sprites decoded from the tile grid (corpus brief 34). */
+interface StaticLayer {
+  sprites: Sprite[];
+  worldWidthPx: number;
+  worldHeightPx: number;
+}
 
 function resolveServerUrl(): string {
   if (typeof location === "undefined") return "ws://localhost:8787";
@@ -51,7 +58,7 @@ export class SimClient {
     return 2 * this.msPerTick;
   }
 
-  private staticLayerCallback: ((msg: SimStaticLayerMsg) => void) | null = null;
+  private staticLayerCallback: ((layer: StaticLayer) => void) | null = null;
   private snapshotCallback: ((snap: RenderSnapshot) => void) | null = null;
   private profileCallback: ((tick: number, report: ProfileReport) => void) | null = null;
   private attachCallback: ((owner: boolean) => void) | null = null;
@@ -85,7 +92,11 @@ export class SimClient {
         return;
       }
       if (msg.type === "static-layer") {
-        this.staticLayerCallback?.(msg);
+        this.staticLayerCallback?.({
+          sprites: decodeStaticLayer(msg.grid),
+          worldWidthPx: msg.worldWidthPx,
+          worldHeightPx: msg.worldHeightPx,
+        });
       } else if (msg.type === "snapshot") {
         this.prevSnapshot = this.currentSnapshot;
         this.currentSnapshot = msg.snapshot;
@@ -221,7 +232,7 @@ export class SimClient {
     this.sendMsg({ type: "profile", enabled });
   }
 
-  onStaticLayer(cb: (msg: SimStaticLayerMsg) => void): void {
+  onStaticLayer(cb: (layer: StaticLayer) => void): void {
     this.staticLayerCallback = cb;
   }
 

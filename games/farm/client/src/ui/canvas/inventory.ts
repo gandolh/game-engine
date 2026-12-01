@@ -11,8 +11,8 @@
  *
  * ## Drag-to-swap (reuses the existing `swap-slots` message)
  * The DOM version used HTML5 drag-drop; canvas has none, so this module installs its OWN
- * capture-phase mouse listeners on the canvas that implement: mousedown on a filled slot →
- * drag ghost follows the cursor → mouseup on a target slot → `swapSlots(from, to)` (which the
+ * capture-phase pointer listeners on the window that implement: a press on a filled slot →
+ * drag ghost follows the cursor → release on a target slot → `swapSlots(from, to)` (which the
  * host wires to `SimClient.swapSlots`, owner-gated). Slot hit-testing is done against each slot
  * box's laid-out `rect`. The drag ghost is drawn as a raw sprite through the `UISurface` from the
  * modal's OVERLAY custom node (see below). No new protocol / sim state — the swap is authoritative
@@ -36,7 +36,7 @@
  * empty states).
  */
 import { EDG } from "@engine/core";
-import { box, custom, label, panel } from "@engine/ui";
+import { box, clickSlopPx, custom, label, panel, pastSlop } from "@engine/ui";
 import type { ContainerNode, LabelNode, UINode, UISurface } from "@engine/ui";
 import { frameToAtlasId } from "@farm/sim-core/render-systems";
 import type { PlayerInventory, ItemSlotState } from "@farm/sim-core/snapshot";
@@ -137,7 +137,7 @@ function buildSlot(): SlotEls {
   return { root, glyph, caption, count, iconFrame: "", selected: false, inHotbar: false, filled: false };
 }
 
-/** Convert a mouse event to canvas-relative CSS-logical px (no devicePixelRatio multiply). */
+/** Convert a pointer event to canvas-relative CSS-logical px (no devicePixelRatio multiply). */
 function eventToCssPx(canvas: HTMLCanvasElement, e: MouseEvent): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
   return { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -183,7 +183,8 @@ export function createInventory(opts: InventoryOptions): Inventory {
   let dragY = 0;
   let pressX = 0;
   let pressY = 0;
-  const DRAG_THRESHOLD = 4;
+  /** The press's click slop (`clickSlopPx`): past it, a press on a slot is a drag. */
+  let pressSlop = 0;
 
   function getRoot(): ContainerNode | null {
     return open ? modal : null;
@@ -319,7 +320,7 @@ export function createInventory(opts: InventoryOptions): Inventory {
   // Window-capture pointer listeners (fire BEFORE the host's canvas-capture listeners). While
   // open, the inventory owns slot presses/drags + backdrop-close and blocks them from the host /
   // world. Idle presses inside the modal (but not on a slot) fall through so a11y/focus still work.
-  function onMouseDown(e: MouseEvent): void {
+  function onPointerDown(e: PointerEvent): void {
     if (!open || e.button !== 0) return;
     const { x, y } = eventToCssPx(canvas, e);
     // Click outside the modal closes it (mirrors the DOM backdrop-click-to-close).
@@ -335,23 +336,24 @@ export function createInventory(opts: InventoryOptions): Inventory {
     dragActive = false;
     pressX = x;
     pressY = y;
+    pressSlop = clickSlopPx(e.pointerType);
     dragX = x;
     dragY = y;
     e.stopImmediatePropagation();
   }
 
-  function onMouseMove(e: MouseEvent): void {
+  function onPointerMove(e: PointerEvent): void {
     if (dragFrom === null) return;
     const { x, y } = eventToCssPx(canvas, e);
     dragX = x;
     dragY = y;
-    if (!dragActive && (Math.abs(x - pressX) > DRAG_THRESHOLD || Math.abs(y - pressY) > DRAG_THRESHOLD)) {
+    if (!dragActive && pastSlop(x - pressX, y - pressY, pressSlop)) {
       dragActive = true;
     }
     if (dragActive) e.stopImmediatePropagation();
   }
 
-  function onMouseUp(e: MouseEvent): void {
+  function onPointerUp(e: PointerEvent): void {
     if (dragFrom === null) return;
     const from = dragFrom;
     const wasDragging = dragActive;
@@ -366,9 +368,16 @@ export function createInventory(opts: InventoryOptions): Inventory {
     if (isOwner()) swapSlots(from, to);
   }
 
-  window.addEventListener("mousedown", onMouseDown, { capture: true });
-  window.addEventListener("mousemove", onMouseMove, { capture: true });
-  window.addEventListener("mouseup", onMouseUp, { capture: true });
+  // Pointer events (brief 35), window capture: they run before the UI host's canvas listeners, which
+  // listen to pointer events too. A cancelled press (the browser took the pointer) drops the drag.
+  function onPointerCancel(): void {
+    dragFrom = null;
+    dragActive = false;
+  }
+  window.addEventListener("pointerdown", onPointerDown, { capture: true });
+  window.addEventListener("pointermove", onPointerMove, { capture: true });
+  window.addEventListener("pointerup", onPointerUp, { capture: true });
+  window.addEventListener("pointercancel", onPointerCancel, { capture: true });
 
   function setOpen(v: boolean): void {
     open = v;
@@ -379,9 +388,10 @@ export function createInventory(opts: InventoryOptions): Inventory {
   }
 
   function destroy(): void {
-    window.removeEventListener("mousedown", onMouseDown, { capture: true });
-    window.removeEventListener("mousemove", onMouseMove, { capture: true });
-    window.removeEventListener("mouseup", onMouseUp, { capture: true });
+    window.removeEventListener("pointerdown", onPointerDown, { capture: true });
+    window.removeEventListener("pointermove", onPointerMove, { capture: true });
+    window.removeEventListener("pointerup", onPointerUp, { capture: true });
+    window.removeEventListener("pointercancel", onPointerCancel, { capture: true });
   }
 
   return {

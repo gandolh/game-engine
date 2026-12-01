@@ -1,0 +1,219 @@
+{
+  "game": "mathquest",
+  "url": "http://127.0.0.1:4276/",
+  "checks": {
+    "jitter: map node": true,
+    "jitter: Atacă": false,
+    "jitter: keypad 3": false,
+    "oneframe: map node": true,
+    "oneframe: Atacă": true,
+    "oneframe: keypad 3": true,
+    "touch: map node": true,
+    "touch: Atacă": true,
+    "touch: keypad 3": true,
+    "touch hold: map node": true,
+    "touch hold: Atacă": true,
+    "touch hold: keypad 3": true,
+    "afterhud: keypad 3 right after Atacă": true
+  },
+  "median": {
+    "digit": {
+      "n": 10,
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 1.5,
+      "visibleFrame": 0,
+      "frameMs": 27.5
+    },
+    "node": {
+      "n": 10,
+      "postMs": 0.2,
+      "snapshotMs": 51.2,
+      "visibleMs": 55.45,
+      "visibleFrame": 1,
+      "frameMs": 26.25
+    }
+  },
+  "runs": [
+    {
+      "what": "digit",
+      "release": "pointerup",
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 1.5,
+      "visibleFrame": 0,
+      "frameMs": 26.7
+    },
+    {
+      "what": "digit",
+      "release": "pointerup",
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 3.5,
+      "visibleFrame": 0,
+      "frameMs": 31.7
+    },
+    {
+      "what": "digit",
+      "release": "pointerup",
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 1.5,
+      "visibleFrame": 0,
+      "frameMs": 24.2
+    },
+    {
+      "what": "digit",
+      "release": "pointerup",
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 1.6,
+      "visibleFrame": 0,
+      "frameMs": 28.5
+    },
+    {
+      "what": "digit",
+      "release": "pointerup",
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 1.5,
+      "visibleFrame": 0,
+      "frameMs": 28.3
+    },
+    {
+      "what": "digit",
+      "release": "pointerup",
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 1.7,
+      "visibleFrame": 0,
+      "frameMs": 30.9
+    },
+    {
+      "what": "digit",
+      "release": "pointerup",
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 1.5,
+      "visibleFrame": 0,
+      "frameMs": 26.7
+    },
+    {
+      "what": "digit",
+      "release": "pointerup",
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 1.6,
+      "visibleFrame": 0,
+      "frameMs": 32.9
+    },
+    {
+      "what": "digit",
+      "release": "pointerup",
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 1.2,
+      "visibleFrame": 0,
+      "frameMs": 24.8
+    },
+    {
+      "what": "digit",
+      "release": "pointerup",
+      "postMs": null,
+      "snapshotMs": null,
+      "visibleMs": 1.2,
+      "visibleFrame": 0,
+      "frameMs": 25.8
+    },
+    {
+      "what": "node",
+      "release": "pointerup",
+      "postMs": 0.2,
+      "snapshotMs": 51.5,
+      "visibleMs": 56.7,
+      "visibleFrame": 1,
+      "frameMs": 23.1
+    },
+    {
+      "what": "node",
+      "release": "pointerup",
+      "postMs": 0.2,
+      "snapshotMs": 52.1,
+      "visibleMs": 55.8,
+      "visibleFrame": 1,
+      "frameMs": 26
+    },
+    {
+      "what": "node",
+      "release": "pointerup",
+      "postMs": 0,
+      "snapshotMs": 47,
+      "visibleMs": 50.2,
+      "visibleFrame": 1,
+      "frameMs": 28.1
+    },
+    {
+      "what": "node",
+      "release": "pointerup",
+      "postMs": 0.2,
+      "snapshotMs": 51.4,
+      "visibleMs": 57.1,
+      "visibleFrame": 1,
+      "frameMs": 24.2
+    },
+    {
+      "what": "node",
+      "release": "pointerup",
+      "postMs": 0.1,
+      "snapshotMs": 51,
+      "visibleMs": 54.7,
+      "visibleFrame": 1,
+      "frameMs": 27
+    },
+    {
+      "what": "node",
+      "release": "pointerup",
+      "postMs": 0.4,
+      "snapshotMs": 50.4,
+      "visibleMs": 55.1,
+      "visibleFrame": 1,
+      "frameMs": 29.4
+    },
+    {
+      "what": "node",
+      "release": "pointerup",
+      "postMs": 0.3,
+      "snapshotMs": 52.8,
+      "visibleMs": 56.4,
+      "visibleFrame": 1,
+      "frameMs": 24.4
+    },
+    {
+      "what": "node",
+      "release": "pointerup",
+      "postMs": 0.1,
+      "snapshotMs": 52.2,
+      "visibleMs": 57.3,
+      "visibleFrame": 1,
+      "frameMs": 27.8
+    },
+    {
+      "what": "node",
+      "release": "pointerup",
+      "postMs": 0.2,
+      "snapshotMs": 50.6,
+      "visibleMs": 54.2,
+      "visibleFrame": 1,
+      "frameMs": 26.5
+    },
+    {
+      "what": "node",
+      "release": "pointerup",
+      "postMs": 0.2,
+      "snapshotMs": 47.4,
+      "visibleMs": 51.2,
+      "visibleFrame": 1,
+      "frameMs": 23.4
+    }
+  ]
+}

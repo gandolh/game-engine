@@ -188,15 +188,17 @@ export function bakeStaticLayer(
     waterDepth(ctx, w, h, region);
   };
   const chunked = tileChunksRequested() && supportsTileChunks(renderer) ? renderer : null;
-  client.onStaticLayer((msg) => {
+  // The client hands over the sprites already decoded from the message's tile grid (corpus brief 34), in the order
+  // the server built them.
+  client.onStaticLayer((layer) => {
     if (chunked !== null) {
       const t0 = performance.now();
-      const decor = buildTileChunkDecor(msg.sprites, seed);
+      const decor = buildTileChunkDecor(layer.sprites, seed);
       const decorMs = performance.now() - t0;
-      const pass = chunked.bakeTileChunks(msg.sprites, msg.worldWidthPx, msg.worldHeightPx, TILE, decor);
+      const pass = chunked.bakeTileChunks(layer.sprites, layer.worldWidthPx, layer.worldHeightPx, TILE, decor);
       tileChunkProfileNow = { stats: pass.stats, decorMs };
     } else {
-      renderer.bakeStaticLayer(msg.sprites, msg.worldWidthPx, msg.worldHeightPx, decorate);
+      renderer.bakeStaticLayer(layer.sprites, layer.worldWidthPx, layer.worldHeightPx, decorate);
     }
 
     renderer.bakeWaterPattern("tile/ocean", "terrain", TILE, 3);
@@ -206,7 +208,7 @@ export function bakeStaticLayer(
       renderer.setWaterDepthMask(maskData, WORLD_WIDTH, WORLD_HEIGHT, WORLD_WIDTH * TILE, WORLD_HEIGHT * TILE, TILE);
     }
 
-    ambient.init(msg.sprites, seed);
+    ambient.init(layer.sprites, seed);
     onBaked?.();
   });
 }

@@ -16,3 +16,5 @@ export type {
   SimRejectedMsg,
   SimFaultMsg,
 } from "./messages";
+export type { StaticLayerGrid, TileGridShape, TileLook } from "./static-layer-codec";
+export { encodeStaticLayer, decodeStaticLayer } from "./static-layer-codec";

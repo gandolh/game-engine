@@ -163,14 +163,15 @@ describe("createHotbar", () => {
 
   // --- Drag-to-rearrange (reinvention: drag-from-world hotbar, reuses swap-slots) ---
 
+  // Pointer events, as the hotbar listens to since brief 35 (a move has `button` -1).
   function down(x: number, y: number): void {
-    window.dispatchEvent(new MouseEvent("mousedown", { button: 0, clientX: x, clientY: y }));
+    window.dispatchEvent(new PointerEvent("pointerdown", { button: 0, buttons: 1, clientX: x, clientY: y }));
   }
   function move(x: number, y: number): void {
-    window.dispatchEvent(new MouseEvent("mousemove", { button: 0, clientX: x, clientY: y }));
+    window.dispatchEvent(new PointerEvent("pointermove", { button: -1, buttons: 1, clientX: x, clientY: y }));
   }
   function up(x: number, y: number): void {
-    window.dispatchEvent(new MouseEvent("mouseup", { button: 0, clientX: x, clientY: y }));
+    window.dispatchEvent(new PointerEvent("pointerup", { button: 0, buttons: 0, clientX: x, clientY: y }));
   }
 
   async function centres(hotbar: Hotbar): Promise<Array<{ x: number; y: number }>> {
@@ -187,12 +188,12 @@ describe("createHotbar", () => {
     hotbar.refresh(makeHotbar([makeSlot({ glyph: "H" }), makeSlot({ glyph: "S" })], 0));
     const c = await centres(hotbar);
     down(c[0]!.x, c[0]!.y);
-    move(c[0]!.x + 20, c[0]!.y); // past DRAG_THRESHOLD → drag active
+    move(c[0]!.x + 20, c[0]!.y); // past the click slop → drag active
     up(c[1]!.x, c[1]!.y);
     expect(swaps).toEqual([[0, 1]]);
   });
 
-  it("a plain click (no movement past threshold) does NOT swap", async () => {
+  it("a plain click (no movement past the slop) does NOT swap", async () => {
     const hotbar = createHotbarT();
     hotbar.refresh(makeHotbar([makeSlot({ glyph: "H" }), makeSlot({ glyph: "S" })], 0));
     const c = await centres(hotbar);

@@ -20,6 +20,7 @@ import { SEABED_LIFE, SEABED_LIFE_ALPHA } from "./seabed-life";
 import { computeInteriorDecor, INTERIOR_DECOR_ALPHA } from "./interior-decor";
 import { frameToAtlasId } from "./frames";
 import { TILE } from "@engine/core/render";
+import { encodeStaticLayer, type StaticLayerGrid } from "../protocol/static-layer-codec";
 
 const SEASON_GRASS: Record<Season, string> = {
   spring: "tile/grass-spring",
@@ -229,4 +230,18 @@ export function buildStaticLayerSprites(world: World<GameEntity>, season: Season
     });
   }
   return out;
+}
+
+/**
+ * The static layer as the `static-layer` message carries it (corpus brief 34): the sprites above, packed onto the
+ * world's tile grid. `decodeStaticLayer` gives back {@link buildStaticLayerSprites}'s list.
+ */
+export function buildStaticLayerGrid(world: World<GameEntity>, season: Season = "spring"): StaticLayerGrid {
+  return encodeStaticLayer(buildStaticLayerSprites(world, season), {
+    originX: 0,
+    originY: 0,
+    tileSize: TILE,
+    tilesX: WORLD_WIDTH,
+    tilesY: WORLD_HEIGHT,
+  });
 }

@@ -6,6 +6,7 @@ import type { UINode } from "../widget/node";
 import { createInputDispatcher } from "./dispatcher";
 import type { DragEvent } from "./dispatcher";
 import { hitTest } from "./hit-test";
+import { CLICK_SLOP_PX, TOUCH_SLOP_PX, clickSlopPx, pastSlop } from "./pointer";
 
 beforeEach(() => resetNodeIds());
 
@@ -375,5 +376,80 @@ describe("checkbox input — click + keyboard toggle", () => {
     d.pointerUp(x, y);
     expect(c.checked).toBe(false);
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// Brief 35: the owner's report — "a click shows (the button goes down) but does nothing". With no slop, a press that
+// wandered by a single pixel before its release counted as a drag, and a drag never activates.
+describe("click slop — a press that wanders a little is still a click", () => {
+  it("a press, a 2 px move and a release on a button activates it", () => {
+    const onActivate = vi.fn();
+    const btn = button("Atacă", { onActivate });
+    const root = panel({}, [btn]);
+    computeLayout(root, 0, 0, DEFAULT_THEME);
+    const d = createInputDispatcher(() => root);
+    const [x, y] = center(btn);
+
+    d.pointerDown(x, y);
+    d.pointerMove(x + 2, y + 1);
+    d.pointerUp(x + 2, y + 1);
+    expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it("a press that moves past the slop is a drag: it activates nothing", () => {
+    const onActivate = vi.fn();
+    const btn = button("Atacă", { onActivate, layout: { width: 200, height: 60 } });
+    const root = panel({}, [btn]);
+    computeLayout(root, 0, 0, DEFAULT_THEME);
+    const d = createInputDispatcher(() => root);
+    const [x, y] = center(btn);
+
+    d.pointerDown(x, y);
+    d.pointerMove(x + CLICK_SLOP_PX + 3, y);
+    d.pointerUp(x + CLICK_SLOP_PX + 3, y);
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it("a touch press gets the wider slop, per press", () => {
+    const onActivate = vi.fn();
+    const btn = button("3", { onActivate, layout: { width: 200, height: 60 } });
+    const root = panel({}, [btn]);
+    computeLayout(root, 0, 0, DEFAULT_THEME);
+    const d = createInputDispatcher(() => root);
+    const [x, y] = center(btn);
+    const wobble = CLICK_SLOP_PX + 3; // past a mouse's slop, inside a finger's
+
+    d.pointerDown(x, y, "primary", clickSlopPx("touch"));
+    d.pointerMove(x + wobble, y);
+    d.pointerUp(x + wobble, y);
+    expect(onActivate).toHaveBeenCalledTimes(1);
+
+    d.pointerDown(x, y, "primary", clickSlopPx("mouse"));
+    d.pointerMove(x + wobble, y);
+    d.pointerUp(x + wobble, y);
+    expect(onActivate).toHaveBeenCalledTimes(1); // the mouse press was a drag
+  });
+
+  it("the slop never coarsens a slider: it follows the pointer from the first pixel", () => {
+    const s = slider({ min: 0, max: 100, value: 0, layout: { width: 100 } });
+    const root = panel({ padding: 0 }, [s]);
+    computeLayout(root, 0, 0, DEFAULT_THEME);
+    const d = createInputDispatcher(() => root);
+    const y = s.rect.y + 2;
+
+    d.pointerDown(50, y);
+    d.pointerMove(52, y);
+    expect(s.value).toBe(52);
+    d.pointerUp(52, y);
+  });
+
+  it("clickSlopPx and pastSlop: a finger gets more room, distance is straight-line", () => {
+    expect(clickSlopPx("mouse")).toBe(CLICK_SLOP_PX);
+    expect(clickSlopPx("pen")).toBe(CLICK_SLOP_PX);
+    expect(clickSlopPx("")).toBe(CLICK_SLOP_PX);
+    expect(clickSlopPx("touch")).toBe(TOUCH_SLOP_PX);
+    expect(TOUCH_SLOP_PX).toBeGreaterThan(CLICK_SLOP_PX);
+    expect(pastSlop(3, 4, 5)).toBe(false); // exactly 5 away: still a click
+    expect(pastSlop(4, 4, 5)).toBe(true);
   });
 });

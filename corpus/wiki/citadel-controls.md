@@ -1,6 +1,6 @@
 ---
 summary: Citadel's mouse and keyboard bindings and the precedence between them — the three ways out of a build tool (Cancel, Escape, a still right-click), what one Escape press closes, right-click vs right-drag, and why Space pauses even with a widget focused.
-updated: 2026-10-28
+updated: 2026-12-01
 ---
 
 # Citadel — controls
@@ -17,10 +17,15 @@ world handlers. The panels themselves are described in
   tool it inspects the building under the cursor, else follows the villager there, else closes the
   inspect panel or releases the follow.
 - **Right-drag** pans the camera and keeps the current tool. The browser menu is suppressed.
-- **A still right-click** leaves the build tool. "Still" means the pointer never got more than
-  4 CSS px from the press (`STILL_RIGHT_CLICK_SLOP_PX`), so a pan that wanders back to its start is
-  still a pan. A right release never commits a road or wall run; only the left release does.
+- **A still right-click** leaves the build tool. "Still" means the pointer never got past the click
+  slop from the press (5 CSS px, 10 for a finger: `clickSlopPx` in `@engine/ui`), so a pan that wanders
+  back to its start is still a pan; the pan itself starts only past the slop, so a still click never
+  nudges the camera. A right release never commits a road or wall run; only the left release does.
 - **Wheel** zooms toward the cursor.
+- The canvas listens to pointer events (brief 35, 2026-12-01), so a finger works like the left button.
+  The world acts on the release itself, not on a later `click`. A placement shows on the release's
+  frame as a see-through stamp of the building until the sim's snapshot brings it
+  ([pending-placements.ts](../../games/citadel/client/src/main/pending-placements.ts)).
 
 ## Leaving a build tool
 

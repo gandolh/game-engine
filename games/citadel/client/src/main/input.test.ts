@@ -19,6 +19,7 @@ import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from "vite
 import { createInputDispatcher, button, panel, computeLayout } from "@engine/ui";
 import type { InputDispatcher, A11yMirror, ConsumeResult, ButtonNode } from "@engine/ui";
 import { createStatusPanel } from "./status-panel";
+import { pendingPlacements } from "./pending-placements";
 import type { PanelPrefs } from "@engine/ui";
 import type { PanelId } from "./hud-panels";
 
@@ -98,9 +99,13 @@ const refs = vi.hoisted(() => ({
 const fakes = vi.hoisted(() => {
   const placement = {
     mode: "none" as string,
+    selectedType: "house",
     isDraggingRoad: false,
     lastRouteBlocked: false,
     roadTiles: [] as Array<{ x: number; y: number }>,
+    // A valid 2×2 ghost under the cursor wherever it is (brief 35's placements).
+    ghost: vi.fn(() => (placement.mode === "place" ? { tileX: 5, tileY: 6, w: 2, h: 2, valid: true } : null)),
+    cursorTile: vi.fn(() => ({ tx: 5, ty: 6 })),
     updateCursor: vi.fn(),
     startRoadDrag: vi.fn(() => {
       placement.isDraggingRoad = true;
@@ -197,6 +202,7 @@ vi.mock("./hud-wiring", () => ({ toasts: { push: vi.fn() } }));
 vi.mock("./sim-client", () => ({
   currentBuildings: [],
   currentVillagers: [],
+  localPlayerId: 0,
   client: { sendCommand: fakes.sendCommand },
   togglePause: fakes.togglePause,
   setSpeedAndResume: fakes.setSpeedAndResume,
@@ -274,6 +280,29 @@ function dispatchKeydown(key: string, shiftKey = false): KeyboardEvent {
   return evt;
 }
 
+/** `PointerEvent.buttons` bit for a `PointerEvent.button`. */
+const BIT: Record<number, number> = { 0: 1, 1: 4, 2: 2 };
+
+/**
+ * A mouse pointer event as a browser sends it (brief 35: the games listen to pointer events, not
+ * mouse events). A press carries its button in `button` and `buttons`; a release has none left
+ * down; a plain move has `button` -1 and whatever is still `held` in `buttons`.
+ */
+function pointer(type: string, x: number, y: number, button = 0, held = 0): PointerEvent {
+  const isMove = type === "pointermove";
+  const buttons = type === "pointerdown" ? (BIT[button] ?? 0) : type === "pointerup" ? 0 : held;
+  return new PointerEvent(type, {
+    clientX: x,
+    clientY: y,
+    button: isMove ? -1 : button,
+    buttons,
+    pointerId: 1,
+    pointerType: "mouse",
+    bubbles: true,
+    cancelable: true,
+  });
+}
+
 describe("input.ts keydown chain — siege/status dispatcher forwarding", () => {
   let prefs: PanelPrefs<PanelId> & { toggleCalls: PanelId[] };
   let panel: ReturnType<typeof createStatusPanel>;
@@ -336,10 +365,6 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
     return { ...stubDispatcher(), pointerDown: (): ConsumeResult => ({ consumed: true }) };
   }
 
-  function mouse(type: string, x: number, y: number): MouseEvent {
-    return new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true });
-  }
-
   beforeEach(async () => {
     const dom = await import("./dom");
     canvas = dom.canvas;
@@ -361,7 +386,7 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
   afterEach(() => {
     refs.uiDispatcher = undefined;
     // Leave no gesture in flight for the next test — a wedged flag is precisely the bug.
-    window.dispatchEvent(mouse("mouseup", 900, 700));
+    window.dispatchEvent(pointer("pointerup", 900, 700));
   });
 
   function probeWorldMove(): () => void {
@@ -370,93 +395,102 @@ describe("input.ts pointer ownership survives a release outside the canvas (audi
     const onMove = (): void => {
       worldSawMove = true;
     };
-    canvas.addEventListener("mousemove", onMove);
+    canvas.addEventListener("pointermove", onMove);
     return () => {
-      canvas.removeEventListener("mousemove", onMove);
+      canvas.removeEventListener("pointermove", onMove);
     };
   }
 
   it("a UI-consumed press blocks world moves WHILE the gesture is live", () => {
     const undo = probeWorldMove();
-    canvas.dispatchEvent(mouse("mousedown", 10, 10));
-    canvas.dispatchEvent(mouse("mousemove", 20, 20));
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
+    canvas.dispatchEvent(pointer("pointermove", 20, 20));
     expect(worldSawMove).toBe(false); // intended during a real UI drag
     undo();
   });
 
   it("releasing on the WINDOW ends the gesture and unblocks the world", () => {
     const undo = probeWorldMove();
-    canvas.dispatchEvent(mouse("mousedown", 10, 10));
-    canvas.dispatchEvent(mouse("mousemove", 20, 20));
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
+    canvas.dispatchEvent(pointer("pointermove", 20, 20));
     expect(worldSawMove).toBe(false);
 
-    // Dragged onto the browser chrome and let go there — no mouseup reaches the canvas.
-    window.dispatchEvent(mouse("mouseup", 900, 700));
+    // Dragged onto the browser chrome and let go there, with no pointer capture — the canvas never sees it.
+    window.dispatchEvent(pointer("pointerup", 900, 700));
 
     worldSawMove = false;
-    canvas.dispatchEvent(mouse("mousemove", 30, 30));
+    canvas.dispatchEvent(pointer("pointermove", 30, 30));
     expect(worldSawMove).toBe(true); // was `false` before the fix — the wedge
     undo();
   });
 
   it("a window blur mid-drag also ends the gesture", () => {
     const undo = probeWorldMove();
-    canvas.dispatchEvent(mouse("mousedown", 10, 10));
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
 
     window.dispatchEvent(new Event("blur"));
 
     worldSawMove = false;
-    canvas.dispatchEvent(mouse("mousemove", 30, 30));
+    canvas.dispatchEvent(pointer("pointermove", 30, 30));
     expect(worldSawMove).toBe(true);
     undo();
   });
 
   it("the next world CLICK is not eaten after an outside release", () => {
-    let worldSawClick = false;
-    const onClick = (): void => {
-      worldSawClick = true;
+    // The world acts on the release (brief 35); a bubble-phase listener sees what the world sees.
+    let worldSawRelease = false;
+    const onUp = (): void => {
+      worldSawRelease = true;
     };
-    canvas.addEventListener("click", onClick);
+    canvas.addEventListener("pointerup", onUp);
 
-    canvas.dispatchEvent(mouse("mousedown", 10, 10));
-    window.dispatchEvent(mouse("mouseup", 900, 700));
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
+    window.dispatchEvent(pointer("pointerup", 900, 700));
 
-    // No `click` reaches the canvas for that gesture, so ownership must not be left armed to
-    // swallow the player's NEXT real click.
+    // That gesture ended off the canvas, so ownership must not be left armed to swallow the
+    // player's NEXT real click.
     refs.uiDispatcher = stubDispatcher();
-    canvas.dispatchEvent(mouse("mousedown", 400, 400));
-    canvas.dispatchEvent(mouse("mouseup", 400, 400));
-    canvas.dispatchEvent(mouse("click", 400, 400));
-    expect(worldSawClick).toBe(true);
-    canvas.removeEventListener("click", onClick);
+    canvas.dispatchEvent(pointer("pointerdown", 400, 400));
+    canvas.dispatchEvent(pointer("pointerup", 400, 400));
+    expect(worldSawRelease).toBe(true);
+    canvas.removeEventListener("pointerup", onUp);
   });
 
   it("THE NORMAL PATH IS UNCHANGED: press + release both inside the canvas stay UI-owned", () => {
-    let worldSawClick = false;
-    const onClick = (): void => {
-      worldSawClick = true;
+    let worldSawRelease = false;
+    const onUp = (): void => {
+      worldSawRelease = true;
     };
-    canvas.addEventListener("click", onClick);
+    canvas.addEventListener("pointerup", onUp);
 
-    canvas.dispatchEvent(mouse("mousedown", 10, 10));
-    canvas.dispatchEvent(mouse("mouseup", 10, 10));
-    canvas.dispatchEvent(mouse("click", 10, 10));
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
+    canvas.dispatchEvent(pointer("pointerup", 10, 10));
 
-    // The window listener must not have pre-empted the canvas one and cleared `uiGestureWasUI`
-    // before the click handler read it — that handoff is the ordering risk in this fix.
-    expect(worldSawClick).toBe(false);
-    canvas.removeEventListener("click", onClick);
+    // The UI-owned release never reaches the world.
+    expect(worldSawRelease).toBe(false);
+    canvas.removeEventListener("pointerup", onUp);
+  });
+
+  it("a pointercancel ends a UI-owned gesture, and the world sees moves again", () => {
+    const undo = probeWorldMove();
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
+    canvas.dispatchEvent(pointer("pointercancel", 10, 10));
+
+    worldSawMove = false;
+    canvas.dispatchEvent(pointer("pointermove", 30, 30));
+    expect(worldSawMove).toBe(true);
+    undo();
   });
 
   it("a WORLD-owned press released outside the canvas leaves the world alone", () => {
     refs.uiDispatcher = stubDispatcher(); // nothing consumes the press
     const undo = probeWorldMove();
 
-    canvas.dispatchEvent(mouse("mousedown", 500, 500));
-    window.dispatchEvent(mouse("mouseup", 900, 700));
+    canvas.dispatchEvent(pointer("pointerdown", 500, 500));
+    window.dispatchEvent(pointer("pointerup", 900, 700));
 
     worldSawMove = false;
-    canvas.dispatchEvent(mouse("mousemove", 30, 30));
+    canvas.dispatchEvent(pointer("pointermove", 30, 30));
     expect(worldSawMove).toBe(true);
     undo();
   });
@@ -474,10 +508,6 @@ describe("input.ts pointer gestures that end off-canvas — the four acceptance 
   let canvas: HTMLCanvasElement;
   let btn: ButtonNode;
   let activations: number;
-
-  function mouse(type: string, x: number, y: number): MouseEvent {
-    return new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true });
-  }
 
   beforeEach(async () => {
     const dom = await import("./dom");
@@ -508,27 +538,27 @@ describe("input.ts pointer gestures that end off-canvas — the four acceptance 
   afterEach(() => {
     refs.uiDispatcher = undefined;
     // Leave no gesture in flight for the next test — a wedged flag is precisely the bug.
-    window.dispatchEvent(mouse("mouseup", 900, 700));
+    window.dispatchEvent(pointer("pointerup", 900, 700));
   });
 
   it("press-and-release INSIDE the canvas on the same widget activates it (click fires)", () => {
-    canvas.dispatchEvent(mouse("mousedown", 10, 10));
-    canvas.dispatchEvent(mouse("mouseup", 10, 10));
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
+    canvas.dispatchEvent(pointer("pointerup", 10, 10));
 
     expect(activations).toBe(1);
     expect(btn.state).toBe("hover"); // released while still over it — never "active"
   });
 
   it("press-and-release OUTSIDE the canvas: no click, and nothing left rendering as pressed", () => {
-    canvas.dispatchEvent(mouse("mousedown", 10, 10));
-    window.dispatchEvent(mouse("mouseup", 900, 700));
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
+    window.dispatchEvent(pointer("pointerup", 900, 700));
 
     expect(activations).toBe(0);
     expect(btn.state).toBe("normal");
   });
 
   it("alt-tab mid-press (window blur): no click, and nothing left rendering as pressed", () => {
-    canvas.dispatchEvent(mouse("mousedown", 10, 10));
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
     window.dispatchEvent(new Event("blur"));
 
     expect(activations).toBe(0);
@@ -536,16 +566,16 @@ describe("input.ts pointer gestures that end off-canvas — the four acceptance 
   });
 
   it("drag-out-then-back-in: pointer leaves the canvas mid-press without releasing, returns, and a release over the original widget still activates it", () => {
-    canvas.dispatchEvent(mouse("mousedown", 10, 10));
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
     // The pointer leaves the canvas element entirely — with no capture set, a real browser simply
     // stops delivering mousemove to the canvas; nothing here should cancel the gesture (only an
     // outside mouseup or a blur does that). Dispatched on `window` (not a descendant of canvas) so
     // it never reaches the canvas's own capture-phase listener, mirroring that.
-    window.dispatchEvent(mouse("mousemove", 900, 700));
+    window.dispatchEvent(pointer("pointermove", 900, 700));
 
     // The pointer comes back over the canvas and over the SAME widget, then releases there.
-    canvas.dispatchEvent(mouse("mousemove", 10, 10));
-    canvas.dispatchEvent(mouse("mouseup", 10, 10));
+    canvas.dispatchEvent(pointer("pointermove", 10, 10));
+    canvas.dispatchEvent(pointer("pointerup", 10, 10));
 
     expect(activations).toBe(1);
     expect(btn.state).toBe("hover");
@@ -561,10 +591,6 @@ describe("input.ts pointer gestures that end off-canvas — the four acceptance 
 describe("input.ts — Escape and a still right-click leave the placement tool", () => {
   let canvas: HTMLCanvasElement;
   const TOOLS = ["place", "road", "wall", "demolish", "upgrade"] as const;
-
-  function mouse(type: string, x: number, y: number, button = 0): MouseEvent {
-    return new MouseEvent(type, { clientX: x, clientY: y, button, bubbles: true, cancelable: true });
-  }
 
   beforeEach(async () => {
     const dom = await import("./dom");
@@ -593,7 +619,7 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
     refs.inspectOpen = false;
     refs.newGameOpen = false;
     fakes.placement.mode = "none";
-    canvas.dispatchEvent(new MouseEvent("mouseleave")); // drop any right press left in flight
+    canvas.dispatchEvent(new PointerEvent("pointerleave")); // drop any right press left in flight
   });
 
   it.each(TOOLS)("Escape in %s mode returns to none through setTool('none')", (tool) => {
@@ -605,7 +631,7 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
 
   it("Escape mid road drag drops the run: nothing is placed, then or on the release", () => {
     fakes.placement.mode = "road";
-    canvas.dispatchEvent(mouse("mousedown", 100, 100)); // starts the drag
+    canvas.dispatchEvent(pointer("pointerdown", 100, 100)); // starts the drag
     expect(fakes.placement.isDraggingRoad).toBe(true);
 
     dispatchKeydown("Escape");
@@ -613,26 +639,25 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
     expect(fakes.placement.isDraggingRoad).toBe(false);
     expect(fakes.placement.mode).toBe("none");
 
-    canvas.dispatchEvent(mouse("mouseup", 140, 100));
-    canvas.dispatchEvent(mouse("click", 140, 100));
+    canvas.dispatchEvent(pointer("pointerup", 140, 100));
     expect(fakes.sendCommand).not.toHaveBeenCalled();
-    // The cancelled press's click lands in "none" mode; it must not inspect what is under it.
+    // The cancelled press's release lands in "none" mode; it must not inspect what is under it.
     expect(fakes.openInspectAtTile).not.toHaveBeenCalled();
   });
 
   it.each(TOOLS)("a still right-click in %s mode returns to none", (tool) => {
     fakes.placement.mode = tool;
-    canvas.dispatchEvent(mouse("mousedown", 200, 200, 2));
-    canvas.dispatchEvent(mouse("mouseup", 202, 201, 2)); // within the slop
+    canvas.dispatchEvent(pointer("pointerdown", 200, 200, 2));
+    canvas.dispatchEvent(pointer("pointerup", 202, 201, 2)); // within the slop
     expect(fakes.setTool).toHaveBeenCalledWith("none");
     expect(fakes.placement.mode).toBe("none");
   });
 
   it("a right-DRAG still pans and keeps the tool", () => {
     fakes.placement.mode = "road";
-    canvas.dispatchEvent(mouse("mousedown", 200, 200, 2));
-    canvas.dispatchEvent(mouse("mousemove", 260, 230, 2));
-    canvas.dispatchEvent(mouse("mouseup", 260, 230, 2));
+    canvas.dispatchEvent(pointer("pointerdown", 200, 200, 2));
+    canvas.dispatchEvent(pointer("pointermove", 260, 230, 2, BIT[2]));
+    canvas.dispatchEvent(pointer("pointerup", 260, 230, 2));
     expect(fakes.camera.setCenter).toHaveBeenCalled(); // it panned
     expect(fakes.setTool).not.toHaveBeenCalled();
     expect(fakes.placement.mode).toBe("road");
@@ -640,22 +665,45 @@ describe("input.ts — Escape and a still right-click leave the placement tool",
 
   it("a right-drag that wanders back to its start is still a pan, not a click", () => {
     fakes.placement.mode = "demolish";
-    canvas.dispatchEvent(mouse("mousedown", 200, 200, 2));
-    canvas.dispatchEvent(mouse("mousemove", 240, 200, 2));
-    canvas.dispatchEvent(mouse("mousemove", 201, 200, 2));
-    canvas.dispatchEvent(mouse("mouseup", 201, 200, 2));
+    canvas.dispatchEvent(pointer("pointerdown", 200, 200, 2));
+    canvas.dispatchEvent(pointer("pointermove", 240, 200, 2, BIT[2]));
+    canvas.dispatchEvent(pointer("pointermove", 201, 200, 2, BIT[2]));
+    canvas.dispatchEvent(pointer("pointerup", 201, 200, 2));
     expect(fakes.placement.mode).toBe("demolish");
   });
 
   it("a right release mid left road drag never commits the run", () => {
     fakes.placement.mode = "road";
-    canvas.dispatchEvent(mouse("mousedown", 100, 100)); // left: drag starts
-    canvas.dispatchEvent(mouse("mousedown", 150, 100, 2));
-    canvas.dispatchEvent(mouse("mousemove", 220, 100, 2)); // right-drag pans
-    canvas.dispatchEvent(mouse("mouseup", 220, 100, 2));
+    canvas.dispatchEvent(pointer("pointerdown", 100, 100)); // left: drag starts
+    // A second button mid-gesture is a pointermove with `button` set (pointer events send one
+    // pointerdown per gesture): the right goes down, drags, and comes up while the left holds.
+    canvas.dispatchEvent(
+      new PointerEvent("pointermove", {
+        clientX: 150,
+        clientY: 100,
+        button: 2,
+        buttons: 3,
+        pointerId: 1,
+        pointerType: "mouse",
+        bubbles: true,
+      }),
+    );
+    canvas.dispatchEvent(pointer("pointermove", 220, 100, 0, 3)); // right-drag pans
+    canvas.dispatchEvent(
+      new PointerEvent("pointermove", {
+        clientX: 220,
+        clientY: 100,
+        button: 2,
+        buttons: 1,
+        pointerId: 1,
+        pointerType: "mouse",
+        bubbles: true,
+      }),
+    );
+    expect(fakes.camera.setCenter).toHaveBeenCalled(); // it panned
     expect(fakes.sendCommand).not.toHaveBeenCalled();
     expect(fakes.placement.isDraggingRoad).toBe(true); // the left drag is still live
-    canvas.dispatchEvent(mouse("mouseup", 220, 100)); // the left release commits it, as before
+    canvas.dispatchEvent(pointer("pointerup", 220, 100)); // the left release commits it, as before
     expect(fakes.sendCommand).toHaveBeenCalledWith(expect.objectContaining({ type: "placeRoad" }));
   });
 
@@ -702,10 +750,6 @@ describe("input.ts — speed keys and Space whichever root holds focus", () => {
   let canvas: HTMLCanvasElement;
   let mount: HTMLElement;
   let activations: number;
-
-  function mouse(type: string, x: number, y: number): MouseEvent {
-    return new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true });
-  }
   function keyOn(target: EventTarget, key: string): KeyboardEvent {
     const evt = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
     target.dispatchEvent(evt);
@@ -751,7 +795,7 @@ describe("input.ts — speed keys and Space whichever root holds focus", () => {
     mount.replaceChildren();
     mount.remove();
     document.body.replaceChildren();
-    window.dispatchEvent(mouse("mouseup", 900, 700));
+    window.dispatchEvent(pointer("pointerup", 900, 700));
   });
 
   it("dispatcher path, bar focused by Tab: 1, 2 and 4 change the speed", () => {
@@ -765,8 +809,8 @@ describe("input.ts — speed keys and Space whichever root holds focus", () => {
   });
 
   it("dispatcher path, bar focused by a click: 2 changes the speed", () => {
-    canvas.dispatchEvent(mouse("mousedown", 10, 10));
-    canvas.dispatchEvent(mouse("mouseup", 10, 10));
+    canvas.dispatchEvent(pointer("pointerdown", 10, 10));
+    canvas.dispatchEvent(pointer("pointerup", 10, 10));
     expect(refs.buildBarDispatcher?.focused()).not.toBeNull();
     const evt = dispatchKeydown("2");
     expect(fakes.setSpeedAndResume).toHaveBeenCalledWith(2);
@@ -822,5 +866,151 @@ describe("input.ts — speed keys and Space whichever root holds focus", () => {
     dispatchKeydown(" ");
     expect(fakes.setSpeedAndResume).not.toHaveBeenCalled();
     expect(fakes.togglePause).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Brief 35 — "a click shows but doesn't act, and lags" (the owner, 2026-11-29). The Playwright loop in
+ * corpus/verify/2026-12-01-click-acts-at-once/ found it on the built game: a press, a 2 px move and a
+ * release on a build-bar button pressed the button and did nothing (the dispatcher took any movement for
+ * a drag), so the next world click placed nothing either; and a placement showed nothing until the sim's
+ * tick, then eased in from nothing. These are the loop's gestures, kept as the regression: a REAL
+ * build-bar dispatcher, the world on the release, and the stamp that shows before the sim answers.
+ */
+describe("input.ts — a click on the canvas acts, and acts at once (brief 35)", () => {
+  let canvas: HTMLCanvasElement;
+  let house: ButtonNode;
+  /** The House button's centre, in the bar laid out at (0, 500). */
+  const HX = 50;
+  const HY = 520;
+
+  beforeEach(async () => {
+    const dom = await import("./dom");
+    canvas = dom.canvas;
+    canvas.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 800,
+      height: 600,
+      right: 800,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON() {},
+    });
+    refs.inputReady = true;
+    fakes.placement.mode = "none";
+    pendingPlacements.clear();
+    vi.clearAllMocks();
+    house = button("House", {
+      layout: { width: 100, height: 40 },
+      onActivate: () => {
+        fakes.placement.mode = "place"; // what build-controls' selectBuild does to the mode
+      },
+    });
+    const bar = panel({ width: 120, height: 50 }, [house]);
+    computeLayout(bar, 0, 500);
+    refs.buildBarDispatcher = createInputDispatcher(() => bar);
+  });
+
+  afterEach(() => {
+    refs.buildBarDispatcher = undefined;
+    refs.inputReady = false;
+    fakes.placement.mode = "none";
+    pendingPlacements.clear();
+    window.dispatchEvent(pointer("pointerup", 900, 700));
+  });
+
+  function click(x: number, y: number, button = 0): void {
+    canvas.dispatchEvent(pointer("pointerdown", x, y, button));
+    canvas.dispatchEvent(pointer("pointerup", x, y, button));
+  }
+  const placements = (): unknown[] =>
+    fakes.sendCommand.mock.calls.filter(([c]) => (c as { type: string }).type === "placeBuilding");
+
+  it("jitter: a press, a 2 px move and a release on a build-bar button picks the tool", () => {
+    canvas.dispatchEvent(pointer("pointerdown", HX, HY));
+    canvas.dispatchEvent(pointer("pointermove", HX + 2, HY + 1, 0, BIT[0]));
+    canvas.dispatchEvent(pointer("pointerup", HX + 2, HY + 1));
+    expect(fakes.placement.mode).toBe("place");
+
+    click(400, 300);
+    expect(placements()).toHaveLength(1);
+  });
+
+  it("jitter: a press, a 2 px move and a release on the world places", () => {
+    click(HX, HY);
+    canvas.dispatchEvent(pointer("pointerdown", 400, 300));
+    canvas.dispatchEvent(pointer("pointermove", 402, 301, 0, BIT[0]));
+    canvas.dispatchEvent(pointer("pointerup", 402, 301));
+    expect(placements()).toHaveLength(1);
+  });
+
+  it("the command goes on the release, and the placement shows on its frame: a stamp before the sim answers", () => {
+    click(HX, HY);
+    canvas.dispatchEvent(pointer("pointerdown", 400, 300));
+    expect(placements()).toHaveLength(0); // nothing on the press
+    canvas.dispatchEvent(pointer("pointerup", 400, 300));
+    // Both happened inside the release's own handler: the next frame draws the stamp.
+    expect(fakes.sendCommand).toHaveBeenCalledWith({
+      type: "placeBuilding",
+      payload: { buildingType: "house", x: 5, y: 6 },
+    });
+    expect(pendingPlacements.current.map((p) => [p.type, p.x, p.y])).toEqual([["house", 5, 6]]);
+  });
+
+  it("afterhud: a world click right after a HUD click places", () => {
+    click(HX, HY);
+    click(400, 300);
+    expect(placements()).toHaveLength(1);
+  });
+
+  it("afterhud: a world click right after a right-click on the HUD places", () => {
+    click(HX, HY);
+    click(HX, HY, 2);
+    expect(fakes.placement.mode).toBe("place"); // a right-click on the bar is the bar's, not a still world right-click
+    click(400, 300);
+    expect(placements()).toHaveLength(1);
+  });
+
+  it("touch: a finger's press may wobble past a mouse's slop and still pick the tool", () => {
+    const touch = (type: string, x: number, y: number): PointerEvent =>
+      new PointerEvent(type, {
+        clientX: x,
+        clientY: y,
+        button: type === "pointermove" ? -1 : 0,
+        buttons: type === "pointerup" ? 0 : 1,
+        pointerId: 2,
+        pointerType: "touch",
+        bubbles: true,
+        cancelable: true,
+      });
+    canvas.dispatchEvent(touch("pointerdown", HX, HY));
+    canvas.dispatchEvent(touch("pointermove", HX + 8, HY));
+    canvas.dispatchEvent(touch("pointerup", HX + 8, HY));
+    expect(fakes.placement.mode).toBe("place");
+  });
+
+  it("a mouse press dragged well past the slop on a HUD button is a drag: no tool", () => {
+    canvas.dispatchEvent(pointer("pointerdown", HX, HY));
+    canvas.dispatchEvent(pointer("pointermove", HX + 30, HY, 0, BIT[0]));
+    canvas.dispatchEvent(pointer("pointerup", HX + 30, HY));
+    expect(fakes.placement.mode).toBe("none");
+  });
+
+  it("a world press released off the canvas (a captured pointer) places nothing", () => {
+    click(HX, HY);
+    canvas.dispatchEvent(pointer("pointerdown", 400, 300));
+    canvas.dispatchEvent(pointer("pointerup", 900, 300)); // the capture brings it back to the canvas
+    expect(placements()).toHaveLength(0);
+  });
+
+  it("a still right press does not move the camera; one past the slop pans", () => {
+    canvas.dispatchEvent(pointer("pointerdown", 300, 300, 2));
+    canvas.dispatchEvent(pointer("pointermove", 302, 301, 0, BIT[2]));
+    expect(fakes.camera.setCenter).not.toHaveBeenCalled();
+    canvas.dispatchEvent(pointer("pointermove", 340, 300, 0, BIT[2]));
+    expect(fakes.camera.setCenter).toHaveBeenCalled();
+    canvas.dispatchEvent(pointer("pointerup", 340, 300, 2));
   });
 });

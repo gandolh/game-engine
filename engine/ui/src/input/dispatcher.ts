@@ -2,6 +2,7 @@ import type { UINode } from "../widget/node";
 import type { FocusableNode } from "./focus";
 import { focusables, isFocusable } from "./focus";
 import { hitTest } from "./hit-test";
+import { CLICK_SLOP_PX, pastSlop } from "./pointer";
 
 /**
  * The canvas-space input dispatcher for `@engine/ui`.
@@ -79,9 +80,9 @@ export interface InputDispatcherOptions {
    */
   onDrag?: (e: DragEvent) => void;
   /**
-   * Pixels the pointer must move from the press point before a drag is recognized. Below this,
-   * a press+release still counts as a click. Default `0` (any movement starts a drag, but a
-   * release without movement is still a click).
+   * Pixels the pointer must move from the press point (straight-line) before a drag is recognized.
+   * Below this, a press+release still counts as a click. Default {@link CLICK_SLOP_PX}; a host that
+   * knows the pointer is a finger passes a wider slop per press (see `pointerDown`'s `slop`).
    */
   dragThreshold?: number;
 }
@@ -90,8 +91,12 @@ export interface InputDispatcherOptions {
 export interface InputDispatcher {
   /** Pointer moved to (x,y). Updates hover; drives drag `move` if a drag is active. */
   pointerMove(x: number, y: number, button?: PointerButton): ConsumeResult;
-  /** Pointer pressed at (x,y). Sets `active`, focuses the hit button, arms click/drag tracking. */
-  pointerDown(x: number, y: number, button?: PointerButton): ConsumeResult;
+  /**
+   * Pointer pressed at (x,y). Sets `active`, focuses the hit button, arms click/drag tracking. `slop`
+   * overrides the drag threshold for this press only — `clickSlopPx(e.pointerType)` gives a touch
+   * press more room than a mouse press.
+   */
+  pointerDown(x: number, y: number, button?: PointerButton, slop?: number): ConsumeResult;
   /** Pointer released at (x,y). Fires `onActivate` on a same-node click; ends any drag. */
   pointerUp(x: number, y: number, button?: PointerButton): ConsumeResult;
   /**
@@ -143,7 +148,7 @@ export function createInputDispatcher(
   getRoot: () => UINode | null,
   opts: InputDispatcherOptions = {},
 ): InputDispatcher {
-  const dragThreshold = opts.dragThreshold ?? 0;
+  const dragThreshold = opts.dragThreshold ?? CLICK_SLOP_PX;
   const onDrag = opts.onDrag;
 
   // Tracked by identity (node ref) so state survives a tree rebuild that keeps the same node.
@@ -157,6 +162,7 @@ export function createInputDispatcher(
   let pressNode: UINode | null = null;
   let pressX = 0;
   let pressY = 0;
+  let pressSlop = dragThreshold;
   let dragging = false;
 
   function asFocusable(node: UINode | null): FocusableNode | null {
@@ -190,16 +196,15 @@ export function createInputDispatcher(
     if (pressNode) {
       const dx = x - pressX;
       const dy = y - pressY;
-      if (!dragging && (Math.abs(dx) > dragThreshold || Math.abs(dy) > dragThreshold)) {
+      if (!dragging && pastSlop(dx, dy, pressSlop)) {
         dragging = true;
         onDrag?.({ phase: "start", node: pressNode, x, y, startX: pressX, startY: pressY, dx, dy });
       }
-      if (dragging) {
-        // A slider owns its value↔pixel mapping; the dispatcher just routes the pointer x to it
-        // (and still fires the generic `onDrag` hook for any other draggable the host wires).
-        if (pressNode.kind === "slider") pressNode.setValueFromPointerX(x);
-        onDrag?.({ phase: "move", node: pressNode, x, y, startX: pressX, startY: pressY, dx, dy });
-      }
+      // A slider owns its value↔pixel mapping; the dispatcher just routes the pointer x to it, from
+      // the first pixel (the slop decides click-vs-drag, never how finely a slider can be set).
+      if (pressNode.kind === "slider") pressNode.setValueFromPointerX(x);
+      // The generic `onDrag` hook, for any other draggable the host wires.
+      if (dragging) onDrag?.({ phase: "move", node: pressNode, x, y, startX: pressX, startY: pressY, dx, dy });
     }
 
     setHover(asFocusable(hit));
@@ -207,7 +212,12 @@ export function createInputDispatcher(
     return { consumed: pressNode !== null || hit !== null };
   }
 
-  function pointerDown(x: number, y: number, button: PointerButton = "primary"): ConsumeResult {
+  function pointerDown(
+    x: number,
+    y: number,
+    button: PointerButton = "primary",
+    slop: number = dragThreshold,
+  ): ConsumeResult {
     const hit = ht(x, y);
     if (button !== "primary") {
       // Non-primary press: consumed iff over UI, but no activation/drag/focus change.
@@ -217,6 +227,7 @@ export function createInputDispatcher(
     pressNode = hit;
     pressX = x;
     pressY = y;
+    pressSlop = slop;
     dragging = false;
 
     const leaf = asFocusable(hit);

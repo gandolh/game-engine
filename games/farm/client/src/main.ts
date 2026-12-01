@@ -33,6 +33,7 @@ import {
 import { buildPanels } from "./main/panels";
 import { wirePlayback, registerHotkeys } from "./main/playback";
 import { bakeStaticLayer } from "./main/static-layer";
+import { createLoadingHandover } from "./main/loading-handover";
 import { AmbientLayer } from "./main/ambient";
 import { ParticleDirector } from "./main/particles";
 import { createRenderLoop } from "./main/render-loop";
@@ -270,18 +271,15 @@ async function startGame(
   }
   loadingRafId = requestAnimationFrame(renderLoading);
 
-  let staticBaked = false;
-  let firstFrame = false;
-  /** Set once the panels exist; starts the `?bench` scene when the loading screen goes. */
+  // The loading screen stays up until the first static layer is baked; the game's render loop starts then, in the
+  // same call, so no frame shows the world without its ground (corpus brief 34).
+  const handover = createLoadingHandover(() => {
+    loadingActive = false;
+    cancelAnimationFrame(loadingRafId);
+    loadingRoot.mirror?.update(loading.root); // clears the AT view (getRoot() now null)
+  });
+  /** Set once the panels exist; starts the `?bench` scene on the first frame with the sim's sprites in it. */
   let startBench: (() => void) | null = null;
-  function maybeDismiss(): void {
-    if (staticBaked && firstFrame && loadingActive) {
-      loadingActive = false;
-      cancelAnimationFrame(loadingRafId);
-      loadingRoot.mirror?.update(loading.root); // clears the AT view (getRoot() now null)
-      startBench?.();
-    }
-  }
 
   try {
     loadingProgress = "Building world…";
@@ -368,10 +366,7 @@ async function startGame(
     if (benchRequested()) startBench = () => runBench(runtime.profile, farmBenchScene());
 
     const ambient = new AmbientLayer();
-    bakeStaticLayer(client, renderer, noiseGen, seed, ambient, () => {
-      staticBaked = true;
-      maybeDismiss();
-    });
+    bakeStaticLayer(client, renderer, noiseGen, seed, ambient, () => handover.baked());
 
     const particles = new ParticleSystem();
     const particleDirector = new ParticleDirector(particles, client);
@@ -391,8 +386,8 @@ async function startGame(
       clientId: hostClientId(),
     });
 
-    // One display-paced loop for the rest of the page's life: the home and loading screens' own loops
-    // are cancelled by then (corpus brief 08).
+    // One display-paced loop for the rest of the page's life (corpus brief 08). It starts on the first bake, when the
+    // loading screen's loop is cancelled; the home screen's already is.
     const renderLoop = createRenderLoop({
       client,
       renderer,
@@ -410,13 +405,10 @@ async function startGame(
       juice,
       uiHost,
       getShareStatus: () => shareStatus,
-      onFirstFrame: () => {
-        firstFrame = true;
-        maybeDismiss();
-      },
+      onFirstFrame: () => startBench?.(),
     });
 
-    renderLoop.start();
+    handover.loopReady(() => renderLoop.start());
   } catch (err) {
     loadingActive = false;
     cancelAnimationFrame(loadingRafId);

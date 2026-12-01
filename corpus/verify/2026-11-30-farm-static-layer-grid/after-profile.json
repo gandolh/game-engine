@@ -1,0 +1,134 @@
+{
+  "url": "http://localhost:4183/",
+  "throttle": {
+    "preset": "Fast 4G",
+    "offline": false,
+    "latency": 165,
+    "downloadThroughput": 1012500,
+    "uploadThroughput": 168750
+  },
+  "runs": [
+    {
+      "run": "warm-up",
+      "staticKiB": 251.9,
+      "attachMs": 395,
+      "staticArriveMs": 669,
+      "staticHandlerMs": 960,
+      "parseMs": 0,
+      "firstBakedFrameMs": 2033,
+      "firstSnapshotMs": 2115,
+      "bakeCpuMs": {
+        "bakeStaticLayer": 872,
+        "bakeWaterPattern": 55,
+        "setWaterDepthMask": 0
+      },
+      "longTasksAfterStart": [
+        {
+          "atMs": 666,
+          "ms": 962
+        },
+        {
+          "atMs": 1628,
+          "ms": 419
+        },
+        {
+          "atMs": 2050,
+          "ms": 61
+        },
+        {
+          "atMs": 2119,
+          "ms": 97
+        },
+        {
+          "atMs": 2219,
+          "ms": 62
+        }
+      ],
+      "shots": []
+    },
+    {
+      "run": 1,
+      "staticKiB": 251.9,
+      "attachMs": 417,
+      "staticArriveMs": 682,
+      "staticHandlerMs": 1135,
+      "parseMs": 0,
+      "firstBakedFrameMs": 2404,
+      "firstSnapshotMs": 2500,
+      "bakeCpuMs": {
+        "bakeStaticLayer": 1059,
+        "bakeWaterPattern": 43,
+        "setWaterDepthMask": 0
+      },
+      "longTasksAfterStart": [
+        {
+          "atMs": 679,
+          "ms": 1137
+        },
+        {
+          "atMs": 1821,
+          "ms": 596
+        },
+        {
+          "atMs": 2420,
+          "ms": 75
+        },
+        {
+          "atMs": 2518,
+          "ms": 100
+        },
+        {
+          "atMs": 2620,
+          "ms": 91
+        }
+      ],
+      "shots": []
+    },
+    {
+      "run": 2,
+      "staticKiB": 251.9,
+      "attachMs": 422,
+      "staticArriveMs": 694,
+      "staticHandlerMs": 855,
+      "parseMs": 0,
+      "firstBakedFrameMs": 1993,
+      "firstSnapshotMs": 2065,
+      "bakeCpuMs": {
+        "bakeStaticLayer": 781,
+        "bakeWaterPattern": 48,
+        "setWaterDepthMask": 0
+      },
+      "longTasksAfterStart": [
+        {
+          "atMs": 692,
+          "ms": 856
+        },
+        {
+          "atMs": 1548,
+          "ms": 445
+        },
+        {
+          "atMs": 1995,
+          "ms": 65
+        },
+        {
+          "atMs": 2069,
+          "ms": 111
+        },
+        {
+          "atMs": 2182,
+          "ms": 75
+        }
+      ],
+      "shots": []
+    }
+  ],
+  "median": {
+    "staticKiB": 251.9,
+    "staticArriveMs": 688,
+    "staticHandlerMs": 995,
+    "parseMs": 0,
+    "firstBakedFrameMs": 2198.5,
+    "firstSnapshotMs": 2282.5
+  }
+}
