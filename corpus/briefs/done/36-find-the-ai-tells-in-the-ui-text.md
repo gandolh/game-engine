@@ -176,3 +176,10 @@ rule. The owner calls stay on the wiki page.
 - Widened 2026-12-01 (owner, choosing "Add the look first"): the briefs cover the look too. The controller made these
   calls: impeccable's detector on the source, its product slop test as the judged half, and the rule that a change of
   direction is an Owner call.
+
+## Outcome
+
+Done 2026-12-01 (research only). [ai-tells.md](../../wiki/ai-tells.md) and [the todo](../../todos/unslop-the-ui.md) hold the result.
+Words: 79 findings in the brief's paths (48 Change, 7 Owner, 24 Keep), plus 55 Change rows in sim-core text that reaches the
+screen, labelled as a group the owner can drop. Look: detector 0 hits on 19 files, 1 on 27 DOM-panel files; 11 judged findings
+(1 Change, 10 Keep). The sim-core group is a deviation from the brief's path list. Waits for the owner's go.

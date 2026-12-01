@@ -5,7 +5,7 @@ updated: 2026-12-01
 
 # AI tells in the games' text and look
 
-Research for [brief 36](../briefs/todo/36-find-the-ai-tells-in-the-ui-text.md). Nothing outside `corpus/` changed. The Change
+Research for [brief 36](../briefs/done/36-find-the-ai-tells-in-the-ui-text.md). Nothing outside `corpus/` changed. The Change
 rows are in [the todo](../todos/unslop-the-ui.md), which waits for the owner's go on it and on the seven owner calls below.
 Quoted strings are copied from the source as of 2026-12-01. The games were never on the redesign board, so no approved
 design binds them. The only rulings read were [engine-ui.md](engine-ui.md), [mathquest-ui.md](mathquest-ui.md) and
