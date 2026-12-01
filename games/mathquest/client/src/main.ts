@@ -83,6 +83,7 @@ import { getStrings, type Strings } from "./strings";
 import { createCombatScreen, type CombatScreen, type CombatScreenActions } from "./ui/combat-screen";
 import { createLevelUpScreen, type LevelUpScreen, type LevelUpScreenActions } from "./ui/levelup-screen";
 import { createLootScreen, type LootScreen, type LootScreenActions } from "./ui/loot-screen";
+import { attachCanvasInput } from "./ui/canvas-input";
 import { createMapScreen } from "./ui/map-screen";
 import { createMapMirror, type MapMirror } from "./ui/map-mirror";
 import { createRunOverScreen, type RunOverScreen, type RunOverScreenActions } from "./ui/run-over-screen";
@@ -289,17 +290,11 @@ async function main(): Promise<void> {
   // needs no rebuild on a locale toggle (see the module doc) — built ONCE, unlike the widget
   // screens below.
   const mapScreen = createMapScreen();
-  /** Hover target for the map's reachable-node highlight, tracked from `mousemove` in map mode. */
+  /** Hover target for the map's reachable-node highlight, tracked from `pointermove` in map mode. */
   let hoverId: number | null = null;
-  // Map-mode camera drag: a press becomes a PAN once the pointer moves past a small threshold;
-  // a press that never crosses it is a node CLICK on release (so panning never mis-selects a node).
-  let panDown = false;
-  let panDragging = false;
-  let panLastX = 0;
-  let panLastY = 0;
-  let panStartX = 0;
-  let panStartY = 0;
-  const PAN_THRESHOLD = 5; // px of movement before a press is treated as a drag
+  // Map-mode camera drag: a press becomes a PAN once the pointer moves past the click slop; a press
+  // that never crosses it is a node CLICK on release (so panning never mis-selects a node). The
+  // pointer wiring is `ui/canvas-input.ts` (brief 35).
   const KEY_PAN_STEP = 90; // px per arrow-key press
 
   const runOverActions: RunOverScreenActions = {
@@ -405,8 +400,7 @@ async function main(): Promise<void> {
     buildScreens();
 
     typedValue = "";
-    panDown = false;
-    panDragging = false;
+    canvasInput.reset(); // a stray in-progress map-mode camera drag
     dispatcher.blur();
     mirror?.update(null);
     latest = null;
@@ -414,26 +408,6 @@ async function main(): Promise<void> {
     post({ type: "init", seed: SEED, mastery: currentMastery, locale });
   }
 
-  const cssPx = (e: MouseEvent): { x: number; y: number } => {
-    const rect = canvas.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-  };
-  canvas.addEventListener("mousedown", (e) => {
-    const { x, y } = cssPx(e);
-    // Map mode: a press starts a potential camera PAN (resolved as a click on release if it never
-    // crosses PAN_THRESHOLD). Bypasses the widget dispatcher entirely.
-    if (latest !== null && latest.mode === "map") {
-      panDown = true;
-      panDragging = false;
-      panStartX = x;
-      panStartY = y;
-      panLastX = x;
-      panLastY = y;
-      return;
-    }
-    dispatcher.pointerDown(x, y);
-    syncFocus();
-  });
   /** M5 slice 2: is screen-px `(x, y)` inside the map HUD's clickable "RO | EN" indicator?
    * (`ui/map-screen.ts`'s `localeToggleRect` — a fixed screen-space rect, independent of the
    * camera, so no pan/world adjustment is needed here, unlike `nodeAtScreen`.) */
@@ -441,75 +415,32 @@ async function main(): Promise<void> {
     const r = mapScreen.localeToggleRect(canvas.clientWidth, canvas.clientHeight);
     return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   }
-  canvas.addEventListener("mouseup", (e) => {
-    const { x, y } = cssPx(e);
-    if (latest !== null && latest.mode === "map") {
-      // A press that never became a drag is either the locale toggle or a node click (a reachable
-      // node advances the run) — the toggle takes priority since it sits over the HUD, never over
-      // a node marker.
-      if (panDown && !panDragging) {
-        if (inLocaleToggle(x, y)) {
-          toggleLocale();
-        } else {
-          const id = mapScreen.nodeAtScreen(x, y);
-          if (id !== null && latest.run.reachableIds.includes(id)) post({ type: "choose-node", id });
-        }
+  // Pointer events with capture, one gesture owner decided at the press, and the click slop
+  // (brief 35) — see `ui/canvas-input.ts`. A gesture that ends off the canvas, or never ends
+  // (Alt-Tab), is abandoned there through the dispatcher's `cancelPointer()`.
+  const canvasInput = attachCanvasInput(canvas, {
+    inMap: () => latest !== null && latest.mode === "map",
+    dispatcher,
+    syncFocus,
+    mapClick(x, y) {
+      // The toggle takes priority since it sits over the HUD, never over a node marker; a
+      // reachable node advances the run.
+      if (inLocaleToggle(x, y)) {
+        toggleLocale();
+        return;
       }
-      panDown = false;
-      panDragging = false;
-      return;
-    }
-    dispatcher.pointerUp(x, y);
-  });
-  canvas.addEventListener("mouseleave", () => {
-    panDown = false;
-    panDragging = false;
-  });
-  // A gesture that ENDS outside the canvas never delivers `mouseup` here, and
-  // `mouseup` is the only thing that clears the dispatcher's pressed widget — so
-  // a button released off-canvas stayed rendered as pressed for the rest of the
-  // session. `mouseleave` above only ever covered the map-pan half of that.
-  //
-  // Farm and Citadel hit this first (audit-48) and each hand-rolled window
-  // listeners; the underlying gap was that `@engine/ui` had no way to abandon a
-  // press. It does now — `cancelPointer()` — so this is the whole fix here.
-  //
-  // `ownerDocument.defaultView` rather than the global `window`: the canvas may
-  // live in another document (jsdom, an iframe), where the global is the wrong
-  // window and the listener would never fire.
-  const hostWindow = canvas.ownerDocument.defaultView ?? window;
-  hostWindow.addEventListener("mouseup", (e) => {
-    // Only for releases the canvas did NOT see; a release over the canvas is
-    // already handled above, and cancelling it would swallow the click.
-    const target = e.target;
-    if (target instanceof Node && canvas.contains(target)) return;
-    panDown = false;
-    panDragging = false;
-    dispatcher.cancelPointer();
-  });
-  hostWindow.addEventListener("blur", () => {
-    // Alt-tab / focus loss: no mouseup is coming at all.
-    panDown = false;
-    panDragging = false;
-    dispatcher.cancelPointer();
-  });
-  canvas.addEventListener("mousemove", (e) => {
-    const { x, y } = cssPx(e);
-    if (latest !== null && latest.mode === "map") {
-      if (panDown) {
-        if (Math.abs(x - panStartX) + Math.abs(y - panStartY) > PAN_THRESHOLD) panDragging = true;
-        if (panDragging) {
-          mapScreen.panBy(panLastX - x, panLastY - y); // world moves opposite the drag
-          panLastX = x;
-          panLastY = y;
-          hoverId = null;
-        }
-      } else {
-        hoverId = mapScreen.nodeAtScreen(x, y);
+      const id = mapScreen.nodeAtScreen(x, y);
+      if (id !== null && latest !== null && latest.mode === "map" && latest.run.reachableIds.includes(id)) {
+        post({ type: "choose-node", id });
       }
-      return;
-    }
-    dispatcher.pointerMove(x, y);
+    },
+    mapPan(dx, dy) {
+      mapScreen.panBy(dx, dy);
+      hoverId = null;
+    },
+    mapHover(x, y) {
+      hoverId = mapScreen.nodeAtScreen(x, y);
+    },
   });
   // Map-mode wheel → horizontal scroll (vertical wheel maps to horizontal, the journey's main axis).
   canvas.addEventListener(
