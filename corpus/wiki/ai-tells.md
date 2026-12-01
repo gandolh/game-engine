@@ -197,9 +197,10 @@ Curly apostrophes: 0 lines, nothing to decide.
   `dashboard-panel.test.ts:46`. Fixtures that copy a string and pass either way: `siege-hud.test.ts:124-125`,
   `main-renderer-unavailable.test.ts:22-27`, and for call 1 `audio.test.ts:41,79`, `juice.test.ts:87,97`; call 1 also moves
   `games/citadel/sim-core/src/systems/disease-counterplay.test.ts:280`. No e2e specs exist.
-- **Deploy.** Static stacks from vps-deploy: `node cli.ts <stack> deploy` for the portal, Citadel, Hollow and MateQuest (the
-  sim runs in a Worker, so Citadel's sim-core text ships with it). Farm's sim-core text runs on the Farm server, so call 1
-  adds `node cli.ts <farm stack> all`. [status.md](status.md) says the portal and MateQuest stacks are not yet deployed.
+- **Deploy.** Static stacks from vps-deploy: `node cli.ts <stack> deploy` with `games-portal`, `citadel`, `hollow` and
+  `mathquest` (the sim runs in a Worker, so Citadel's sim-core text ships with it). Farm's sim-core text runs on the Farm
+  server, so call 1 adds `node cli.ts farm-valley all`. MateQuest has been live since 2026-11-28 (brief 14);
+  [status.md](status.md) still lists the portal as not deployed.
 - **Size.** Sonnet, two commits: the client, portal and MateQuest rows with their tests, then the sim-core group if
   taken. Calls 3 and 5 are separate briefs. `npm run check` once at the end.
 
