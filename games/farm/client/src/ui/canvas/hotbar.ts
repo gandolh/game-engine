@@ -26,7 +26,7 @@
  * EDG32-only: every colour is an `EDG.*` constant (mirrors the DOM hotbar's selected/dim states).
  */
 import { EDG } from "@engine/core";
-import { box, custom, label, panel } from "@engine/ui";
+import { box, clickSlopPx, custom, label, panel, pastSlop } from "@engine/ui";
 import type { ContainerNode, LabelNode, UISurface } from "@engine/ui";
 import { frameToAtlasId } from "@farm/sim-core/render-systems";
 import type { PlayerHotbar, HotbarSlotState } from "@farm/sim-core/snapshot";
@@ -44,9 +44,6 @@ const SLOT_WIDTH = 64;
 // rather than the icon's real 26px — so the sprite drawn over it spilled onto the caption.
 const SLOT_HEIGHT = 70;
 const ICON_SIZE = 26;
-/** Pixels the pointer must travel from press before a click becomes a drag (so slot clicks/taps
- * and the world tool-use they might overlap are never mistaken for a drag). */
-const DRAG_THRESHOLD = 5;
 
 /** One pooled slot's widget nodes + the icon-frame it should draw (kept out of the tree). */
 interface SlotEls {
@@ -64,8 +61,9 @@ interface SlotEls {
 /**
  * Drag-to-rearrange wiring (reinvention: drag-from-world hotbar). The belt is always visible, so —
  * unlike the inventory modal — the hotbar installs its own capture-phase listeners and reuses the
- * SAME owner-gated `swap-slots` message. A press that never moves past {@link DRAG_THRESHOLD} is
- * NOT a drag, so it doesn't interfere with the world tool-use click that may sit under the belt.
+ * SAME owner-gated `swap-slots` message. A press that never moves past the click slop (`@engine/ui`'s
+ * `clickSlopPx`, so slot clicks/taps are never mistaken for a drag) is NOT a drag, so it doesn't
+ * interfere with the world tool-use click that may sit under the belt.
  */
 export interface HotbarActions {
   /** The game canvas (drag listeners attach here, capture phase). */
@@ -170,11 +168,12 @@ export function createHotbar(actions: HotbarActions): Hotbar {
   let firstRefresh = true;
 
   // Drag-to-rearrange state (reinvention). `dragFrom` is the picked-up slot; `dragActive` flips
-  // once the pointer moves past DRAG_THRESHOLD so a plain click never counts as a drag.
+  // once the pointer moves past the press's click slop so a plain click never counts as a drag.
   let dragFrom: number | null = null;
   let dragActive = false;
   let pressX = 0,
     pressY = 0,
+    pressSlop = 0,
     dragX = 0,
     dragY = 0;
 
@@ -261,7 +260,7 @@ export function createHotbar(actions: HotbarActions): Hotbar {
     }
   }
 
-  /** Canvas-relative CSS px of a mouse event (no devicePixelRatio multiply — matches the surface). */
+  /** Canvas-relative CSS px of a pointer event (no devicePixelRatio multiply — matches the surface). */
   function eventToCssPx(e: MouseEvent): { x: number; y: number } {
     const rect = canvas.getBoundingClientRect();
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -295,7 +294,7 @@ export function createHotbar(actions: HotbarActions): Hotbar {
   // Capture-phase listeners: a press that starts on a filled hotbar slot arms a potential drag.
   // Only once it moves past the threshold do we own the gesture (block the world) and swap on drop.
   // A press that never moves falls through untouched, so the world tool-use click still fires.
-  function onMouseDown(e: MouseEvent): void {
+  function onPointerDown(e: PointerEvent): void {
     if (e.button !== 0 || !isOwner()) return;
     const { x, y } = eventToCssPx(e);
     const idx = slotIndexAt(x, y);
@@ -306,22 +305,23 @@ export function createHotbar(actions: HotbarActions): Hotbar {
     dragActive = false;
     pressX = x;
     pressY = y;
+    pressSlop = clickSlopPx(e.pointerType);
     dragX = x;
     dragY = y;
   }
 
-  function onMouseMove(e: MouseEvent): void {
+  function onPointerMove(e: PointerEvent): void {
     if (dragFrom === null) return;
     const { x, y } = eventToCssPx(e);
     dragX = x;
     dragY = y;
-    if (!dragActive && (Math.abs(x - pressX) > DRAG_THRESHOLD || Math.abs(y - pressY) > DRAG_THRESHOLD)) {
+    if (!dragActive && pastSlop(x - pressX, y - pressY, pressSlop)) {
       dragActive = true;
     }
     if (dragActive) e.stopImmediatePropagation();
   }
 
-  function onMouseUp(e: MouseEvent): void {
+  function onPointerUp(e: PointerEvent): void {
     if (dragFrom === null) return;
     const from = dragFrom;
     const wasDragging = dragActive;
@@ -336,14 +336,22 @@ export function createHotbar(actions: HotbarActions): Hotbar {
     if (isOwner()) swapSlots(from, to);
   }
 
-  window.addEventListener("mousedown", onMouseDown, { capture: true });
-  window.addEventListener("mousemove", onMouseMove, { capture: true });
-  window.addEventListener("mouseup", onMouseUp, { capture: true });
+  // Pointer events (brief 35), window capture: they run before the UI host's canvas listeners, which
+  // listen to pointer events too. A cancelled press (the browser took the pointer) drops the drag.
+  function onPointerCancel(): void {
+    dragFrom = null;
+    dragActive = false;
+  }
+  window.addEventListener("pointerdown", onPointerDown, { capture: true });
+  window.addEventListener("pointermove", onPointerMove, { capture: true });
+  window.addEventListener("pointerup", onPointerUp, { capture: true });
+  window.addEventListener("pointercancel", onPointerCancel, { capture: true });
 
   function destroy(): void {
-    window.removeEventListener("mousedown", onMouseDown, { capture: true });
-    window.removeEventListener("mousemove", onMouseMove, { capture: true });
-    window.removeEventListener("mouseup", onMouseUp, { capture: true });
+    window.removeEventListener("pointerdown", onPointerDown, { capture: true });
+    window.removeEventListener("pointermove", onPointerMove, { capture: true });
+    window.removeEventListener("pointerup", onPointerUp, { capture: true });
+    window.removeEventListener("pointercancel", onPointerCancel, { capture: true });
   }
 
   return { root, refresh, destroy };

@@ -151,18 +151,20 @@ export function setupCameraListeners(canvas: HTMLCanvasElement, camera: Camera2D
   let camStartX = 0;
   let camStartY = 0;
 
-  canvas.addEventListener("mousemove", (e: MouseEvent) => {
+  // Pointer events (brief 35): one path for a mouse, a pen and a finger. The UI host captures each
+  // press to the canvas, so a drag's moves and release keep coming wherever the pointer goes.
+  canvas.addEventListener("pointermove", (e: PointerEvent) => {
     const rect = canvas.getBoundingClientRect();
     mousePos.x = e.clientX - rect.left;
     mousePos.y = e.clientY - rect.top;
   });
 
-  canvas.addEventListener("mouseleave", () => {
+  canvas.addEventListener("pointerleave", () => {
     mousePos.x = -9999;
     mousePos.y = -9999;
   });
 
-  canvas.addEventListener("mousedown", (e: MouseEvent) => {
+  canvas.addEventListener("pointerdown", (e: PointerEvent) => {
     if (e.button !== 0 && e.button !== 1) return;
     isDragging = true;
     recenteringOnPip = false;
@@ -174,7 +176,7 @@ export function setupCameraListeners(canvas: HTMLCanvasElement, camera: Camera2D
 
   canvas.addEventListener("contextmenu", (e: MouseEvent) => e.preventDefault());
 
-  window.addEventListener("mousemove", (e: MouseEvent) => {
+  window.addEventListener("pointermove", (e: PointerEvent) => {
     if (!isDragging) return;
 
     // CSS-px → world scale (no dpr — see `screen-to-tile.ts`; the renderer's backing-store dpr
@@ -194,7 +196,11 @@ export function setupCameraListeners(canvas: HTMLCanvasElement, camera: Camera2D
     camStartY = panOffset.y;
   });
 
-  window.addEventListener("mouseup", () => {
+  window.addEventListener("pointerup", () => {
+    isDragging = false;
+  });
+  // The browser took the pointer away mid-drag: the pan just stops where it is.
+  window.addEventListener("pointercancel", () => {
     isDragging = false;
   });
 
