@@ -138,6 +138,8 @@ migration exposed, and the reusable A/B probe technique: the 2026-08-18 entries 
 
 See [open-questions.md](open-questions.md) for the live list.
 
+- **Unslop research** (2026-12-01, brief 36): the games' text and look were read for AI tells; the findings wait for the owner's go in [ai-tells.md](ai-tells.md) and [the todo](../todos/unslop-the-ui.md).
+
 ## Where spec and brief state lives
 
 **The directory is the answer, not a table on this page.** A closed spec's own `status:` line is

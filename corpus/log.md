@@ -4597,3 +4597,7 @@ The no-comments pass (house style rule 24) took the notes out of the four games'
 why each system sits where it does. [wiki/scheduler-order.md](wiki/scheduler-order.md) now holds them, one per registration,
 word for word from the code before the pass. `.claude/rules/engine.md` and `CLAUDE.md` point there, and `CLAUDE.md`'s
 `any` rule names the `eslint-disable` reason instead of a comment.
+
+## [2026-12-01] research | AI tells in the games' text and look
+
+[Brief 36](briefs/todo/36-find-the-ai-tells-in-the-ui-text.md), findings on [ai-tells.md](wiki/ai-tells.md), Change rows in [the todo](todos/unslop-the-ui.md). Words: 48 Change, 7 Owner, 24 Keep, plus 55 Change rows in sim-core text that reaches the screen. Look: detector 0 hits on the look paths, 1 in the DOM panels (Hollow's chronicle stripe). Nothing outside `corpus/` changed.
