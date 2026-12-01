@@ -1,6 +1,6 @@
 ---
 summary: The current-state snapshot — where each game stands, current sim/determinism behaviour, which gates run, architecture milestones, and open gaps. Brief-by-brief history lives in log.md and the todos/briefs directories, not here.
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Project Status
@@ -152,6 +152,10 @@ step, and it was not kept in step.
 ## Recent changes
 
 Newest first, one line each. Detail is in the [log.md](../log.md) entry for the same date.
+
+- **2026-12-01**: [brief 35](../briefs/done/35-a-click-on-the-canvas-acts-at-once.md): a click that wobbles a pixel
+  acts (the engine dispatcher took any movement for a drag); every game's canvas is on pointer events with capture and
+  the shared click slop; a Citadel placement shows on the release's frame (first changed frame 3.5 to 0, headless).
 
 - **2026-11-30**: [brief 34](../briefs/done/34-farms-ground-arrives-as-a-tile-grid.md): Farm's `static-layer` message
   is a tile grid (4,818 to 252 KiB for seed 0xc0ffee) and the loading screen stays up until the first bake; Start to

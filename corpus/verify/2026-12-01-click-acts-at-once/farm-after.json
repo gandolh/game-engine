@@ -1,0 +1,13 @@
+{
+  "game": "farm",
+  "url": "http://127.0.0.1:4293/",
+  "checks": {
+    "jitter: Randomize": true,
+    "oneframe: Randomize": true,
+    "touch: Randomize": true,
+    "touch hold: Randomize": true,
+    "afterhud: Randomize right after Randomize": true
+  },
+  "median": {},
+  "runs": []
+}

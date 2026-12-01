@@ -1,6 +1,6 @@
 ---
-summary: The shared in-canvas UI toolkit (@engine/ui) — the UNSCII text stack, the palette-agnostic icon pipeline, the widget vocabulary, the custom-draw escape hatch, the optional immediate-mode layer, and the layout traps that bite when text metrics change.
-updated: 2026-11-03
+summary: The shared in-canvas UI toolkit (@engine/ui) — the UNSCII text stack, the palette-agnostic icon pipeline, the widget vocabulary, the custom-draw escape hatch, pointer input and the click slop, the optional immediate-mode layer, and the layout traps that bite when text metrics change.
+updated: 2026-12-01
 ---
 
 # @engine/ui — the in-canvas UI toolkit
@@ -105,8 +105,9 @@ for the rest of the session. `blur()` does not help (it moves focus, not press s
 `pointerMove` deliberately refuses to disturb the active node.
 
 **`dispatcher.cancelPointer()`** abandons an in-flight press without activating anything. Call it
-from a window-level `mouseup` whose target is outside the canvas, and from `blur` — the two ways a
-gesture can end where the canvas cannot see it. It is idempotent.
+from `pointercancel`, from a window-level `pointerup` whose target is outside the canvas (a press whose
+capture failed), and from `blur` — the ways a gesture can end where the canvas cannot see it. It is
+idempotent.
 
 - A cancel is **not** a click: `onActivate` / `toggle` never fire.
 - The node returns to `"normal"`, never `"hover"` — the pointer is not over it.
@@ -120,29 +121,34 @@ the end state is:
 | game | approach |
 |---|---|
 | **Hollow** | `canvas.setPointerCapture(e.pointerId)` on pointerdown ([`render3d/camera-input.ts`](../../games/hollow/client/src/render3d/camera-input.ts)) — the browser routes the release back to the canvas wherever it lands. Never was vulnerable. |
-| **Farm** | window `mouseup`/`blur` → `cancelPointer()` on every registered root ([`ui/canvas/ui-host.ts`](../../games/farm/client/src/ui/canvas/ui-host.ts)) |
+| **Farm** | window `pointerup`/`blur` and `pointercancel` → `cancelPointer()` on every registered root ([`ui/canvas/ui-host.ts`](../../games/farm/client/src/ui/canvas/ui-host.ts)) |
 | **Citadel** | the same, across all seven canvas UI roots ([`main/input.ts`](../../games/citadel/client/src/main/input.ts)) |
-| **MateQuest** | the same ([`main.ts`](../../games/mathquest/client/src/main.ts)) — fixed first, 2026-09-19, and the shape the others converged on |
+| **MateQuest** | the same ([`ui/canvas-input.ts`](../../games/mathquest/client/src/ui/canvas-input.ts)) — fixed first, 2026-09-19, and the shape the others converged on |
 
 Farm and Citadel previously replayed the outside release as a real `pointerUp(x, y, btn)` at whatever
 coordinates the outside event mapped to — or, on `blur`, which carries no coordinates at all, at a
 remembered last-pointer-position. `cancelPointer()` needs no coordinates, which is why it deletes that
 bookkeeping.
 
-**Two host-level flags survive the convergence and must not be "tidied" away.** `uiPressActive`
-decides whether the capture-phase handlers should `stopImmediatePropagation()` to block the world
-during a live UI gesture; `uiGestureWasUI` suppresses the canvas `click` that fires on the common
-ancestor of the mousedown/mouseup targets after a UI-owned press. The dispatcher has no notion of
-"should the host block the world" or "a click is about to fire" — both are DOM-event concerns owned by
-the host, not press state owned by the dispatcher.
+**One host-level flag survives and must not be "tidied" away.** `uiPressActive` decides whether the
+capture-phase handlers should `stopImmediatePropagation()` to block the world during a live UI
+gesture; the dispatcher has no notion of "should the host block the world". (Its twin,
+`uiGestureWasUI`, suppressed the canvas `click` after a UI-owned press; it went with brief 35, when the
+world started acting on the release itself.)
 
-**Pointer capture was considered for Farm and Citadel and rejected** (sweep-03), so do not re-propose
-it without new information. Hollow's capture is one narrow, single-purpose 3D-camera listener.
-Citadel's `input.ts` interleaves seven named UI dispatchers with right-button camera pan and
-road/wall placement drag, all keyed off `e.button` and `clientX/Y`; migrating means a mouse-event →
-pointer-event rewrite across all of it, and capture changes button semantics — a captured element
-keeps receiving events for that pointer id regardless of which button is down. For a **new** pointer
-path, still prefer capture; `cancelPointer()` is for the mouse-event paths that already exist.
+**Pointer events and capture, since brief 35 (2026-12-01).** Sweep-03 rejected capture for Farm and
+Citadel as a rewrite of their mouse-event paths; brief 35 made the rewrite (the owner plays on a phone,
+where mouse events only arrive for a still tap). Every game's canvas listens to pointer events, captures
+each press and has `touch-action: none`. Trap: a second button mid-gesture arrives as a `pointermove`
+with `button` set, not as a `pointerdown`/`pointerup`.
+
+## The click slop (brief 35)
+
+How far a press may wander and still be a click: `CLICK_SLOP_PX` (5 px; a finger gets `TOUCH_SLOP_PX`,
+10), straight-line from the press point ([`input/pointer.ts`](../../engine/ui/src/input/pointer.ts)). It
+is the dispatcher's default drag threshold, and hosts pass `clickSlopPx(e.pointerType)` to `pointerDown`.
+Until 2026-12-01 the default was 0, so a one-pixel wobble made a press a drag and the button did nothing.
+The games' pans and drags use the same slop; a slider still follows the pointer from the first pixel.
 
 ## Accessibility
 

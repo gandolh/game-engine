@@ -4565,3 +4565,20 @@ three on the local build: 6,771 ms before, 1,768 ms after. The bake alone is sti
 [todo](todos/2026-11-30-farm-static-layer-bake-takes-over-200-ms.md). Line on
 [architecture.md](wiki/architecture.md). brief-board was not available in this session.
 
+
+## [2026-12-01] incident | Brief 35 done: a click on the canvas acts, and acts at once
+
+[Brief](briefs/done/35-a-click-on-the-canvas-acts-at-once.md), evidence in
+[the verify folder](verify/2026-12-01-click-acts-at-once/README.md). Symptom (the owner, 2026-11-29): a click shows
+but does nothing (Citadel doesn't place, MateQuest doesn't take the input) and clicks lag. The loop,
+[loop.mjs](verify/2026-12-01-click-acts-at-once/loop.mjs) on the built games in headless Chromium, failed on `33a0b5d`:
+a press, a 2 px move and a release on any in-canvas button (Citadel's build bar, MateQuest's Atacă and keypad, Farm's
+Randomize) pressed it and did nothing. Root cause: `@engine/ui`'s dispatcher defaulted its drag threshold to 0, so any
+movement made the press a drag. Fix: the click slop (`CLICK_SLOP_PX` 5 px, `TOUCH_SLOP_PX` 10 px) as the default and per
+press (16533b4). Citadel's lag was its placement easing in from nothing after the sim's snapshot; a see-through stamp now
+shows on the release's frame (first changed frame 3.5 to 0, 4e9a933). Citadel, MateQuest (cf06445) and Farm (00be698)
+moved to pointer events with capture and `touch-action: none`; Hollow's orbit camera moves only past the slop
+(78e37fd). The gestures are kept as unit tests against a real dispatcher in each game's suite. Lines on
+[engine-ui.md](wiki/engine-ui.md) (which retires sweep-03's rejection of pointer capture),
+[citadel-controls.md](wiki/citadel-controls.md) and [status.md](wiki/status.md). brief-board was not available in this
+session.

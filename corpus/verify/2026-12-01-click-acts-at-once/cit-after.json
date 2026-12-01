@@ -1,0 +1,109 @@
+{
+  "game": "citadel",
+  "url": "http://127.0.0.1:4284/",
+  "checks": {
+    "jitter: on the House button, then a world click places": true,
+    "jitter: on the world (place a house)": true,
+    "oneframe: on the House button, then a world click places": true,
+    "oneframe: on the world (place a house)": true,
+    "touch: on the House button, then a world click places": true,
+    "touch: on the world (place a house)": true,
+    "touch hold: on the House button, then a world click places": true,
+    "touch hold: on the world (place a house)": true,
+    "afterhud: a world click right after the House click places": true,
+    "afterhud: a world click right after the 2x click places": true,
+    "afterhud: a world click right after a right-click on the build bar places": true
+  },
+  "median": {
+    "click": {
+      "n": 10,
+      "postMs": 0.15000000000000002,
+      "snapshotMs": 32.2,
+      "visibleMs": 1.55,
+      "visibleFrame": 0,
+      "frameMs": 31.55
+    }
+  },
+  "runs": [
+    {
+      "release": "pointerup",
+      "postMs": 0.5,
+      "snapshotMs": 35.4,
+      "visibleMs": 2.2,
+      "visibleFrame": 0,
+      "frameMs": 30.1
+    },
+    {
+      "release": "pointerup",
+      "postMs": 0.1,
+      "snapshotMs": 29.7,
+      "visibleMs": 1.1,
+      "visibleFrame": 0,
+      "frameMs": 30.3
+    },
+    {
+      "release": "pointerup",
+      "postMs": 0.1,
+      "snapshotMs": 27,
+      "visibleMs": 1.3,
+      "visibleFrame": 0,
+      "frameMs": 33.4
+    },
+    {
+      "release": "pointerup",
+      "postMs": 0.2,
+      "snapshotMs": 31.3,
+      "visibleMs": 1.4,
+      "visibleFrame": 0,
+      "frameMs": 31.6
+    },
+    {
+      "release": "pointerup",
+      "postMs": 0.1,
+      "snapshotMs": 37.2,
+      "visibleMs": 1.6,
+      "visibleFrame": 0,
+      "frameMs": 31.5
+    },
+    {
+      "release": "pointerup",
+      "postMs": 0.6,
+      "snapshotMs": 31.9,
+      "visibleMs": 2.3,
+      "visibleFrame": 0,
+      "frameMs": 30.7
+    },
+    {
+      "release": "pointerup",
+      "postMs": 0.2,
+      "snapshotMs": 32.5,
+      "visibleMs": 1.2,
+      "visibleFrame": 0,
+      "frameMs": 34.5
+    },
+    {
+      "release": "pointerup",
+      "postMs": 0.1,
+      "snapshotMs": 36.3,
+      "visibleMs": 1.8,
+      "visibleFrame": 0,
+      "frameMs": 32.1
+    },
+    {
+      "release": "pointerup",
+      "postMs": 0.2,
+      "snapshotMs": 25.6,
+      "visibleMs": 1.5,
+      "visibleFrame": 0,
+      "frameMs": 31.9
+    },
+    {
+      "release": "pointerup",
+      "postMs": 0.1,
+      "snapshotMs": 36.7,
+      "visibleMs": 5,
+      "visibleFrame": 0,
+      "frameMs": 30.3
+    }
+  ]
+}
