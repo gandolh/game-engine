@@ -26,6 +26,7 @@ which is how a "WebGPU-only render path" line outlived the page that already sai
 
 ### Cross-cutting (all four games)
 
+- [wiki/scheduler-order.md](wiki/scheduler-order.md) — Why each game's sim-bootstrap registers its systems in that order, one note per registration (moved out of the code comments on 2026-12-01).
 - [wiki/architecture.md](wiki/architecture.md) — The load-bearing map: workspaces, the four-layer dependency rule, the sim loop, ECS, message bus, per-tick data flow, render, and WASM.
 - [wiki/code-graph.md](wiki/code-graph.md) — The CodeGraph symbol index as the code-understanding layer: the two-layer why/what model, and its **measured failure modes** (it conflates same-named symbols across games).
 - [wiki/decisions.md](wiki/decisions.md) — Locked tech choices that future briefs must not relitigate — stack, sim, ECS, renderer, assets, palette, concurrency, tick-pump/speed semantics, build & verify gates, WASM, and the gameplay source-of-truth.

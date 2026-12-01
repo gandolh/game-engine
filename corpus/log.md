@@ -4590,3 +4590,10 @@ Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief p
 ## [2026-12-01] todo | Task 36 widened to the look
 
 The owner asked for the look as well as the words. The brief now also runs impeccable's detector over the UI source and reads the main screens against its product slop test; a change to an approved look is an Owner call. Its output moves to `wiki/ai-tells.md` and `todos/unslop-the-ui.md`. See [briefs/todo/36-find-the-ai-tells-in-the-ui-text.md](briefs/todo/36-find-the-ai-tells-in-the-ui-text.md).
+
+## [2026-12-01] wiki | Scheduler order, moved out of the code comments
+
+The no-comments pass (house style rule 24) took the notes out of the four games' `sim-bootstrap.ts`, and they said
+why each system sits where it does. [wiki/scheduler-order.md](wiki/scheduler-order.md) now holds them, one per registration,
+word for word from the code before the pass. `.claude/rules/engine.md` and `CLAUDE.md` point there, and `CLAUDE.md`'s
+`any` rule names the `eslint-disable` reason instead of a comment.

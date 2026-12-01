@@ -12,8 +12,8 @@ commands and the full rule are in CLAUDE.md ("Determinism is load-bearing"); the
 
 - All randomness goes through the seeded `Rng` and its `fork(label)`. Never `Math.random`, `Date.now`,
   `performance.now` or `new Date` in sim code. `engine/core/src/conventions.test.ts` scans for them.
-- The scheduler's order is a data dependency. Read the comments in `sim-bootstrap.ts` before moving a
-  system.
+- The scheduler's order is a data dependency. Read the game's section of `corpus/wiki/scheduler-order.md`
+  before moving a system, and update its note in the same change.
 - Prove a behaviour-preserving change with a multi-seed `EXPORT=json` diff of `npm run sim`, and with
   `npm run sim:citadel` and `npm run sim:hollow`. `CHECK_DETERMINISM` only proves a seed repeats itself.
 - Dependency direction: the engine never imports a game, and no game imports another
