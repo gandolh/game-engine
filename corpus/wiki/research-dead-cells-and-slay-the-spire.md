@@ -28,7 +28,7 @@ the plainest: every visit starts on the same seed.
 |---|---|---|
 | A telegraphed enemy hit and a real HP bar | Slay the Spire | [`combat.ts`](../../games/mathquest/sim-core/src/combat/combat.ts) `runEnemyTurn`, [`combat-screen.ts:233`](../../games/mathquest/client/src/ui/combat-screen.ts). Weak, see 6 |
 | A branching map shown whole, with a legend | Slay the Spire | [`map.ts`](../../games/mathquest/sim-core/src/run/map.ts) `generateMap`, [`map-screen.ts`](../../games/mathquest/client/src/ui/map-screen.ts) |
-| Pick one of three rewards, or skip | Slay the Spire | [`loot.ts:66`](../../games/mathquest/sim-core/src/run/loot.ts) `rollLoot`, `chooseLoot(-1)` in [`sim-bootstrap.ts:290`](../../games/mathquest/sim-core/src/sim-bootstrap.ts). Weak, see 7 |
+| Pick one of three rewards (MateQuest adds a skip) | Slay the Spire | [`loot.ts:66`](../../games/mathquest/sim-core/src/run/loot.ts) `rollLoot`, `chooseLoot(-1)` in [`sim-bootstrap.ts:290`](../../games/mathquest/sim-core/src/sim-bootstrap.ts). Weak, see 7 |
 | Soft death that keeps the unlocks | Dead Cells | `newRun` in `sim-bootstrap.ts` resets the run and keeps the mastery store |
 | Unlocks that join the loot pool | Dead Cells | `BLUEPRINTS`, `blueprintItemsFor` in [`mastery.ts`](../../games/mathquest/sim-core/src/run/mastery.ts). Silent, see 3 |
 | The input is never the challenge | Dead Cells | keypad and multiple choice, the teach card and re-queue in `combat.ts`, three lifelines |
@@ -41,7 +41,7 @@ come from MateQuest's own design, not from the two games, so this page files not
 ## The patterns
 
 **1. A new seed for every run (both games).** Slay the Spire builds the map from the run's seed, fixed when the run
-starts, and a seed typed in replays a run. Dead Cells draws each biome's rooms afresh each run. Variety is what makes
+starts, and the same seed gives the same map. Dead Cells draws each biome's rooms afresh each run. Variety is what makes
 a retry a new attempt. MateQuest posts `SEED = 1` on every page load and every language switch
 ([`main.ts:44,277,384`](../../games/mathquest/client/src/main.ts)). Runs inside one visit differ (`run:N` forks), but
 every visit's first run has the same map, the same enemies and, on the same path, the same problems. *In MateQuest:*
@@ -54,11 +54,12 @@ downs", and a critical hit freezes the game for one frame, then slows it for a f
 spray and its own sound (Bénard, 2017). Pichlmair and Johansen's survey calls this amplification. The result reads in
 the bodies on screen, before any text. MateQuest's correct answer changes a text cue (`Lovitură! -8`) and an HP bar.
 The scene is still: `drawScene` draws the same picture whatever happened. Farm has a juice module (shake as trauma
-squared, capped at 3 px; popups) that MateQuest may not import. *In MateQuest:* the hero lunges, the struck creature
+squared, capped at 3 px; popups) that MateQuest may not import. When an answer ends a fight, the same command closes
+it, so the client never sees the killing blow in a combat snapshot. *In MateQuest:* the hero lunges, the struck creature
 recoils and holds, tinted, for about 90 ms, a number rises (damage, healing, block in their own colours), and a heavy
 hit shakes the scene a little. Nothing moves under `prefers-reduced-motion`. A class I child types 6 for `4 + 2` and
 the creature jerks back under a rising `-8`. **Fits: no reading, no timing, and it rewards the solve itself. Small to
-medium, client only. Brief 39.**
+medium: the client, plus one snapshot field for the fight's last blow. Brief 39.**
 
 **3. The unlock you see happen (Dead Cells).** A Dead Cells blueprint found in a run goes to the Collector at the next
 biome change, where cells unlock it into the pool, a stop the player walks through. MateQuest unlocks a topic's item
@@ -103,7 +104,7 @@ and after a miss the next right answer +4. Elite loot always holds one. With `Ap
 Medium. Brief 44, after 42.**
 
 **8. The run's class, picked at the start (Slay the Spire's Ascension, Dead Cells' Boss Cells).** Beating Slay the
-Spire's last boss unlocks the next of 20 Ascension levels, and the player picks any unlocked level when a run
+Spire's act 3 boss unlocks the next of 20 Ascension levels, and the player picks any unlocked level when a run
 starts. Dead Cells' Boss Cells, earned the same way, are put in or taken out before a run, each adding difficulty.
 The player sets the stakes and sees a ladder. MateQuest's rows are fixed at classes I, II, II, III, III, IV and the
 boss at IV ([`map.ts:30-32`](../../games/mathquest/sim-core/src/run/map.ts)) for every child, so a first grader's run
@@ -118,8 +119,8 @@ harsher and doesn't fit. Medium. Brief 45, after 42. It changes a locked row.**
 - **Timed doors (Dead Cells).** A door between biomes locks if you arrive after 2 to 26 minutes. A clock makes the math
   a race for a 6-year-old. The overview's "scaled by speed" row isn't built either, and this research doesn't
   recommend building it.
-- **Real-time combat (Dead Cells).** There reflexes are the challenge. Bénard's own rule, "controls shouldn't be a
-  challenge", is the one MateQuest keeps.
+- **Real-time combat (Dead Cells).** There reflexes are the challenge. Bénard's own rule, as GAME Watch reported
+  it, is that the controls shouldn't be the challenge, and MateQuest keeps that rule.
 - **Text events (Slay the Spire's unknown rooms).** A paragraph of story and a choice. Too much reading for classes I
   and II.
 - **Losing what you carry (Dead Cells).** A blueprint not yet delivered is lost on death. MateQuest keeps everything a
@@ -134,7 +135,7 @@ harsher and doesn't fit. Medium. Brief 45, after 42. It changes a locked row.**
 | Brief | Pattern | Size | Touches |
 |---|---|---|---|
 | [38](../briefs/todo/38-mathquest-starts-each-visit-on-a-new-seed.md) | 1, a new seed per visit | small | client |
-| [39](../briefs/todo/39-mathquest-hits-that-land.md) | 2, hits that land | small to medium | client |
+| [39](../briefs/todo/39-mathquest-hits-that-land.md) | 2, hits that land | small to medium | client, one snapshot field |
 | [40](../briefs/todo/40-mathquest-shows-what-a-run-unlocked.md) | 3, the unlock you see | small | sim-core, client |
 | [41](../briefs/todo/41-mathquest-rest-or-train.md) | 4, rest or train | small | sim-core, client |
 | [42](../briefs/todo/42-mathquest-a-simulated-player-measures-balance.md) | 5, simulated players | small | sim-core tests |
@@ -153,7 +154,7 @@ number order.
 - Joel Couture, [Designing each of the 50 weapons in Dead Cells to feel distinctive](https://www.gamedeveloper.com/design/designing-each-of-the-50-weapons-in-i-dead-cells-i-to-feel-distinctive)
   (Game Developer, 2017-07-07): the stop frames, slowdowns and fighting-game references quoted above.
 - Shunsuke Yasuda, [report of Bénard's GDC 2019 talk](https://game.watch.impress.co.jp/docs/news/1176126.html)
-  (GAME Watch, 2019-03-23, Japanese): "controls shouldn't be a challenge", forgiving ledges, auto-aim.
+  (GAME Watch, 2019-03-23, Japanese): the controls shouldn't be the challenge; forgiving ledges, auto-aim.
 - [How cheating and making player life easier helped Dead Cells shine](https://gamedeveloper.com/design/video-how-cheating-and-making-player-life-easier-helped-i-dead-cells-i-shine)
   (Game Developer, 2019-06-12) and [80.lv on its hidden tricks](https://80.lv/articles/dead-cells-hidden-tricks-that-make-the-game-feel-fair) (2019-05-08).
 - Dead Cells wiki: [Blueprints](https://deadcells.wiki.gg/wiki/Blueprints), [Boss Stem Cells](https://deadcells.wiki.gg/wiki/Boss_Stem_Cells),

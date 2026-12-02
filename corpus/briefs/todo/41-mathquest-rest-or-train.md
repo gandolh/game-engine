@@ -64,7 +64,7 @@ All settled. None of them is open.
    visited; resting at full PS adds 0; a `chooseRest` outside `rest` mode does nothing.
 2. Worker: the message and its test.
 3. Client: the card, its routing in `main.ts`, both locales, and a `MIN_VIEWPORT` test (`assertFitsViewport`).
-4. The legend strings, and any string test that asserted the old ones.
+4. The legend strings. No test asserted the old ones (grep on 2026-12-02: only `strings.ts` holds them).
 
 ## Acceptance
 

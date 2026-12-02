@@ -11,8 +11,8 @@
 
 ## Context
 
-Both games build every run from a fresh seed. Slay the Spire fixes the seed when a run starts and replays a run from a
-typed-in seed. MateQuest's client posts `SEED = 1` (`games/mathquest/client/src/main.ts:44`) on every page load and on
+Both games build every run from a fresh seed. Slay the Spire fixes the seed when a run starts, and the same seed gives
+the same map. MateQuest's client posts `SEED = 1` (`games/mathquest/client/src/main.ts:44`) on every page load and on
 every language switch (`main.ts:277`, `main.ts:384`). Inside one visit, `newRun` forks `run:N`, so later runs differ.
 But every visit's first run has the same map, the same enemies and, on the same path, the same problems. A child who
 opens the game each lesson replays one run.

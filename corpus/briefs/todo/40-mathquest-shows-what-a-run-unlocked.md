@@ -5,7 +5,7 @@
 
 **Builder:** Sonnet. The rules are below; the work is one snapshot field and three labels.
 
-**Depends on:** nothing. It edits `sim-bootstrap.ts` and `strings.ts` with briefs 41 to 45; built together, they go in
+**Depends on:** nothing. It edits `sim-bootstrap.ts` and `strings.ts` with briefs 39 and 41 to 45; built together, they go in
 number order.
 
 **Before you start:** run `brief-board guide` (the repo's `CLAUDE.md` says so).

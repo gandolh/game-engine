@@ -33,7 +33,7 @@ All settled. None of them is open.
   | `fourth-double` | `Ban de argint` / `Silver Coin` | `Al 4-lea răspuns bun: dublu` / `Every 4th right answer: double` |
   | `first-strong` | `Mărțișor` / `Spring Token` | `Primul răspuns bun din luptă: +4` / `First right answer each fight: +4` |
   | `mend-on-solve` | `Fir de busuioc` / `Basil Sprig` | `Fiecare răspuns bun: +1 PS` / `Each right answer: +1 HP` |
-  | `shield-mends` | `Cățel de usturoi` / `Garlic Clove` | `Scut reușit: și +2 PS` / `Landed Shield: also +2 HP` |
+  | `shield-mends` | `Fir roșu` / `Red Thread` | `Scut reușit: și +2 PS` / `Landed Shield: also +2 HP` |
   | `comeback` | `Apă vie` / `Water of Life` | `După o greșeală, următorul bun: +4` / `After a miss, the next right answer: +4` |
 
 - **What "+4" and "double" act on:** the landed action's amount (Atacă damage, Vindecă healing, Scut block). Order:
@@ -51,10 +51,12 @@ All settled. None of them is open.
   `Ban de argint` is owned, the combat screen shows its count under the hero's block: `Ban de argint ${n}/4` /
   `Silver Coin ${n}/4`. Other charms show nothing in combat: the bigger number is the signal.
 - **The simulated player** takes the first offer as before, so the balance table measures charms as they fall.
-- **The bar it must clear** (brief 42's `npm run balance`, 200 seeds): with `careful` and `classIIChild`, the win rate
-  rises by no more than 15 points against the table before this brief. Charms should help, not turn the run into a
+- **The bar it must clear** (brief 42's `npm run balance`, 200 seeds): with `careful`, for both `classIIChild` and
+  `classIVChild`, the win rate rises by no more than 15 points against the table before this brief. Charms should help, not turn the run into a
   walk. If it rises more, lower the common-loot chance (and only that) until it doesn't.
-- **Names.** The names are MateQuest's own, from Romanian folk tradition; none comes from either game.
+- **Names.** The names are MateQuest's own, from Romanian folk tradition (a silver coin, the spring mărțișor, basil,
+  the red thread against the evil eye, the water of life). A search of both games' wikis on 2026-12-02 found none of
+  them as an item.
 - **Text rules.** Inside the canvas font's glyph set, comma-below diacritics, no em dash
   ([ai-tells.md](../../wiki/ai-tells.md)).
 
