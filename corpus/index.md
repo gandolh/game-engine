@@ -77,6 +77,7 @@ which is how a "WebGPU-only render path" line outlived the page that already sai
 
 - [wiki/mathquest-overview.md](wiki/mathquest-overview.md) — What MateQuest is (the **fourth** game — a Romanian-curriculum, **grades I–IV**, math roguelike where **solving a problem IS the combat action**): **built and playable** (design settled 2026-07-21, M0–M5 complete 2026-07-23). Pokémon-style Attack/Heal/Shield + Slay-the-Spire turn stakes; branching runs; two-layer progression (in-run XP + persistent per-topic mastery); soft-roguelike death; loot grants math lifelines; bilingual RO/EN; Romanian-folklore theme; Resurrect-64 palette; Web-Worker solo build like Citadel. Build plan + milestones: [todos/closed/2026-07-21-mathquest-BUILD-STATE.md](todos/closed/2026-07-21-mathquest-BUILD-STATE.md).
 - [wiki/mathquest-ui.md](wiki/mathquest-ui.md) — Retained vs immediate-mode (IMGUI) UI for MateQuest: what the retained sync costs, what an IMGUI must keep, where it could live, and the measured `?imgui` combat prototype. Verdict: keep retained; the layer moved into `@engine/ui` as an option (2026-11-03).
+- [wiki/research-dead-cells-and-slay-the-spire.md](wiki/research-dead-cells-and-slay-the-spire.md) — What MateQuest can borrow from Dead Cells and Slay the Spire (brief 37, research only): what it already has, eight judged patterns, the misfits; the eight became briefs 38-45.
 
 ## Build programs
 

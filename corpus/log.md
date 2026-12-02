@@ -4608,3 +4608,20 @@ The owner asked MateQuest to take some of Dead Cells' or Slay the Spire's design
 [Brief 37](briefs/todo/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md) researches 5 to 8
 patterns, judges each against MateQuest's pillar and its grades I-IV players, marks what is already built, and files
 the follow-up briefs. No code changes.
+
+## [2026-12-02] research | What MateQuest can borrow from Dead Cells and Slay the Spire
+
+[Brief 37](briefs/todo/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md), findings on
+[research-dead-cells-and-slay-the-spire.md](wiki/research-dead-cells-and-slay-the-spire.md). MateQuest already has the
+telegraph, the branching map, the pick of three and soft death, each thinly: hits are 5 to 8 against a Shield of 8, so
+the telegraph never changes the right move; loot differs only in size; every run climbs to a class IV boss; unlocks
+happen silently; and every visit starts on seed 1. Eight patterns judged, each filed as a brief with a ticket:
+[38](briefs/todo/38-mathquest-starts-each-visit-on-a-new-seed.md) a new seed per visit,
+[39](briefs/todo/39-mathquest-hits-that-land.md) hits that land,
+[40](briefs/todo/40-mathquest-shows-what-a-run-unlocked.md) the unlock you see,
+[41](briefs/todo/41-mathquest-rest-or-train.md) rest or train,
+[42](briefs/todo/42-mathquest-a-simulated-player-measures-balance.md) a simulated player for balance,
+[43](briefs/todo/43-mathquest-enemies-telegraph-three-kinds-of-move.md) three kinds of move,
+[44](briefs/todo/44-mathquest-charms-that-trigger-on-a-right-answer.md) charms that fire on solving,
+[45](briefs/todo/45-mathquest-the-player-picks-the-runs-class.md) the run's class picked at the start. Not taken:
+timed doors, real-time combat, text events, losing what you carry, shops, mutations, biome choice. No code changed.

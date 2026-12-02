@@ -155,6 +155,10 @@ step, and it was not kept in step.
 
 Newest first, one line each. Detail is in the [log.md](../log.md) entry for the same date.
 
+- **2026-12-02**: [brief 37](../briefs/todo/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md):
+  what MateQuest can borrow from Dead Cells and Slay the Spire ([the page](research-dead-cells-and-slay-the-spire.md)).
+  Eight patterns became briefs 38 to 45, waiting for the owner's pick.
+
 - **2026-12-01**: [brief 35](../briefs/done/35-a-click-on-the-canvas-acts-at-once.md): a click that wobbles a pixel
   acts (the engine dispatcher took any movement for a drag); every game's canvas is on pointer events with capture and
   the shared click slop; a Citadel placement shows on the release's frame (first changed frame 3.5 to 0, headless).
