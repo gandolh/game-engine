@@ -4601,3 +4601,10 @@ word for word from the code before the pass. `.claude/rules/engine.md` and `CLAU
 ## [2026-12-01] research | AI tells in the games' text and look
 
 [Brief 36](briefs/done/36-find-the-ai-tells-in-the-ui-text.md), findings on [ai-tells.md](wiki/ai-tells.md), Change rows in [the todo](todos/unslop-the-ui.md). Words: 48 Change, 7 Owner, 24 Keep, plus 55 Change rows in sim-core text that reaches the screen. Look: detector 0 hits on the look paths, 1 in the DOM panels (Hollow's chronicle stripe). Nothing outside `corpus/` changed.
+
+## [2026-12-02] spec | MateQuest borrows from Dead Cells and Slay the Spire (research first)
+
+The owner asked MateQuest to take some of Dead Cells' or Slay the Spire's designs, after a short research.
+[Brief 37](briefs/todo/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md) researches 5 to 8
+patterns, judges each against MateQuest's pillar and its grades I-IV players, marks what is already built, and files
+the follow-up briefs. No code changes.
