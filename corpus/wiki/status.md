@@ -155,7 +155,7 @@ step, and it was not kept in step.
 
 Newest first, one line each. Detail is in the [log.md](../log.md) entry for the same date.
 
-- **2026-12-02**: [brief 37](../briefs/todo/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md):
+- **2026-12-02**: [brief 37](../briefs/done/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md):
   what MateQuest can borrow from Dead Cells and Slay the Spire ([the page](research-dead-cells-and-slay-the-spire.md)).
   Eight patterns became briefs 38 to 45, waiting for the owner's pick.
 

@@ -5,7 +5,7 @@ updated: 2026-12-02
 
 # Research: what MateQuest can borrow from Dead Cells and Slay the Spire
 
-[Brief 37](../briefs/todo/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md), read on
+[Brief 37](../briefs/done/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md), read on
 2026-12-02 against `main` at `0b8b1dff`. Every pattern is judged against MateQuest's pillar (solving the problem is
 the action) and its players (grades I to IV, ages about 6 to 10). A pattern that adds reading, twitch timing or a
 punishing loss doesn't fit, whatever it does for adults.

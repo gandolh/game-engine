@@ -4605,13 +4605,13 @@ word for word from the code before the pass. `.claude/rules/engine.md` and `CLAU
 ## [2026-12-02] spec | MateQuest borrows from Dead Cells and Slay the Spire (research first)
 
 The owner asked MateQuest to take some of Dead Cells' or Slay the Spire's designs, after a short research.
-[Brief 37](briefs/todo/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md) researches 5 to 8
+[Brief 37](briefs/done/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md) researches 5 to 8
 patterns, judges each against MateQuest's pillar and its grades I-IV players, marks what is already built, and files
 the follow-up briefs. No code changes.
 
 ## [2026-12-02] research | What MateQuest can borrow from Dead Cells and Slay the Spire
 
-[Brief 37](briefs/todo/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md), findings on
+[Brief 37](briefs/done/37-research-what-matequest-can-borrow-from-dead-cells-and-slay-the-spire.md), findings on
 [research-dead-cells-and-slay-the-spire.md](wiki/research-dead-cells-and-slay-the-spire.md). MateQuest already has the
 telegraph, the branching map, the pick of three and soft death, each thinly: hits are 5 to 8 against a Shield of 8, so
 the telegraph never changes the right move; loot differs only in size; every run climbs to a class IV boss; unlocks

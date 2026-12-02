@@ -73,3 +73,14 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): borrow some of Dead Cells' or Slay the Spire's designs for a better experience, after a
   short research. Research-first, the pattern count and the fit rules are the controller's calls.
+
+## Outcome
+
+Done 2026-12-02 (research only). [research-dead-cells-and-slay-the-spire.md](../../wiki/research-dead-cells-and-slay-the-spire.md)
+holds the result: what MateQuest already has (a telegraphed hit, the branching map, a pick of three, soft death,
+blueprints), eight judged patterns, and the misfits with their reasons. The code reading found three things the
+overview doesn't say: hits are 5 to 8 against a Shield of 8, so the telegraph never changes the right move; every run
+climbs to a class IV boss; and every visit starts on seed 1. Each pattern became a brief with a ticket, 38 to 45; the
+smallest useful set is 38, 39 and 40, and 45 changes a locked design row. Three sources were read only through
+write-ups (both GDC talks, the intent system's history) and two videos only by title; the page lists them under Not
+verified. Checks: `bash corpus/lint.sh` exit 0. Commits `1c11f9aa`, `98400cc6`.
