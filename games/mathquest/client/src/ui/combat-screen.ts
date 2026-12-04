@@ -19,6 +19,7 @@ import {
   planFx,
   sampleFx,
   type BattleFx,
+  type FxNumber,
   type FxTimeline,
 } from "./combat-fx";
 import { ENEMY_SPRITE_DRAW, drawHero, enemyTop, heroTop } from "./sprites";
@@ -27,7 +28,16 @@ const HP_BAR_WIDTH = 200;
 const HP_BAR_HEIGHT = 12;
 const CHOICE_SLOTS = 3;
 const NUMBER_GAP = 6;
-const NUMBER_SHADOW = 2;
+const NUMBER_OUTLINE: readonly (readonly [number, number])[] = [
+  [-2, -2],
+  [0, -2],
+  [2, -2],
+  [-2, 0],
+  [2, 0],
+  [-2, 2],
+  [0, 2],
+  [2, 2],
+];
 
 const TOPIC_ACCENT: Record<MathTopic, string> = {
   addition: MATE_PAL.green,
@@ -402,17 +412,27 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
     const { numbers } = sampleFx(timeline, nowMs, reducedMotion);
     if (numbers.length === 0) return;
     const g = battleGeometry(scene.viewW, scene.skyTop, scene.groundTop, snapshot.enemy.maxHp);
-    const lineH = layoutText("0", { scale: NUMBER_SCALE }).lineHeight;
-    for (const n of numbers) {
-      const hero = n.target === "hero";
+    const text = { scale: NUMBER_SCALE };
+    const lineH = layoutText("0", text).lineHeight;
+    const space = measureText(" ", text);
+    for (const line of numberLines(numbers)) {
+      const first = line[0];
+      if (first === undefined) continue;
+      const hero = first.target === "hero";
       const cx = hero ? g.heroCx : g.enemyCx;
       const top = hero ? heroTop(g.heroBaseY, g.heroU) : enemyTop(snapshot.enemy.sprite, g.enemyBaseY, g.enemyU);
-      const lowest = Math.max(top - NUMBER_GAP, scene.skyTop + NUMBER_GAP + lineH * (n.stack + 1) + NUMBER_RISE_PX);
-      const x = Math.round(cx - measureText(n.text, { scale: NUMBER_SCALE }) / 2);
-      const y = Math.round(lowest - lineH * (n.stack + 1) - n.rise);
-      const opts = { scale: NUMBER_SCALE, alpha: n.alpha };
-      drawText(surface, n.text, x + NUMBER_SHADOW, y + NUMBER_SHADOW, { ...opts, color: MATE_PAL.ink });
-      drawText(surface, n.text, x, y, { ...opts, color: n.color });
+      const above = lineH * (first.row + 1);
+      const lowest = Math.max(top - NUMBER_GAP, scene.skyTop + NUMBER_GAP + above + NUMBER_RISE_PX);
+      const y = Math.round(lowest - above - first.rise);
+      const widths = line.map((n) => measureText(n.text, text));
+      let x = Math.round(cx - (widths.reduce((a, b) => a + b, 0) + space * (line.length - 1)) / 2);
+      line.forEach((n, i) => {
+        const opts = { ...text, alpha: n.alpha };
+        for (const [ox, oy] of NUMBER_OUTLINE)
+          drawText(surface, n.text, x + ox, y + oy, { ...opts, color: MATE_PAL.ink });
+        drawText(surface, n.text, x, y, { ...opts, color: n.color });
+        x += (widths[i] ?? 0) + space;
+      });
     }
   }
 
@@ -438,6 +458,17 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
   }
 
   return { root, refresh, observe, drawScene, drawBars, drawFx };
+}
+
+function numberLines(numbers: readonly FxNumber[]): FxNumber[][] {
+  const lines = new Map<string, FxNumber[]>();
+  for (const n of numbers) {
+    const key = `${n.target}:${n.row}`;
+    const line = lines.get(key);
+    if (line === undefined) lines.set(key, [n]);
+    else line.push(n);
+  }
+  return [...lines.values()];
 }
 
 interface BattleGeometry {

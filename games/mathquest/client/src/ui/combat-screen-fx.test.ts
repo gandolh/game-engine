@@ -114,6 +114,6 @@ describe("the combat screen plays the hit effects", () => {
     screen.drawFx(fx.surface, combat, 1080, false);
     const glyphs = fx.quads.filter((q) => q.color === MATE_PAL.yellow && q.frame !== undefined);
     expect(glyphs).toHaveLength(2);
-    expect(fx.quads.filter((q) => q.color === MATE_PAL.ink && q.frame !== undefined)).toHaveLength(2);
+    expect(fx.quads.filter((q) => q.color === MATE_PAL.ink && q.frame !== undefined)).toHaveLength(16);
   });
 });

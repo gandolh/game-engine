@@ -79,7 +79,7 @@ interface Popup {
   readonly at: number;
   readonly text: string;
   readonly color: string;
-  readonly stack: number;
+  readonly row: number;
 }
 
 export interface FxTimeline {
@@ -106,7 +106,7 @@ export interface FxNumber {
   readonly color: string;
   readonly rise: number;
   readonly alpha: number;
-  readonly stack: number;
+  readonly row: number;
 }
 
 export interface FxFrame extends BattleFx {
@@ -116,9 +116,13 @@ export interface FxFrame extends BattleFx {
 export function planFx(events: readonly FxEvent[], startMs: number): FxTimeline {
   const lunges: number[] = [];
   const strikes: Strike[] = [];
-  const popups: Popup[] = [];
+  const popups: Omit<Popup, "row">[] = [];
   const popup = (target: FxTarget, at: number, text: string, color: string): void => {
-    popups.push({ target, at, text, color, stack: popups.filter((p) => p.target === target).length });
+    popups.push({ target, at, text, color });
+  };
+  const rowOf = (p: Omit<Popup, "row">): number => {
+    const starts = [...new Set(popups.filter((q) => q.target === p.target).map((q) => q.at))];
+    return starts.length - 1 - starts.indexOf(p.at);
   };
   for (const event of events) {
     switch (event.kind) {
@@ -149,7 +153,7 @@ export function planFx(events: readonly FxEvent[], startMs: number): FxTimeline 
       }
     }
   }
-  return { lunges, strikes, popups };
+  return { lunges, strikes, popups: popups.map((p) => ({ ...p, row: rowOf(p) })) };
 }
 
 function lungeOffset(e: number): number {
@@ -205,7 +209,7 @@ export function sampleFx(timeline: FxTimeline, nowMs: number, reducedMotion: boo
       color: p.color,
       rise: reducedMotion ? 0 : NUMBER_RISE_PX * easeOutCubic(e / NUMBER_MS),
       alpha: e < fadeFrom ? 1 : 1 - (e - fadeFrom) / NUMBER_FADE_MS,
-      stack: p.stack,
+      row: p.row,
     });
   }
   return {

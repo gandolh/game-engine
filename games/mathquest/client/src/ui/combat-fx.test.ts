@@ -236,29 +236,29 @@ describe("the effects timeline", () => {
   it("numbers rise 24 px over 700 ms and fade over the last 300 ms, in their palette colours", () => {
     const enemyNumber = (ms: number) => at([ATTACK_8], ms).numbers.find((n) => n.target === "enemy");
     expect(enemyNumber(79)).toBeUndefined();
-    expect(enemyNumber(80)).toMatchObject({ text: "-8", color: MATE_PAL.yellow, rise: 0, alpha: 1, stack: 0 });
+    expect(enemyNumber(80)).toMatchObject({ text: "-8", color: MATE_PAL.yellow, rise: 0, alpha: 1, row: 0 });
     expect(enemyNumber(80 + 350)?.rise).toBeCloseTo(21);
     expect(enemyNumber(80 + 399)?.alpha).toBe(1);
     expect(enemyNumber(80 + 550)?.alpha).toBeCloseTo(0.5);
     expect(enemyNumber(80 + 700)).toBeUndefined();
 
     expect(at([{ kind: "landed", action: "heal", amount: 6 }], 0).numbers).toEqual([
-      { target: "hero", text: "+6", color: MATE_PAL.green, rise: 0, alpha: 1, stack: 0 },
+      { target: "hero", text: "+6", color: MATE_PAL.green, rise: 0, alpha: 1, row: 0 },
     ]);
     expect(at([{ kind: "landed", action: "shield", amount: 8 }], 0).numbers).toEqual([
-      { target: "hero", text: "◆ 8", color: MATE_PAL.skyBlue, rise: 0, alpha: 1, stack: 0 },
+      { target: "hero", text: "◆ 8", color: MATE_PAL.skyBlue, rise: 0, alpha: 1, row: 0 },
     ]);
   });
 
-  it("a blocked hit shows the damage in red and the part the Scut stopped in sky blue, stacked", () => {
+  it("a blocked hit shows the damage in red and the Scut's part in sky blue on one line, under the older line", () => {
     const events: FxEvent[] = [
       { kind: "landed", action: "shield", amount: 8 },
       { kind: "enemy_hit", amount: 2, blocked: 6 },
     ];
-    expect(at(events, ENEMY_EVENT_AT_MS).numbers.map((n) => [n.text, n.color, n.stack])).toEqual([
-      ["◆ 8", MATE_PAL.skyBlue, 0],
-      ["-2", MATE_PAL.red, 1],
-      ["◆ 6", MATE_PAL.skyBlue, 2],
+    expect(at(events, ENEMY_EVENT_AT_MS).numbers.map((n) => [n.text, n.color, n.row])).toEqual([
+      ["◆ 8", MATE_PAL.skyBlue, 1],
+      ["-2", MATE_PAL.red, 0],
+      ["◆ 6", MATE_PAL.skyBlue, 0],
     ]);
     const blockedAll = at([{ kind: "enemy_hit", amount: 0, blocked: 7 }], ENEMY_EVENT_AT_MS);
     expect(blockedAll.hero).toEqual({ dx: 0, tint: undefined });
