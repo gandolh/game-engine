@@ -1,0 +1,52 @@
+import { describe, it, expect } from "vitest";
+import {
+  alwaysAttack,
+  careful,
+  classIChild,
+  classIIChild,
+  classIVChild,
+  flatProfile,
+  playBatch,
+  type BatchSummary,
+  type Policy,
+  type Profile,
+} from "./simulated-player";
+
+describe("simulated player", () => {
+  it("gives the same summary twice for 100 seeds", () => {
+    expect(playBatch(100, classIIChild, careful)).toEqual(playBatch(100, classIIChild, careful));
+  });
+
+  it("careful win rate does not fall as accuracy rises", () => {
+    const rates = [0.5, 0.8, 1.0].map((a) => playBatch(100, flatProfile(a), careful).winRate);
+    expect(rates[1]).toBeGreaterThanOrEqual(rates[0] ?? 0);
+    expect(rates[2]).toBeGreaterThanOrEqual(rates[1] ?? 0);
+  });
+});
+
+const PRESETS: readonly (readonly [string, Profile])[] = [
+  ["classIChild", classIChild],
+  ["classIIChild", classIIChild],
+  ["classIVChild", classIVChild],
+];
+const POLICIES: readonly (readonly [string, Policy])[] = [
+  ["alwaysAttack", alwaysAttack],
+  ["careful", careful],
+];
+
+function row(profile: string, policy: string, s: BatchSummary): string {
+  return `| ${profile} | ${policy} | ${s.runs} | ${s.wins} | ${(s.winRate * 100).toFixed(1)}% | ${s.endRows.join(" / ")} |`;
+}
+
+describe.skipIf(process.env["BALANCE"] !== "1")("balance table", () => {
+  it("prints win rates for every preset and policy", () => {
+    const lines = [
+      "| profile | policy | runs | wins | win rate | ended on row 0 / 1 / 2 / 3 / 4 / 5 / 6 |",
+      "| --- | --- | --- | --- | --- | --- |",
+    ];
+    for (const [pn, profile] of PRESETS) {
+      for (const [qn, policy] of POLICIES) lines.push(row(pn, qn, playBatch(200, profile, policy)));
+    }
+    process.stdout.write(`${lines.join("\n")}\n`);
+  }, 600_000);
+});

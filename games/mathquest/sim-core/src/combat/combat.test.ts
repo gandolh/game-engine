@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
+import { correctResponseFor, wrongResponse } from "../balance/simulated-player";
 import { createRng } from "@engine/core";
 import { createCombat, type Combat, type CombatOpts } from "./combat";
 import { ATTACK_DAMAGE, WARRIOR_MAX_HP } from "./constants";
 import { ENEMY_ARCHETYPES } from "../run/enemies";
-import type { AnswerResponse, CombatSnapshot, Grade, MathTopic, ProblemView } from "./types";
+import type { CombatSnapshot, Grade, MathTopic, ProblemView } from "./types";
 import type { TopicMastery } from "../run/mastery";
 import { xpForSolve } from "../run/progression";
 
@@ -16,26 +17,6 @@ function makeCombat(seed: number, over: Partial<CombatOpts> = {}): Combat {
     enemy: ENEMY_ARCHETYPES.combat,
     ...over,
   });
-}
-
-function numbersIn(text: string): number[] {
-  return (text.match(/-?\d+/g) ?? []).map(Number);
-}
-
-function correctResponseFor(view: ProblemView): AnswerResponse {
-  const [x, y] = numbersIn(view.prompt);
-  if (view.kind === "typed") {
-    const value = view.topic === "addition" ? x! + y! : view.topic === "subtraction" ? x! - y! : x! * y!;
-    return { kind: "typed", value };
-  }
-  const relation = x! < y! ? "<" : x! > y! ? ">" : "=";
-  const index = view.choices.indexOf(relation);
-  return { kind: "choice", index };
-}
-
-function wrongResponse(correct: AnswerResponse): AnswerResponse {
-  if (correct.kind === "typed") return { kind: "typed", value: correct.value + 1_000_000 };
-  return { kind: "choice", index: (correct.index + 1) % 3 };
 }
 
 function actCorrectly(combat: Combat, action: "attack" | "heal" | "shield"): void {

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { correctResponseFor, wrongResponse } from "./balance/simulated-player";
 import { bootstrapMathquestSim, type BootedMathquestSim, type GameSnapshot, type RunMode } from "./sim-bootstrap";
 import { REST_HEAL } from "./run/constants";
 import { ATTACK_DAMAGE, WARRIOR_MAX_HP } from "./combat/constants";
@@ -13,7 +14,7 @@ import {
   overallMasteryTier,
   type MasteryStore,
 } from "./run/mastery";
-import type { AnswerResponse, MathTopic, ProblemView } from "./combat/types";
+import type { MathTopic, ProblemView } from "./combat/types";
 import type { MapNode, RunMap, Zone } from "./run/map";
 
 function highMasteryStore(): MasteryStore {
@@ -27,26 +28,6 @@ function highMasteryStore(): MasteryStore {
     },
     blueprints: [],
   };
-}
-
-function numbersIn(text: string): number[] {
-  return (text.match(/-?\d+/g) ?? []).map(Number);
-}
-
-function correctResponseFor(view: ProblemView): AnswerResponse {
-  const [x, y] = numbersIn(view.prompt);
-  if (view.kind === "typed") {
-    const value = view.topic === "addition" ? x! + y! : view.topic === "subtraction" ? x! - y! : x! * y!;
-    return { kind: "typed", value };
-  }
-  const relation = x! < y! ? "<" : x! > y! ? ">" : "=";
-  const index = view.choices.indexOf(relation);
-  return { kind: "choice", index };
-}
-
-function wrongResponse(correct: AnswerResponse): AnswerResponse {
-  if (correct.kind === "typed") return { kind: "typed", value: correct.value + 1_000_000 };
-  return { kind: "choice", index: (correct.index + 1) % 3 };
 }
 
 function resolvePostCombat(sim: BootedMathquestSim): void {
