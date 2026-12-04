@@ -114,3 +114,49 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): borrow some of Dead Cells' or Slay the Spire's designs after a short research. The
   timings, sizes and colours are the controller's calls, copied from Farm's juice where Farm has one.
+
+## Outcome
+
+Built 2026-12-04. `RunView.lastFight` holds the ended fight's final player and enemy results; it is set when the fight
+closes and cleared when the next node is chosen or a new run starts. `games/mathquest/client/src/ui/combat-fx.ts` holds
+`detectFxEvents(prev, next)`, the timeline (`planFx`, `sampleFx`) and `finalCombatView`. The combat screen gets each
+snapshot through `observe(snapshot, nowMs)`, keeps the previous one and the running timeline, and drops the timeline
+when a fight starts. `drawScene` and `drawFx` take the frame time and the reduced-motion flag. `drawBattle` takes an
+optional effects argument, and `drawHero` and `ENEMY_SPRITE_DRAW` an optional tint. With no effects, the quads are the
+same as before (a test pins this). When a fight ends, `main.ts` holds the last scene for 700 ms. Any click or key ends
+the hold and is swallowed: the widget root is null and the key handler returns, so it can't pick loot unseen.
+
+Calls the brief left open, made here:
+
+- The enemy's event starts at 450 ms even when it plays alone, after Mai departe. A fatal hit after Mai departe gets
+  250 ms of its number before the hold ends.
+- A zero amount shows no number. A fully blocked hit shows only `◆ N`, with no recoil and no tint.
+- The held scene is the last combat snapshot, patched from `lastFight` and `run.warriorHp`. The creature shows 0 HP on
+  a win, and on a loss it loses the blow that landed. The cues show the final results, so the mirror reads the killing
+  blow. The question panel stays: setting the phase to won or lost would bring back the old Restart banner.
+- Numbers that start together share a line, side by side. Each line keeps a fixed row, with older lines above, so a
+  heal's `+N` and the enemy's `-N` 450 ms later never overlap, even under reduced motion where they don't rise apart.
+  Every number gets an ink outline. Sky blue (the block colour) is the sky's own fill, so the outline is what makes a
+  block number readable.
+- The hold also runs under `?bench`.
+
+Seen in the dev server (`?seed=1`, 1280x800, clock frozen through the console to shoot fixed offsets):
+
+- A correct Atacă: the hero steps toward the dragon at 40 ms. At contact the dragon steps back, darkened by the salmon
+  tint, under a yellow `-8`. At 500 ms the hero is pushed back, tinted, under a red `-7`, while the `-8` has risen and
+  fades.
+- A Vindecă: the green `+7` above the red `-6`, apart.
+- A Scut against a hit of 5: `◆ 8` above `◆ 5`, the hero untouched.
+- A wrong answer: no number, and the teach card. After Mai departe the enemy's hit alone.
+- A killing blow: the hold shows the dragon at 0/24 with `Lovitură! -8`, then the level-up screen at 700 ms.
+- Reduced motion emulated: Atacă, Vindecă, Scut, a skip, a wrong answer with Mai departe, and a killing blow. Nothing
+  moves, the tint and the numbers stay in place. A key during the hold, with the clock frozen, brought up the loot
+  screen at once.
+- Two faults found and fixed: the heal and hit numbers overlapped, and sky-blue numbers vanished on the sky.
+- Not seen: the shake. Hits here were 5 to 8, and an 8 shakes at most 1.3 px for 250 ms, too little for a still.
+
+The two `RunView` fixtures in `map-screen.test.ts` and `run-over-screen.test.ts` gained `lastFight: null`.
+
+Checks: the detection, timeline and wiring tests (`combat-fx.test.ts`, `combat-screen-fx.test.ts`) pass.
+`combat-screen.test.ts` passes unchanged, and so does the palette guard. `npm run check` exits 0, and so does
+`bash corpus/lint.sh`. Commits `2ee6c4e9`, `f6b60c3e`, `d9bb4ae9`, `7b950685`, `967edd9b`, `774ac761`, `3bbb4e04`.

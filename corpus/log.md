@@ -4617,7 +4617,7 @@ telegraph, the branching map, the pick of three and soft death, each thinly: hit
 the telegraph never changes the right move; loot differs only in size; every run climbs to a class IV boss; unlocks
 happen silently; and every visit starts on seed 1. Eight patterns judged, each filed as a brief with a ticket:
 [38](briefs/done/38-mathquest-starts-each-visit-on-a-new-seed.md) a new seed per visit,
-[39](briefs/todo/39-mathquest-hits-that-land.md) hits that land,
+[39](briefs/done/39-mathquest-hits-that-land.md) hits that land,
 [40](briefs/todo/40-mathquest-shows-what-a-run-unlocked.md) the unlock you see,
 [41](briefs/todo/41-mathquest-rest-or-train.md) rest or train,
 [42](briefs/todo/42-mathquest-a-simulated-player-measures-balance.md) a simulated player for balance,
@@ -4629,3 +4629,11 @@ timed doors, real-time combat, text events, losing what you carry, shops, mutati
 ## [2026-12-04] brief | MateQuest starts each visit on a new seed (brief 38)
 
 [Brief](briefs/done/38-mathquest-starts-each-visit-on-a-new-seed.md). `pickSeed` in the client draws a seed per page load; `?seed=N` replays one, `?bench` keeps 1, a language switch keeps the page's seed. The README shot steps now open the page with `?seed=1`. Commit `db0f0f66`.
+
+## [2026-12-04] brief | MateQuest's hits land (brief 39)
+
+[Brief](briefs/done/39-mathquest-hits-that-land.md), a section on [mathquest-ui.md](wiki/mathquest-ui.md). On a landed
+Atacă the hero lunges. The struck sprite steps back and holds a salmon tint. Hits of 8 or more shake the scene a little,
+and the numbers rise in palette colours. Under reduced motion only the tint and the numbers stay. `RunView.lastFight`
+keeps the killing blow, and the last scene holds for 700 ms (any click or key skips it). The browser look found two
+faults, fixed before closing: overlapping numbers, and sky-blue numbers on the sky. Commits `2ee6c4e9` to `3bbb4e04`.
