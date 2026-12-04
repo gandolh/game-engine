@@ -1,5 +1,5 @@
 import { easeOutCubic, easeOutQuad, smoothstep } from "@engine/core/animation";
-import type { CombatAction, EnemyResult, GameSnapshot, PlayerResult } from "@mathquest/sim-core";
+import type { CombatAction, CombatSnapshot, EnemyResult, GameSnapshot, PlayerResult } from "@mathquest/sim-core";
 import { MATE_PAL } from "../render/mate-palette";
 
 export type FxEvent =
@@ -33,9 +33,25 @@ export function detectFxEvents(prev: GameSnapshot | null, next: GameSnapshot): F
   return events;
 }
 
+export function finalCombatView(last: CombatSnapshot, next: GameSnapshot): CombatSnapshot {
+  const fight = next.run.lastFight;
+  if (fight === null) return last;
+  const player = fight.lastPlayer;
+  const struck = last.phase !== "teach" && player.kind === "landed" && player.action === "attack" ? player.amount : 0;
+  return {
+    ...last,
+    warrior: { ...last.warrior, hp: next.run.warriorHp, block: 0 },
+    enemy: { ...last.enemy, hp: next.mode === "run_lost" ? Math.max(0, last.enemy.hp - struck) : 0 },
+    turn: last.turn + 1,
+    lastPlayer: fight.lastPlayer,
+    lastEnemy: fight.lastEnemy,
+  };
+}
+
 export const ENEMY_EVENT_AT_MS = 450;
 export const FINAL_HOLD_MS = 700;
 export const NUMBER_SCALE = 2;
+export const NUMBER_RISE_PX = 24;
 
 const LUNGE_PX = 10;
 const LUNGE_OUT_MS = 80;
@@ -47,7 +63,6 @@ const SHAKE_MIN_AMOUNT = 8;
 const SHAKE_FULL_AMOUNT = 12;
 const MAX_SHAKE_PX = 3;
 const SHAKE_MS = 250;
-const NUMBER_RISE_PX = 24;
 const NUMBER_MS = 700;
 const NUMBER_FADE_MS = 300;
 

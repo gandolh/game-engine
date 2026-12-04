@@ -1,9 +1,10 @@
-import { box, button, label, panel } from "@engine/ui";
+import { box, button, drawText, label, layoutText, measureText, panel } from "@engine/ui";
 import type { ButtonNode, ButtonState, ContainerNode, LabelNode, Rect, UINode, UISurface } from "@engine/ui";
 import type {
   CombatAction,
   CombatSnapshot,
   EnemySprite,
+  GameSnapshot,
   LifelineCharges,
   LifelineKind,
   MathTopic,
@@ -11,11 +12,22 @@ import type {
 import { LIFELINE_KINDS } from "@mathquest/sim-core";
 import { MATE_PAL } from "../render/mate-palette";
 import type { Strings } from "../strings";
-import { ENEMY_SPRITE_DRAW, drawHero } from "./sprites";
+import {
+  NUMBER_RISE_PX,
+  NUMBER_SCALE,
+  detectFxEvents,
+  planFx,
+  sampleFx,
+  type BattleFx,
+  type FxTimeline,
+} from "./combat-fx";
+import { ENEMY_SPRITE_DRAW, drawHero, enemyTop, heroTop } from "./sprites";
 
 const HP_BAR_WIDTH = 200;
 const HP_BAR_HEIGHT = 12;
 const CHOICE_SLOTS = 3;
+const NUMBER_GAP = 6;
+const NUMBER_SHADOW = 2;
 
 const TOPIC_ACCENT: Record<MathTopic, string> = {
   addition: MATE_PAL.green,
@@ -80,9 +92,17 @@ function sameChildren(container: ContainerNode, next: readonly UINode[]): boolea
 export interface CombatScreen {
   readonly root: ContainerNode;
   refresh(snapshot: CombatSnapshot, typedValue: string, lifelines: LifelineCharges): boolean;
-  drawScene(surface: UISurface, snapshot: CombatSnapshot, viewW: number, viewH: number): void;
+  observe(snapshot: GameSnapshot, nowMs: number): void;
+  drawScene(
+    surface: UISurface,
+    snapshot: CombatSnapshot,
+    viewW: number,
+    viewH: number,
+    nowMs: number,
+    reducedMotion: boolean,
+  ): void;
   drawBars(surface: UISurface): void;
-  drawFx(surface: UISurface, snapshot: CombatSnapshot): void;
+  drawFx(surface: UISurface, snapshot: CombatSnapshot, nowMs: number, reducedMotion: boolean): void;
 }
 
 export function createCombatScreen(actions: CombatScreenActions, strings: Strings): CombatScreen {
@@ -221,6 +241,15 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
 
   let changed = false;
   let firstRefresh = true;
+  let previous: GameSnapshot | null = null;
+  let timeline: FxTimeline | null = null;
+  let scene: { viewW: number; skyTop: number; groundTop: number } | null = null;
+
+  function observe(snapshot: GameSnapshot, nowMs: number): void {
+    const events = detectFxEvents(previous, snapshot);
+    previous = snapshot;
+    if (events.length > 0) timeline = planFx(events, nowMs);
+  }
 
   function refresh(snapshot: CombatSnapshot, typedValue: string, lifelines: LifelineCharges): boolean {
     changed = false;
@@ -347,14 +376,47 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
     drawOne(warriorHpBar);
   }
 
-  function drawScene(surface: UISurface, snapshot: CombatSnapshot, viewW: number, viewH: number): void {
+  function drawScene(
+    surface: UISurface,
+    snapshot: CombatSnapshot,
+    viewW: number,
+    viewH: number,
+    nowMs: number,
+    reducedMotion: boolean,
+  ): void {
     const skyTop = topBar.rect.height > 0 ? topBar.rect.y + topBar.rect.height : 40;
     const groundTop = commandBox.rect.height > 0 ? commandBox.rect.y : viewH * 0.7;
-    drawBattle(surface, viewW, viewH, skyTop, groundTop, snapshot.enemy.sprite, snapshot.enemy.maxHp);
+    scene = { viewW, skyTop, groundTop };
+    const fx = timeline === null ? undefined : sampleFx(timeline, nowMs, reducedMotion);
+    drawBattle(surface, viewW, viewH, skyTop, groundTop, snapshot.enemy.sprite, snapshot.enemy.maxHp, fx);
     surface.rect(0, 0, viewW, skyTop, MATE_PAL.ink, 0.5);
   }
 
-  function drawFx(surface: UISurface, snapshot: CombatSnapshot): void {
+  function drawFx(surface: UISurface, snapshot: CombatSnapshot, nowMs: number, reducedMotion: boolean): void {
+    drawProblemFrame(surface, snapshot);
+    drawNumbers(surface, snapshot, nowMs, reducedMotion);
+  }
+
+  function drawNumbers(surface: UISurface, snapshot: CombatSnapshot, nowMs: number, reducedMotion: boolean): void {
+    if (timeline === null || scene === null) return;
+    const { numbers } = sampleFx(timeline, nowMs, reducedMotion);
+    if (numbers.length === 0) return;
+    const g = battleGeometry(scene.viewW, scene.skyTop, scene.groundTop, snapshot.enemy.maxHp);
+    const lineH = layoutText("0", { scale: NUMBER_SCALE }).lineHeight;
+    for (const n of numbers) {
+      const hero = n.target === "hero";
+      const cx = hero ? g.heroCx : g.enemyCx;
+      const top = hero ? heroTop(g.heroBaseY, g.heroU) : enemyTop(snapshot.enemy.sprite, g.enemyBaseY, g.enemyU);
+      const lowest = Math.max(top - NUMBER_GAP, scene.skyTop + NUMBER_GAP + lineH * (n.stack + 1) + NUMBER_RISE_PX);
+      const x = Math.round(cx - measureText(n.text, { scale: NUMBER_SCALE }) / 2);
+      const y = Math.round(lowest - lineH * (n.stack + 1) - n.rise);
+      const opts = { scale: NUMBER_SCALE, alpha: n.alpha };
+      drawText(surface, n.text, x + NUMBER_SHADOW, y + NUMBER_SHADOW, { ...opts, color: MATE_PAL.ink });
+      drawText(surface, n.text, x, y, { ...opts, color: n.color });
+    }
+  }
+
+  function drawProblemFrame(surface: UISurface, snapshot: CombatSnapshot): void {
     if (snapshot.phase !== "await_answer" || snapshot.problem === null) return;
     const problem = snapshot.problem;
     const accent = TOPIC_ACCENT[problem.topic];
@@ -375,7 +437,41 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
     }
   }
 
-  return { root, refresh, drawScene, drawBars, drawFx };
+  return { root, refresh, observe, drawScene, drawBars, drawFx };
+}
+
+interface BattleGeometry {
+  readonly playH: number;
+  readonly horizonY: number;
+  readonly platRx: number;
+  readonly enemyCx: number;
+  readonly enemyCy: number;
+  readonly enemyBaseY: number;
+  readonly enemyU: number;
+  readonly heroCx: number;
+  readonly heroCy: number;
+  readonly heroBaseY: number;
+  readonly heroU: number;
+}
+
+function battleGeometry(viewW: number, skyTop: number, groundTop: number, enemyMaxHp: number): BattleGeometry {
+  const playH = Math.max(80, groundTop - skyTop);
+  const platRx = Math.min(viewW * 0.15, 150);
+  const enemyCy = skyTop + playH * 0.44;
+  const heroCy = groundTop - playH * 0.12;
+  return {
+    playH,
+    horizonY: skyTop + playH * 0.6,
+    platRx,
+    enemyCx: viewW * 0.7,
+    enemyCy,
+    enemyBaseY: enemyCy + platRx * 0.14,
+    enemyU: Math.max(2.4, (playH * 0.4) / 22) * (1 + (enemyMaxHp - 24) / 90),
+    heroCx: viewW * 0.28,
+    heroCy,
+    heroBaseY: heroCy + platRx * 0.16,
+    heroU: Math.max(2.4, (playH * 0.34) / 28),
+  };
 }
 
 export function drawBattle(
@@ -386,34 +482,36 @@ export function drawBattle(
   groundTop: number,
   enemySprite: EnemySprite,
   enemyMaxHp: number,
+  fx?: BattleFx,
 ): void {
-  const playH = Math.max(80, groundTop - skyTop);
-  const horizonY = skyTop + playH * 0.6;
+  const g = battleGeometry(viewW, skyTop, groundTop, enemyMaxHp);
+  const { playH, horizonY, platRx } = g;
+  const ox = fx?.shakeX ?? 0;
+  const oy = fx?.shakeY ?? 0;
+  const padX = Math.ceil(Math.abs(ox));
+  const padY = Math.ceil(Math.abs(oy));
+  const bandX = ox - padX;
+  const bandW = viewW + 2 * padX;
 
   surface.rect(0, 0, viewW, viewH, MATE_PAL.skyBlue);
-  surface.rect(0, skyTop, viewW, playH * 0.6, MATE_PAL.skyBlue);
-  surface.rect(0, skyTop + playH * 0.44, viewW, playH * 0.16, MATE_PAL.silver, 0.1);
-  drawCloud(surface, viewW * 0.2, skyTop + playH * 0.16, playH * 0.05);
-  drawCloud(surface, viewW * 0.78, skyTop + playH * 0.1, playH * 0.045);
-  drawCloud(surface, viewW * 0.52, skyTop + playH * 0.26, playH * 0.04);
+  surface.rect(bandX, skyTop + oy, bandW, playH * 0.6, MATE_PAL.skyBlue);
+  surface.rect(bandX, skyTop + playH * 0.44 + oy, bandW, playH * 0.16, MATE_PAL.silver, 0.1);
+  drawCloud(surface, viewW * 0.2 + ox, skyTop + playH * 0.16 + oy, playH * 0.05);
+  drawCloud(surface, viewW * 0.78 + ox, skyTop + playH * 0.1 + oy, playH * 0.045);
+  drawCloud(surface, viewW * 0.52 + ox, skyTop + playH * 0.26 + oy, playH * 0.04);
 
-  surface.rect(0, horizonY, viewW, groundTop - horizonY, MATE_PAL.greenMid);
-  surface.rect(0, horizonY, viewW, Math.max(2, playH * 0.02), MATE_PAL.green);
-  surface.rect(0, groundTop - Math.max(3, playH * 0.06), viewW, Math.max(3, playH * 0.06), MATE_PAL.greenDark);
+  const edgeH = Math.max(3, playH * 0.06);
+  surface.rect(bandX, horizonY + oy, bandW, groundTop - horizonY + padY, MATE_PAL.greenMid);
+  surface.rect(bandX, horizonY + oy, bandW, Math.max(2, playH * 0.02), MATE_PAL.green);
+  surface.rect(bandX, groundTop - edgeH + oy, bandW, edgeH + padY, MATE_PAL.greenDark);
 
-  const enemyCx = viewW * 0.7;
-  const enemyCy = skyTop + playH * 0.44;
-  const heroCx = viewW * 0.28;
-  const heroCy = groundTop - playH * 0.12;
-  const platRx = Math.min(viewW * 0.15, 150);
+  drawPlatform(surface, g.enemyCx + ox, g.enemyCy + oy, platRx * 0.9, platRx * 0.28);
+  drawPlatform(surface, g.heroCx + ox, g.heroCy + oy, platRx, platRx * 0.3);
 
-  drawPlatform(surface, enemyCx, enemyCy, platRx * 0.9, platRx * 0.28);
-  drawPlatform(surface, heroCx, heroCy, platRx, platRx * 0.3);
-
-  const enemyU = Math.max(2.4, (playH * 0.4) / 22) * (1 + (enemyMaxHp - 24) / 90);
-  const heroU = Math.max(2.4, (playH * 0.34) / 28);
-  ENEMY_SPRITE_DRAW[enemySprite](surface, enemyCx, enemyCy + platRx * 0.14, enemyU);
-  drawHero(surface, heroCx, heroCy + platRx * 0.16, heroU);
+  const enemyX = g.enemyCx + ox + (fx?.enemy.dx ?? 0);
+  const heroX = g.heroCx + ox + (fx?.hero.dx ?? 0);
+  ENEMY_SPRITE_DRAW[enemySprite](surface, enemyX, g.enemyBaseY + oy, g.enemyU, fx?.enemy.tint);
+  drawHero(surface, heroX, g.heroBaseY + oy, g.heroU, fx?.hero.tint);
 }
 
 function drawTileFrame(surface: UISurface, rect: Rect, color: string, eliminated: boolean): void {

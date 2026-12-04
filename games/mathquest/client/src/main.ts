@@ -27,12 +27,13 @@ import {
   parseLocale,
   parseMasteryStore,
 } from "@mathquest/sim-core";
-import type { AnswerResponse, GameSnapshot, Locale, MasteryStore } from "@mathquest/sim-core";
+import type { AnswerResponse, CombatSnapshot, GameSnapshot, Locale, MasteryStore } from "@mathquest/sim-core";
 import { MATE_PAL } from "./render/mate-palette";
 import { benchRequested, mateBenchScene, runBench } from "./bench";
 import { MATE_THEME } from "./render/mate-theme";
 import { pickSeed } from "./seed";
 import { getStrings, type Strings } from "./strings";
+import { FINAL_HOLD_MS, finalCombatView } from "./ui/combat-fx";
 import { createCombatScreen, type CombatScreen, type CombatScreenActions } from "./ui/combat-screen";
 import { createLevelUpScreen, type LevelUpScreen, type LevelUpScreenActions } from "./ui/levelup-screen";
 import { createLootScreen, type LootScreen, type LootScreenActions } from "./ui/loot-screen";
@@ -47,6 +48,7 @@ const MAX_ANSWER_DIGITS = 5;
 
 const BENCH = benchRequested();
 const PROFILE = new URLSearchParams(location.search).has("profile") || BENCH;
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const canvasRaw = document.getElementById("scene");
 if (!(canvasRaw instanceof HTMLCanvasElement)) {
@@ -129,6 +131,7 @@ async function main(): Promise<void> {
   const post = (msg: WorkerInbound): void => worker.postMessage(msg);
 
   let latest: GameSnapshot | null = null;
+  let held: { readonly view: CombatSnapshot; readonly until: number } | null = null;
   let lastPersistedMastery = JSON.stringify(EMPTY_MASTERY_STORE);
   let currentMastery: MasteryStore = BENCH ? EMPTY_MASTERY_STORE : loadMastery();
   worker.addEventListener("message", (event: MessageEvent<WorkerOutbound>) => {
@@ -136,7 +139,13 @@ async function main(): Promise<void> {
     const msg = event.data;
     const readEnd = performance.now();
     if (msg.type === "snapshot") {
+      const prev = latest;
+      const now = performance.now();
       latest = msg.snapshot;
+      combatScreen.observe(msg.snapshot, now);
+      if (prev !== null && prev.mode === "combat" && msg.snapshot.mode !== "combat") {
+        held = { view: finalCombatView(prev.combat, msg.snapshot), until: now + FINAL_HOLD_MS };
+      }
       currentMastery = msg.snapshot.run.mastery;
       const serialized = JSON.stringify(msg.snapshot.run.mastery);
       if (!BENCH && serialized !== lastPersistedMastery) {
@@ -228,7 +237,7 @@ async function main(): Promise<void> {
   buildScreens();
 
   function currentWidgetRoot(): ContainerNode | null {
-    if (latest === null) return null;
+    if (latest === null || held !== null) return null;
     switch (latest.mode) {
       case "map":
         return null;
@@ -274,6 +283,7 @@ async function main(): Promise<void> {
     dispatcher.blur();
     mirror?.update(null);
     latest = null;
+    held = null;
 
     post({ type: "init", seed: SEED, mastery: currentMastery, locale });
   }
@@ -283,7 +293,7 @@ async function main(): Promise<void> {
     return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   }
   const canvasInput = attachCanvasInput(canvas, {
-    inMap: () => latest !== null && latest.mode === "map",
+    inMap: () => held === null && latest !== null && latest.mode === "map",
     dispatcher,
     syncFocus,
     mapClick(x, y) {
@@ -314,7 +324,16 @@ async function main(): Promise<void> {
     { passive: false },
   );
 
+  window.addEventListener("pointerdown", () => {
+    held = null;
+  });
+
   window.addEventListener("keydown", (e) => {
+    if (held !== null) {
+      held = null;
+      e.preventDefault();
+      return;
+    }
     const active = document.activeElement;
     if (active !== null && a11yMount !== null && a11yMount.contains(active)) return;
 
@@ -391,9 +410,12 @@ async function main(): Promise<void> {
   function frame(): void {
     profile.beginFrame();
     renderer.beginFrame();
+    const now = performance.now();
+    if (held !== null && now >= held.until) held = null;
     if (latest !== null) {
       const snapshot = latest;
-      if (snapshot.mode === "map") {
+      const combat = held !== null ? held.view : snapshot.mode === "combat" ? snapshot.combat : null;
+      if (combat === null && snapshot.mode === "map") {
         surface.begin();
         mapScreen.render(surface, snapshot.run, hoverId, canvas.clientWidth, canvas.clientHeight, locale, strings);
         surface.end();
@@ -401,27 +423,21 @@ async function main(): Promise<void> {
         mapMirror?.update(snapshot.run, strings, mapScreen.reachableOrder(snapshot.run));
       } else {
         mapMirror?.clear();
-        const root = currentWidgetRoot();
+        const root = combat !== null ? combatScreen.root : currentWidgetRoot();
         if (root !== null) {
-          let changed: boolean;
+          let changed = false;
           const t0 = PROFILE ? performance.now() : 0;
-          switch (snapshot.mode) {
-            case "combat":
-              changed = combatScreen.refresh(snapshot.combat, typedValue, snapshot.run.lifelines);
-              break;
-            case "level_up":
-              changed = levelUpScreen.refresh(snapshot.offers);
-              break;
-            case "loot":
-              changed = lootScreen.refresh(snapshot.offers);
-              break;
-            case "run_won":
-            case "run_lost":
-              changed = runOverScreen.refresh(snapshot.mode, snapshot.run);
-              break;
+          if (combat !== null) {
+            changed = combatScreen.refresh(combat, typedValue, snapshot.run.lifelines);
+          } else if (snapshot.mode === "level_up") {
+            changed = levelUpScreen.refresh(snapshot.offers);
+          } else if (snapshot.mode === "loot") {
+            changed = lootScreen.refresh(snapshot.offers);
+          } else if (snapshot.mode === "run_won" || snapshot.mode === "run_lost") {
+            changed = runOverScreen.refresh(snapshot.mode, snapshot.run);
           }
           const t1 = PROFILE ? performance.now() : 0;
-          if (snapshot.mode === "combat") {
+          if (combat !== null) {
             computeLayout(root, 0, 0, MATE_THEME, { width: canvas.clientWidth, height: canvas.clientHeight });
           } else {
             computeLayout(root, 0, 0, MATE_THEME);
@@ -433,13 +449,14 @@ async function main(): Promise<void> {
           }
           const t2 = PROFILE ? performance.now() : 0;
           surface.begin();
-          if (snapshot.mode === "combat") {
-            combatScreen.drawScene(surface, snapshot.combat, canvas.clientWidth, canvas.clientHeight);
+          const reducedMotion = REDUCED_MOTION.matches;
+          if (combat !== null) {
+            combatScreen.drawScene(surface, combat, canvas.clientWidth, canvas.clientHeight, now, reducedMotion);
           }
           renderTree(surface, root, MATE_THEME);
-          if (snapshot.mode === "combat") {
+          if (combat !== null) {
             combatScreen.drawBars(surface);
-            combatScreen.drawFx(surface, snapshot.combat);
+            combatScreen.drawFx(surface, combat, now, reducedMotion);
           }
           surface.end();
           const t3 = PROFILE ? performance.now() : 0;

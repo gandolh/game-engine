@@ -16,25 +16,50 @@ function shadow(s: UISurface, cx: number, baseY: number, halfW: number): void {
   s.rect(cx - halfW * 0.7 + 3, baseY + 1, halfW * 1.4, 3, MATE_PAL.ink, 0.28);
 }
 
-function drawCreature(s: UISurface, frame: string, cx: number, baseY: number, u: number, shadowUnits: number): void {
+function drawCreature(
+  s: UISurface,
+  frame: string,
+  cx: number,
+  baseY: number,
+  u: number,
+  shadowUnits: number,
+  tint?: string,
+): void {
   const sprite = COMBAT_SPRITES[frame];
   if (sprite === undefined) return;
   const k = frameScale(u, sprite);
   const x = Math.round(cx) - sprite.anchorX * k;
   const y = Math.round(baseY) - sprite.height * k;
   shadow(s, Math.round(cx), Math.round(baseY), shadowUnits * spriteScale(u));
-  s.sprite(x, y, sprite.width * k, sprite.height * k, COMBAT_ATLAS_ID, frame);
+  s.sprite(x, y, sprite.width * k, sprite.height * k, COMBAT_ATLAS_ID, frame, 1, tint);
 }
 
-export function drawHero(s: UISurface, cx: number, baseY: number, u: number): void {
-  drawCreature(s, "hero", cx, baseY, u, 8);
+function frameTop(frame: string, baseY: number, u: number): number {
+  const sprite = COMBAT_SPRITES[frame];
+  if (sprite === undefined) return Math.round(baseY);
+  return Math.round(baseY) - sprite.height * frameScale(u, sprite);
 }
 
-export const ENEMY_SPRITE_DRAW: Record<EnemySprite, (s: UISurface, cx: number, baseY: number, u: number) => void> = {
-  dragon: (s, cx, baseY, u) => drawCreature(s, "enemy/dragon", cx, baseY, u, 11),
-  balaur: (s, cx, baseY, u) => drawCreature(s, "enemy/balaur", cx, baseY, u, 12),
-  strigoi: (s, cx, baseY, u) => drawCreature(s, "enemy/strigoi", cx, baseY, u, 6),
-  varcolac: (s, cx, baseY, u) => drawCreature(s, "enemy/varcolac", cx, baseY, u, 8),
-  capcaun: (s, cx, baseY, u) => drawCreature(s, "enemy/capcaun", cx, baseY, u, 11),
-  muma: (s, cx, baseY, u) => drawCreature(s, "enemy/muma", cx, baseY, u, 8),
+export function heroTop(baseY: number, u: number): number {
+  return frameTop("hero", baseY, u);
+}
+
+export function enemyTop(sprite: EnemySprite, baseY: number, u: number): number {
+  return frameTop(`enemy/${sprite}`, baseY, u);
+}
+
+export function drawHero(s: UISurface, cx: number, baseY: number, u: number, tint?: string): void {
+  drawCreature(s, "hero", cx, baseY, u, 8, tint);
+}
+
+export const ENEMY_SPRITE_DRAW: Record<
+  EnemySprite,
+  (s: UISurface, cx: number, baseY: number, u: number, tint?: string) => void
+> = {
+  dragon: (s, cx, baseY, u, tint) => drawCreature(s, "enemy/dragon", cx, baseY, u, 11, tint),
+  balaur: (s, cx, baseY, u, tint) => drawCreature(s, "enemy/balaur", cx, baseY, u, 12, tint),
+  strigoi: (s, cx, baseY, u, tint) => drawCreature(s, "enemy/strigoi", cx, baseY, u, 6, tint),
+  varcolac: (s, cx, baseY, u, tint) => drawCreature(s, "enemy/varcolac", cx, baseY, u, 8, tint),
+  capcaun: (s, cx, baseY, u, tint) => drawCreature(s, "enemy/capcaun", cx, baseY, u, 11, tint),
+  muma: (s, cx, baseY, u, tint) => drawCreature(s, "enemy/muma", cx, baseY, u, 8, tint),
 };

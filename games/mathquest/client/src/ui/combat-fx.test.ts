@@ -9,7 +9,15 @@ import {
 } from "@mathquest/sim-core";
 import { MATE_PAL } from "../render/mate-palette";
 import { solveProblem } from "../bench";
-import { ENEMY_EVENT_AT_MS, detectFxEvents, planFx, sampleFx, type FxEvent, type FxFrame } from "./combat-fx";
+import {
+  ENEMY_EVENT_AT_MS,
+  detectFxEvents,
+  finalCombatView,
+  planFx,
+  sampleFx,
+  type FxEvent,
+  type FxFrame,
+} from "./combat-fx";
 
 interface Recorder {
   readonly sim: BootedMathquestSim;
@@ -279,5 +287,54 @@ describe("the effects timeline", () => {
     const late = at([big], 80 + 550, true).numbers[0];
     expect(late).toMatchObject({ text: "-12", rise: 0 });
     expect(late?.alpha).toBeCloseTo(0.5);
+  });
+});
+
+describe("finalCombatView: the held scene after a fight's last answer", () => {
+  it("after a killing blow: the creature at 0 HP, the hero's HP from the run, the blow in the cues", () => {
+    const r = recorder();
+    enterFight(r);
+    let last = r.combat();
+    let guard = 0;
+    while (r.last().mode === "combat" && guard++ < 20) {
+      choose(r);
+      last = r.combat();
+      r.step((sim) => sim.submitAnswer(rightAnswer(last)));
+    }
+    const next = r.last();
+    const view = finalCombatView(last, next);
+    expect(view.enemy.hp).toBe(0);
+    expect(view.warrior.hp).toBe(next.run.warriorHp);
+    expect(view.turn).toBe(last.turn + 1);
+    expect(view.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE });
+    expect(view.lastEnemy).toEqual({ kind: "none" });
+    expect(view.phase).toBe(last.phase);
+    expect(view.problem).toBe(last.problem);
+  });
+
+  it("after the hero's death on a correct Atacă: the creature took the blow, the hero is at 0", () => {
+    const r = recorder();
+    enterFight(r);
+    takeHitsUntilNextOneKills(r);
+    choose(r);
+    const last = r.combat();
+    r.step((sim) => sim.submitAnswer(rightAnswer(last)));
+    const view = finalCombatView(last, r.last());
+    expect(view.enemy.hp).toBe(Math.max(0, last.enemy.hp - ATTACK_DAMAGE));
+    expect(view.warrior.hp).toBe(0);
+    expect(view.lastEnemy.kind).toBe("enemy_hit");
+  });
+
+  it("after the hero's death on Mai departe: the creature's HP is unchanged", () => {
+    const r = recorder();
+    enterFight(r);
+    takeHitsUntilNextOneKills(r);
+    choose(r);
+    r.step((sim) => sim.submitAnswer(wrongAnswer(r.combat())));
+    const last = r.combat();
+    r.step((sim) => sim.acknowledgeTeach());
+    const view = finalCombatView(last, r.last());
+    expect(view.enemy.hp).toBe(last.enemy.hp);
+    expect(view.warrior.hp).toBe(0);
   });
 });
