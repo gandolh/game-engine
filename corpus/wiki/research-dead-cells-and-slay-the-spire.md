@@ -137,7 +137,7 @@ harsher and doesn't fit. Medium. Brief 45, after 42. It changes a locked row.**
 | [38](../briefs/done/38-mathquest-starts-each-visit-on-a-new-seed.md) | 1, a new seed per visit | small | client |
 | [39](../briefs/done/39-mathquest-hits-that-land.md) | 2, hits that land | small to medium | client, one snapshot field |
 | [40](../briefs/done/40-mathquest-shows-what-a-run-unlocked.md) | 3, the unlock you see | small | sim-core, client |
-| [41](../briefs/todo/41-mathquest-rest-or-train.md) | 4, rest or train | small | sim-core, client |
+| [41](../briefs/done/41-mathquest-rest-or-train.md) | 4, rest or train | small | sim-core, client |
 | [42](../briefs/todo/42-mathquest-a-simulated-player-measures-balance.md) | 5, simulated players | small | sim-core tests |
 | [43](../briefs/todo/43-mathquest-enemies-telegraph-three-kinds-of-move.md) | 6, intents | medium | sim-core, client |
 | [44](../briefs/todo/44-mathquest-charms-that-trigger-on-a-right-answer.md) | 7, charms | medium | sim-core, client |

@@ -80,3 +80,11 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): borrow some of Dead Cells' or Slay the Spire's designs after a short research. Rest or
   train, training as one level-up pick, and the wording are the controller's calls.
+
+## Outcome
+
+Built 2026-12-04. `RunMode` gained `rest`, `GameSnapshot` the `{ mode: "rest"; run; heal }` arm, the sim
+`chooseRest(option)` (exported type `RestOption`), the worker `choose-rest`, the client `ui/rest-screen.ts`. The bench
+bot rests. Tests: sim (heal, train, capped heal, wrong-mode no-op), snapshot builder, worker, and a `MIN_VIEWPORT` fit
+for the card. Deviation: no test reaches a rest node at exactly full PS (every reachable rest follows a fight that
+costs PS), so the 0-heal case is covered by the formula and the capped-heal test only.

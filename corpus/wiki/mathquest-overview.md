@@ -41,7 +41,7 @@ math carries genuine, low-anxiety tension.
 | **Answer input** | **Mixed by question type** — typed keypad for computation, multiple-choice for concept/geometry/word problems; lifelines adapt per type |
 | **Wrong answer** | Fizzle (+ possible retaliation) → **teach card with a worked step** → the problem (or a twin) **re-queues later** in the run (light spaced repetition) |
 | **Map** | Branching node path (Mewgenics / Slay-the-Spire) with **easy/hard bifurcations** — hard branch = tougher math, better loot |
-| **Progression (two layers)** | **In-run:** correct solves → XP → level up → pick an upgrade (resets per run). **Persistent:** per-topic **mastery meter** (honest learning signal) that survives death, gates hard branches, unlocks new problem types + gear blueprints |
+| **Progression (two layers)** | **In-run:** correct solves → XP → level up → pick an upgrade (resets per run). A rest node offers a choice: heal up to 20 PS, or train for one upgrade pick. **Persistent:** per-topic **mastery meter** (honest learning signal) that survives death, gates hard branches, unlocks new problem types + gear blueprints |
 | **Loot** | Equipment = combat bonuses **+ math lifelines** (hint, 50-50 on MC, show-a-step, skip, +time) — the *Who-Wants-to-Be-a-Millionaire* items |
 | **Failure** | **Soft roguelike** — party wipe → back home; lose in-run gear/levels/gold, **keep mastery + blueprints**; retry freely (no permadeath dread for strugglers) |
 | **Theme** | **Romanian folklore** — a Făt-Frumos-style hero trio vs **Zmeu / Balaur / Muma Pădurii**; legendary bosses |

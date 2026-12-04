@@ -4619,7 +4619,7 @@ happen silently; and every visit starts on seed 1. Eight patterns judged, each f
 [38](briefs/done/38-mathquest-starts-each-visit-on-a-new-seed.md) a new seed per visit,
 [39](briefs/done/39-mathquest-hits-that-land.md) hits that land,
 [40](briefs/done/40-mathquest-shows-what-a-run-unlocked.md) the unlock you see,
-[41](briefs/todo/41-mathquest-rest-or-train.md) rest or train,
+[41](briefs/done/41-mathquest-rest-or-train.md) rest or train,
 [42](briefs/todo/42-mathquest-a-simulated-player-measures-balance.md) a simulated player for balance,
 [43](briefs/todo/43-mathquest-enemies-telegraph-three-kinds-of-move.md) three kinds of move,
 [44](briefs/todo/44-mathquest-charms-that-trigger-on-a-right-answer.md) charms that fire on solving,
@@ -4643,3 +4643,9 @@ faults, fixed before closing: overlapping numbers, and sky-blue numbers on the s
 [Brief](briefs/done/40-mathquest-shows-what-a-run-unlocked.md). `RunView.unlocks` and `RunView.nextUnlock` come from the
 store kept at run start. The run-over screen names the blueprints and the elite fights the run unlocked, and the nearest
 next blueprint ("Încă 3 adunări corecte: Sabie de maestru"). Commit `0b9a3b36`.
+
+## [2026-12-04] brief | MateQuest's rest node asks: rest or train (brief 41)
+
+[Brief](briefs/done/41-mathquest-rest-or-train.md). A rest node enters a new `rest` run mode (`{ mode: "rest"; run; heal }`);
+`chooseRest("heal" | "train")` (worker message `choose-rest`) heals or queues one level-up through `proceed()`. New
+`rest-screen.ts` card in both locales; the map legend now reads `Odihnă` / `Rest`.
