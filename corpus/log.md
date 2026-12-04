@@ -4616,7 +4616,7 @@ the follow-up briefs. No code changes.
 telegraph, the branching map, the pick of three and soft death, each thinly: hits are 5 to 8 against a Shield of 8, so
 the telegraph never changes the right move; loot differs only in size; every run climbs to a class IV boss; unlocks
 happen silently; and every visit starts on seed 1. Eight patterns judged, each filed as a brief with a ticket:
-[38](briefs/todo/38-mathquest-starts-each-visit-on-a-new-seed.md) a new seed per visit,
+[38](briefs/done/38-mathquest-starts-each-visit-on-a-new-seed.md) a new seed per visit,
 [39](briefs/todo/39-mathquest-hits-that-land.md) hits that land,
 [40](briefs/todo/40-mathquest-shows-what-a-run-unlocked.md) the unlock you see,
 [41](briefs/todo/41-mathquest-rest-or-train.md) rest or train,
@@ -4625,3 +4625,7 @@ happen silently; and every visit starts on seed 1. Eight patterns judged, each f
 [44](briefs/todo/44-mathquest-charms-that-trigger-on-a-right-answer.md) charms that fire on solving,
 [45](briefs/todo/45-mathquest-the-player-picks-the-runs-class.md) the run's class picked at the start. Not taken:
 timed doors, real-time combat, text events, losing what you carry, shops, mutations, biome choice. No code changed.
+
+## [2026-12-04] brief | MateQuest starts each visit on a new seed (brief 38)
+
+[Brief](briefs/done/38-mathquest-starts-each-visit-on-a-new-seed.md). `pickSeed` in the client draws a seed per page load; `?seed=N` replays one, `?bench` keeps 1, a language switch keeps the page's seed. The README shot steps now open the page with `?seed=1`. Commit `db0f0f66`.

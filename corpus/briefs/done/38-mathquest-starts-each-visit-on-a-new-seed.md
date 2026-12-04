@@ -74,3 +74,7 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): borrow some of Dead Cells' or Slay the Spire's designs after a short research. The seed
   source, `?seed=` and the bench rule are the controller's calls.
+
+## Outcome
+
+Built 2026-12-04. `games/mathquest/client/src/seed.ts` exports `pickSeed(search, draw)`: `?bench` gives 1, `?seed=N` (a whole number 0 to 4294967295) gives N, anything else gives `draw() >>> 0`. `main.ts` calls it once per page load with `crypto.getRandomValues`, and the three former uses of `SEED` (both `init` posts and the `FrameProfile` option) take the picked value, so a language switch keeps the page's map. `docs/images/shots.md` opens MateQuest with `?seed=1`. Checked by hand on the dev page: two loads without `?seed` gave different first maps, two loads with `?seed=7` gave identical screenshots. Checks: `npm run test -w @mathquest/client` exit 0 (131 tests), `npm run check` exit 0, `bash corpus/lint.sh` exit 0. Commit `db0f0f66`.
