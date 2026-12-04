@@ -1,7 +1,7 @@
 import { World, Scheduler, createRng, type Rng, type System, type SimContext } from "@engine/core";
 import { createCombat, type Combat } from "./combat/combat";
 import { WARRIOR_MAX_HP } from "./combat/constants";
-import type { AnswerResponse, CombatAction, CombatSnapshot } from "./combat/types";
+import type { AnswerResponse, CombatAction, CombatSnapshot, EnemyResult, PlayerResult } from "./combat/types";
 import { DEFAULT_LOCALE, type Locale } from "./i18n";
 import { buildGameSnapshot } from "./snapshot-builder";
 import { enemyFor } from "./run/enemies";
@@ -82,6 +82,7 @@ export interface RunView {
   readonly inventory: readonly ItemView[];
   readonly lifelines: LifelineCharges;
   readonly mastery: MasteryStore;
+  readonly lastFight: { readonly lastPlayer: PlayerResult; readonly lastEnemy: EnemyResult } | null;
 }
 
 export type GameSnapshot =
@@ -153,6 +154,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
   let lootOffers: Item[] | null = null;
   let pendingWinNode: MapNode | null = null;
   let winLootResolved = false;
+  let lastFight: RunView["lastFight"] = null;
 
   function maxHp(): number {
     return WARRIOR_MAX_HP + stats.maxHp;
@@ -169,6 +171,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     if (!reachableIds.includes(id)) return;
     const node = nodeById(id);
     if (node === undefined) return;
+    lastFight = null;
 
     if (node.type === "rest") {
       warriorHp = Math.min(maxHp(), warriorHp + REST_HEAL);
@@ -225,6 +228,8 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
 
     warriorHp = result.warriorHp;
     const node = nodeById(currentId);
+    const final = combat.snapshot();
+    lastFight = { lastPlayer: final.lastPlayer, lastEnemy: final.lastEnemy };
     combat = null;
     currentId = null;
 
@@ -327,6 +332,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     lootOffers = null;
     pendingWinNode = null;
     winLootResolved = false;
+    lastFight = null;
     warriorHp = maxHp();
     mode = "map";
   }
@@ -346,6 +352,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
       inventory,
       lifelines,
       mastery: masteryStore,
+      lastFight,
       locale,
       combat,
       levelUpOffers,

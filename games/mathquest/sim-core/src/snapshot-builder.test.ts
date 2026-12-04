@@ -22,6 +22,7 @@ function inputs(over: Partial<SnapshotInputs> = {}): SnapshotInputs {
     inventory: [],
     lifelines: { ...STARTING_LIFELINES },
     mastery: EMPTY_MASTERY_STORE,
+    lastFight: null,
     locale: DEFAULT_LOCALE,
     combat: null,
     levelUpOffers: null,
@@ -46,6 +47,15 @@ describe("buildGameSnapshot (no sim boot)", () => {
     const run = buildRunView(inputs({ lifelines }));
     expect(run.lifelines).toEqual(lifelines);
     expect(run.lifelines).not.toBe(lifelines);
+  });
+
+  it("carries the last fight's results onto RunView", () => {
+    const lastFight = {
+      lastPlayer: { kind: "landed", action: "attack", amount: 8 },
+      lastEnemy: { kind: "enemy_hit", amount: 5, blocked: 2 },
+    } as const;
+    expect(buildRunView(inputs({ lastFight })).lastFight).toEqual(lastFight);
+    expect(buildRunView(inputs()).lastFight).toBeNull();
   });
 
   it("returns the mode-specific payload for each mode", () => {

@@ -25,6 +25,7 @@ function baseRun(map: RunMap, over: Partial<RunView> = {}): RunView {
     inventory: [],
     lifelines: { ...STARTING_LIFELINES },
     mastery: EMPTY_MASTERY_STORE,
+    lastFight: null,
     ...over,
   };
 }

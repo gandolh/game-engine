@@ -21,6 +21,7 @@ export interface SnapshotInputs {
   readonly inventory: readonly Item[];
   readonly lifelines: LifelineCharges;
   readonly mastery: MasteryStore;
+  readonly lastFight: RunView["lastFight"];
   readonly locale: Locale;
   readonly combat: { snapshot(): CombatSnapshot } | null;
   readonly levelUpOffers: readonly UpgradeKind[] | null;
@@ -42,6 +43,7 @@ export function buildRunView(i: SnapshotInputs): RunView {
     inventory: i.inventory.map((it) => toItemView(it, i.locale)),
     lifelines: { ...i.lifelines },
     mastery: i.mastery,
+    lastFight: i.lastFight,
   };
 }
 

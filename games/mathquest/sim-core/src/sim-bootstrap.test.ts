@@ -1300,3 +1300,75 @@ describe("bootstrapMathquestSim — M5 slice 2 locale", () => {
     }
   });
 });
+
+describe("bootstrapMathquestSim — lastFight keeps the results of the fight that just ended", () => {
+  function startFight(sim: BootedMathquestSim): void {
+    const id = sim.getSnapshot().run.reachableIds[0];
+    if (id === undefined) throw new Error("no reachable node");
+    sim.chooseNode(id);
+    expect(sim.getSnapshot().mode).toBe("combat");
+  }
+
+  function attackUntilOver(sim: BootedMathquestSim): void {
+    let guard = 0;
+    while (guard++ < 50) {
+      const snap = sim.getSnapshot();
+      if (snap.mode !== "combat") return;
+      if (snap.combat.phase === "await_action") sim.chooseAction("attack");
+      else if (snap.combat.problem !== null) sim.submitAnswer(correctResponseFor(snap.combat.problem));
+    }
+    throw new Error("attackUntilOver: guard exceeded");
+  }
+
+  it("is null on a fresh run and during a fight", () => {
+    const sim = bootstrapMathquestSim({ seed: 1 });
+    expect(sim.getSnapshot().run.lastFight).toBeNull();
+    startFight(sim);
+    expect(sim.getSnapshot().run.lastFight).toBeNull();
+  });
+
+  it("after a won fight holds the killing blow, with no enemy hit after it", () => {
+    const sim = bootstrapMathquestSim({ seed: 1 });
+    startFight(sim);
+    attackUntilOver(sim);
+    const after = sim.getSnapshot();
+    expect(["level_up", "loot"]).toContain(after.mode);
+    expect(after.run.lastFight).toEqual({
+      lastPlayer: { kind: "landed", action: "attack", amount: ATTACK_DAMAGE },
+      lastEnemy: { kind: "none" },
+    });
+  });
+
+  it("after a lost fight holds the fizzle and the enemy's fatal hit", () => {
+    const sim = bootstrapMathquestSim({ seed: 1 });
+    startFight(sim);
+    driveCombatToLoss(sim);
+    const after = sim.getSnapshot();
+    expect(after.mode).toBe("run_lost");
+    expect(after.run.lastFight?.lastPlayer).toEqual({ kind: "fizzle", action: "attack" });
+    expect(after.run.lastFight?.lastEnemy.kind).toBe("enemy_hit");
+  });
+
+  it("stays through loot and the map, and is null again once the next node is chosen", () => {
+    const sim = bootstrapMathquestSim({ seed: 1 });
+    startFight(sim);
+    attackUntilOver(sim);
+    resolvePostCombat(sim);
+    const onMap = sim.getSnapshot();
+    expect(onMap.mode).toBe("map");
+    expect(onMap.run.lastFight).not.toBeNull();
+    const nextId = onMap.run.reachableIds[0];
+    if (nextId === undefined) throw new Error("no next node");
+    sim.chooseNode(nextId);
+    expect(sim.getSnapshot().run.lastFight).toBeNull();
+  });
+
+  it("is null again on a new run", () => {
+    const sim = bootstrapMathquestSim({ seed: 1 });
+    startFight(sim);
+    driveCombatToLoss(sim);
+    expect(sim.getSnapshot().run.lastFight).not.toBeNull();
+    sim.newRun();
+    expect(sim.getSnapshot().run.lastFight).toBeNull();
+  });
+});
