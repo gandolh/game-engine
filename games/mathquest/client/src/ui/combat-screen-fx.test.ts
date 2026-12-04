@@ -116,4 +116,42 @@ describe("the combat screen plays the hit effects", () => {
     expect(glyphs).toHaveLength(2);
     expect(fx.quads.filter((q) => q.color === MATE_PAL.ink && q.frame !== undefined)).toHaveLength(16);
   });
+
+  it("a new fight starts with no effects left over from the last one", () => {
+    const sim = bootstrapMathquestSim({ seed: 1 });
+    const screen = createCombatScreen(NO_ACTIONS, STRINGS_RO);
+    const firstId = sim.getSnapshot().run.reachableIds[0];
+    if (firstId === undefined) throw new Error("no start node");
+    sim.chooseNode(firstId);
+    screen.observe(sim.getSnapshot(), 0);
+    let guard = 0;
+    while (sim.getSnapshot().mode === "combat" && guard++ < 20) {
+      sim.chooseAction("attack");
+      const asking = sim.getSnapshot();
+      if (asking.mode !== "combat" || asking.combat.problem === null) throw new Error("not answering");
+      const answer = solveProblem(asking.combat.problem);
+      if (answer === null) throw new Error("unsolvable");
+      screen.observe(asking, 0);
+      sim.submitAnswer(answer);
+      screen.observe(sim.getSnapshot(), 1000);
+    }
+    while (sim.getSnapshot().mode === "level_up") sim.chooseLevelUp(0);
+    if (sim.getSnapshot().mode === "loot") sim.chooseLoot(-1);
+    screen.observe(sim.getSnapshot(), 1010);
+    const nextId = sim.getSnapshot().run.reachableIds[0];
+    if (nextId === undefined) throw new Error("no next node");
+    sim.chooseNode(nextId);
+    const next = sim.getSnapshot();
+    if (next.mode !== "combat") throw new Error("the next node is not a fight");
+    screen.observe(next, 1020);
+
+    screen.refresh(next.combat, "", next.run.lifelines);
+    computeLayout(screen.root, 0, 0, MATE_THEME, { width: VIEW.w, height: VIEW.h });
+    const scene = recordingSurface();
+    screen.drawScene(scene.surface, next.combat, VIEW.w, VIEW.h, 1100, false);
+    expect(creature(scene.quads)?.color).toBeUndefined();
+    const fx = recordingSurface();
+    screen.drawFx(fx.surface, next.combat, 1100, false);
+    expect(fx.quads.filter((q) => q.color === MATE_PAL.yellow)).toEqual([]);
+  });
 });

@@ -143,7 +143,7 @@ async function main(): Promise<void> {
       const now = performance.now();
       latest = msg.snapshot;
       combatScreen.observe(msg.snapshot, now);
-      if (prev !== null && prev.mode === "combat" && msg.snapshot.mode !== "combat") {
+      if (prev?.mode === "combat" && msg.snapshot.mode !== "combat" && msg.snapshot.run.lastFight !== null) {
         held = { view: finalCombatView(prev.combat, msg.snapshot), until: now + FINAL_HOLD_MS };
       }
       currentMastery = msg.snapshot.run.mastery;

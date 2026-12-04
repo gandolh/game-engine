@@ -257,6 +257,7 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
 
   function observe(snapshot: GameSnapshot, nowMs: number): void {
     const events = detectFxEvents(previous, snapshot);
+    if (snapshot.mode === "combat" && previous?.mode !== "combat") timeline = null;
     previous = snapshot;
     if (events.length > 0) timeline = planFx(events, nowMs);
   }
