@@ -31,6 +31,7 @@ import type { AnswerResponse, GameSnapshot, Locale, MasteryStore } from "@mathqu
 import { MATE_PAL } from "./render/mate-palette";
 import { benchRequested, mateBenchScene, runBench } from "./bench";
 import { MATE_THEME } from "./render/mate-theme";
+import { pickSeed } from "./seed";
 import { getStrings, type Strings } from "./strings";
 import { createCombatScreen, type CombatScreen, type CombatScreenActions } from "./ui/combat-screen";
 import { createLevelUpScreen, type LevelUpScreen, type LevelUpScreenActions } from "./ui/levelup-screen";
@@ -41,7 +42,7 @@ import { createMapMirror, type MapMirror } from "./ui/map-mirror";
 import { createRunOverScreen, type RunOverScreen, type RunOverScreenActions } from "./ui/run-over-screen";
 import type { WorkerInbound, WorkerOutbound } from "./worker/sim-worker";
 
-const SEED = 1;
+const SEED = pickSeed(location.search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1);
 const MAX_ANSWER_DIGITS = 5;
 
 const BENCH = benchRequested();
