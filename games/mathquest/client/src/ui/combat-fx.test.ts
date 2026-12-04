@@ -7,8 +7,9 @@ import {
   type CombatSnapshot,
   type GameSnapshot,
 } from "@mathquest/sim-core";
+import { MATE_PAL } from "../render/mate-palette";
 import { solveProblem } from "../bench";
-import { detectFxEvents, type FxEvent } from "./combat-fx";
+import { ENEMY_EVENT_AT_MS, detectFxEvents, planFx, sampleFx, type FxEvent, type FxFrame } from "./combat-fx";
 
 interface Recorder {
   readonly sim: BootedMathquestSim;
@@ -165,5 +166,118 @@ describe("detectFxEvents", () => {
     choose(r);
     expect(r.step((sim) => sim.useLifeline("hint"))).toEqual([]);
     expect(detectFxEvents(null, r.last())).toEqual([]);
+  });
+});
+
+const T0 = 1000;
+const ATTACK_8: FxEvent = { kind: "landed", action: "attack", amount: 8 };
+
+function at(events: readonly FxEvent[], ms: number, reducedMotion = false): FxFrame {
+  return sampleFx(planFx(events, T0), T0 + ms, reducedMotion);
+}
+
+describe("the effects timeline", () => {
+  it("a landed Atacă lunges the hero 10 px toward the creature over 80 ms and back over 160 ms", () => {
+    expect(at([ATTACK_8], 0).hero.dx).toBe(0);
+    expect(at([ATTACK_8], 40).hero.dx).toBeCloseTo(7.5);
+    expect(at([ATTACK_8], 80).hero.dx).toBeCloseTo(10);
+    expect(at([ATTACK_8], 160).hero.dx).toBeCloseTo(5);
+    expect(at([ATTACK_8], 240).hero.dx).toBe(0);
+    expect(at([{ kind: "landed", action: "heal", amount: 8 }], 40).hero.dx).toBe(0);
+  });
+
+  it("the struck creature steps 6 px back at contact, holds 90 ms tinted salmon, then eases back over 150 ms", () => {
+    expect(at([ATTACK_8], 79).enemy).toEqual({ dx: 0, tint: undefined });
+    expect(at([ATTACK_8], 80).enemy).toEqual({ dx: 6, tint: MATE_PAL.salmon });
+    expect(at([ATTACK_8], 169).enemy).toEqual({ dx: 6, tint: MATE_PAL.salmon });
+    expect(at([ATTACK_8], 170).enemy.tint).toBeUndefined();
+    expect(at([ATTACK_8], 245).enemy.dx).toBeCloseTo(0.75);
+    expect(at([ATTACK_8], 320).enemy.dx).toBe(0);
+    expect(at([ATTACK_8], 120).hero.tint).toBeUndefined();
+  });
+
+  it("the enemy's hit starts at 450 ms, even alone after Mai departe, and pushes the hero back", () => {
+    const hit: FxEvent = { kind: "enemy_hit", amount: 5, blocked: 0 };
+    expect(ENEMY_EVENT_AT_MS).toBe(450);
+    for (const events of [[ATTACK_8, hit], [hit]]) {
+      expect(at(events, 449).hero.tint).toBeUndefined();
+      expect(at(events, 450).hero).toEqual({ dx: -6, tint: MATE_PAL.salmon });
+      expect(at(events, 450).numbers).toContainEqual(expect.objectContaining({ target: "hero", text: "-5" }));
+    }
+  });
+
+  it("shakes only on a hit of 8 or more: trauma min(1, amount / 12), trauma² × 3 px, gone after 250 ms", () => {
+    const big: FxEvent = { kind: "enemy_hit", amount: 12, blocked: 0 };
+    const e = 10;
+    const d = (1 - e / 250) ** 2 * 3;
+    const frame = at([big], ENEMY_EVENT_AT_MS + e);
+    expect(frame.shakeX).toBeCloseTo(Math.sin(e * 0.137) * d);
+    expect(frame.shakeY).toBeCloseTo(Math.sin(e * 0.173) * d);
+    for (let ms = 0; ms < 250; ms += 7) {
+      const f = at([big], ENEMY_EVENT_AT_MS + ms);
+      expect(Math.abs(f.shakeX)).toBeLessThanOrEqual(3);
+      expect(Math.abs(f.shakeY)).toBeLessThanOrEqual(3);
+      const small = at([{ kind: "enemy_hit", amount: 7, blocked: 0 }], ENEMY_EVENT_AT_MS + ms);
+      expect([small.shakeX, small.shakeY]).toEqual([0, 0]);
+    }
+    expect(at([big], ENEMY_EVENT_AT_MS + 250).shakeX).toBe(0);
+    const eight = at([ATTACK_8], 80 + e);
+    expect(eight.shakeX).toBeCloseTo(Math.sin(e * 0.137) * ((8 / 12) * (1 - e / 250)) ** 2 * 3);
+  });
+
+  it("numbers rise 24 px over 700 ms and fade over the last 300 ms, in their palette colours", () => {
+    const enemyNumber = (ms: number) => at([ATTACK_8], ms).numbers.find((n) => n.target === "enemy");
+    expect(enemyNumber(79)).toBeUndefined();
+    expect(enemyNumber(80)).toMatchObject({ text: "-8", color: MATE_PAL.yellow, rise: 0, alpha: 1, stack: 0 });
+    expect(enemyNumber(80 + 350)?.rise).toBeCloseTo(21);
+    expect(enemyNumber(80 + 399)?.alpha).toBe(1);
+    expect(enemyNumber(80 + 550)?.alpha).toBeCloseTo(0.5);
+    expect(enemyNumber(80 + 700)).toBeUndefined();
+
+    expect(at([{ kind: "landed", action: "heal", amount: 6 }], 0).numbers).toEqual([
+      { target: "hero", text: "+6", color: MATE_PAL.green, rise: 0, alpha: 1, stack: 0 },
+    ]);
+    expect(at([{ kind: "landed", action: "shield", amount: 8 }], 0).numbers).toEqual([
+      { target: "hero", text: "◆ 8", color: MATE_PAL.skyBlue, rise: 0, alpha: 1, stack: 0 },
+    ]);
+  });
+
+  it("a blocked hit shows the damage in red and the part the Scut stopped in sky blue, stacked", () => {
+    const events: FxEvent[] = [
+      { kind: "landed", action: "shield", amount: 8 },
+      { kind: "enemy_hit", amount: 2, blocked: 6 },
+    ];
+    expect(at(events, ENEMY_EVENT_AT_MS).numbers.map((n) => [n.text, n.color, n.stack])).toEqual([
+      ["◆ 8", MATE_PAL.skyBlue, 0],
+      ["-2", MATE_PAL.red, 1],
+      ["◆ 6", MATE_PAL.skyBlue, 2],
+    ]);
+    const blockedAll = at([{ kind: "enemy_hit", amount: 0, blocked: 7 }], ENEMY_EVENT_AT_MS);
+    expect(blockedAll.hero).toEqual({ dx: 0, tint: undefined });
+    expect(blockedAll.numbers.map((n) => n.text)).toEqual(["◆ 7"]);
+  });
+
+  it("a zero amount shows no number, and a fizzle plays nothing", () => {
+    expect(at([{ kind: "landed", action: "heal", amount: 0 }], 10).numbers).toEqual([]);
+    const fizzle = planFx([{ kind: "fizzle" }], T0);
+    expect(fizzle).toEqual({ lunges: [], strikes: [], popups: [] });
+    expect(sampleFx(fizzle, T0 + 100, false)).toEqual({
+      hero: { dx: 0, tint: undefined },
+      enemy: { dx: 0, tint: undefined },
+      shakeX: 0,
+      shakeY: 0,
+      numbers: [],
+    });
+  });
+
+  it("under reduced motion: no lunge, recoil or shake; the tint hold stays and numbers fade in place", () => {
+    const big: FxEvent = { kind: "landed", action: "attack", amount: 12 };
+    const contact = at([big], 85, true);
+    expect(contact.hero.dx).toBe(0);
+    expect(contact.enemy).toEqual({ dx: 0, tint: MATE_PAL.salmon });
+    expect([contact.shakeX, contact.shakeY]).toEqual([0, 0]);
+    const late = at([big], 80 + 550, true).numbers[0];
+    expect(late).toMatchObject({ text: "-12", rise: 0 });
+    expect(late?.alpha).toBeCloseTo(0.5);
   });
 });
