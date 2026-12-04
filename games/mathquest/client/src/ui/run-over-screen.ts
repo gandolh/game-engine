@@ -18,6 +18,9 @@ export interface RunOverScreen {
 export function createRunOverScreen(actions: RunOverScreenActions, strings: Strings): RunOverScreen {
   const bannerLbl = label("", { color: MATE_PAL.gold, scale: 3 });
   const summaryLbl = label("", { color: MATE_PAL.cream });
+  const lootLbl = label("", { color: MATE_PAL.gold });
+  const eliteLbl = label("", { color: MATE_PAL.gold });
+  const nextLbl = label("", { color: MATE_PAL.cream });
   const masteryLbls = TOPICS.map(() => label("", { color: MATE_PAL.steel }));
   const newRunBtn = button(strings.newRun, { onActivate: () => actions.newRun() });
   const root = panel({ direction: "column", gap: 16, align: "center", padding: 24 }, [
@@ -42,6 +45,30 @@ export function createRunOverScreen(actions: RunOverScreenActions, strings: Stri
     const nextSummary = strings.runSummary(run.visitedIds.length, run.warriorHp, run.warriorMaxHp);
     if (summaryLbl.text !== nextSummary) {
       summaryLbl.text = nextSummary;
+      changed = true;
+    }
+
+    const names = run.unlocks.blueprints.map((it) => it.name);
+    const lines: [typeof lootLbl, string][] = [
+      [lootLbl, names.length > 0 ? strings.unlockedLoot(names) : ""],
+      [eliteLbl, run.unlocks.elites ? strings.unlockedElites : ""],
+      [
+        nextLbl,
+        run.nextUnlock !== null
+          ? strings.nextUnlockLine(run.nextUnlock.topic, run.nextUnlock.correctLeft, run.nextUnlock.item.name)
+          : "",
+      ],
+    ];
+    for (const [lbl, next] of lines) {
+      if (lbl.text !== next) {
+        lbl.text = next;
+        changed = true;
+      }
+    }
+    const shown = lines.filter(([, text]) => text !== "").map(([lbl]) => lbl);
+    const nextChildren = [bannerLbl, summaryLbl, ...shown, ...masteryLbls, newRunBtn];
+    if (root.children.length !== nextChildren.length || root.children.some((c, i) => c !== nextChildren[i])) {
+      root.children = nextChildren;
       changed = true;
     }
 

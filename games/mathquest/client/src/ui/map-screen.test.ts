@@ -26,6 +26,8 @@ function baseRun(map: RunMap, over: Partial<RunView> = {}): RunView {
     lifelines: { ...STARTING_LIFELINES },
     mastery: EMPTY_MASTERY_STORE,
     lastFight: null,
+    unlocks: { blueprints: [], elites: false },
+    nextUnlock: null,
     ...over,
   };
 }

@@ -3,7 +3,14 @@ import type { Locale } from "./i18n";
 import type { RunMap } from "./run/map";
 import { toItemView, type Item } from "./run/loot";
 import type { LifelineCharges } from "./run/lifelines";
-import type { MasteryStore } from "./run/mastery";
+import {
+  BLUEPRINTS,
+  ELITE_UNLOCK_TIER,
+  blueprintItemsFor,
+  nextBlueprintUnlock,
+  overallMasteryTier,
+  type MasteryStore,
+} from "./run/mastery";
 import { describeUpgrade, xpToNext, type StatBonuses, type UpgradeKind } from "./run/progression";
 import type { GameSnapshot, RunMode, RunView } from "./sim-bootstrap";
 
@@ -21,11 +28,32 @@ export interface SnapshotInputs {
   readonly inventory: readonly Item[];
   readonly lifelines: LifelineCharges;
   readonly mastery: MasteryStore;
+  readonly runStartMastery: MasteryStore;
   readonly lastFight: RunView["lastFight"];
   readonly locale: Locale;
   readonly combat: { snapshot(): CombatSnapshot } | null;
   readonly levelUpOffers: readonly UpgradeKind[] | null;
   readonly lootOffers: readonly Item[] | null;
+}
+
+function buildUnlocks(i: SnapshotInputs): RunView["unlocks"] {
+  const before = new Set(i.runStartMastery.blueprints);
+  const fresh = i.mastery.blueprints.filter((id) => !before.has(id));
+  return {
+    blueprints: blueprintItemsFor(fresh).map((it) => toItemView(it, i.locale)),
+    elites:
+      overallMasteryTier(i.runStartMastery) < ELITE_UNLOCK_TIER && overallMasteryTier(i.mastery) >= ELITE_UNLOCK_TIER,
+  };
+}
+
+function buildNextUnlock(i: SnapshotInputs): RunView["nextUnlock"] {
+  const next = nextBlueprintUnlock(i.mastery);
+  if (next === null) return null;
+  return {
+    topic: next.topic,
+    correctLeft: next.correctLeft,
+    item: toItemView(BLUEPRINTS[next.topic].item, i.locale),
+  };
 }
 
 export function buildRunView(i: SnapshotInputs): RunView {
@@ -44,6 +72,8 @@ export function buildRunView(i: SnapshotInputs): RunView {
     lifelines: { ...i.lifelines },
     mastery: i.mastery,
     lastFight: i.lastFight,
+    unlocks: buildUnlocks(i),
+    nextUnlock: buildNextUnlock(i),
   };
 }
 

@@ -94,6 +94,10 @@ export interface Strings {
 
   masteryLine(topic: MathTopic, m: TopicMastery): string;
 
+  unlockedLoot(names: readonly string[]): string;
+  readonly unlockedElites: string;
+  nextUnlockLine(topic: MathTopic, correctLeft: number, itemName: string): string;
+
   masteryHudLabel(sum: number): string;
 
   readonly languageCode: Record<Locale, string>;
@@ -276,6 +280,15 @@ export const STRINGS_RO: Strings = {
 
   masteryLine(topic: MathTopic, m: TopicMastery): string {
     return `${STRINGS_RO.topicName[topic]}: ${m.correct}/${m.attempts} · Nivel ${masteryTier(m.correct)}`;
+  },
+
+  unlockedLoot: (names: readonly string[]): string => `Nou în pradă: ${names.join(", ")}`,
+  unlockedElites: "De la următoarea rulare apar lupte de elită",
+  nextUnlockLine(topic: MathTopic, correctLeft: number, itemName: string): string {
+    const one = { addition: "adunare", subtraction: "scădere", multiplication: "înmulțire", comparison: "comparație" };
+    const many = { addition: "adunări", subtraction: "scăderi", multiplication: "înmulțiri", comparison: "comparații" };
+    if (correctLeft === 1) return `Încă o ${one[topic]} corectă: ${itemName}`;
+    return `Încă ${correctLeft} ${many[topic]} corecte: ${itemName}`;
   },
 
   masteryHudLabel(sum: number): string {
@@ -462,6 +475,19 @@ export const STRINGS_EN: Strings = {
 
   masteryLine(topic: MathTopic, m: TopicMastery): string {
     return `${STRINGS_EN.topicName[topic]}: ${m.correct}/${m.attempts} · Level ${masteryTier(m.correct)}`;
+  },
+
+  unlockedLoot: (names: readonly string[]): string => `New in the loot: ${names.join(", ")}`,
+  unlockedElites: "Elite fights appear from the next run",
+  nextUnlockLine(topic: MathTopic, correctLeft: number, itemName: string): string {
+    const one = {
+      addition: "addition",
+      subtraction: "subtraction",
+      multiplication: "multiplication",
+      comparison: "comparison",
+    };
+    const word = correctLeft === 1 ? one[topic] : `${one[topic]}s`;
+    return `${correctLeft} more correct ${word}: ${itemName}`;
   },
 
   masteryHudLabel(sum: number): string {

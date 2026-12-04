@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { MIN_VIEWPORT, assertFitsViewport, computeLayout } from "@engine/ui";
+import { MATE_THEME } from "../render/mate-theme";
 import { createRng } from "@engine/core";
 import type { ButtonNode, LabelNode, UINode } from "@engine/ui";
 import { EMPTY_MASTERY_STORE, generateMap, STARTING_LIFELINES, type RunView } from "@mathquest/sim-core";
@@ -39,6 +41,8 @@ function testRun(over: Partial<RunView> = {}): RunView {
     lifelines: { ...STARTING_LIFELINES },
     mastery: EMPTY_MASTERY_STORE,
     lastFight: null,
+    unlocks: { blueprints: [], elites: false },
+    nextUnlock: null,
     ...over,
   };
 }
@@ -141,5 +145,71 @@ describe("createRunOverScreen — M5 slice 2 locale (constructed with STRINGS_EN
     const text = labels(screen.root).map((l) => l.text);
     expect(text.some((t) => t.includes("Addition") && t.includes("12/15"))).toBe(true);
     expect(text.some((t) => t.includes("Adunare"))).toBe(false);
+  });
+});
+
+describe("createRunOverScreen — what the run unlocked", () => {
+  const SWORD = { id: "sabie-de-maestru", name: "Sabie de maestru", bonus: { atk: 4 } };
+  const HAMMER = { id: "ciocan-de-razboi", name: "Ciocan de război", bonus: { atk: 4, heal: 3 } };
+  const texts = (screen: ReturnType<typeof createRunOverScreen>): string[] => labels(screen.root).map((l) => l.text);
+  const all = (): RunView =>
+    testRun({
+      unlocks: { blueprints: [SWORD, HAMMER], elites: true },
+      nextUnlock: { topic: "subtraction", correctLeft: 3, item: { ...SWORD, name: "Platoșă de fier" } },
+    });
+
+  it("shows no unlock lines when nothing applies", () => {
+    const screen = createRunOverScreen({ newRun: () => {} }, STRINGS_RO);
+    screen.refresh("run_won", testRun());
+    expect(texts(screen).some((t) => t.startsWith("Nou în pradă") || t.startsWith("Încă"))).toBe(false);
+  });
+
+  it("lists every new blueprint on one line, then the elite line, then the next unlock, before the tallies", () => {
+    const screen = createRunOverScreen({ newRun: () => {} }, STRINGS_RO);
+    screen.refresh("run_lost", all());
+    const t = texts(screen);
+    expect(t).toContain("Nou în pradă: Sabie de maestru, Ciocan de război");
+    expect(t).toContain("De la următoarea rulare apar lupte de elită");
+    expect(t).toContain("Încă 3 scăderi corecte: Platoșă de fier");
+    const loot = t.findIndex((x) => x.startsWith("Nou în pradă"));
+    expect(t.findIndex((x) => x.startsWith("De la"))).toBe(loot + 1);
+    expect(t.findIndex((x) => x.startsWith("Încă"))).toBe(loot + 2);
+    expect(loot).toBeLessThan(t.findIndex((x) => x.includes("Adunare:")));
+  });
+
+  it("uses the singular for 1, in both locales", () => {
+    const one = testRun({ nextUnlock: { topic: "addition", correctLeft: 1, item: SWORD } });
+    const ro = createRunOverScreen({ newRun: () => {} }, STRINGS_RO);
+    ro.refresh("run_won", one);
+    expect(texts(ro)).toContain("Încă o adunare corectă: Sabie de maestru");
+    const en = createRunOverScreen({ newRun: () => {} }, STRINGS_EN);
+    en.refresh("run_won", one);
+    expect(texts(en)).toContain("1 more correct addition: Sabie de maestru");
+  });
+
+  it("English lines and plural", () => {
+    const en = createRunOverScreen({ newRun: () => {} }, STRINGS_EN);
+    en.refresh("run_won", all());
+    const t = texts(en);
+    expect(t).toContain("New in the loot: Sabie de maestru, Ciocan de război");
+    expect(t).toContain("Elite fights appear from the next run");
+    expect(t).toContain("3 more correct subtractions: Platoșă de fier");
+  });
+
+  it("refresh reports a change when a line appears or goes", () => {
+    const screen = createRunOverScreen({ newRun: () => {} }, STRINGS_RO);
+    expect(screen.refresh("run_won", testRun())).toBe(true);
+    expect(screen.refresh("run_won", all())).toBe(true);
+    expect(screen.refresh("run_won", all())).toBe(false);
+    expect(screen.refresh("run_won", testRun())).toBe(true);
+  });
+
+  it("fits MIN_VIEWPORT with all three lines showing", () => {
+    for (const strings of [STRINGS_RO, STRINGS_EN]) {
+      const screen = createRunOverScreen({ newRun: () => {} }, strings);
+      screen.refresh("run_won", all());
+      computeLayout(screen.root, 0, 0, MATE_THEME, { width: MIN_VIEWPORT.width, height: MIN_VIEWPORT.height });
+      assertFitsViewport(screen.root, MIN_VIEWPORT, { what: "MateQuest run-over (three unlock lines)" });
+    }
   });
 });

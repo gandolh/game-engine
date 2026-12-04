@@ -87,6 +87,18 @@ export function blueprintItemsFor(blueprints: readonly string[]): Item[] {
   return items;
 }
 
+export function nextBlueprintUnlock(
+  store: MasteryStore,
+): { readonly topic: MathTopic; readonly correctLeft: number } | null {
+  let best: { topic: MathTopic; correctLeft: number } | null = null;
+  for (const topic of ALL_TOPICS) {
+    if (store.blueprints.includes(BLUEPRINTS[topic].id)) continue;
+    const correctLeft = Math.max(0, MASTERY_TIER_THRESHOLDS[1] - store.topics[topic].correct);
+    if (best === null || correctLeft < best.correctLeft) best = { topic, correctLeft };
+  }
+  return best;
+}
+
 export function foldTopicOutcomes(store: MasteryStore, outcomes: Record<MathTopic, TopicMastery>): MasteryStore {
   const topics: Record<MathTopic, TopicMastery> = {
     addition: ZERO_TOPIC,

@@ -1,7 +1,14 @@
 import { World, Scheduler, createRng, type Rng, type System, type SimContext } from "@engine/core";
 import { createCombat, type Combat } from "./combat/combat";
 import { WARRIOR_MAX_HP } from "./combat/constants";
-import type { AnswerResponse, CombatAction, CombatSnapshot, EnemyResult, PlayerResult } from "./combat/types";
+import type {
+  AnswerResponse,
+  CombatAction,
+  CombatSnapshot,
+  EnemyResult,
+  MathTopic,
+  PlayerResult,
+} from "./combat/types";
 import { DEFAULT_LOCALE, type Locale } from "./i18n";
 import { buildGameSnapshot } from "./snapshot-builder";
 import { enemyFor } from "./run/enemies";
@@ -83,6 +90,8 @@ export interface RunView {
   readonly lifelines: LifelineCharges;
   readonly mastery: MasteryStore;
   readonly lastFight: { readonly lastPlayer: PlayerResult; readonly lastEnemy: EnemyResult } | null;
+  readonly unlocks: { readonly blueprints: readonly ItemView[]; readonly elites: boolean };
+  readonly nextUnlock: { readonly topic: MathTopic; readonly correctLeft: number; readonly item: ItemView } | null;
 }
 
 export type GameSnapshot =
@@ -130,6 +139,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
   scheduler.stage("TICK").add(new NoopSystem());
 
   let masteryStore: MasteryStore = opts.mastery ?? EMPTY_MASTERY_STORE;
+  let runStartMastery: MasteryStore = masteryStore;
 
   const locale: Locale = opts.locale ?? DEFAULT_LOCALE;
 
@@ -315,6 +325,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
   function newRun(): void {
     if (mode !== "run_won" && mode !== "run_lost") return;
     runCount += 1;
+    runStartMastery = masteryStore;
     map = generateMap(rng.fork(`run:${runCount}`), {
       eliteUnlocked: overallMasteryTier(masteryStore) >= ELITE_UNLOCK_TIER,
     });
@@ -352,6 +363,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
       inventory,
       lifelines,
       mastery: masteryStore,
+      runStartMastery,
       lastFight,
       locale,
       combat,

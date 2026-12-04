@@ -13,7 +13,7 @@ import {
   overallMasteryTier,
   type MasteryStore,
 } from "./run/mastery";
-import type { AnswerResponse, ProblemView } from "./combat/types";
+import type { AnswerResponse, MathTopic, ProblemView } from "./combat/types";
 import type { RunMap, Zone } from "./run/map";
 
 function highMasteryStore(): MasteryStore {
@@ -1370,5 +1370,92 @@ describe("bootstrapMathquestSim — lastFight keeps the results of the fight tha
     expect(sim.getSnapshot().run.lastFight).not.toBeNull();
     sim.newRun();
     expect(sim.getSnapshot().run.lastFight).toBeNull();
+  });
+});
+
+describe("bootstrapMathquestSim — run.unlocks and run.nextUnlock", () => {
+  function storeWith(correct: Record<MathTopic, number>, blueprints: string[] = []): MasteryStore {
+    const t = (n: number): { correct: number; attempts: number } => ({ correct: n, attempts: n });
+    return {
+      version: 1,
+      topics: {
+        addition: t(correct.addition),
+        subtraction: t(correct.subtraction),
+        multiplication: t(correct.multiplication),
+        comparison: t(correct.comparison),
+      },
+      blueprints,
+    };
+  }
+
+  function loseAfterOneCorrect(sim: BootedMathquestSim): void {
+    sim.chooseNode(sim.getSnapshot().run.reachableIds[0]!);
+    let first = true;
+    let guard = 0;
+    while (guard++ < 300) {
+      const snap = sim.getSnapshot();
+      if (snap.mode !== "combat") return;
+      const c = snap.combat;
+      if (c.phase === "await_action") sim.chooseAction("attack");
+      else if (c.phase === "await_answer") {
+        const right = correctResponseFor(c.problem!);
+        sim.submitAnswer(first ? right : wrongResponse(right));
+        first = false;
+      } else if (c.phase === "teach") sim.acknowledgeTeach();
+    }
+  }
+
+  it("a fresh store lists nothing unlocked and points at addition with 15 left", () => {
+    const run = bootstrapMathquestSim({ seed: 1 }).getSnapshot().run;
+    expect(run.unlocks).toEqual({ blueprints: [], elites: false });
+    expect(run.nextUnlock?.topic).toBe("addition");
+    expect(run.nextUnlock?.correctLeft).toBe(15);
+    expect(run.nextUnlock?.item.name).toBe("Sabie de maestru");
+  });
+
+  it("a store with all four blueprints has no next unlock", () => {
+    const all = storeWith({ addition: 15, subtraction: 15, multiplication: 15, comparison: 15 }, [
+      "bp-adunare",
+      "bp-scadere",
+      "bp-inmultire",
+      "bp-comparare",
+    ]);
+    expect(bootstrapMathquestSim({ seed: 1, mastery: all }).getSnapshot().run.nextUnlock).toBeNull();
+  });
+
+  it("the nearest topic wins, and ties follow addition, subtraction, multiplication, comparison", () => {
+    const store = storeWith({ addition: 3, subtraction: 12, multiplication: 12, comparison: 5 });
+    const next = bootstrapMathquestSim({ seed: 1, mastery: store }).getSnapshot().run.nextUnlock;
+    expect(next?.topic).toBe("subtraction");
+    expect(next?.correctLeft).toBe(3);
+  });
+
+  it("a lost run that crossed 15 correct lists the blueprint and tier-2 elites, and says so in English too", () => {
+    const store = storeWith({ addition: 14, subtraction: 14, multiplication: 14, comparison: 14 });
+    for (const locale of ["ro", "en"] as const) {
+      const sim = bootstrapMathquestSim({ seed: 1, mastery: store, locale });
+      loseAfterOneCorrect(sim);
+      const snap = sim.getSnapshot();
+      expect(snap.mode).toBe("run_lost");
+      expect(snap.run.unlocks.blueprints).toHaveLength(1);
+      const names = locale === "en" ? ["Master's Sword", "Iron Plate", "War Hammer", "Spectacles of Wisdom"] : [];
+      if (names.length > 0) expect(names).toContain(snap.run.unlocks.blueprints[0]!.name);
+      expect(snap.run.unlocks.elites).toBe(false);
+    }
+  });
+
+  it("crossing tier 2 during the run sets elites", () => {
+    const store = storeWith({ addition: 14, subtraction: 4, multiplication: 4, comparison: 4 });
+    const sim = bootstrapMathquestSim({ seed: 1, mastery: store });
+    loseAfterOneCorrect(sim);
+    expect(sim.getSnapshot().run.unlocks.elites).toBe(true);
+  });
+
+  it("newRun resets the baseline, so the next run lists only its own unlocks", () => {
+    const store = storeWith({ addition: 14, subtraction: 14, multiplication: 14, comparison: 14 });
+    const sim = bootstrapMathquestSim({ seed: 1, mastery: store });
+    loseAfterOneCorrect(sim);
+    sim.newRun();
+    expect(sim.getSnapshot().run.unlocks).toEqual({ blueprints: [], elites: false });
   });
 });

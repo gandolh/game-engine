@@ -22,6 +22,7 @@ function inputs(over: Partial<SnapshotInputs> = {}): SnapshotInputs {
     inventory: [],
     lifelines: { ...STARTING_LIFELINES },
     mastery: EMPTY_MASTERY_STORE,
+    runStartMastery: EMPTY_MASTERY_STORE,
     lastFight: null,
     locale: DEFAULT_LOCALE,
     combat: null,
