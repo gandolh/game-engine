@@ -48,5 +48,6 @@ describe.skipIf(process.env["BALANCE"] !== "1")("balance table", () => {
       for (const [qn, policy] of POLICIES) lines.push(row(pn, qn, playBatch(200, profile, policy)));
     }
     process.stdout.write(`${lines.join("\n")}\n`);
+    expect(lines).toHaveLength(2 + PRESETS.length * POLICIES.length);
   }, 600_000);
 });
