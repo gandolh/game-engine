@@ -4618,7 +4618,7 @@ the telegraph never changes the right move; loot differs only in size; every run
 happen silently; and every visit starts on seed 1. Eight patterns judged, each filed as a brief with a ticket:
 [38](briefs/done/38-mathquest-starts-each-visit-on-a-new-seed.md) a new seed per visit,
 [39](briefs/done/39-mathquest-hits-that-land.md) hits that land,
-[40](briefs/todo/40-mathquest-shows-what-a-run-unlocked.md) the unlock you see,
+[40](briefs/done/40-mathquest-shows-what-a-run-unlocked.md) the unlock you see,
 [41](briefs/todo/41-mathquest-rest-or-train.md) rest or train,
 [42](briefs/todo/42-mathquest-a-simulated-player-measures-balance.md) a simulated player for balance,
 [43](briefs/todo/43-mathquest-enemies-telegraph-three-kinds-of-move.md) three kinds of move,
@@ -4637,3 +4637,9 @@ Atacă the hero lunges. The struck sprite steps back and holds a salmon tint. Hi
 and the numbers rise in palette colours. Under reduced motion only the tint and the numbers stay. `RunView.lastFight`
 keeps the killing blow, and the last scene holds for 700 ms (any click or key skips it). The browser look found two
 faults, fixed before closing: overlapping numbers, and sky-blue numbers on the sky. Commits `2ee6c4e9` to `3bbb4e04`.
+
+## [2026-12-04] brief | MateQuest shows what a run unlocked (brief 40)
+
+[Brief](briefs/done/40-mathquest-shows-what-a-run-unlocked.md). `RunView.unlocks` and `RunView.nextUnlock` come from the
+store kept at run start. The run-over screen names the blueprints and the elite fights the run unlocked, and the nearest
+next blueprint ("Încă 3 adunări corecte: Sabie de maestru"). Commit `0b9a3b36`.

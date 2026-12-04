@@ -81,3 +81,17 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): borrow some of Dead Cells' or Slay the Spire's designs after a short research. The lines,
   their wording and the next-unlock rule are the controller's calls.
+
+## Outcome
+
+Built 2026-12-04. The sim keeps the mastery store as it was when the run began (set at boot, reset in `newRun`).
+`RunView` gained `unlocks` (blueprint items new this run, and whether the total tier crossed `ELITE_UNLOCK_TIER`) and
+`nextUnlock` (nearest locked blueprint, ties in the order addition, subtraction, multiplication, comparison; `null`
+when all four are unlocked). `nextBlueprintUnlock` in `run/mastery.ts` does the pick, `snapshot-builder.ts` builds both
+fields, and a lost run reports them too, because the fold runs before the loss check. Nothing new is persisted.
+The run-over screen puts up to three lines under the summary, built from `strings.unlockedLoot`,
+`strings.unlockedElites` and `strings.nextUnlockLine`. A line that doesn't apply is left out of the column, so it
+takes no gap. The fit test passes at `MIN_VIEWPORT` in both locales. The two `RunView` fixtures and the snapshot-builder
+inputs gained the new fields. Not seen in a browser: the brief asks for tests only.
+
+Checks: the new sim and client tests pass, `npm run check` exits 0, `bash corpus/lint.sh` exits 0. Commit `0b9a3b36`.
