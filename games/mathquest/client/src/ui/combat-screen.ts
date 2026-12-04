@@ -28,6 +28,7 @@ const HP_BAR_WIDTH = 200;
 const HP_BAR_HEIGHT = 12;
 const CHOICE_SLOTS = 3;
 const NUMBER_GAP = 6;
+const NUMBER_ROW_GAP = 6;
 const NUMBER_OUTLINE: readonly (readonly [number, number])[] = [
   [-2, -2],
   [0, -2],
@@ -422,7 +423,7 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
       const hero = first.target === "hero";
       const cx = hero ? g.heroCx : g.enemyCx;
       const top = hero ? heroTop(g.heroBaseY, g.heroU) : enemyTop(snapshot.enemy.sprite, g.enemyBaseY, g.enemyU);
-      const above = lineH * (first.row + 1);
+      const above = lineH + (lineH + NUMBER_ROW_GAP) * first.row;
       const lowest = Math.max(top - NUMBER_GAP, scene.skyTop + NUMBER_GAP + above + NUMBER_RISE_PX);
       const y = Math.round(lowest - above - first.rise);
       const widths = line.map((n) => measureText(n.text, text));
