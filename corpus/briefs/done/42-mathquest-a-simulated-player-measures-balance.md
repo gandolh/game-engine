@@ -77,3 +77,12 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): borrow some of Dead Cells' or Slay the Spire's designs after a short research. Simulated
   players instead of telemetry, the profiles and the policies are the controller's calls.
+
+## Outcome
+
+Built 2026-12-04. `games/mathquest/sim-core/src/balance/simulated-player.ts` (profiles, policies, `playRun`,
+`playBatch`; holds `correctResponseFor` and `wrongResponse`, which the two sim-core test files now import) and its
+test; `npm run balance -w @mathquest/sim-core` prints the table. Today's table is on
+[mathquest-balance.md](../../wiki/mathquest-balance.md). Deviation: the client's `sim-worker.test.ts` keeps its own copy
+of the two helpers (the brief names only the two sim-core files, and a client test cannot import a sim-core test
+helper without a new export).

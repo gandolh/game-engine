@@ -4620,7 +4620,7 @@ happen silently; and every visit starts on seed 1. Eight patterns judged, each f
 [39](briefs/done/39-mathquest-hits-that-land.md) hits that land,
 [40](briefs/done/40-mathquest-shows-what-a-run-unlocked.md) the unlock you see,
 [41](briefs/done/41-mathquest-rest-or-train.md) rest or train,
-[42](briefs/todo/42-mathquest-a-simulated-player-measures-balance.md) a simulated player for balance,
+[42](briefs/done/42-mathquest-a-simulated-player-measures-balance.md) a simulated player for balance,
 [43](briefs/todo/43-mathquest-enemies-telegraph-three-kinds-of-move.md) three kinds of move,
 [44](briefs/todo/44-mathquest-charms-that-trigger-on-a-right-answer.md) charms that fire on solving,
 [45](briefs/todo/45-mathquest-the-player-picks-the-runs-class.md) the run's class picked at the start. Not taken:
@@ -4649,3 +4649,11 @@ next blueprint ("Încă 3 adunări corecte: Sabie de maestru"). Commit `0b9a3b36
 [Brief](briefs/done/41-mathquest-rest-or-train.md). A rest node enters a new `rest` run mode (`{ mode: "rest"; run; heal }`);
 `chooseRest("heal" | "train")` (worker message `choose-rest`) heals or queues one level-up through `proceed()`. New
 `rest-screen.ts` card in both locales; the map legend now reads `Odihnă` / `Rest`.
+
+## [2026-12-04] brief | A simulated player measures MateQuest's balance (brief 42)
+
+[Brief](briefs/done/42-mathquest-a-simulated-player-measures-balance.md). `sim-core/src/balance/simulated-player.ts`
+plays seeded runs with a chance of a right answer per class and reports wins and the row each run ended on;
+`npm run balance -w @mathquest/sim-core` prints the 200-seed table, now on
+[mathquest-balance.md](wiki/mathquest-balance.md). Today: classIVChild + careful wins 67.0%, classIIChild and
+classIChild win 0%. No game code changed.
