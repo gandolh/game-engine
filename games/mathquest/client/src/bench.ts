@@ -114,6 +114,8 @@ export function mateBenchMove(snapshot: GameSnapshot | null): WorkerInbound | nu
     }
     case "level_up":
       return { type: "choose-level-up", index: 0 };
+    case "rest":
+      return { type: "choose-rest", option: "heal" };
     case "loot":
       return { type: "choose-loot", index: 0 };
     case "run_won":

@@ -28,11 +28,19 @@ function inputs(over: Partial<SnapshotInputs> = {}): SnapshotInputs {
     combat: null,
     levelUpOffers: null,
     lootOffers: null,
+    restHeal: 0,
     ...over,
   };
 }
 
 describe("buildGameSnapshot (no sim boot)", () => {
+  it("a rest snapshot carries the heal on offer", () => {
+    const snap = buildGameSnapshot(inputs({ mode: "rest", restHeal: 12 }));
+    expect(snap.mode).toBe("rest");
+    if (snap.mode !== "rest") throw new Error("unreachable");
+    expect(snap.heal).toBe(12);
+  });
+
   it("projects run state onto RunView with exact values", () => {
     const run = buildRunView(inputs());
     expect(run.warriorHp).toBe(17);

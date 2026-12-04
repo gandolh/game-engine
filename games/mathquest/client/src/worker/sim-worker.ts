@@ -39,6 +39,11 @@ export interface WorkerChooseLevelUpMessage {
   index: number;
 }
 
+export interface WorkerChooseRestMessage {
+  type: "choose-rest";
+  option: "heal" | "train";
+}
+
 export interface WorkerChooseLootMessage {
   type: "choose-loot";
   index: number;
@@ -60,6 +65,7 @@ export type WorkerInbound =
   | WorkerSubmitAnswerMessage
   | WorkerAcknowledgeTeachMessage
   | WorkerChooseLevelUpMessage
+  | WorkerChooseRestMessage
   | WorkerChooseLootMessage
   | WorkerUseLifelineMessage
   | WorkerNewRunMessage;
@@ -116,6 +122,11 @@ self.onmessage = (event: MessageEvent<WorkerInbound>) => {
     }
     case "choose-level-up": {
       sim?.chooseLevelUp(msg.index);
+      postSnapshot();
+      break;
+    }
+    case "choose-rest": {
+      sim?.chooseRest(msg.option);
       postSnapshot();
       break;
     }

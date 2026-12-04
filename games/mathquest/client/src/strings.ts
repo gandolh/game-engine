@@ -70,6 +70,10 @@ export interface Strings {
 
   readonly levelUpTitle: string;
 
+  readonly restTitle: string;
+  readonly restHealLabel: (heal: number) => { label: string; desc: string };
+  readonly restTrainLabel: { label: string; desc: string };
+
   readonly lootTitle: string;
   readonly lootSkip: string;
 
@@ -194,7 +198,7 @@ export const STRINGS_RO: Strings = {
   legendLabel: {
     combat: "Luptă",
     elite: "Elită (greu)",
-    rest: "Odihnă (vindecă)",
+    rest: "Odihnă",
     boss: "Boss",
   } satisfies Record<NodeType, string>,
 
@@ -225,6 +229,10 @@ export const STRINGS_RO: Strings = {
   },
 
   levelUpTitle: "Ai avansat!",
+
+  restTitle: "Odihnă",
+  restHealLabel: (heal: number) => ({ label: "Odihnește-te", desc: `+${heal} PS` }),
+  restTrainLabel: { label: "Antrenează-te", desc: "Alege o îmbunătățire" },
 
   lootTitle: "Pradă!",
   lootSkip: "Sari peste",
@@ -389,7 +397,7 @@ export const STRINGS_EN: Strings = {
   legendLabel: {
     combat: "Fight",
     elite: "Elite (hard)",
-    rest: "Rest (heals)",
+    rest: "Rest",
     boss: "Boss",
   } satisfies Record<NodeType, string>,
 
@@ -420,6 +428,10 @@ export const STRINGS_EN: Strings = {
   },
 
   levelUpTitle: "Level up!",
+
+  restTitle: "Rest",
+  restHealLabel: (heal: number) => ({ label: "Rest", desc: `+${heal} HP` }),
+  restTrainLabel: { label: "Train", desc: "Pick one upgrade" },
 
   lootTitle: "Loot!",
   lootSkip: "Skip",

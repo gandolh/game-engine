@@ -4,6 +4,7 @@ export {
   type BootedMathquestSim,
   type MathquestEntity,
   type RunMode,
+  type RestOption,
   type RunView,
   type GameSnapshot,
 } from "./sim-bootstrap";

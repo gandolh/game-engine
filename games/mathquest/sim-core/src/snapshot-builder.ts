@@ -34,6 +34,7 @@ export interface SnapshotInputs {
   readonly combat: { snapshot(): CombatSnapshot } | null;
   readonly levelUpOffers: readonly UpgradeKind[] | null;
   readonly lootOffers: readonly Item[] | null;
+  readonly restHeal: number;
 }
 
 function buildUnlocks(i: SnapshotInputs): RunView["unlocks"] {
@@ -84,6 +85,8 @@ export function buildGameSnapshot(i: SnapshotInputs): GameSnapshot {
       return { mode: "combat", run, combat: i.combat!.snapshot() };
     case "level_up":
       return { mode: "level_up", run, offers: i.levelUpOffers!.map((k) => describeUpgrade(k, i.locale)) };
+    case "rest":
+      return { mode: "rest", run, heal: i.restHeal };
     case "loot":
       return { mode: "loot", run, offers: i.lootOffers!.map((it) => toItemView(it, i.locale)) };
     case "map":

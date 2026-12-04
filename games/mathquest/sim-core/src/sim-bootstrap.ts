@@ -73,7 +73,9 @@ export interface MathquestSimOptions {
   locale?: Locale;
 }
 
-export type RunMode = "map" | "combat" | "level_up" | "loot" | "run_won" | "run_lost";
+export type RunMode = "map" | "combat" | "level_up" | "rest" | "loot" | "run_won" | "run_lost";
+
+export type RestOption = "heal" | "train";
 
 export interface RunView {
   readonly map: RunMap;
@@ -98,6 +100,7 @@ export type GameSnapshot =
   | { readonly mode: "map"; readonly run: RunView }
   | { readonly mode: "combat"; readonly run: RunView; readonly combat: CombatSnapshot }
   | { readonly mode: "level_up"; readonly run: RunView; readonly offers: readonly UpgradeOffer[] }
+  | { readonly mode: "rest"; readonly run: RunView; readonly heal: number }
   | { readonly mode: "loot"; readonly run: RunView; readonly offers: readonly ItemView[] }
   | { readonly mode: "run_won"; readonly run: RunView }
   | { readonly mode: "run_lost"; readonly run: RunView };
@@ -113,6 +116,7 @@ export interface BootedMathquestSim {
   submitAnswer(response: AnswerResponse): void;
   acknowledgeTeach(): void;
   chooseLevelUp(index: number): void;
+  chooseRest(option: RestOption): void;
   chooseLoot(index: number): void;
   useLifeline(kind: LifelineKind): void;
   newRun(): void;
@@ -165,6 +169,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
   let pendingWinNode: MapNode | null = null;
   let winLootResolved = false;
   let lastFight: RunView["lastFight"] = null;
+  let restNode: MapNode | null = null;
 
   function maxHp(): number {
     return WARRIOR_MAX_HP + stats.maxHp;
@@ -184,9 +189,8 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     lastFight = null;
 
     if (node.type === "rest") {
-      warriorHp = Math.min(maxHp(), warriorHp + REST_HEAL);
-      visitedIds = [...visitedIds, id];
-      reachableIds = node.next;
+      restNode = node;
+      mode = "rest";
       return;
     }
 
@@ -302,6 +306,25 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     proceed();
   }
 
+  function restHeal(): number {
+    return Math.min(REST_HEAL, Math.max(0, maxHp() - warriorHp));
+  }
+
+  function chooseRest(option: RestOption): void {
+    if (mode !== "rest" || restNode === null) return;
+    const node = restNode;
+    restNode = null;
+    visitedIds = [...visitedIds, node.id];
+    reachableIds = node.next;
+    if (option === "heal") {
+      warriorHp += restHeal();
+      mode = "map";
+      return;
+    }
+    pendingLevelUps += 1;
+    proceed();
+  }
+
   function chooseLoot(index: number): void {
     if (mode !== "loot" || lootOffers === null) return;
     if (index !== -1) {
@@ -341,6 +364,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     pendingLevelUps = 0;
     levelUpOffers = null;
     lootOffers = null;
+    restNode = null;
     pendingWinNode = null;
     winLootResolved = false;
     lastFight = null;
@@ -369,6 +393,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
       combat,
       levelUpOffers,
       lootOffers,
+      restHeal: mode === "rest" ? restHeal() : 0,
     });
   }
 
@@ -387,6 +412,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     acknowledgeTeach,
     useLifeline,
     chooseLevelUp,
+    chooseRest,
     chooseLoot,
     newRun,
   };

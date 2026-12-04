@@ -244,6 +244,16 @@ describe("sim-worker — choose-action / submit-answer / acknowledge-teach", () 
   });
 });
 
+describe("sim-worker — choose-rest", () => {
+  it("choose-rest reaches the sim and posts a snapshot; outside rest mode it changes nothing", () => {
+    initSim(1);
+    posted.length = 0;
+    dispatch({ type: "choose-rest", option: "train" });
+    expect(posted.length).toBe(1);
+    expect(lastSnapshot()!.mode).toBe("map");
+  });
+});
+
 describe("sim-worker — choose-level-up / choose-loot", () => {
   it("an exact 5-XP win queues one level-up; applying it changes run stats/HP and proceeds to loot; taking loot updates inventory", () => {
     const snap0 = initSim(1);

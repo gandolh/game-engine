@@ -35,6 +35,7 @@ import { pickSeed } from "./seed";
 import { getStrings, type Strings } from "./strings";
 import { FINAL_HOLD_MS, finalCombatView } from "./ui/combat-fx";
 import { createCombatScreen, type CombatScreen, type CombatScreenActions } from "./ui/combat-screen";
+import { createRestScreen, type RestScreen, type RestScreenActions } from "./ui/rest-screen";
 import { createLevelUpScreen, type LevelUpScreen, type LevelUpScreenActions } from "./ui/levelup-screen";
 import { createLootScreen, type LootScreen, type LootScreenActions } from "./ui/loot-screen";
 import { attachCanvasInput } from "./ui/canvas-input";
@@ -214,6 +215,12 @@ async function main(): Promise<void> {
     },
   };
 
+  const restActions: RestScreenActions = {
+    chooseRest(option) {
+      post({ type: "choose-rest", option });
+    },
+  };
+
   const lootActions: LootScreenActions = {
     chooseLoot(index) {
       post({ type: "choose-loot", index });
@@ -226,12 +233,14 @@ async function main(): Promise<void> {
   let combatScreen: CombatScreen;
   let runOverScreen: RunOverScreen;
   let levelUpScreen: LevelUpScreen;
+  let restScreen: RestScreen;
   let lootScreen: LootScreen;
 
   function buildScreens(): void {
     combatScreen = createCombatScreen(combatActions, strings);
     runOverScreen = createRunOverScreen(runOverActions, strings);
     levelUpScreen = createLevelUpScreen(levelUpActions, strings);
+    restScreen = createRestScreen(restActions, strings);
     lootScreen = createLootScreen(lootActions, strings);
   }
   buildScreens();
@@ -245,6 +254,8 @@ async function main(): Promise<void> {
         return combatScreen.root;
       case "level_up":
         return levelUpScreen.root;
+      case "rest":
+        return restScreen.root;
       case "loot":
         return lootScreen.root;
       case "run_won":
@@ -431,6 +442,8 @@ async function main(): Promise<void> {
             changed = combatScreen.refresh(combat, typedValue, snapshot.run.lifelines);
           } else if (snapshot.mode === "level_up") {
             changed = levelUpScreen.refresh(snapshot.offers);
+          } else if (snapshot.mode === "rest") {
+            changed = restScreen.refresh(snapshot.heal);
           } else if (snapshot.mode === "loot") {
             changed = lootScreen.refresh(snapshot.offers);
           } else if (snapshot.mode === "run_won" || snapshot.mode === "run_lost") {

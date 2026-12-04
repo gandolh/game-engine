@@ -14,7 +14,7 @@ import {
   type MasteryStore,
 } from "./run/mastery";
 import type { AnswerResponse, MathTopic, ProblemView } from "./combat/types";
-import type { RunMap, Zone } from "./run/map";
+import type { MapNode, RunMap, Zone } from "./run/map";
 
 function highMasteryStore(): MasteryStore {
   return {
@@ -252,8 +252,8 @@ describe("bootstrapMathquestSim — chooseNode", () => {
     expect(sim.getSnapshot()).toEqual(before);
   });
 
-  it("a rest node heals +REST_HEAL (capped at warriorMaxHp) and returns to 'map' with reachableIds = its next — no fight", () => {
-    for (let seed = 1; seed <= 50; seed++) {
+  function atRestNode(maxDamage = Infinity): { sim: BootedMathquestSim; rest: MapNode } {
+    for (let seed = 1; seed <= 1000; seed++) {
       const sim = bootstrapMathquestSim({ seed });
       const map = sim.getSnapshot().run.map;
       const rest = map.nodes.find((n) => n.type === "rest");
@@ -269,16 +269,62 @@ describe("bootstrapMathquestSim — chooseNode", () => {
         }
       }
       if (lost) continue;
-      const hpBefore = sim.getSnapshot().run.warriorHp;
-      sim.chooseNode(rest.id);
-      const after = sim.getSnapshot();
-      expect(after.mode).toBe("map");
-      expect(after.run.warriorHp).toBe(Math.min(WARRIOR_MAX_HP, hpBefore + REST_HEAL));
-      expect(after.run.visitedIds).toContain(rest.id);
-      expect([...after.run.reachableIds].sort((a, b) => a - b)).toEqual([...rest.next].sort((a, b) => a - b));
-      return;
+      if (WARRIOR_MAX_HP - sim.getSnapshot().run.warriorHp > maxDamage) continue;
+      return { sim, rest };
     }
-    throw new Error("no seed reached a rest node without dying in 50 tries");
+    throw new Error("no seed reached a rest node without dying in 1000 tries");
+  }
+
+  it("a rest node enters 'rest' mode with the heal on offer; 'heal' adds it (capped) and returns to the map", () => {
+    const { sim, rest } = atRestNode();
+    const hpBefore = sim.getSnapshot().run.warriorHp;
+    sim.chooseNode(rest.id);
+    const offer = sim.getSnapshot();
+    expect(offer.mode).toBe("rest");
+    if (offer.mode !== "rest") throw new Error("unreachable");
+    expect(offer.heal).toBe(Math.min(REST_HEAL, WARRIOR_MAX_HP - hpBefore));
+    sim.chooseRest("heal");
+    const after = sim.getSnapshot();
+    expect(after.mode).toBe("map");
+    expect(after.run.warriorHp).toBe(Math.min(WARRIOR_MAX_HP, hpBefore + REST_HEAL));
+    expect(after.run.visitedIds).toContain(rest.id);
+    expect([...after.run.reachableIds].sort((a, b) => a - b)).toEqual([...rest.next].sort((a, b) => a - b));
+  });
+
+  it("'train' shows two level-up offers, then the map with the node visited and HP unchanged", () => {
+    const { sim, rest } = atRestNode();
+    const before = sim.getSnapshot().run;
+    sim.chooseNode(rest.id);
+    sim.chooseRest("train");
+    const lu = sim.getSnapshot();
+    expect(lu.mode).toBe("level_up");
+    if (lu.mode !== "level_up") throw new Error("unreachable");
+    expect(lu.offers.length).toBe(2);
+    expect(lu.run.xp).toBe(before.xp);
+    sim.chooseLevelUp(0);
+    const after = sim.getSnapshot();
+    expect(after.mode).toBe("map");
+    expect(after.run.visitedIds).toContain(rest.id);
+    expect([...after.run.reachableIds].sort((a, b) => a - b)).toEqual([...rest.next].sort((a, b) => a - b));
+  });
+
+  it("resting with less than REST_HEAL missing adds only what is missing, down to 0 at full PS", () => {
+    const { sim, rest } = atRestNode(REST_HEAL - 1);
+    const missing = WARRIOR_MAX_HP - sim.getSnapshot().run.warriorHp;
+    sim.chooseNode(rest.id);
+    const offer = sim.getSnapshot();
+    if (offer.mode !== "rest") throw new Error("unreachable");
+    expect(offer.heal).toBe(missing);
+    sim.chooseRest("heal");
+    expect(sim.getSnapshot().run.warriorHp).toBe(WARRIOR_MAX_HP);
+  });
+
+  it("chooseRest outside 'rest' mode does nothing", () => {
+    const sim = bootstrapMathquestSim({ seed: 1 });
+    const before = sim.getSnapshot();
+    sim.chooseRest("train");
+    sim.chooseRest("heal");
+    expect(sim.getSnapshot()).toEqual(before);
   });
 });
 
