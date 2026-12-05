@@ -63,9 +63,4 @@ export default [
     files: ["**/*.{ts,tsx,mts,cts}"],
     rules: { "@typescript-eslint/no-non-null-assertion": "warn" },
   },
-  {
-    name: "game-engine/process-env-warns",
-    files: ["games/*/server/src/index.ts"],
-    rules: { "n/no-process-env": "warn" },
-  },
 ];

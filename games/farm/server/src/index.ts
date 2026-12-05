@@ -7,8 +7,9 @@ import { SimHost } from "./sim-host";
 import { validateInbound } from "./validate-inbound";
 import { RunRegistry } from "./run-registry";
 import type { ClientSocket } from "./run-registry";
+import { readConfig } from "./config";
 
-const PORT = Number(process.env["PORT"] ?? 8787);
+const config = readConfig();
 
 process.on("unhandledRejection", (reason) => {
   console.error("[server] unhandled rejection:", reason);
@@ -28,7 +29,7 @@ async function loadPathfinderWasm(): Promise<ArrayBuffer | null> {
       `could not read pathfinding.wasm at ${wasmPath} — TravelSystem would be omitted and ` +
       `farmers would never move (run \`npm run build-wasm\`; in a container, check that ` +
       `.dockerignore is not stripping engine/wasm-modules/dist). ${String(e)}`;
-    if (process.env["NODE_ENV"] === "production") {
+    if (config.requireWasm) {
       console.error(`[server] FATAL: ${detail}`);
       process.exit(1);
     }
@@ -43,11 +44,11 @@ async function main(): Promise<void> {
   const registry = new RunRegistry((send, _init) => new SimHost(send, { pathfinderWasm }));
 
   const wss = new WebSocketServer({
-    port: PORT,
+    port: config.port,
     perMessageDeflate: { threshold: 1024 },
     maxPayload: 64 * 1024,
   });
-  console.log(`[server] Farm Valley sim server listening on ws://localhost:${PORT}`);
+  console.log(`[server] Farm Valley sim server listening on ws://localhost:${config.port}`);
 
   wss.on("connection", (ws: WebSocket) => {
     const rawSocket = (ws as { _socket?: { setNoDelay(b: boolean): void } })._socket;

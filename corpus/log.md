@@ -4681,3 +4681,10 @@ it and the boss sits at it. Class IV is the old ladder draw for draw, and the si
 unchanged. classIChild at class I now wins 57.0% ([mathquest-balance.md](wiki/mathquest-balance.md)). The overview's
 Audience and Map rows say what the game does.
 
+## [2026-12-05] brief | The WebSocket hosts take their settings from a config.ts (brief 46)
+
+[Brief](briefs/done/46-the-websocket-hosts-take-their-settings-from-config.md), promoted from the third item of
+[the lowered rules todo](todos/the-rules-and-flags-left-lowered-for-now.md) on the owner's ask to take work from the
+backlog. The Farm and Citadel servers each read `PORT` (Farm also `NODE_ENV`) in a `config.ts` with `readConfig`; a
+bad `PORT` now stops the host at start with the value named. The `game-engine/process-env-warns` block is gone, so
+`n/no-process-env` is an error in both hosts again, and the lint ceiling is 3 lower.

@@ -1,8 +1,9 @@
 import { WebSocketServer, type WebSocket } from "ws";
 import type { WorkerInbound } from "@citadel/sim-core/snapshot";
 import { CitadelSimHost, type Peer } from "./sim-host";
+import { readConfig } from "./config";
 
-const PORT = Number(process.env["PORT"] ?? 8788);
+const config = readConfig();
 
 const host = new CitadelSimHost({
   worldWidth: 256,
@@ -20,11 +21,11 @@ process.on("uncaughtException", (err) => {
 });
 
 const wss = new WebSocketServer({
-  port: PORT,
+  port: config.port,
   perMessageDeflate: { threshold: 1024 },
   maxPayload: 64 * 1024,
 });
-console.log(`[citadel-server] multi-writer sim room listening on ws://localhost:${PORT}`);
+console.log(`[citadel-server] multi-writer sim room listening on ws://localhost:${config.port}`);
 
 wss.on("connection", (ws: WebSocket) => {
   (ws as { _socket?: { setNoDelay(b: boolean): void } })._socket?.setNoDelay(true);
