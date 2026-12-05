@@ -1,8 +1,10 @@
 import { masteryTier } from "@mathquest/sim-core";
 import type {
+  CharmId,
   CombatAction,
   EnemyResult,
   Grade,
+  IntentKind,
   LifelineKind,
   Locale,
   MathTopic,
@@ -19,8 +21,10 @@ export interface Strings {
 
   readonly actionLabel: Record<CombatAction, string>;
 
-  readonly enemyIntentPrefix: string;
-  readonly warriorBlockPrefix: string;
+  /** The creature's next move, telegraphed in every phase while it lives: icon, number, one word. */
+  intentLabel(kind: IntentKind, amount: number): string;
+  /** Block on the hero or the creature, under its HP bar. */
+  readonly blockPrefix: string;
 
   readonly submit: string;
   readonly backspace: string;
@@ -75,6 +79,12 @@ export interface Strings {
   readonly restTrainLabel: { label: string; desc: string };
 
   readonly lootTitle: string;
+
+  /** The class card before a run (brief 45). */
+  readonly classTitle: string;
+  readonly classLine: string;
+  /** A class's button: `Clasa III`, with ` ★` once a run was won at it. */
+  classButton(cls: Grade, won: boolean): string;
   readonly lootSkip: string;
 
   readonly statLabel: Record<keyof StatBonuses, string>;
@@ -93,6 +103,12 @@ export interface Strings {
   readonly hintPrefix: string;
 
   lifelineSummary(lifeline: { readonly kind: LifelineKind; readonly charges: number } | undefined): string;
+
+  /** A charm's rule, shown on the loot card where an item's bonus goes. */
+  readonly charmRule: Record<CharmId, string>;
+
+  /** Ban de argint's count toward its double, under the hero's block. */
+  fourthDoubleCount(n: number, every: number): string;
 
   readonly topicName: Record<MathTopic, string>;
 
@@ -121,8 +137,17 @@ export const STRINGS_RO: Strings = {
     shield: "Scut",
   } satisfies Record<CombatAction, string>,
 
-  enemyIntentPrefix: "†",
-  warriorBlockPrefix: "◆",
+  intentLabel(kind: IntentKind, amount: number): string {
+    switch (kind) {
+      case "strike":
+        return `† ${amount} lovitură`;
+      case "heavy":
+        return `★ ${amount} lovitură grea`;
+      case "guard":
+        return `◆ ${amount} apărare`;
+    }
+  },
+  blockPrefix: "◆",
 
   submit: "Trimite",
   backspace: "←",
@@ -153,7 +178,9 @@ export const STRINGS_RO: Strings = {
       case "none":
         return "";
       case "landed": {
-        if (last.action === "attack") return `Lovitură! -${last.amount}`;
+        if (last.action === "attack") {
+          return last.blocked > 0 ? `Lovitură! -${last.amount} (${last.blocked} blocat)` : `Lovitură! -${last.amount}`;
+        }
         if (last.action === "heal") return `Vindecare! +${last.amount}`;
         return `Scut! +${last.amount} blocaj`;
       }
@@ -170,6 +197,8 @@ export const STRINGS_RO: Strings = {
         return last.blocked > 0
           ? `${enemyName} lovește cu ${last.amount} (${last.blocked} blocat)`
           : `${enemyName} lovește cu ${last.amount}`;
+      case "enemy_guard":
+        return `${enemyName} se apără (◆ ${last.block})`;
     }
   },
 
@@ -235,6 +264,12 @@ export const STRINGS_RO: Strings = {
   restTrainLabel: { label: "Antrenează-te", desc: "Alege o îmbunătățire" },
 
   lootTitle: "Pradă!",
+
+  classTitle: "Alege clasa",
+  classLine: "Lupta finală e la clasa aleasă",
+  classButton(cls: Grade, won: boolean): string {
+    return `Clasa ${STRINGS_RO.gradeLabel[cls]}${won ? " ★" : ""}`;
+  },
   lootSkip: "Sari peste",
 
   statLabel: {
@@ -279,6 +314,18 @@ export const STRINGS_RO: Strings = {
     return `+${lifeline.charges} ${STRINGS_RO.lifelineName[lifeline.kind]}`;
   },
 
+  charmRule: {
+    "fourth-double": "Al 4-lea răspuns bun: dublu",
+    "first-strong": "Primul răspuns bun din luptă: +4",
+    "mend-on-solve": "Fiecare răspuns bun: +1 PS",
+    "shield-mends": "Scut reușit: și +2 PS",
+    comeback: "După o greșeală, următorul bun: +4",
+  },
+
+  fourthDoubleCount(n: number, every: number): string {
+    return `Ban de argint ${n}/${every}`;
+  },
+
   topicName: {
     addition: "Adunare",
     subtraction: "Scădere",
@@ -320,8 +367,17 @@ export const STRINGS_EN: Strings = {
     shield: "Shield",
   } satisfies Record<CombatAction, string>,
 
-  enemyIntentPrefix: "†",
-  warriorBlockPrefix: "◆",
+  intentLabel(kind: IntentKind, amount: number): string {
+    switch (kind) {
+      case "strike":
+        return `† ${amount} hit`;
+      case "heavy":
+        return `★ ${amount} heavy hit`;
+      case "guard":
+        return `◆ ${amount} guard`;
+    }
+  },
+  blockPrefix: "◆",
 
   submit: "Submit",
   backspace: "←",
@@ -352,7 +408,9 @@ export const STRINGS_EN: Strings = {
       case "none":
         return "";
       case "landed": {
-        if (last.action === "attack") return `Hit! -${last.amount}`;
+        if (last.action === "attack") {
+          return last.blocked > 0 ? `Hit! -${last.amount} (${last.blocked} blocked)` : `Hit! -${last.amount}`;
+        }
         if (last.action === "heal") return `Healed! +${last.amount}`;
         return `Shield! +${last.amount} block`;
       }
@@ -369,6 +427,8 @@ export const STRINGS_EN: Strings = {
         return last.blocked > 0
           ? `${enemyName} hits for ${last.amount} (${last.blocked} blocked)`
           : `${enemyName} hits for ${last.amount}`;
+      case "enemy_guard":
+        return `${enemyName} guards (◆ ${last.block})`;
     }
   },
 
@@ -434,6 +494,12 @@ export const STRINGS_EN: Strings = {
   restTrainLabel: { label: "Train", desc: "Pick one upgrade" },
 
   lootTitle: "Loot!",
+
+  classTitle: "Choose your class",
+  classLine: "The final fight is at the class you pick",
+  classButton(cls: Grade, won: boolean): string {
+    return `Class ${STRINGS_EN.gradeLabel[cls]}${won ? " ★" : ""}`;
+  },
   lootSkip: "Skip",
 
   statLabel: {
@@ -476,6 +542,18 @@ export const STRINGS_EN: Strings = {
   lifelineSummary(lifeline: { readonly kind: LifelineKind; readonly charges: number } | undefined): string {
     if (lifeline === undefined) return "";
     return `+${lifeline.charges} ${STRINGS_EN.lifelineName[lifeline.kind]}`;
+  },
+
+  charmRule: {
+    "fourth-double": "Every 4th right answer: double",
+    "first-strong": "First right answer each fight: +4",
+    "mend-on-solve": "Each right answer: +1 HP",
+    "shield-mends": "Landed Shield: also +2 HP",
+    comeback: "After a miss, the next right answer: +4",
+  },
+
+  fourthDoubleCount(n: number, every: number): string {
+    return `Silver Coin ${n}/${every}`;
   },
 
   topicName: {

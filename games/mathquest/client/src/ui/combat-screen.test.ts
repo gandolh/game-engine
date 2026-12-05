@@ -36,7 +36,16 @@ function baseSnapshot(over: Partial<CombatSnapshot> = {}): CombatSnapshot {
   return {
     phase: "await_action",
     warrior: { hp: 30, maxHp: 30, block: 0 },
-    enemy: { hp: 24, maxHp: 24, block: 0, name: "Zmeu pui", title: "puiul balaurului", sprite: "dragon", intent: 6 },
+    enemy: {
+      hp: 24,
+      maxHp: 24,
+      block: 0,
+      name: "Zmeu pui",
+      title: "puiul balaurului",
+      sprite: "dragon",
+      intentKind: "strike",
+      intent: 6,
+    },
     problem: null,
     grade: 1,
     teach: null,
@@ -44,6 +53,7 @@ function baseSnapshot(over: Partial<CombatSnapshot> = {}): CombatSnapshot {
     turn: 1,
     lastPlayer: { kind: "none" },
     lastEnemy: { kind: "none" },
+    fourthDoubleCount: null,
     ...over,
   };
 }
@@ -259,6 +269,7 @@ describe("createCombatScreen — M5 folklore theming", () => {
           name: "Zmeu pui",
           title: "puiul balaurului",
           sprite: "dragon",
+          intentKind: "strike",
           intent: 6,
         },
       }),
@@ -276,6 +287,7 @@ describe("createCombatScreen — M5 folklore theming", () => {
           name: "Balaur",
           title: "balaurul cu multe capete",
           sprite: "balaur",
+          intentKind: "strike",
           intent: 6,
         },
       }),
@@ -529,6 +541,23 @@ describe("createCombatScreen — fits MIN_VIEWPORT (playtest-01)", () => {
     }
   });
 
+  it("fits with the longest telegraph (★ 13 lovitură grea) and a block on both sides, at both viewports", () => {
+    const { screen } = makeScreen();
+    const heavy = baseSnapshot({
+      phase: "await_answer",
+      problem: TYPED,
+      hint: "Scade întâi până la 10.",
+      warrior: { hp: 30, maxHp: 30, block: 8 },
+      enemy: { ...baseSnapshot().enemy, block: 6, intentKind: "heavy", intent: 13 },
+    });
+    screen.refresh(heavy, "12", DEFAULT_LIFELINES);
+    expect(labels(screen.root).map((l) => l.text)).toContain("★ 13 lovitură grea");
+    for (const viewport of [MIN_VIEWPORT, { width: 1280, height: 577 }]) {
+      layout(screen, viewport);
+      assertFitsViewport(screen.root, viewport, { what: `MateQuest combat (heavy telegraph) @${viewport.width}` });
+    }
+  });
+
   it("also fits the shorter viewport the playtest actually ran at (1280×577)", () => {
     const { screen } = makeScreen();
     screen.refresh(baseSnapshot({ phase: "await_answer", problem: TYPED }), "7", DEFAULT_LIFELINES);
@@ -548,5 +577,101 @@ describe("choice tile rings are distinguishable (playtest-05)", () => {
   it("the three rings are distinct from each other, and none is the 50-50 eliminated colour", () => {
     expect(new Set(TILE_COLORS).size).toBe(TILE_COLORS.length);
     expect(TILE_COLORS).not.toContain(MATE_PAL.crimson);
+  });
+});
+
+describe("createCombatScreen — the creature's telegraph (brief 43)", () => {
+  const TYPED: ProblemView = { kind: "typed", topic: "addition", grade: 1, prompt: "2 + 3 = ?" };
+  const texts = (screen: ReturnType<typeof createCombatScreen>) => labels(screen.root).map((l) => l.text);
+  const intentLabel = (screen: ReturnType<typeof createCombatScreen>) =>
+    labels(screen.root).find((l) => /^[†★◆] \d+ /.test(l.text));
+
+  it("shows the move with its icon, number and word in every phase while the creature lives", () => {
+    const { screen } = makeScreen();
+    for (const phase of ["await_action", "await_answer", "teach"] as const) {
+      screen.refresh(
+        baseSnapshot({
+          phase,
+          problem: phase === "await_answer" ? TYPED : null,
+          teach: phase === "teach" ? "x" : null,
+        }),
+        "",
+        DEFAULT_LIFELINES,
+      );
+      expect(texts(screen), phase).toContain("† 6 lovitură");
+    }
+    for (const phase of ["won", "lost"] as const) {
+      screen.refresh(baseSnapshot({ phase }), "", DEFAULT_LIFELINES);
+      expect(intentLabel(screen), phase).toBeUndefined();
+    }
+  });
+
+  it("colours each kind: strike gold, heavy red, guard sky blue", () => {
+    const { screen } = makeScreen();
+    const cases = [
+      ["strike", 6, "† 6 lovitură", MATE_PAL.gold],
+      ["heavy", 12, "★ 12 lovitură grea", MATE_PAL.red],
+      ["guard", 6, "◆ 6 apărare", MATE_PAL.skyBlue],
+    ] as const;
+    for (const [intentKind, intent, text, color] of cases) {
+      screen.refresh(baseSnapshot({ enemy: { ...baseSnapshot().enemy, intentKind, intent } }), "", DEFAULT_LIFELINES);
+      const lbl = intentLabel(screen);
+      expect(lbl?.text).toBe(text);
+      expect(lbl?.color).toBe(color);
+    }
+  });
+
+  it("speaks English with the English strings", () => {
+    const { screen } = makeScreen(STRINGS_EN);
+    screen.refresh(
+      baseSnapshot({ enemy: { ...baseSnapshot().enemy, intentKind: "heavy", intent: 11 } }),
+      "",
+      DEFAULT_LIFELINES,
+    );
+    expect(texts(screen)).toContain("★ 11 heavy hit");
+  });
+
+  it("shows the creature's block under its HP bar, like the hero's, and nothing at 0", () => {
+    const { screen } = makeScreen();
+    screen.refresh(baseSnapshot({ enemy: { ...baseSnapshot().enemy, block: 6 } }), "", DEFAULT_LIFELINES);
+    expect(texts(screen)).toContain("◆ 6");
+    screen.refresh(baseSnapshot(), "", DEFAULT_LIFELINES);
+    expect(texts(screen)).not.toContain("◆ 6");
+  });
+});
+
+describe("createCombatScreen — Ban de argint's count (brief 44)", () => {
+  it("shows the count under the hero's block while the charm is owned, in Romanian and English", () => {
+    const { screen } = makeScreen(STRINGS);
+    screen.refresh(baseSnapshot({ fourthDoubleCount: 2 }), "", DEFAULT_LIFELINES);
+    const count = labels(screen.root).find((l) => l.text === "Ban de argint 2/4");
+    expect(count?.color).toBe(MATE_PAL.cyan);
+    const en = makeScreen(STRINGS_EN).screen;
+    en.refresh(baseSnapshot({ fourthDoubleCount: 0 }), "", DEFAULT_LIFELINES);
+    expect(labels(en.root).map((l) => l.text)).toContain("Silver Coin 0/4");
+  });
+
+  it("shows nothing while the charm isn't owned", () => {
+    const { screen } = makeScreen(STRINGS);
+    screen.refresh(baseSnapshot({ fourthDoubleCount: 3 }), "", DEFAULT_LIFELINES);
+    expect(screen.refresh(baseSnapshot({ fourthDoubleCount: null }), "", DEFAULT_LIFELINES)).toBe(true);
+    expect(labels(screen.root).some((l) => l.text.startsWith("Ban de argint"))).toBe(false);
+  });
+
+  it("fits MIN_VIEWPORT with the count, a hint, both blocks and the longest telegraph showing", () => {
+    for (const strings of [STRINGS, STRINGS_EN]) {
+      const { screen } = makeScreen(strings);
+      const tallest = baseSnapshot({
+        phase: "await_answer",
+        problem: { kind: "typed", topic: "subtraction", grade: 1, prompt: "5 − 2 = ?" },
+        hint: "Scade întâi până la 10.",
+        warrior: { hp: 30, maxHp: 30, block: 8 },
+        enemy: { ...baseSnapshot().enemy, block: 6, intentKind: "heavy", intent: 13 },
+        fourthDoubleCount: 3,
+      });
+      screen.refresh(tallest, "12", DEFAULT_LIFELINES);
+      computeLayout(screen.root, 0, 0, MATE_THEME, { width: MIN_VIEWPORT.width, height: MIN_VIEWPORT.height });
+      assertFitsViewport(screen.root, MIN_VIEWPORT, { what: "MateQuest combat (Ban de argint count)" });
+    }
   });
 });

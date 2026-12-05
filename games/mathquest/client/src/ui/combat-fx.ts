@@ -4,8 +4,9 @@ import { MATE_PAL } from "../render/mate-palette";
 
 export type FxEvent =
   | { readonly kind: "fizzle" }
-  | { readonly kind: "landed"; readonly action: CombatAction; readonly amount: number }
-  | { readonly kind: "enemy_hit"; readonly amount: number; readonly blocked: number };
+  | { readonly kind: "landed"; readonly action: CombatAction; readonly amount: number; readonly blocked: number }
+  | { readonly kind: "enemy_hit"; readonly amount: number; readonly blocked: number }
+  | { readonly kind: "enemy_guard"; readonly block: number };
 
 export function detectFxEvents(prev: GameSnapshot | null, next: GameSnapshot): FxEvent[] {
   if (prev === null || prev.mode !== "combat") return [];
@@ -27,9 +28,10 @@ export function detectFxEvents(prev: GameSnapshot | null, next: GameSnapshot): F
   }
   const events: FxEvent[] = [];
   if (before.phase !== "teach" && player.kind === "landed") {
-    events.push({ kind: "landed", action: player.action, amount: player.amount });
+    events.push({ kind: "landed", action: player.action, amount: player.amount, blocked: player.blocked });
   }
   if (enemy.kind === "enemy_hit") events.push({ kind: "enemy_hit", amount: enemy.amount, blocked: enemy.blocked });
+  if (enemy.kind === "enemy_guard") events.push({ kind: "enemy_guard", block: enemy.block });
   return events;
 }
 
@@ -136,6 +138,7 @@ export function planFx(events: readonly FxEvent[], startMs: number): FxTimeline 
             strikes.push({ target: "enemy", at: at + LUNGE_OUT_MS, amount: event.amount });
             popup("enemy", at + LUNGE_OUT_MS, `-${event.amount}`, MATE_PAL.yellow);
           }
+          if (event.blocked > 0) popup("enemy", at + LUNGE_OUT_MS, `◆ ${event.blocked}`, MATE_PAL.skyBlue);
         } else if (event.amount > 0) {
           if (event.action === "heal") popup("hero", at, `+${event.amount}`, MATE_PAL.green);
           else popup("hero", at, `◆ ${event.amount}`, MATE_PAL.skyBlue);
@@ -151,6 +154,10 @@ export function planFx(events: readonly FxEvent[], startMs: number): FxTimeline 
         if (event.blocked > 0) popup("hero", at, `◆ ${event.blocked}`, MATE_PAL.skyBlue);
         break;
       }
+      case "enemy_guard":
+        // A guard is no hit: no recoil, no shake, just the block it raised.
+        popup("enemy", startMs + ENEMY_EVENT_AT_MS, `◆ ${event.block}`, MATE_PAL.skyBlue);
+        break;
     }
   }
   return { lunges, strikes, popups: popups.map((p) => ({ ...p, row: rowOf(p) })) };

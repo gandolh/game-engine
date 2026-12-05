@@ -50,19 +50,25 @@ export interface CombatantView {
 
 export type EnemySprite = "dragon" | "balaur" | "strigoi" | "varcolac" | "capcaun" | "muma";
 
+/** What a creature does on its next turn: hit, hit hard, or raise block. Telegraphed before the child acts. */
+export type IntentKind = "strike" | "heavy" | "guard";
+
 export interface EnemyView extends CombatantView {
   readonly name: string;
   readonly title: string;
   readonly sprite: EnemySprite;
+  readonly intentKind: IntentKind;
+  /** The hit a strike or heavy will deal, or the block a guard will raise. */
   readonly intent: number;
 }
 
 export type PlayerResult =
   | { kind: "none" }
-  | { kind: "landed"; action: CombatAction; amount: number }
+  | { kind: "landed"; action: CombatAction; amount: number; blocked: number }
   | { kind: "fizzle"; action: CombatAction };
 
-export type EnemyResult = { kind: "none" } | { kind: "enemy_hit"; amount: number; blocked: number };
+export type EnemyResult =
+  { kind: "none" } | { kind: "enemy_hit"; amount: number; blocked: number } | { kind: "enemy_guard"; block: number };
 
 export interface CombatSnapshot {
   readonly phase: CombatPhase;
@@ -75,4 +81,6 @@ export interface CombatSnapshot {
   readonly turn: number;
   readonly lastPlayer: PlayerResult;
   readonly lastEnemy: EnemyResult;
+  /** Right answers toward Ban de argint's next double, or null when the run doesn't own it. */
+  readonly fourthDoubleCount: number | null;
 }

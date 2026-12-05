@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { CHARM_ITEMS } from "@mathquest/sim-core";
 import { getStrings, STRINGS_EN, STRINGS_RO, type Strings } from "./strings";
 
 function keysOf(s: Strings): string[] {
@@ -101,8 +102,8 @@ describe("STRINGS_EN — a real translation, not a passthrough (spot-check)", ()
   });
 
   it("playerResultCue/enemyResultCue differ across every kind", () => {
-    expect(STRINGS_EN.playerResultCue({ kind: "landed", action: "attack", amount: 5 })).not.toBe(
-      STRINGS_RO.playerResultCue({ kind: "landed", action: "attack", amount: 5 }),
+    expect(STRINGS_EN.playerResultCue({ kind: "landed", action: "attack", amount: 5, blocked: 0 })).not.toBe(
+      STRINGS_RO.playerResultCue({ kind: "landed", action: "attack", amount: 5, blocked: 0 }),
     );
     expect(STRINGS_EN.playerResultCue({ kind: "fizzle", action: "heal" })).not.toBe(
       STRINGS_RO.playerResultCue({ kind: "fizzle", action: "heal" }),
@@ -112,6 +113,20 @@ describe("STRINGS_EN — a real translation, not a passthrough (spot-check)", ()
     );
     expect(STRINGS_EN.playerResultCue({ kind: "none" })).toBe("");
     expect(STRINGS_RO.playerResultCue({ kind: "none" })).toBe("");
+  });
+
+  it("the creature's telegraph and its guard read the same in both bundles' words (brief 43)", () => {
+    expect(STRINGS_RO.intentLabel("strike", 7)).toBe("† 7 lovitură");
+    expect(STRINGS_RO.intentLabel("heavy", 12)).toBe("★ 12 lovitură grea");
+    expect(STRINGS_RO.intentLabel("guard", 6)).toBe("◆ 6 apărare");
+    expect(STRINGS_EN.intentLabel("strike", 7)).toBe("† 7 hit");
+    expect(STRINGS_EN.intentLabel("heavy", 12)).toBe("★ 12 heavy hit");
+    expect(STRINGS_EN.intentLabel("guard", 6)).toBe("◆ 6 guard");
+    expect(STRINGS_RO.enemyResultCue({ kind: "enemy_guard", block: 6 }, "Balaur")).toBe("Balaur se apără (◆ 6)");
+    expect(STRINGS_EN.enemyResultCue({ kind: "enemy_guard", block: 6 }, "Balaur")).toBe("Balaur guards (◆ 6)");
+    const intoBlock = { kind: "landed", action: "attack", amount: 2, blocked: 6 } as const;
+    expect(STRINGS_RO.playerResultCue(intoBlock)).toBe("Lovitură! -2 (6 blocat)");
+    expect(STRINGS_EN.playerResultCue(intoBlock)).toBe("Hit! -2 (6 blocked)");
   });
 
   it("bonusSummary/lifelineSummary differ when non-empty, both empty on an all-zero/undefined input", () => {
@@ -135,5 +150,59 @@ describe("getStrings — resolution + RO default", () => {
   it("omitted -> STRINGS_RO (Romanian is the default)", () => {
     expect(getStrings()).toBe(STRINGS_RO);
     expect(getStrings(undefined)).toBe(STRINGS_RO);
+  });
+});
+
+describe("charms (brief 44): rules and the count, inside the canvas font's glyph set", () => {
+  // ASCII plus the comma-below Romanian letters; no em dash.
+  const DRAWABLE = /^[\x20-\x7eĂăÂâÎîȘșȚț]*$/u;
+
+  it("every charm rule reads as the brief set it, in both languages", () => {
+    expect(STRINGS_RO.charmRule).toEqual({
+      "fourth-double": "Al 4-lea răspuns bun: dublu",
+      "first-strong": "Primul răspuns bun din luptă: +4",
+      "mend-on-solve": "Fiecare răspuns bun: +1 PS",
+      "shield-mends": "Scut reușit: și +2 PS",
+      comeback: "După o greșeală, următorul bun: +4",
+    });
+    expect(STRINGS_EN.charmRule).toEqual({
+      "fourth-double": "Every 4th right answer: double",
+      "first-strong": "First right answer each fight: +4",
+      "mend-on-solve": "Each right answer: +1 HP",
+      "shield-mends": "Landed Shield: also +2 HP",
+      comeback: "After a miss, the next right answer: +4",
+    });
+  });
+
+  it("Ban de argint's count reads n/4", () => {
+    expect(STRINGS_RO.fourthDoubleCount(3, 4)).toBe("Ban de argint 3/4");
+    expect(STRINGS_EN.fourthDoubleCount(0, 4)).toBe("Silver Coin 0/4");
+  });
+
+  it("the rules, the count and the charm names draw with the font's own glyphs", () => {
+    const texts = [
+      ...Object.values(STRINGS_RO.charmRule),
+      ...Object.values(STRINGS_EN.charmRule),
+      STRINGS_RO.fourthDoubleCount(3, 4),
+      STRINGS_EN.fourthDoubleCount(3, 4),
+      ...CHARM_ITEMS.flatMap((i) => [i.name, i.nameEn]),
+    ];
+    for (const text of texts) expect(text).toMatch(DRAWABLE);
+  });
+});
+
+describe("the class card (brief 45): text inside the canvas font's glyph set", () => {
+  it("the title, the line and every button, star included", () => {
+    for (const strings of [STRINGS_RO, STRINGS_EN]) {
+      const texts = [
+        strings.classTitle,
+        strings.classLine,
+        strings.classButton(3, true),
+        strings.classButton(4, false),
+      ];
+      for (const text of texts) expect(text).toMatch(/^[\x20-\x7eĂăÂâÎîȘșȚț★]*$/u);
+    }
+    expect(STRINGS_RO.classButton(3, true)).toBe("Clasa III ★");
+    expect(STRINGS_EN.classButton(1, false)).toBe("Class I");
   });
 });

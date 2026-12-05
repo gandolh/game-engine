@@ -1,5 +1,6 @@
 import type { Rng } from "@engine/core";
 import { DEFAULT_LOCALE, type Locale } from "../i18n";
+import { CHARM_CHANCE, CHARM_ITEMS, type CharmId } from "./charms";
 import type { LifelineKind } from "./lifelines";
 import type { StatBonuses } from "./progression";
 
@@ -9,6 +10,8 @@ export interface Item {
   readonly nameEn: string;
   readonly bonus: Partial<StatBonuses>;
   readonly lifeline?: { readonly kind: LifelineKind; readonly charges: number };
+  /** A charm fires on solving instead of adding a stat; a charm item's `bonus` is empty. */
+  readonly charm?: CharmId;
 }
 
 export interface ItemView {
@@ -16,6 +19,7 @@ export interface ItemView {
   readonly name: string;
   readonly bonus: Partial<StatBonuses>;
   readonly lifeline?: { readonly kind: LifelineKind; readonly charges: number };
+  readonly charm?: CharmId;
 }
 
 export function toItemView(item: Item, locale: Locale = DEFAULT_LOCALE): ItemView {
@@ -24,6 +28,7 @@ export function toItemView(item: Item, locale: Locale = DEFAULT_LOCALE): ItemVie
     name: locale === "en" ? item.nameEn : item.name,
     bonus: item.bonus,
     ...(item.lifeline !== undefined ? { lifeline: item.lifeline } : {}),
+    ...(item.charm !== undefined ? { charm: item.charm } : {}),
   };
 }
 
@@ -63,13 +68,32 @@ const BETTER_POOL_CHANCE: Record<LootTier, number> = {
   boss: 0.6,
 };
 
-export function rollLoot(rng: Rng, tier: LootTier, extraPool: readonly Item[] = []): Item[] {
+/**
+ * Three offers. One of them is a charm the player doesn't own, always after an elite and with `CHARM_CHANCE` after a
+ * common fight, drawn with its place in the row from `rng.fork("charm")`; the rest come from the item pools.
+ */
+export function rollLoot(
+  rng: Rng,
+  tier: LootTier,
+  extraPool: readonly Item[] = [],
+  ownedCharms: readonly CharmId[] = [],
+): Item[] {
+  const charmRng = rng.fork("charm");
+  const unowned = CHARM_ITEMS.filter((item) => item.charm !== undefined && !ownedCharms.includes(item.charm));
+  const charm = unowned.length > 0 && charmRng.nextFloat() < CHARM_CHANCE[tier] ? charmRng.pick(unowned) : null;
+  const items = rollItems(rng, tier, extraPool, charm === null ? 3 : 2);
+  if (charm === null) return items;
+  const at = charmRng.int(0, items.length + 1);
+  return [...items.slice(0, at), charm, ...items.slice(at)];
+}
+
+function rollItems(rng: Rng, tier: LootTier, extraPool: readonly Item[], count: number): Item[] {
   const betterChance = BETTER_POOL_CHANCE[tier];
   const betterPool: readonly Item[] = extraPool.length > 0 ? [...BETTER_POOL, ...extraPool] : BETTER_POOL;
   const chosen: Item[] = [];
   const chosenIds = new Set<string>();
   let guard = 0;
-  while (chosen.length < 3 && guard < 200) {
+  while (chosen.length < count && guard < 200) {
     guard += 1;
     const pool = rng.nextFloat() < betterChance ? betterPool : COMMON_POOL;
     const candidate = rng.pick(pool);

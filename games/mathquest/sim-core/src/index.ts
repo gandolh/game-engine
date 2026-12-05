@@ -24,6 +24,14 @@ export {
 } from "./run/progression";
 
 export { rollLoot, toItemView, foldItemBonus, type Item, type ItemView, type LootTier } from "./run/loot";
+export { CHARM_ITEMS, FOURTH_DOUBLE_EVERY, type CharmId } from "./run/charms";
+export {
+  ALL_CLASSES,
+  CLASS_RECORD_STORAGE_KEY,
+  FRESH_CLASS_RECORD,
+  parseClassRecord,
+  type ClassRecord,
+} from "./run/classes";
 
 export type {
   AnswerResponse,
@@ -36,6 +44,7 @@ export type {
   EnemySprite,
   EnemyView,
   Grade,
+  IntentKind,
   MathTopic,
   PlayerResult,
   Problem,
@@ -46,7 +55,15 @@ export type {
 
 export { createCombat, type Combat, type CombatOpts, type CombatResult } from "./combat/combat";
 
-export { ATTACK_DAMAGE, DEFAULT_GRADE, HEAL_AMOUNT, SHIELD_BLOCK, WARRIOR_MAX_HP } from "./combat/constants";
+export {
+  ATTACK_DAMAGE,
+  DEFAULT_GRADE,
+  GUARD_BLOCK,
+  HEAL_AMOUNT,
+  HEAVY_EXTRA,
+  SHIELD_BLOCK,
+  WARRIOR_MAX_HP,
+} from "./combat/constants";
 
 export { generateMap, zoneForRow, type NodeType, type MapNode, type RunMap, type Zone } from "./run/map";
 

@@ -6,16 +6,19 @@ import type {
   CombatAction,
   CombatSnapshot,
   EnemyResult,
+  Grade,
   MathTopic,
   PlayerResult,
 } from "./combat/types";
 import { DEFAULT_LOCALE, type Locale } from "./i18n";
 import { buildGameSnapshot } from "./snapshot-builder";
-import { enemyFor } from "./run/enemies";
-import { generateMap, type MapNode, type NodeType, type RunMap } from "./run/map";
+import { BOSS_GRADE, enemyFor } from "./run/enemies";
+import { EMPTY_MAP, generateMap, type MapNode, type NodeType, type RunMap } from "./run/map";
 import { REST_HEAL } from "./run/constants";
 import { rollLoot, foldItemBonus, type Item, type ItemView, type LootTier } from "./run/loot";
 import { STARTING_LIFELINES, type LifelineCharges, type LifelineKind } from "./run/lifelines";
+import { charmsIn, FRESH_CHARM_STATE, type CharmState } from "./run/charms";
+import { isClass, markClassWon, type ClassRecord } from "./run/classes";
 import {
   blueprintItemsFor,
   foldTopicOutcomes,
@@ -60,6 +63,7 @@ export type { MasteryStore, TopicMastery } from "./run/mastery";
 export { MASTERY_STORAGE_KEY, parseMasteryStore, EMPTY_MASTERY_STORE } from "./run/mastery";
 export type { StatBonuses, UpgradeKind, UpgradeOffer } from "./run/progression";
 export type { Locale } from "./i18n";
+export type { ClassRecord } from "./run/classes";
 export { DEFAULT_LOCALE, LOCALE_STORAGE_KEY, parseLocale } from "./i18n";
 
 export interface MathquestEntity {
@@ -71,9 +75,14 @@ export interface MathquestSimOptions {
   seed: number;
   mastery?: MasteryStore;
   locale?: Locale;
+  /**
+   * The player's class record. With one, each run starts on `choose_class`; without, the sim boots straight onto the
+   * fixed ladder (class IV), as before brief 45.
+   */
+  classes?: ClassRecord;
 }
 
-export type RunMode = "map" | "combat" | "level_up" | "rest" | "loot" | "run_won" | "run_lost";
+export type RunMode = "choose_class" | "map" | "combat" | "level_up" | "rest" | "loot" | "run_won" | "run_lost";
 
 export type RestOption = "heal" | "train";
 
@@ -94,9 +103,12 @@ export interface RunView {
   readonly lastFight: { readonly lastPlayer: PlayerResult; readonly lastEnemy: EnemyResult } | null;
   readonly unlocks: { readonly blueprints: readonly ItemView[]; readonly elites: boolean };
   readonly nextUnlock: { readonly topic: MathTopic; readonly correctLeft: number; readonly item: ItemView } | null;
+  /** The class record, or null when the sim runs the fixed ladder without one. */
+  readonly classes: ClassRecord | null;
 }
 
 export type GameSnapshot =
+  | { readonly mode: "choose_class"; readonly run: RunView }
   | { readonly mode: "map"; readonly run: RunView }
   | { readonly mode: "combat"; readonly run: RunView; readonly combat: CombatSnapshot }
   | { readonly mode: "level_up"; readonly run: RunView; readonly offers: readonly UpgradeOffer[] }
@@ -111,6 +123,7 @@ export interface BootedMathquestSim {
   rng: Rng;
   step(): void;
   getSnapshot(): GameSnapshot;
+  chooseClass(cls: Grade): void;
   chooseNode(id: number): void;
   chooseAction(action: CombatAction): void;
   submitAnswer(response: AnswerResponse): void;
@@ -148,13 +161,22 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
   const locale: Locale = opts.locale ?? DEFAULT_LOCALE;
 
   let runCount = 0;
-  let map: RunMap = generateMap(rng.fork("map"), {
-    eliteUnlocked: overallMasteryTier(masteryStore) >= ELITE_UNLOCK_TIER,
-  });
+  let classes: ClassRecord | null = opts.classes ?? null;
+  let topClass: Grade = BOSS_GRADE;
+
+  /** The run's map, from the same fork labels with or without a class pick: `map`, then `run:N`. */
+  function drawMap(): RunMap {
+    return generateMap(rng.fork(runCount === 0 ? "map" : `run:${runCount}`), {
+      eliteUnlocked: overallMasteryTier(masteryStore) >= ELITE_UNLOCK_TIER,
+      topClass,
+    });
+  }
+
+  let map: RunMap = classes === null ? drawMap() : EMPTY_MAP;
   let currentId: number | null = null;
   let reachableIds: readonly number[] = map.startIds;
   let visitedIds: readonly number[] = [];
-  let mode: RunMode = "map";
+  let mode: RunMode = classes === null ? "map" : "choose_class";
   let combat: Combat | null = null;
   let frameCount = 0;
 
@@ -163,6 +185,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
   let stats: StatBonuses = ZERO_STATS;
   let inventory: Item[] = [];
   let lifelines: LifelineCharges = { ...STARTING_LIFELINES };
+  let charmState: CharmState = FRESH_CHARM_STATE;
   let pendingLevelUps = 0;
   let levelUpOffers: UpgradeKind[] | null = null;
   let lootOffers: Item[] | null = null;
@@ -179,6 +202,15 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
 
   function nodeById(id: number): MapNode | undefined {
     return map.nodes.find((n) => n.id === id);
+  }
+
+  function chooseClass(cls: Grade): void {
+    if (mode !== "choose_class" || classes === null || !isClass(cls)) return;
+    classes = { ...classes, last: cls };
+    topClass = cls;
+    map = drawMap();
+    reachableIds = map.startIds;
+    mode = "map";
   }
 
   function chooseNode(id: number): void {
@@ -203,6 +235,8 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
       enemy: enemyFor(node.type, node.zone, locale),
       mods: stats,
       locale,
+      charms: charmsIn(inventory),
+      charmState,
     });
     mode = "combat";
   }
@@ -215,6 +249,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     }
     if (pendingWinNode !== null && pendingWinNode.type === "boss") {
       pendingWinNode = null;
+      if (classes !== null) classes = markClassWon(classes, topClass);
       mode = "run_won";
       return;
     }
@@ -224,6 +259,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
         rng.fork("loot"),
         tierForNodeType(pendingWinNode.type),
         blueprintItemsFor(masteryStore.blueprints),
+        charmsIn(inventory),
       );
       return;
     }
@@ -241,6 +277,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     if (result === null) return;
 
     warriorHp = result.warriorHp;
+    charmState = result.charmState;
     const node = nodeById(currentId);
     const final = combat.snapshot();
     lastFight = { lastPlayer: final.lastPlayer, lastEnemy: final.lastEnemy };
@@ -349,9 +386,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     if (mode !== "run_won" && mode !== "run_lost") return;
     runCount += 1;
     runStartMastery = masteryStore;
-    map = generateMap(rng.fork(`run:${runCount}`), {
-      eliteUnlocked: overallMasteryTier(masteryStore) >= ELITE_UNLOCK_TIER,
-    });
+    map = classes === null ? drawMap() : EMPTY_MAP;
     currentId = null;
     reachableIds = map.startIds;
     visitedIds = [];
@@ -361,6 +396,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     stats = ZERO_STATS;
     inventory = [];
     lifelines = { ...STARTING_LIFELINES };
+    charmState = FRESH_CHARM_STATE;
     pendingLevelUps = 0;
     levelUpOffers = null;
     lootOffers = null;
@@ -369,7 +405,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     winLootResolved = false;
     lastFight = null;
     warriorHp = maxHp();
-    mode = "map";
+    mode = classes === null ? "map" : "choose_class";
   }
 
   function getSnapshot(): GameSnapshot {
@@ -394,6 +430,8 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
       levelUpOffers,
       lootOffers,
       restHeal: mode === "rest" ? restHeal() : 0,
+      classes,
+      topClass,
     });
   }
 
@@ -406,6 +444,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
       frameCount++;
     },
     getSnapshot,
+    chooseClass,
     chooseNode,
     chooseAction,
     submitAnswer,

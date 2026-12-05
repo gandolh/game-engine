@@ -28,6 +28,7 @@ function baseRun(map: RunMap, over: Partial<RunView> = {}): RunView {
     lastFight: null,
     unlocks: { blueprints: [], elites: false },
     nextUnlock: null,
+    classes: null,
     ...over,
   };
 }

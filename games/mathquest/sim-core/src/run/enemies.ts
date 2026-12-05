@@ -1,4 +1,4 @@
-import type { EnemySprite, Grade } from "../combat/types";
+import type { EnemySprite, Grade, IntentKind } from "../combat/types";
 import { DEFAULT_LOCALE, type Locale } from "../i18n";
 import type { Zone } from "./map";
 
@@ -9,30 +9,43 @@ export interface EnemyArchetype {
   readonly maxHp: number;
   readonly intentBase: number;
   readonly intentRoll: number;
+  /** The moves the creature steps through in order, from a start drawn per fight, so a child can learn it. */
+  readonly intentCycle: readonly IntentKind[];
   readonly title: string;
   readonly sprite: EnemySprite;
 }
 
 export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
-  combat: { name: "Zmeu pui", maxHp: 24, intentBase: 5, intentRoll: 4, title: "puiul balaurului", sprite: "dragon" },
+  combat: {
+    name: "Zmeu pui",
+    maxHp: 24,
+    intentBase: 3,
+    intentRoll: 4,
+    intentCycle: ["strike", "strike", "heavy"],
+    title: "puiul balaurului",
+    sprite: "dragon",
+  },
   elite: {
     name: "Balaur",
     maxHp: 26,
-    intentBase: 5,
+    intentBase: 3,
     intentRoll: 3,
+    intentCycle: ["strike", "guard", "heavy"],
     title: "balaurul cu multe capete",
     sprite: "balaur",
   },
   boss: {
     name: "Zmeu bătrân",
     maxHp: 32,
-    intentBase: 5,
+    intentBase: 3,
     intentRoll: 3,
+    intentCycle: ["strike", "heavy", "guard", "strike"],
     title: "stăpânul bârlogului",
     sprite: "dragon",
   },
 } as const;
 
+/** The boss's class on the fixed ladder, and the run's top class when no class is picked. */
 export const BOSS_GRADE: Grade = 4;
 
 const ROSTER: {

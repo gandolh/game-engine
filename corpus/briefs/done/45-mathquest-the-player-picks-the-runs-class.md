@@ -98,3 +98,31 @@ All settled. None of them is open.
 - Asked 2026-12-02 (owner): borrow some of Dead Cells' or Slay the Spire's designs after a short research. Picking the
   class at the start, every class open, the `★`, the new storage key and the balance bar are the controller's calls.
   The change follows the locked Audience row ("chosen by the player", "not forced"); it doesn't reopen it.
+
+## Outcome
+
+Built 2026-12-05, as written. `games/mathquest/sim-core/src/run/classes.ts` holds the record (`{ last, won }`), its
+tolerant parser (a bad `last` reads as I, bad `won` entries are dropped, anything broken is a new player's record),
+`markClassWon` and the key `mathquest.classes.v1`. `generateMap` takes `topClass` (default `BOSS_GRADE`, so the fixed
+ladder draws exactly as before); the run gains the `choose_class` mode and `chooseClass`, draws the map when the
+class is picked from the same `map` / `run:N` forks, and marks the class won on a boss win. Without a record the sim
+boots onto the fixed ladder. The next unlock looks only at the topics of the classes up to the chosen one. The client
+adds the class card (`ui/class-screen.ts`, focus on `last`), the worker's `choose-class`, and the stored record in
+`main.ts`; `?bench` sends no record. Checked in Chromium: the card shows, Enter picks the focused class, the map's rows
+follow it, and a pick of class III stores `{"last":3,"won":[]}`.
+
+Balance: classIChild at class I 57.0% against 0.0% on the ladder; classIVChild at class IV equals the ladder row
+exactly. The class table is on [mathquest-balance.md](../../wiki/mathquest-balance.md).
+
+Small calls: `nextBlueprintUnlock` in `run/mastery.ts` gained an optional topic list (the store, its version and its
+key are unchanged). `RunView.classes` is `null` when the sim runs without a record. During `choose_class` the run's
+map is empty (`EMPTY_MAP`).
+
+- **Commits:** 63333ca (the code), cbbe2cc (a test's mode switch the new mode left short), and this close.
+- **Checks run:** `npm run check` (exit 0), `bash corpus/lint.sh`, the MateQuest sim-core and client suites, `npm run
+  balance -w @mathquest/sim-core` with the class rows, the class card in headless Chromium against `npm run
+  mathquest`.
+- **Checks skipped:** `npm run gates` (build, the startup smokes and pack-smoke): MateQuest has no startup smoke, and
+  the engine is unchanged.
+- **Owner steps:** from the vps-deploy checkout, `node cli.ts mathquest deploy`, then start a run at class I and one
+  at class III, and win one to see its `★`.
