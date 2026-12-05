@@ -97,3 +97,32 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): borrow some of Dead Cells' or Slay the Spire's designs after a short research. The three
   kinds, the cycles, the numbers, the words and the balance bar are the controller's calls.
+
+## Outcome
+
+Built 2026-12-05. `IntentKind` (`strike`, `heavy`, `guard`), `EnemyArchetype.intentCycle` with a start drawn from
+`rng.fork("intent-start")`, creature block that an Atacă goes through first and that ends when the creature's next
+turn starts, `EnemyResult` `enemy_guard`, and `blocked` on a landed Atacă. The client shows the label in every phase
+with an icon, the number and one word in its colour, the creature's block under its HP bar, both cues in both
+locales, and brief 39's effects: a guard raises `◆ N` over the creature with no recoil; an Atacă into block shows
+what got through and what the block took. The simulated player gains `intentAware`.
+
+**Deviation (owner's call, 2026-12-05).** The bar could not be met with `HEAVY_EXTRA` and `GUARD_BLOCK` alone: the
+brief's numbers cut classIVChild + `careful` from 67.0% to 7.5%, and a sweep of both constants found no pair that
+kept `careful` within 10 points while `intentAware` beat it. Asked, the owner chose to lower every creature's
+`intentBase` from 5 to 3 and set `HEAVY_EXTRA` to 6 (`GUARD_BLOCK` stays 6). Common strikes are now 3 to 6 and heavy
+hits 9 to 12; elites and the boss strike 3 to 5 and hit 9 to 11. After: classIVChild `careful` 63.0%, `intentAware`
+74.0%; classIIChild 0.0% and 0.5%. Both tables and the sweep are on
+[mathquest-balance.md](../../wiki/mathquest-balance.md). A test pins the three numbers.
+
+Smaller calls: the `MIN_VIEWPORT` test keeps the brief's `★ 13 lovitură grea`, one wider than the longest label the
+new numbers can show. Brief 42's `bench.test.ts` walker learned the rest screen (`choose-rest`) so its 40 steps stay
+in fights; the sim-bootstrap driver finishes a creature it can kill instead of healing into heavy hits forever.
+
+- **Commits:** 5812057 (the code), and this close.
+- **Checks run:** `npm run check` (exit 0), `bash corpus/lint.sh`, the MateQuest sim-core and client suites, `npm run
+  balance -w @mathquest/sim-core` at 3bf77a0 and at 5812057.
+- **Checks skipped:** `npm run gates` (build, the startup smokes and pack-smoke): MateQuest has no startup smoke, and
+  the engine is unchanged.
+- **Owner steps:** from the vps-deploy checkout, `node cli.ts mathquest deploy`, then play a fight and check that `★`
+  reads as "use Scut now" without being told.

@@ -1,6 +1,6 @@
 ---
 summary: What MateQuest can borrow from Dead Cells and Slay the Spire (brief 37, research only). What it already has, eight judged patterns with a verdict each (a new seed per visit, hits that land, the unlock moment, rest or train, simulated players for balance, intents that change the right move, charms that trigger on a right answer, the run's class picked at the start), the misfits and why; the eight became briefs 38-45.
-updated: 2026-12-02
+updated: 2026-12-05
 ---
 
 # Research: what MateQuest can borrow from Dead Cells and Slay the Spire
@@ -139,7 +139,7 @@ harsher and doesn't fit. Medium. Brief 45, after 42. It changes a locked row.**
 | [40](../briefs/done/40-mathquest-shows-what-a-run-unlocked.md) | 3, the unlock you see | small | sim-core, client |
 | [41](../briefs/done/41-mathquest-rest-or-train.md) | 4, rest or train | small | sim-core, client |
 | [42](../briefs/done/42-mathquest-a-simulated-player-measures-balance.md) | 5, simulated players | small | sim-core tests |
-| [43](../briefs/todo/43-mathquest-enemies-telegraph-three-kinds-of-move.md) | 6, intents | medium | sim-core, client |
+| [43](../briefs/done/43-mathquest-enemies-telegraph-three-kinds-of-move.md) | 6, intents | medium | sim-core, client; built with strikes from 3 and a heavy hit 6 more ([balance](mathquest-balance.md)) |
 | [44](../briefs/todo/44-mathquest-charms-that-trigger-on-a-right-answer.md) | 7, charms | medium | sim-core, client |
 | [45](../briefs/todo/45-mathquest-the-player-picks-the-runs-class.md) | 8, the run's class | medium | sim-core, client, overview |
 

@@ -4621,7 +4621,7 @@ happen silently; and every visit starts on seed 1. Eight patterns judged, each f
 [40](briefs/done/40-mathquest-shows-what-a-run-unlocked.md) the unlock you see,
 [41](briefs/done/41-mathquest-rest-or-train.md) rest or train,
 [42](briefs/done/42-mathquest-a-simulated-player-measures-balance.md) a simulated player for balance,
-[43](briefs/todo/43-mathquest-enemies-telegraph-three-kinds-of-move.md) three kinds of move,
+[43](briefs/done/43-mathquest-enemies-telegraph-three-kinds-of-move.md) three kinds of move,
 [44](briefs/todo/44-mathquest-charms-that-trigger-on-a-right-answer.md) charms that fire on solving,
 [45](briefs/todo/45-mathquest-the-player-picks-the-runs-class.md) the run's class picked at the start. Not taken:
 timed doors, real-time combat, text events, losing what you carry, shops, mutations, biome choice. No code changed.
@@ -4657,3 +4657,12 @@ plays seeded runs with a chance of a right answer per class and reports wins and
 `npm run balance -w @mathquest/sim-core` prints the 200-seed table, now on
 [mathquest-balance.md](wiki/mathquest-balance.md). Today: classIVChild + careful wins 67.0%, classIIChild and
 classIChild win 0%. No game code changed.
+
+## [2026-12-05] brief | MateQuest's creatures telegraph a strike, a heavy hit or a guard (brief 43)
+
+[Brief](briefs/done/43-mathquest-enemies-telegraph-three-kinds-of-move.md). Each creature steps through a learnable
+cycle of `†` strike, `★` heavy hit (6 more) and `◆` guard (6 block an Atacă goes through first), shown in every
+phase. The brief's numbers failed its own balance bar (classIVChild + careful 67.0% to 7.5%); on the owner's call
+every creature's strike base dropped from 5 to 3. After: careful 63.0%, the new intentAware policy 74.0%
+([mathquest-balance.md](wiki/mathquest-balance.md)).
+

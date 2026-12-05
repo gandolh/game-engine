@@ -1,6 +1,6 @@
 ---
 summary: What MateQuest is (a Romanian-curriculum math roguelike — the FOURTH game on the shared engine) — design-of-record v0.1, BUILT (M0–M5 complete, playable). Turn-based Pokémon-style + Slay-the-Spire combat where solving a programa-școlară problem (**grades I–IV** — narrowed from the I–VIII intention on 2026-09-19, audit-54) IS the action; branching runs, two-layer progression (in-run XP + persistent per-topic mastery), soft-roguelike death, loot that grants math lifelines, Romanian-folklore theme, Resurrect-64 palette, Web-Worker solo build like Citadel; renders on the engine's WebGL2 backend (Canvas2D until 2026-08-18). Design settled 2026-07-21; the whole milestone plan shipped by 2026-07-23.
-updated: 2026-11-22
+updated: 2026-12-05
 ---
 
 # MateQuest — overview
@@ -36,7 +36,7 @@ math carries genuine, low-anxiety tension.
 |---|---|
 | **Audience** | Romanian school, **grades I–IV as built** (the I–VIII ladder below is the curriculum's, not the game's — see the scope decision); difficulty = grade, **chosen by the player** via easy/hard map branches (incentive to climb, not forced) |
 | **Language** | **Bilingual RO / EN** toggle from day one, centralized i18n |
-| **Core loop** | Pokémon-style action menu (Attack / Heal / Shield) + Slay-the-Spire turn stakes; **solve math to land the chosen action**; enemies telegraph & strike on their turn; HP bar; wrong = fizzle |
+| **Core loop** | Pokémon-style action menu (Attack / Heal / Shield) + Slay-the-Spire turn stakes; **solve math to land the chosen action**; creatures telegraph a strike (`†`), a heavy hit (`★`, 6 more) or a guard (`◆`, 6 block an Atacă goes through first) in a learnable cycle per kind, shown in every phase (brief 43); HP bar; wrong = fizzle |
 | **Party** | You = **Warrior** (the **only solver in v1**) + auto-battling **Archer** & **Mage** companions; gear matters for all three |
 | **Answer input** | **Mixed by question type** — typed keypad for computation, multiple-choice for concept/geometry/word problems; lifelines adapt per type |
 | **Wrong answer** | Fizzle (+ possible retaliation) → **teach card with a worked step** → the problem (or a twin) **re-queues later** in the run (light spaced repetition) |
