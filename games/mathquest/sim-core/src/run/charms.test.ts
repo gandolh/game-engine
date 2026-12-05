@@ -228,6 +228,9 @@ describe("the run owns the counters (sim-bootstrap)", () => {
   function step(sim: BootedMathquestSim): void {
     const snap = sim.getSnapshot();
     switch (snap.mode) {
+      case "choose_class":
+        sim.chooseClass(4);
+        return;
       case "map": {
         const id = [...snap.run.reachableIds].sort((a, b) => a - b)[0];
         if (id === undefined) throw new Error("no reachable node");
