@@ -64,7 +64,7 @@ function upgradeHint(): string {
   const { tx, ty } = placementState.cursorTile();
   const b = buildingAt(tx, ty);
   if (b === null) return "Mode: Upgrade (click a building)";
-  if (b.level >= BUILDING_MAX_LEVEL) return `Mode: Upgrade — ${b.type} is max level (L${b.level})`;
+  if (b.level >= BUILDING_MAX_LEVEL) return `Mode: Upgrade. ${b.type} is at max level (L${b.level})`;
   const nextLevel = b.level + 1;
   const reqTier = b.level === 1 ? "Village" : "Town";
   const cost = upgradeCost(b.type, nextLevel);
@@ -72,7 +72,7 @@ function upgradeHint(): string {
     .map(([g, q]) => `${q} ${g}`)
     .join(", ");
   const locked = !tierAtLeast(peakTier as SettlementTier, reqTier);
-  const status = locked ? ` [LOCKED: needs ${reqTier}]` : "";
+  const status = locked ? ` [Locked: needs ${reqTier}]` : "";
   return `Mode: Upgrade ${b.type} → L${nextLevel} (${costStr})${status}`;
 }
 
@@ -81,7 +81,7 @@ function dragLengthSuffix(): string {
   const n = placementState.roadTiles.length;
   if (n === 0) return "";
   const blocked = placementState.lastRouteBlocked ? " · blocked" : "";
-  return ` — ${n} tile${n === 1 ? "" : "s"}${blocked}`;
+  return `, ${n} tile${n === 1 ? "" : "s"}${blocked}`;
 }
 
 export function updateModeLabel(): void {

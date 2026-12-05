@@ -5,4 +5,4 @@ export function canPlayHere(playsOnPhones: boolean, width: number, height: numbe
   return playsOnPhones || (width >= MIN_WIDTH && height >= MIN_HEIGHT);
 }
 
-export const WARNING = "This game is unavailable for phones or tablets.";
+export const WARNING = `This game needs a window at least ${MIN_WIDTH} by ${MIN_HEIGHT} pixels.`;

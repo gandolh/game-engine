@@ -52,7 +52,7 @@ describe("createVillagerPanel — data binding", () => {
   it("shows an em dash for an empty-handed villager (carryGood null)", () => {
     const panel = createVillagerPanel();
     panel.refresh(baseState({ carryGood: null }));
-    expect(labelText(panel.root, "Carrying:")?.text).toBe("Carrying: —");
+    expect(labelText(panel.root, "Carrying:")?.text).toBe("Carrying: none");
   });
 
   it("re-binds when following a different villager (job + id update in place)", () => {

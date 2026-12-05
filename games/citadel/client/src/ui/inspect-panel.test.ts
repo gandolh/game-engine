@@ -81,20 +81,20 @@ describe("createInspectPanel — producer (bakery)", () => {
     const panel = createInspectPanel({ close: () => {}, upgrade: () => {}, trade: () => {} });
     panel.refresh(baseState({ workerCount: 0 }));
     const note = labels(panel.root).find((l) => l.text.startsWith("Slowed"));
-    expect(note?.text).toBe("Slowed — needs a worker");
+    expect(note?.text).toBe("Slowed: needs a worker");
     expect(texts(panel.root).some((s) => /stopped/i.test(s))).toBe(false);
   });
 
   it("shows a 'slowed' note when disconnected from the road network", () => {
     const panel = createInspectPanel({ close: () => {}, upgrade: () => {}, trade: () => {} });
     panel.refresh(baseState({ connected: false }));
-    expect(find(panel.root, "Slowed")?.text).toBe("Slowed — not on a road");
+    expect(find(panel.root, "Slowed")?.text).toBe("Slowed: not on a road");
   });
 
   it("shows a 'slowed' note when the output buffer is at cap (bakery cap = 3×5 = 15)", () => {
     const panel = createInspectPanel({ close: () => {}, upgrade: () => {}, trade: () => {} });
     panel.refresh(baseState({ outputBuffer: 15 }));
-    expect(find(panel.root, "Slowed")?.text).toBe("Slowed — output buffer full");
+    expect(find(panel.root, "Slowed")?.text).toBe("Slowed: output buffer full");
     panel.refresh(baseState({ outputBuffer: 14 }));
     expect(find(panel.root, "Slowed")).toBeUndefined();
   });
@@ -122,7 +122,7 @@ describe("createInspectPanel — service (chapel)", () => {
     const panel = createInspectPanel({ close: () => {}, upgrade: () => {}, trade: () => {} });
     panel.refresh(baseState({ type: "chapel", workerCount: 1 }));
     expect(texts(panel.root)).toContain("Chapel");
-    expect(find(panel.root, "Rate:")?.text).toBe("Rate: —");
+    expect(find(panel.root, "Rate:")?.text).toBe("Rate: none");
     expect(find(panel.root, "Coverage radius:")).toBeDefined();
     expect(find(panel.root, "Workers:")?.text).toBe("Workers: 1/1");
     panel.refresh(baseState({ type: "chapel", workerCount: 0 }));
@@ -135,7 +135,7 @@ describe("createInspectPanel — tradingpost (worker building, NOT a coverage se
     const panel = createInspectPanel({ close: () => {}, upgrade: () => {}, trade: () => {} });
     panel.refresh(baseState({ type: "tradingpost", workerCount: 1 }));
     expect(texts(panel.root)).toContain("Tradingpost");
-    expect(find(panel.root, "Rate:")?.text).toBe("Rate: —");
+    expect(find(panel.root, "Rate:")?.text).toBe("Rate: none");
     expect(find(panel.root, "Scope: trade access")).toBeDefined();
     expect(find(panel.root, "Coverage radius:")).toBeUndefined();
     expect(find(panel.root, "Workers:")?.text).toBe("Workers: 1/1");

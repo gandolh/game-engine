@@ -65,7 +65,7 @@ export function createSiegeHud(): SiegeHud {
     setText(defenseLbl, `Defense: ${state.defensiveStrength}`);
 
     if (state.keepSacked) {
-      setText(keepLbl, "KEEP SACKED");
+      setText(keepLbl, "Keep sacked");
       setColor(keepLbl, EDG.red);
     } else if (state.keepPresent) {
       setText(keepLbl, "Keep: standing");
@@ -76,7 +76,7 @@ export function createSiegeHud(): SiegeHud {
     }
 
     if (state.activeFires > 0) {
-      setText(fireLbl, `Fire: ${state.activeFires} building(s) burning!`);
+      setText(fireLbl, `Fire: ${state.activeFires} building(s) burning`);
       setColor(fireLbl, EDG.gold);
     } else {
       setText(fireLbl, "Fire: none");
@@ -84,7 +84,7 @@ export function createSiegeHud(): SiegeHud {
     }
 
     if (state.outbreakActive) {
-      setText(diseaseLbl, `Disease: ${state.sickVillagers} sick!`);
+      setText(diseaseLbl, `Disease: ${state.sickVillagers} sick`);
       setColor(diseaseLbl, EDG.mauve);
     } else {
       setText(diseaseLbl, "Disease: none");

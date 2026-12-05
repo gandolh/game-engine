@@ -46,7 +46,7 @@ export const GAMES: readonly Game[] = [
   {
     id: "mathquest",
     title: "MateQuest",
-    pitch: "Solve the sum to strike: a math roguelike for grades I to IV.",
+    pitch: "A math roguelike for grades I to IV. Solve the sum to strike.",
     description:
       "A roguelike from Romanian folklore where every attack is a math problem from the primary " +
       "curriculum. Pick a path across the map, answer to fight, and level up the topics you know. " +

@@ -66,7 +66,7 @@ export function createHomeScreen(actions: HomeScreenActions, opts: HomeScreenOpt
   const rivalCount = DEFAULT_FARMER_SPECS.filter((f) => f.player !== true).length;
   const subtitleLbl = label(
     opts.subtitle ??
-      `Play as Pip and farm alongside ${rivalCount} BDI rivals - plant, trade, and outwit them across 100 days.`,
+      `Play as Pip and farm alongside ${rivalCount} BDI rivals. Plant, trade and outwit them across 100 days.`,
     { color: EDG.steel },
   );
   const controlsLbl = label(opts.controlsHint ?? "WASD/arrows to move, E to act, Space to recenter on yourself.", {

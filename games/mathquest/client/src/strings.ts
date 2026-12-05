@@ -127,7 +127,7 @@ export interface Strings {
 }
 
 export const STRINGS_RO: Strings = {
-  title: "MateQuest — Cetatea Cifrelor",
+  title: "MateQuest: Cetatea Cifrelor",
 
   heroName: "Făt-Frumos",
 
@@ -254,7 +254,7 @@ export const STRINGS_RO: Strings = {
   newRun: "Rulare nouă",
 
   runSummary(nodes: number, hp: number, maxHp: number): string {
-    return `${nodes} noduri vizitate — PS Războinic: ${hp}/${maxHp}`;
+    return `${nodes} locuri vizitate. PS Războinic: ${hp}/${maxHp}`;
   },
 
   levelUpTitle: "Ai avansat!",
@@ -351,13 +351,13 @@ export const STRINGS_RO: Strings = {
   },
 
   languageCode: { ro: "RO", en: "EN" } satisfies Record<Locale, string>,
-  localeSwitchWarning: "(repornește rulajul)",
+  localeSwitchWarning: "(repornește rularea)",
 
   localeSwitchNote: "Schimbarea limbii repornește drumul curent (progresul e păstrat)",
 };
 
 export const STRINGS_EN: Strings = {
-  title: "MateQuest — Citadel of Numbers",
+  title: "MateQuest: Citadel of Numbers",
 
   heroName: "Făt-Frumos",
 
@@ -484,7 +484,7 @@ export const STRINGS_EN: Strings = {
   newRun: "New run",
 
   runSummary(nodes: number, hp: number, maxHp: number): string {
-    return `${nodes} nodes visited — Warrior HP: ${hp}/${maxHp}`;
+    return `${nodes} places visited. Warrior HP: ${hp}/${maxHp}`;
   },
 
   levelUpTitle: "Level up!",

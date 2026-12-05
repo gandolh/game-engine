@@ -49,7 +49,7 @@ export interface EventFeed {
 function lineText(row: EventFeedRow): string {
   const isHighDrama = (row.drama ?? 0) >= 0.7;
   const prefix = isHighDrama ? "★ " : "";
-  return wrapLine(`${prefix}Day ${row.day} — ${row.text}`);
+  return wrapLine(`${prefix}Day ${row.day}: ${row.text}`);
 }
 
 function lineColor(row: EventFeedRow): string {

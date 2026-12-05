@@ -127,14 +127,14 @@ describe("governance is visible in the client (audit-63)", () => {
     expect(textOf(makeDetail())).toContain("leader");
   });
 
-  it("says 'this agent' rather than a name when the inspected agent IS the leader", () => {
+  it("says 'this villager' rather than a name when the inspected villager IS the leader", () => {
     const d = makeDetail();
     const detail = {
       ...d,
       community: { ...d.community!, leaderId: d.id, leaderName: "Someone", isLeader: true },
     };
     const text = textOf(detail);
-    expect(text).toContain("this agent");
+    expect(text).toContain("this villager");
     expect(text).not.toContain("Someone");
   });
 

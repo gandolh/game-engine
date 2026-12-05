@@ -43,7 +43,7 @@ export interface RelationshipMatrix {
 export function createRelationshipMatrix(prefs: PanelPrefs<PanelId>): RelationshipMatrix {
   const toggleBtn = button("Relations", { onActivate: () => doToggle() });
   const title = label("Relationships", { color: EDG.white });
-  const caption = label("Who trusts whom - each row toward each column.", { color: EDG.steel });
+  const caption = label("Who trusts whom. Read each row toward each column.", { color: EDG.steel });
   const legend = box({ direction: "row", gap: 10, align: "center" }, [
     label("ally", { color: EDG.green }),
     label("neutral", { color: EDG.steel }),

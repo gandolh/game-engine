@@ -43,7 +43,7 @@ describe("createDashboardPanel", () => {
     const panel = createDashboardPanel();
     const values = panel.el.querySelectorAll(".hollow-dashboard-legend-value");
     expect(values.length).toBeGreaterThan(0);
-    expect(values[0]!.textContent).toBe("—");
+    expect(values[0]!.textContent).toBe("none");
   });
 
   it("renders the backlog's latest row's values on mount", () => {

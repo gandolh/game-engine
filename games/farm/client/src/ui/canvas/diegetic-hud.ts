@@ -31,7 +31,7 @@ function setText(lbl: LabelNode, text: string): boolean {
 }
 
 export function createNoticeBoard(): NoticeBoard {
-  const title = label("Notice Board", { color: EDG.tan });
+  const title = label("Notice board", { color: EDG.tan });
   const lines: LabelNode[] = [];
   for (let i = 0; i < NOTICE_LINES; i++) lines.push(label("", { color: EDG.cream }));
   const root = panel({ direction: "column", gap: 2, align: "start", padding: 6 }, [title, ...lines]);

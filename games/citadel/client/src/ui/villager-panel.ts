@@ -41,7 +41,7 @@ export function createVillagerPanel(): VillagerPanel {
     setText(titleLbl, `Villager #${state.id}`);
     setText(jobLbl, jobLabel(state.job));
     setText(fsmLbl, `Activity: ${state.fsm}`);
-    setText(cargoLbl, `Carrying: ${state.carryGood !== null ? titleCase(state.carryGood) : "—"}`);
+    setText(cargoLbl, `Carrying: ${state.carryGood !== null ? titleCase(state.carryGood) : "none"}`);
 
     const result = changed || firstRefresh;
     firstRefresh = false;

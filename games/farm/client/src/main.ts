@@ -186,7 +186,7 @@ async function boot(): Promise<void> {
   const homeRoot = uiHost.registerRoot({
     getRoot: () => (homeDismissed ? null : home.root),
     a11yMount: document.getElementById("ui-a11y-home"),
-    a11yLabel: "Farm Valley — start a run",
+    a11yLabel: "Start a Farm Valley run",
   });
 
   function renderHome(): void {

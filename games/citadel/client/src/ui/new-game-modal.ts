@@ -15,8 +15,8 @@ const MODES: readonly ModeDef[] = [
     mode: "cozy",
     button: "Cozy",
     lines: [
-      "A living town is waiting for you.",
-      "Setbacks pass: fires burn out, the sick recover,",
+      "The town is already running.",
+      "Setbacks pass. Fires burn out, the sick recover,",
       "raiders take a little and leave. Nothing is lost.",
     ],
   },

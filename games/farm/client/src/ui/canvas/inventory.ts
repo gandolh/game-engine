@@ -83,7 +83,7 @@ export function createInventory(opts: InventoryOptions): Inventory {
   const { canvas, host, swapSlots, isOwner } = opts;
 
   const title = label("Inventory", { color: EDG.gold });
-  const hint = label("Drag items to rearrange - top row is the hotbar - E or Esc to close", { color: EDG.slate });
+  const hint = label("Drag items to rearrange. The top row is the hotbar. E or Esc closes.", { color: EDG.slate });
   const gridBox = box({ direction: "column", gap: SLOT_GAP, align: "center" }, []);
   const iconsOverlay = custom(
     (surface) => {
@@ -160,7 +160,7 @@ export function createInventory(opts: InventoryOptions): Inventory {
     }
 
     ensureSlots(inv.slots.length, inv.hotbarSize);
-    if (setText(title, `Inventory - ${inv.gold}g`)) changed = true;
+    if (setText(title, `Inventory: ${inv.gold}g`)) changed = true;
 
     inv.slots.forEach((slot: ItemSlotState, i) => {
       const s = slots[i];

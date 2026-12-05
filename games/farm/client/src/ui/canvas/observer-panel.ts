@@ -148,10 +148,10 @@ export function createObserverPanel(actions: ObserverPanelActions): ObserverPane
     changed = false;
 
     const seasonLabel = capitalize(snapshot.season);
-    setText(headerLbl, seasonLabel.length > 0 ? `Day ${snapshot.day} — ${seasonLabel}` : `Day ${snapshot.day}`);
+    setText(headerLbl, seasonLabel.length > 0 ? `Day ${snapshot.day}, ${seasonLabel}` : `Day ${snapshot.day}`);
     setText(weatherLbl, `Weather: ${snapshot.weather.condition} (x${snapshot.weather.multiplier.toFixed(2)})`);
     const forecastEntries = snapshot.forecast.map((f) => `  ${f.condition} ~${Math.round(f.confidence * 100)}%`);
-    setText(forecastLbl, forecastEntries.length > 0 ? `Forecast:\n${forecastEntries.join("\n")}` : "Forecast: -");
+    setText(forecastLbl, forecastEntries.length > 0 ? `Forecast:\n${forecastEntries.join("\n")}` : "Forecast: none");
 
     const focused = focusedId !== null ? snapshot.farmers.find((f) => f.id === focusedId) : undefined;
     if (focusedId !== null && focused === undefined) {

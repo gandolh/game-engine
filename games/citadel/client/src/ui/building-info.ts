@@ -13,14 +13,14 @@ export const TICKS_PER_DAY = BASELINE_TICKS_PER_DAY;
 
 export const BUILDING_DESCRIPTIONS: Readonly<Record<string, string>> = {
   house: "Houses up to 6 villagers. Upgrade to hold more people.",
-  farm: "Grows grain each cycle. Yield varies by season — reduced (never zero) in winter.",
+  farm: "Grows grain each cycle. Yield varies by season. Winter reduces it, but never to zero.",
   mill: "Grinds grain into flour. Needs a worker and a road.",
   bakery: "Bakes flour into bread. Needs a worker and a road.",
   woodcutter: "Chops wood from forest terrain. Needs 2 workers and a road.",
   storehouse: "Stores all goods. Extend your supply limit here.",
   road: "Connects buildings so workers and haulers can move goods.",
   bridge: "Road segment spanning water. Auto-placed when a road crosses a river.",
-  chapel: "Boosts villager morale nearby. Needs a worker to run services.",
+  chapel: "Raises villager happiness nearby. Needs a worker to run services.",
   market: "Improves commerce and happiness in its coverage area. Needs a worker.",
   watchpost: "Extends visibility and improves safety in the surrounding area.",
   tradingpost: "Enables trade with passing caravans. Needs a worker.",
@@ -34,7 +34,7 @@ export const BUILDING_DESCRIPTIONS: Readonly<Record<string, string>> = {
   garrison: "Houses soldiers and adds 10 defense strength. Needs 4 workers.",
   keep: "Your citadel's heart. If sacked the game ends. Adds 8 defense strength.",
   "town-hall": "Each player's match anchor in multiplayer. Sacking it ends that player's run.",
-  "public-square": "Civic gathering place. Lifts mood for nearby homes with no worker or upkeep.",
+  "public-square": "Civic gathering place. Raises happiness for nearby homes with no worker or upkeep.",
   well: "Reduces fire ignition in a nearby rectangle. Covered homes also fall sick less often. No worker needed.",
   healer: "Homes in reach see fewer outbreaks, and the sick recover sooner. Needs a worker.",
 };

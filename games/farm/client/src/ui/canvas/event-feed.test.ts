@@ -24,7 +24,7 @@ describe("createEventFeed", () => {
     expect(changed).toBe(true);
 
     const lines = labelTexts(feed.root);
-    expect(lines.some((l) => l.text.includes("Day 1 — Pip watered a crop"))).toBe(true);
+    expect(lines.some((l) => l.text.includes("Day 1: Pip watered a crop"))).toBe(true);
   });
 
   it("shows newest events first", () => {

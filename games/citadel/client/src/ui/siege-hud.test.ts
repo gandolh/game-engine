@@ -68,7 +68,7 @@ describe("createSiegeHud — keep readout", () => {
   it("shows 'Keep: none' (steel) when there is no keep", () => {
     const hud = createSiegeHud();
     hud.refresh(baseState({ keepPresent: false, keepSacked: false }));
-    const lbl = labels(hud.root).find((l) => l.text.startsWith("Keep") || l.text === "KEEP SACKED");
+    const lbl = labels(hud.root).find((l) => l.text.startsWith("Keep"));
     expect(lbl?.text).toBe("Keep: none");
     expect(lbl?.color).toBe(EDG.steel);
   });
@@ -76,16 +76,16 @@ describe("createSiegeHud — keep readout", () => {
   it("shows 'Keep: standing' (green) when present and not sacked", () => {
     const hud = createSiegeHud();
     hud.refresh(baseState({ keepPresent: true, keepSacked: false }));
-    const lbl = labels(hud.root).find((l) => l.text.startsWith("Keep") || l.text === "KEEP SACKED");
+    const lbl = labels(hud.root).find((l) => l.text.startsWith("Keep"));
     expect(lbl?.text).toBe("Keep: standing");
     expect(lbl?.color).toBe(EDG.green);
   });
 
-  it("shows 'KEEP SACKED' (red) when sacked, taking priority over 'present'", () => {
+  it("shows 'Keep sacked' (red) when sacked, taking priority over 'present'", () => {
     const hud = createSiegeHud();
     hud.refresh(baseState({ keepPresent: true, keepSacked: true }));
-    const lbl = labels(hud.root).find((l) => l.text.startsWith("Keep") || l.text === "KEEP SACKED");
-    expect(lbl?.text).toBe("KEEP SACKED");
+    const lbl = labels(hud.root).find((l) => l.text.startsWith("Keep"));
+    expect(lbl?.text).toBe("Keep sacked");
     expect(lbl?.color).toBe(EDG.red);
   });
 });
@@ -95,7 +95,7 @@ describe("createSiegeHud — hazard readouts", () => {
     const hud = createSiegeHud();
     hud.refresh(baseState({ activeFires: 3 }));
     const lbl = labelText(hud.root, "Fire")!;
-    expect(lbl.text).toBe("Fire: 3 building(s) burning!");
+    expect(lbl.text).toBe("Fire: 3 building(s) burning");
     expect(lbl.color).toBe(EDG.gold);
     hud.refresh(baseState({ activeFires: 0 }));
     expect(labelText(hud.root, "Fire")?.text).toBe("Fire: none");
@@ -106,7 +106,7 @@ describe("createSiegeHud — hazard readouts", () => {
     const hud = createSiegeHud();
     hud.refresh(baseState({ outbreakActive: true, sickVillagers: 5 }));
     const lbl = labelText(hud.root, "Disease")!;
-    expect(lbl.text).toBe("Disease: 5 sick!");
+    expect(lbl.text).toBe("Disease: 5 sick");
     expect(lbl.color).toBe(EDG.mauve);
     hud.refresh(baseState({ outbreakActive: false, sickVillagers: 0 }));
     expect(labelText(hud.root, "Disease")?.text).toBe("Disease: none");

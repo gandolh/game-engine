@@ -313,7 +313,7 @@ function worldRelease(e: PointerEvent, button: number): void {
       if (placementState.mode === "wall") {
         client.sendCommand({ type: "placeWall", payload: { tiles } });
       } else {
-        if (routeBlocked) toasts.push("No clear road route — blocked", performance.now());
+        if (routeBlocked) toasts.push("Road route blocked", performance.now());
         client.sendCommand({ type: "placeRoad", payload: { tiles } });
       }
     }
@@ -346,7 +346,7 @@ function worldClick(e: PointerEvent): void {
         const cx = ghost.tileX + Math.floor(ghost.w / 2);
         const cy = ghost.tileY + Math.floor(ghost.h / 2);
         if (housesInRadius(currentBuildings, cx, cy, serviceRadius(type)) === 0) {
-          toasts.push(`${type} covers 0 homes — move it closer`, performance.now());
+          toasts.push(`${type} covers 0 homes. Move it closer.`, performance.now());
         }
       }
     }
@@ -487,7 +487,10 @@ window.addEventListener("keydown", (e) => {
   const t = e.target as HTMLElement | null;
   if (t !== null && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
   coverageOverlay = !coverageOverlay;
-  toasts.push(coverageOverlay ? "Coverage overlay ON — faith/safety/goods" : "Coverage overlay OFF", performance.now());
+  toasts.push(
+    coverageOverlay ? "Coverage overlay on: faith, safety, goods" : "Coverage overlay off",
+    performance.now(),
+  );
 });
 
 function isSimKey(e: KeyboardEvent): boolean {

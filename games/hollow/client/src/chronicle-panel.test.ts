@@ -17,6 +17,16 @@ describe("createChroniclePanel", () => {
     expect(panel.el.textContent).toContain("welcome");
   });
 
+  it("marks a row's category with a dot before its text, not a stripe down its side", () => {
+    ingestEvents([{ tick: 20, ontology: ONT_FAMILY.DEATH, agentId: 5, cause: "oldAge" }]);
+    const panel = createChroniclePanel({ ticksPerDay: TICKS_PER_DAY, onSelectAgent: vi.fn() });
+    const row = panel.el.querySelector<HTMLElement>(".hollow-chronicle-row");
+    const swatch = row?.firstElementChild as HTMLElement | null;
+    expect(swatch?.className).toBe("hollow-chronicle-swatch");
+    expect(swatch?.style.background).not.toBe("");
+    expect(row?.style.borderLeft).toBe("");
+  });
+
   it("appends only the new delta, not a rebuild, as further events arrive", () => {
     const panel = createChroniclePanel({ ticksPerDay: TICKS_PER_DAY, onSelectAgent: vi.fn() });
     expect(panel.el.querySelectorAll(".hollow-chronicle-row")).toHaveLength(0);

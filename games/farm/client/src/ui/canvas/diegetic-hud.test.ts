@@ -36,7 +36,7 @@ describe("createNoticeBoard", () => {
     const changed = nb.refresh({ events: [ev(1, "planted wheat"), ev(2, "sold radish"), ev(3, "rain came")] });
     expect(changed).toBe(true);
     const texts = labelTexts(nb.root);
-    expect(texts).toContain("Notice Board");
+    expect(texts).toContain("Notice board");
     expect(texts).toContain("Day 3: rain came");
     expect(texts.indexOf("Day 3: rain came")).toBeLessThan(texts.indexOf("Day 2: sold radish"));
   });

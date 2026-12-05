@@ -74,7 +74,7 @@ function buildOfferRow(): OfferRowNodes {
 }
 
 export function createSlateBillboard(): SlateBillboard {
-  const title = label("Shop Slate", { color: EDG.gold });
+  const title = label("Shop slate", { color: EDG.gold });
   const emptyLbl = label("No offers right now.", { color: EDG.steel });
 
   const rowCache = new Map<string, OfferRowNodes>();

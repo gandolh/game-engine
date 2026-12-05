@@ -26,7 +26,7 @@ const TOOL_HELP: ReadonlyArray<readonly [string, string]> = [
   ["Hoe", "Till bare ground into soil"],
   ["Axe", "Chop a tree for wood"],
   ["Pickaxe", "Mine a stone for ore"],
-  ["Rod", "Fish - stand on a fishing isle and cast into adjacent water"],
+  ["Rod", "Fish from a fishing isle by casting into adjacent water"],
   ["Radish", "Plant radish seeds on your tilled plot"],
   ["Wheat", "Plant wheat seeds on your tilled plot"],
   ["Pumpkin", "Plant pumpkin seeds on your tilled plot"],
@@ -41,7 +41,7 @@ const PERSONALITY_HELP: ReadonlyArray<readonly [string, string]> = [
 
 const FSM_HELP: ReadonlyArray<readonly [FarmerFsmState, string]> = [
   ["WAIT_DAY", "Waiting at the start of the day for work to begin"],
-  ["PERCEIVE", "Sensing the world - crops, prices, weather, neighbours"],
+  ["PERCEIVE", "Sensing the world: crops, prices, weather, neighbours"],
   ["DELIBERATE", "Choosing what to do next (its personality picks intentions)"],
   ["ACT", "Carrying out the chosen task"],
   ["FINISH_DAY", "Wrapping up the day's work"],

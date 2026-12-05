@@ -62,9 +62,9 @@ describe("the phone and tablet warning", () => {
     expect(canPlayHere(false, 1366, 1024)).toBe(true);
   });
 
-  it("never shows for a game that plays on phones, and says the owner's sentence", () => {
+  it("never shows for a game that plays on phones, and names the window a game needs", () => {
     expect(canPlayHere(true, 360, 640)).toBe(true);
-    expect(WARNING).toBe("This game is unavailable for phones or tablets.");
+    expect(WARNING).toBe("This game needs a window at least 1280 by 640 pixels.");
   });
 });
 

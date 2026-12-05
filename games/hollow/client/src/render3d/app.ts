@@ -133,11 +133,10 @@ export function startHollowApp(canvas: HTMLCanvasElement, worker: Worker, opts: 
       device3d = createDevice3d(canvas);
     } catch {
       opts.onRendererUnavailable?.(
-        "3D rendering could not start — WebGL2 is unavailable in this browser. This is " +
-          "usually caused by disabled hardware acceleration or running inside a VM/sandbox " +
-          "without a GPU adapter, rather than a missing browser feature (WebGL2 has shipped " +
-          "everywhere since 2017). Try enabling hardware acceleration in your browser's " +
-          "settings, or open this in a different browser/machine. The simulation and " +
+        "3D rendering could not start because WebGL2 is unavailable. Browsers have shipped " +
+          "WebGL2 since 2017, so the usual cause is disabled hardware acceleration or a VM or " +
+          "sandbox with no GPU. Turn on hardware acceleration in your browser's settings, or " +
+          "open the page in another browser or on another machine. The simulation and " +
           "chronicle keep running.",
       );
       return;

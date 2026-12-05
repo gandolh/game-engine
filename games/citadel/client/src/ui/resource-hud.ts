@@ -53,7 +53,7 @@ export interface ResourceHud {
 export function createResourceHud(actions: ResourceHudActions): ResourceHud {
   const tierLbl = label("Hamlet", { color: TIER_COLORS["Hamlet"] ?? EDG.silver });
   const dayLbl = label("Day 1 (spring)");
-  const popLbl = label("Pop 0/0");
+  const popLbl = label("Villagers 0/0");
   const happyLbl = label("Happy: 40", { color: happinessColor(40) });
 
   const goodChips = GOODS.map((g) => {
@@ -104,7 +104,7 @@ export function createResourceHud(actions: ResourceHudActions): ResourceHud {
     setText(tierLbl, state.tier);
     setColor(tierLbl, TIER_COLORS[state.tier] ?? EDG.silver);
     setText(dayLbl, `Day ${state.day} (${state.season})`);
-    setText(popLbl, `Pop ${state.population}/${state.popCap}`);
+    setText(popLbl, `Villagers ${state.population}/${state.popCap}`);
     setText(happyLbl, `Happy: ${state.happiness}`);
     setColor(happyLbl, happinessColor(state.happiness));
 

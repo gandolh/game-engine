@@ -110,7 +110,7 @@ export function createGameOverPanel(actions: GameOverActions): GameOverPanel {
     setText(headlineLbl, state.recap?.headline ?? "");
     setText(
       seedLbl,
-      `Run #${(state.seed >>> 0).toString(16)}  (seed ${formatSeed(state.seed)})  —  final standings after ${state.finalDay} days`,
+      `Run #${(state.seed >>> 0).toString(16)}  (seed ${formatSeed(state.seed)}), final standings after ${state.finalDay} days`,
     );
 
     for (let i = 0; i < MAX_ROWS; i++) {

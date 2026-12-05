@@ -63,7 +63,7 @@ export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPane
     "div",
     "hollow-inspect-status",
     detail.alive
-      ? `${detail.stage} • age ${detail.ageTicks} ticks${detail.starving ? " • STARVING" : ""}`
+      ? `${detail.stage} • age ${detail.ageTicks} ticks${detail.starving ? " • starving" : ""}`
       : `deceased${detail.deathCause ? ` (${detail.deathCause})` : ""}${detail.deathTick !== null ? ` at tick ${detail.deathTick}` : ""}`,
   );
   statusLine.style.color = detail.starving ? HOLLOW_PAL.red : HOLLOW_PAL.silver;
@@ -148,7 +148,7 @@ export function renderInspectPanel(detail: InspectDetail, callbacks: InspectPane
     const community = section("Community");
     community.appendChild(row("members", String(detail.community.memberCount)));
     community.appendChild(
-      row("leader", detail.community.isLeader ? "this agent" : (detail.community.leaderName ?? "none yet")),
+      row("leader", detail.community.isLeader ? "this villager" : (detail.community.leaderName ?? "none yet")),
     );
     community.appendChild(row("standing", fmt(detail.community.standing)));
     community.appendChild(row("share rate", fmt(detail.community.shareRate)));

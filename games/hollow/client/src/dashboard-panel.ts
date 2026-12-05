@@ -126,7 +126,7 @@ export function createDashboardPanel(): DashboardPanel {
       const valueEl = document.createElement("span");
       valueEl.className = "hollow-dashboard-legend-value";
       valueEl.style.color = HOLLOW_PAL.cream;
-      valueEl.textContent = "—";
+      valueEl.textContent = "none";
       item.appendChild(swatch);
       item.appendChild(labelEl);
       item.appendChild(valueEl);
@@ -154,7 +154,7 @@ export function createDashboardPanel(): DashboardPanel {
         const valueEl = chart.legendValueEls[i];
         if (!valueEl) return;
         const value = last ? (metricSeries([last], s.column)[0] ?? 0) : 0;
-        valueEl.textContent = last ? formatMetricValue(value) : "—";
+        valueEl.textContent = last ? formatMetricValue(value) : "none";
       });
     }
   }

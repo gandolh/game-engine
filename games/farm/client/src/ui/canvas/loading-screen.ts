@@ -14,7 +14,7 @@ export interface LoadingScreen {
 }
 
 export function createLoadingScreen(): LoadingScreen {
-  const titleLbl = label("Loading...", { color: EDG.cream, scale: 2 });
+  const titleLbl = label("Loading…", { color: EDG.cream, scale: 2 });
   const seedLbl = label("", { color: EDG.steel });
   const progressLbl = label("", { color: EDG.tan });
   const dotsLbl = label("* * *", { color: EDG.tan, muted: true });

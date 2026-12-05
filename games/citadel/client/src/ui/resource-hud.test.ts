@@ -56,7 +56,7 @@ describe("createResourceHud — data binding", () => {
     const texts = labels(hud.root).map((l) => l.text);
     expect(texts).toContain("Town");
     expect(texts).toContain("Day 12 (summer)");
-    expect(texts).toContain("Pop 7/10");
+    expect(texts).toContain("Villagers 7/10");
     expect(texts).toContain("Happy: 72");
   });
 

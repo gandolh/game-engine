@@ -117,9 +117,12 @@ export function createChroniclePanel(opts: ChroniclePanelOptions): ChroniclePane
   function appendEvent(ev: ChronicleEvent): void {
     const category = chronicleCategory(ev.ontology);
     const rowEl = el("div", "hollow-chronicle-row");
-    rowEl.textContent = formatChronicleEvent(ev, { ticksPerDay: opts.ticksPerDay });
+    const swatch = el("span", "hollow-chronicle-swatch");
+    swatch.style.background = HOLLOW_PAL[CATEGORY_COLOR_ROLE[category]];
+    const text = el("span", "hollow-chronicle-text");
+    text.textContent = formatChronicleEvent(ev, { ticksPerDay: opts.ticksPerDay });
+    rowEl.append(swatch, text);
     rowEl.style.color = HOLLOW_PAL.cream;
-    rowEl.style.borderLeft = `3px solid ${HOLLOW_PAL[CATEGORY_COLOR_ROLE[category]]}`;
     const actors = chronicleEventActors(ev);
     const primary = actors[0];
     if (primary !== undefined) {

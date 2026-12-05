@@ -55,7 +55,7 @@ function backLink(): HTMLElement {
 }
 
 function warningPage(game: Game): Node[] {
-  document.title = `${game.title} — Games`;
+  document.title = `${game.title} · Games`;
   return [
     bar(backLink()),
     el(
@@ -63,7 +63,7 @@ function warningPage(game: Game): Node[] {
       { className: "notice" },
       heading("h1", game.title, 3, EDG.cream),
       el("p", { textContent: WARNING }),
-      el("p", {}, el("a", { href: BASE, textContent: "Back to all games" })),
+      el("p", {}, el("a", { href: BASE, textContent: "See all games" })),
     ),
   ];
 }
@@ -76,7 +76,7 @@ function frameSrc(path: string, search: string): string {
 }
 
 function playPage(game: Game): Node[] {
-  document.title = `${game.title} — Games`;
+  document.title = `${game.title} · Games`;
   const frame = el("iframe", { src: frameSrc(game.path, location.search), title: game.title });
   frame.allow = "fullscreen; autoplay; gamepad";
   frame.allowFullscreen = true;
@@ -97,7 +97,7 @@ function playPage(game: Game): Node[] {
 }
 
 function missingPage(): Node[] {
-  document.title = "Not found — Games";
+  document.title = "Not found · Games";
   return [
     bar(backLink()),
     el(

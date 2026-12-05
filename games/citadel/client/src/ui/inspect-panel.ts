@@ -188,7 +188,7 @@ export function createInspectPanel(actions: InspectPanelActions): InspectPanel {
     setText(descLbl, BUILDING_DESCRIPTIONS[type] ?? "");
 
     const rate = productionRatePerDay(type, level, season as Season);
-    setText(rateLbl, rate !== undefined ? `Rate: ${rate}` : "Rate: —");
+    setText(rateLbl, rate !== undefined ? `Rate: ${rate}` : "Rate: none");
 
     const throttled = isProductionThrottled(type, level, { workerCount, connected, outputBuffer });
     setText(throttleLbl, throttled ? throttleReason(type, workerCount, connected) : "");
@@ -249,7 +249,7 @@ function workersLine(type: string, workerCount: number): string {
 }
 
 function throttleReason(type: string, workerCount: number, connected: boolean): string {
-  if (getWorkerSlots(type) > 0 && workerCount === 0) return "Slowed — needs a worker";
-  if (!connected) return "Slowed — not on a road";
-  return "Slowed — output buffer full";
+  if (getWorkerSlots(type) > 0 && workerCount === 0) return "Slowed: needs a worker";
+  if (!connected) return "Slowed: not on a road";
+  return "Slowed: output buffer full";
 }

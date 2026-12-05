@@ -137,7 +137,7 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
   } = deps;
 
   const connectionLostBanner = document.createElement("div");
-  connectionLostBanner.textContent = "Connection lost — reload the page to reconnect.";
+  connectionLostBanner.textContent = "Connection lost. Reload the page to reconnect.";
   connectionLostBanner.style.cssText = [
     "position: fixed",
     "top: 0",

@@ -69,9 +69,20 @@
 }
 .hollow-root .hollow-chronicle-row {
   flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   padding: 2px 6px;
   font-size: 11px;
   line-height: 1.4;
+}
+/* The category's colour as the dashboard legend draws it (an 8 px dot), not a stripe down the row's side. */
+.hollow-root .hollow-chronicle-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
 }
 
 .hollow-root .hollow-dashboard-panel {
