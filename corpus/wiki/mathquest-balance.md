@@ -1,5 +1,5 @@
 ---
-summary: MateQuest's balance yardstick: a simulated player (seeded runs, a chance of a right answer per class, a fixed way of choosing) that reports win rate and where runs end, how to run it, brief 42's table, and the after-tables briefs 43-45 add (brief 43's: careful class IV 63.0%, intentAware 74.0%).
+summary: MateQuest's balance yardstick: a simulated player (seeded runs, a chance of a right answer per class, a fixed way of choosing) that reports win rate and where runs end, how to run it, brief 42's table, and the after-tables briefs 43-45 add (brief 43's: careful class IV 63.0%, intentAware 74.0%; brief 44's: 61.5% and 75.5%).
 updated: 2026-12-05
 ---
 
@@ -19,7 +19,7 @@ runs through the sim's public commands and reports how they end. Code:
   against a heavy hit; against a guard, Vindecă when PS is at most max minus 8, else Atacă; against a strike, the
   `careful` rule).
 - **Fixed**: the first reachable node in id order, except a reachable rest node when PS is below half; the first
-  level-up and loot offer; no lifelines; the teach card acknowledged at once. At a rest node: heal below 60% of max PS,
+  level-up and loot offer (a charm included, when it falls first); no lifelines; the teach card acknowledged at once. At a rest node: heal below 60% of max PS,
   train otherwise.
 - **Output** per batch: runs, wins, win rate, and how many runs ended on each map row (row 6 is the boss: a run that
   ends there either won or lost to the boss, so read wins beside it).
@@ -81,3 +81,26 @@ within 10 points only at a heavy of 0 (63.0%), and `intentAware` beats it only f
 the heavy hit. The owner chose strikes from 3 and a heavy hit 6 more (2026-12-05); the other candidates were strikes
 from 3 with 5 more (`careful` 76.5%, `intentAware` 83.0%) and strikes from 4 with 3 more (65.5%, 70.0%). Read with
 care: 200 seeds give about 3.4 points of noise at these rates.
+
+### Brief 44: charms that trigger on a right answer
+
+Before: brief 43's after-table (commit 7f18571). After, at commit f8b3661, 2026-12-05:
+
+| profile | policy | runs | wins | win rate | ended on row 0 / 1 / 2 / 3 / 4 / 5 / 6 |
+| --- | --- | --- | --- | --- | --- |
+| classIChild | alwaysAttack | 200 | 0 | 0.0% | 5 / 102 / 42 / 39 / 9 / 3 / 0 |
+| classIChild | careful | 200 | 0 | 0.0% | 9 / 118 / 45 / 24 / 4 / 0 / 0 |
+| classIChild | intentAware | 200 | 0 | 0.0% | 9 / 128 / 39 / 20 / 4 / 0 / 0 |
+| classIIChild | alwaysAttack | 200 | 0 | 0.0% | 1 / 60 / 40 / 43 / 25 / 28 / 3 |
+| classIIChild | careful | 200 | 0 | 0.0% | 2 / 46 / 12 / 61 / 23 / 50 / 6 |
+| classIIChild | intentAware | 200 | 1 | 0.5% | 2 / 32 / 10 / 64 / 26 / 62 / 4 |
+| classIVChild | alwaysAttack | 200 | 18 | 9.0% | 5 / 63 / 38 / 20 / 18 / 14 / 42 |
+| classIVChild | careful | 200 | 123 | 61.5% | 9 / 45 / 12 / 5 / 4 / 1 / 124 |
+| classIVChild | intentAware | 200 | 151 | 75.5% | 9 / 29 / 7 / 2 / 1 / 1 / 151 |
+
+The bar held: with `careful`, classIIChild stayed at 0.0% and classIVChild moved 63.0% to 61.5%, far under the 15
+points allowed, so the common-loot chance stays 0.2. The table barely moved because charms rarely reach the player
+it measures: it takes the first offer, and the charm falls in any of the three places. In the classIVChild + `careful`
+batch, 139 loot screens held a charm, 51 were taken, and 44 of 200 runs ended holding one. Those runs won 40 of 44
+against 83 of 156 without, but a run that holds a charm survived long enough to be offered one, so that gap says little
+about the charms. The -1.5 points are noise: the charm's own draw (`rng.fork("charm")`) moves every later loot draw.

@@ -4622,7 +4622,7 @@ happen silently; and every visit starts on seed 1. Eight patterns judged, each f
 [41](briefs/done/41-mathquest-rest-or-train.md) rest or train,
 [42](briefs/done/42-mathquest-a-simulated-player-measures-balance.md) a simulated player for balance,
 [43](briefs/done/43-mathquest-enemies-telegraph-three-kinds-of-move.md) three kinds of move,
-[44](briefs/todo/44-mathquest-charms-that-trigger-on-a-right-answer.md) charms that fire on solving,
+[44](briefs/done/44-mathquest-charms-that-trigger-on-a-right-answer.md) charms that fire on solving,
 [45](briefs/todo/45-mathquest-the-player-picks-the-runs-class.md) the run's class picked at the start. Not taken:
 timed doors, real-time combat, text events, losing what you carry, shops, mutations, biome choice. No code changed.
 
@@ -4665,4 +4665,11 @@ cycle of `†` strike, `★` heavy hit (6 more) and `◆` guard (6 block an Atac
 phase. The brief's numbers failed its own balance bar (classIVChild + careful 67.0% to 7.5%); on the owner's call
 every creature's strike base dropped from 5 to 3. After: careful 63.0%, the new intentAware policy 74.0%
 ([mathquest-balance.md](wiki/mathquest-balance.md)).
+
+## [2026-12-05] brief | MateQuest's charms trigger on a right answer (brief 44)
+
+[Brief](briefs/done/44-mathquest-charms-that-trigger-on-a-right-answer.md). Five charms from Romanian folk tradition
+last the run and fire on solving: Ban de argint doubles every 4th right answer, Mărțișor and Apă vie add 4, Fir de
+busuioc and Fir roșu heal. Elite loot always offers one the player doesn't own, common loot one time in five. With
+`careful`, classIVChild went 63.0% to 61.5% ([mathquest-balance.md](wiki/mathquest-balance.md)), inside the bar.
 
