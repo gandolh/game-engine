@@ -10,7 +10,7 @@ import type {
   IntentKind,
   MathTopic,
 } from "@mathquest/sim-core";
-import { LIFELINE_KINDS } from "@mathquest/sim-core";
+import { FOURTH_DOUBLE_EVERY, LIFELINE_KINDS } from "@mathquest/sim-core";
 import { MATE_PAL } from "../render/mate-palette";
 import type { Strings } from "../strings";
 import {
@@ -149,10 +149,12 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
   const warriorHpBar = makeHpBar(MATE_PAL.green);
   const warriorHpLbl = label("", { color: MATE_PAL.cream });
   const warriorBlockLbl = label("", { color: MATE_PAL.skyBlue });
+  const charmCountLbl = label("", { color: MATE_PAL.cyan });
   const warriorBox = panel({ direction: "column", gap: 4 }, [
     warriorNameLbl,
     box({ direction: "row", gap: 8, align: "center" }, [warriorHpBar.track, warriorHpLbl]),
     warriorBlockLbl,
+    charmCountLbl,
   ]);
   const warriorRow = box({ direction: "row", padding: { top: 0, left: 16, right: 16, bottom: 6 } }, [
     box({ grow: 1 }, []),
@@ -293,6 +295,9 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
     if (setText(warriorHpLbl, `${snapshot.warrior.hp}/${snapshot.warrior.maxHp}`)) changed = true;
     const blockText = snapshot.warrior.block > 0 ? `${strings.blockPrefix} ${snapshot.warrior.block}` : "";
     if (setText(warriorBlockLbl, blockText)) changed = true;
+    const count = snapshot.fourthDoubleCount;
+    const countText = count !== null ? strings.fourthDoubleCount(count, FOURTH_DOUBLE_EVERY) : "";
+    if (setText(charmCountLbl, countText)) changed = true;
 
     if (setText(turnLbl, strings.turnLabel(snapshot.turn))) changed = true;
     if (setText(playerCueLbl, strings.playerResultCue(snapshot.lastPlayer))) changed = true;

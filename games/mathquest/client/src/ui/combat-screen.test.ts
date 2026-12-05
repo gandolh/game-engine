@@ -53,6 +53,7 @@ function baseSnapshot(over: Partial<CombatSnapshot> = {}): CombatSnapshot {
     turn: 1,
     lastPlayer: { kind: "none" },
     lastEnemy: { kind: "none" },
+    fourthDoubleCount: null,
     ...over,
   };
 }
@@ -636,5 +637,41 @@ describe("createCombatScreen — the creature's telegraph (brief 43)", () => {
     expect(texts(screen)).toContain("◆ 6");
     screen.refresh(baseSnapshot(), "", DEFAULT_LIFELINES);
     expect(texts(screen)).not.toContain("◆ 6");
+  });
+});
+
+describe("createCombatScreen — Ban de argint's count (brief 44)", () => {
+  it("shows the count under the hero's block while the charm is owned, in Romanian and English", () => {
+    const { screen } = makeScreen(STRINGS);
+    screen.refresh(baseSnapshot({ fourthDoubleCount: 2 }), "", DEFAULT_LIFELINES);
+    const count = labels(screen.root).find((l) => l.text === "Ban de argint 2/4");
+    expect(count?.color).toBe(MATE_PAL.cyan);
+    const en = makeScreen(STRINGS_EN).screen;
+    en.refresh(baseSnapshot({ fourthDoubleCount: 0 }), "", DEFAULT_LIFELINES);
+    expect(labels(en.root).map((l) => l.text)).toContain("Silver Coin 0/4");
+  });
+
+  it("shows nothing while the charm isn't owned", () => {
+    const { screen } = makeScreen(STRINGS);
+    screen.refresh(baseSnapshot({ fourthDoubleCount: 3 }), "", DEFAULT_LIFELINES);
+    expect(screen.refresh(baseSnapshot({ fourthDoubleCount: null }), "", DEFAULT_LIFELINES)).toBe(true);
+    expect(labels(screen.root).some((l) => l.text.startsWith("Ban de argint"))).toBe(false);
+  });
+
+  it("fits MIN_VIEWPORT with the count, a hint, both blocks and the longest telegraph showing", () => {
+    for (const strings of [STRINGS, STRINGS_EN]) {
+      const { screen } = makeScreen(strings);
+      const tallest = baseSnapshot({
+        phase: "await_answer",
+        problem: { kind: "typed", topic: "subtraction", grade: 1, prompt: "5 − 2 = ?" },
+        hint: "Scade întâi până la 10.",
+        warrior: { hp: 30, maxHp: 30, block: 8 },
+        enemy: { ...baseSnapshot().enemy, block: 6, intentKind: "heavy", intent: 13 },
+        fourthDoubleCount: 3,
+      });
+      screen.refresh(tallest, "12", DEFAULT_LIFELINES);
+      computeLayout(screen.root, 0, 0, MATE_THEME, { width: MIN_VIEWPORT.width, height: MIN_VIEWPORT.height });
+      assertFitsViewport(screen.root, MIN_VIEWPORT, { what: "MateQuest combat (Ban de argint count)" });
+    }
   });
 });

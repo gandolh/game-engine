@@ -1,5 +1,6 @@
 import { masteryTier } from "@mathquest/sim-core";
 import type {
+  CharmId,
   CombatAction,
   EnemyResult,
   Grade,
@@ -96,6 +97,12 @@ export interface Strings {
   readonly hintPrefix: string;
 
   lifelineSummary(lifeline: { readonly kind: LifelineKind; readonly charges: number } | undefined): string;
+
+  /** A charm's rule, shown on the loot card where an item's bonus goes. */
+  readonly charmRule: Record<CharmId, string>;
+
+  /** Ban de argint's count toward its double, under the hero's block. */
+  fourthDoubleCount(n: number, every: number): string;
 
   readonly topicName: Record<MathTopic, string>;
 
@@ -293,6 +300,18 @@ export const STRINGS_RO: Strings = {
   lifelineSummary(lifeline: { readonly kind: LifelineKind; readonly charges: number } | undefined): string {
     if (lifeline === undefined) return "";
     return `+${lifeline.charges} ${STRINGS_RO.lifelineName[lifeline.kind]}`;
+  },
+
+  charmRule: {
+    "fourth-double": "Al 4-lea răspuns bun: dublu",
+    "first-strong": "Primul răspuns bun din luptă: +4",
+    "mend-on-solve": "Fiecare răspuns bun: +1 PS",
+    "shield-mends": "Scut reușit: și +2 PS",
+    comeback: "După o greșeală, următorul bun: +4",
+  },
+
+  fourthDoubleCount(n: number, every: number): string {
+    return `Ban de argint ${n}/${every}`;
   },
 
   topicName: {
@@ -505,6 +524,18 @@ export const STRINGS_EN: Strings = {
   lifelineSummary(lifeline: { readonly kind: LifelineKind; readonly charges: number } | undefined): string {
     if (lifeline === undefined) return "";
     return `+${lifeline.charges} ${STRINGS_EN.lifelineName[lifeline.kind]}`;
+  },
+
+  charmRule: {
+    "fourth-double": "Every 4th right answer: double",
+    "first-strong": "First right answer each fight: +4",
+    "mend-on-solve": "Each right answer: +1 HP",
+    "shield-mends": "Landed Shield: also +2 HP",
+    comeback: "After a miss, the next right answer: +4",
+  },
+
+  fourthDoubleCount(n: number, every: number): string {
+    return `Silver Coin ${n}/${every}`;
   },
 
   topicName: {

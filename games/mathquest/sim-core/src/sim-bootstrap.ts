@@ -16,6 +16,7 @@ import { generateMap, type MapNode, type NodeType, type RunMap } from "./run/map
 import { REST_HEAL } from "./run/constants";
 import { rollLoot, foldItemBonus, type Item, type ItemView, type LootTier } from "./run/loot";
 import { STARTING_LIFELINES, type LifelineCharges, type LifelineKind } from "./run/lifelines";
+import { charmsIn, FRESH_CHARM_STATE, type CharmState } from "./run/charms";
 import {
   blueprintItemsFor,
   foldTopicOutcomes,
@@ -163,6 +164,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
   let stats: StatBonuses = ZERO_STATS;
   let inventory: Item[] = [];
   let lifelines: LifelineCharges = { ...STARTING_LIFELINES };
+  let charmState: CharmState = FRESH_CHARM_STATE;
   let pendingLevelUps = 0;
   let levelUpOffers: UpgradeKind[] | null = null;
   let lootOffers: Item[] | null = null;
@@ -203,6 +205,8 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
       enemy: enemyFor(node.type, node.zone, locale),
       mods: stats,
       locale,
+      charms: charmsIn(inventory),
+      charmState,
     });
     mode = "combat";
   }
@@ -224,6 +228,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
         rng.fork("loot"),
         tierForNodeType(pendingWinNode.type),
         blueprintItemsFor(masteryStore.blueprints),
+        charmsIn(inventory),
       );
       return;
     }
@@ -241,6 +246,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     if (result === null) return;
 
     warriorHp = result.warriorHp;
+    charmState = result.charmState;
     const node = nodeById(currentId);
     const final = combat.snapshot();
     lastFight = { lastPlayer: final.lastPlayer, lastEnemy: final.lastEnemy };
@@ -361,6 +367,7 @@ export function bootstrapMathquestSim(opts: MathquestSimOptions): BootedMathques
     stats = ZERO_STATS;
     inventory = [];
     lifelines = { ...STARTING_LIFELINES };
+    charmState = FRESH_CHARM_STATE;
     pendingLevelUps = 0;
     levelUpOffers = null;
     lootOffers = null;

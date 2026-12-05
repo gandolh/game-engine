@@ -24,6 +24,7 @@ export {
 } from "./run/progression";
 
 export { rollLoot, toItemView, foldItemBonus, type Item, type ItemView, type LootTier } from "./run/loot";
+export { CHARM_ITEMS, FOURTH_DOUBLE_EVERY, type CharmId } from "./run/charms";
 
 export type {
   AnswerResponse,

@@ -49,15 +49,20 @@ export function createLootScreen(actions: LootScreenActions, strings: Strings): 
     for (let i = 0; i < OFFER_SLOTS; i++) {
       const item = offers[i];
       const nextLabel = item?.name ?? "";
-      const nextBonus = item !== undefined ? strings.bonusSummary(item.bonus) : "";
+      // A charm has no stat bonus: its rule takes the bonus line, in the charm colour.
+      const charm = item?.charm;
+      const nextBonus =
+        item === undefined ? "" : charm !== undefined ? strings.charmRule[charm] : strings.bonusSummary(item.bonus);
+      const nextColor = charm !== undefined ? MATE_PAL.cyan : MATE_PAL.green;
       const nextLifeline = item !== undefined ? strings.lifelineSummary(item.lifeline) : "";
       const c = cards[i]!;
       if (c.btn.label !== nextLabel) {
         c.btn.label = nextLabel;
         changed = true;
       }
-      if (c.bonusLbl.text !== nextBonus) {
+      if (c.bonusLbl.text !== nextBonus || c.bonusLbl.color !== nextColor) {
         c.bonusLbl.text = nextBonus;
+        c.bonusLbl.color = nextColor;
         changed = true;
       }
       if (c.lifelineLbl.text !== nextLifeline) {

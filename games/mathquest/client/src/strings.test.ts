@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { CHARM_ITEMS } from "@mathquest/sim-core";
 import { getStrings, STRINGS_EN, STRINGS_RO, type Strings } from "./strings";
 
 function keysOf(s: Strings): string[] {
@@ -149,5 +150,43 @@ describe("getStrings — resolution + RO default", () => {
   it("omitted -> STRINGS_RO (Romanian is the default)", () => {
     expect(getStrings()).toBe(STRINGS_RO);
     expect(getStrings(undefined)).toBe(STRINGS_RO);
+  });
+});
+
+describe("charms (brief 44): rules and the count, inside the canvas font's glyph set", () => {
+  // ASCII plus the comma-below Romanian letters; no em dash.
+  const DRAWABLE = /^[\x20-\x7eĂăÂâÎîȘșȚț]*$/u;
+
+  it("every charm rule reads as the brief set it, in both languages", () => {
+    expect(STRINGS_RO.charmRule).toEqual({
+      "fourth-double": "Al 4-lea răspuns bun: dublu",
+      "first-strong": "Primul răspuns bun din luptă: +4",
+      "mend-on-solve": "Fiecare răspuns bun: +1 PS",
+      "shield-mends": "Scut reușit: și +2 PS",
+      comeback: "După o greșeală, următorul bun: +4",
+    });
+    expect(STRINGS_EN.charmRule).toEqual({
+      "fourth-double": "Every 4th right answer: double",
+      "first-strong": "First right answer each fight: +4",
+      "mend-on-solve": "Each right answer: +1 HP",
+      "shield-mends": "Landed Shield: also +2 HP",
+      comeback: "After a miss, the next right answer: +4",
+    });
+  });
+
+  it("Ban de argint's count reads n/4", () => {
+    expect(STRINGS_RO.fourthDoubleCount(3, 4)).toBe("Ban de argint 3/4");
+    expect(STRINGS_EN.fourthDoubleCount(0, 4)).toBe("Silver Coin 0/4");
+  });
+
+  it("the rules, the count and the charm names draw with the font's own glyphs", () => {
+    const texts = [
+      ...Object.values(STRINGS_RO.charmRule),
+      ...Object.values(STRINGS_EN.charmRule),
+      STRINGS_RO.fourthDoubleCount(3, 4),
+      STRINGS_EN.fourthDoubleCount(3, 4),
+      ...CHARM_ITEMS.flatMap((i) => [i.name, i.nameEn]),
+    ];
+    for (const text of texts) expect(text).toMatch(DRAWABLE);
   });
 });

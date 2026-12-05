@@ -81,4 +81,6 @@ export interface CombatSnapshot {
   readonly turn: number;
   readonly lastPlayer: PlayerResult;
   readonly lastEnemy: EnemyResult;
+  /** Right answers toward Ban de argint's next double, or null when the run doesn't own it. */
+  readonly fourthDoubleCount: number | null;
 }

@@ -16,6 +16,15 @@ import type {
   Problem,
   ProblemView,
 } from "./types";
+import {
+  CHARM_BOOST,
+  FOURTH_DOUBLE_EVERY,
+  FRESH_CHARM_STATE,
+  MEND_ON_SOLVE_HP,
+  SHIELD_MENDS_HP,
+  type CharmId,
+  type CharmState,
+} from "../run/charms";
 import type { EnemyArchetype } from "../run/enemies";
 import type { LifelineKind } from "../run/lifelines";
 import type { TopicMastery } from "../run/mastery";
@@ -38,6 +47,9 @@ export interface CombatOpts {
   readonly enemy: EnemyArchetype;
   readonly mods?: StatBonuses;
   readonly locale?: Locale;
+  /** The charms the run owns, and their counters as the last fight left them. */
+  readonly charms?: readonly CharmId[];
+  readonly charmState?: CharmState;
 }
 
 export interface CombatResult {
@@ -45,7 +57,17 @@ export interface CombatResult {
   readonly warriorHp: number;
   readonly xpEarned: number;
   readonly topicOutcomes: Record<MathTopic, TopicMastery>;
+  /** The charm counters for the run to carry into the next fight. */
+  readonly charmState: CharmState;
 }
+
+/** What a right answer's charms add to its action: every `+4`, then the doubling. */
+interface SolveBoost {
+  readonly plus: number;
+  readonly double: boolean;
+}
+
+const NO_BOOST: SolveBoost = { plus: 0, double: false };
 
 export interface Combat {
   chooseAction(action: CombatAction): void;
@@ -75,6 +97,9 @@ interface CombatState {
   hintText: string | null;
   fiftyDisabled: number[] | null;
   topicOutcomes: Record<MathTopic, TopicMastery>;
+  rightAnswers: number;
+  charmCount: number;
+  comebackArmed: boolean;
 }
 
 function toProblemView(problem: Problem, disabledChoices: readonly number[]): ProblemView {
@@ -94,6 +119,9 @@ export function createCombat(opts: CombatOpts): Combat {
   const { rng, grade, warriorMaxHp, enemy } = opts;
   const mods: StatBonuses = opts.mods ?? ZERO_STATS;
   const locale: Locale = opts.locale ?? DEFAULT_LOCALE;
+  const charms: readonly CharmId[] = opts.charms ?? [];
+  const owns = (charm: CharmId): boolean => charms.includes(charm);
+  const charmsIn: CharmState = opts.charmState ?? FRESH_CHARM_STATE;
 
   const cycle = enemy.intentCycle;
   const intentAt = (index: number): EnemyIntent =>
@@ -119,6 +147,9 @@ export function createCombat(opts: CombatOpts): Combat {
     hintText: null,
     fiftyDisabled: null,
     topicOutcomes: zeroTopicOutcomes(),
+    rightAnswers: 0,
+    charmCount: charmsIn.count,
+    comebackArmed: charmsIn.comebackArmed,
   };
 
   function nextProblem(): Problem {
@@ -129,11 +160,34 @@ export function createCombat(opts: CombatOpts): Combat {
     return GENERATORS[topic](rng.fork("problem"), grade, locale);
   }
 
+  /** A right answer fires the charms: counts toward Ban de argint, spends Mărțișor's and Apă vie's +4. */
+  function solveBoost(): SolveBoost {
+    let plus = 0;
+    if (owns("first-strong") && state.rightAnswers === 0) plus += CHARM_BOOST;
+    if (owns("comeback") && state.comebackArmed) {
+      plus += CHARM_BOOST;
+      state.comebackArmed = false;
+    }
+    let double = false;
+    if (owns("fourth-double")) {
+      state.charmCount += 1;
+      double = state.charmCount >= FOURTH_DOUBLE_EVERY;
+      if (double) state.charmCount = 0;
+    }
+    state.rightAnswers += 1;
+    return { plus, double };
+  }
+
+  /** The action's amount with stat bonuses, then every +4, then the doubling. */
+  function boosted(amount: number, boost: SolveBoost): number {
+    return (amount + boost.plus) * (boost.double ? 2 : 1);
+  }
+
   /** Applies a landed action; an Atacă goes through the creature's block first. */
-  function applyAction(action: CombatAction): PlayerResult {
+  function applyAction(action: CombatAction, boost: SolveBoost): PlayerResult {
     switch (action) {
       case "attack": {
-        const damage = ATTACK_DAMAGE + mods.atk;
+        const damage = boosted(ATTACK_DAMAGE + mods.atk, boost);
         const blocked = Math.min(state.enemyBlock, damage);
         state.enemyBlock -= blocked;
         const amount = damage - blocked;
@@ -142,14 +196,22 @@ export function createCombat(opts: CombatOpts): Combat {
       }
       case "heal": {
         const before = state.warriorHp;
-        state.warriorHp = Math.min(warriorMaxHp, state.warriorHp + HEAL_AMOUNT + mods.heal);
+        state.warriorHp = Math.min(warriorMaxHp, state.warriorHp + boosted(HEAL_AMOUNT + mods.heal, boost));
         return { kind: "landed", action, amount: state.warriorHp - before, blocked: 0 };
       }
       case "shield": {
-        state.warriorBlock = SHIELD_BLOCK + mods.block;
+        state.warriorBlock = boosted(SHIELD_BLOCK + mods.block, boost);
         return { kind: "landed", action, amount: state.warriorBlock, blocked: 0 };
       }
     }
+  }
+
+  /** Fir de busuioc and Fir roșu heal after a solved action, capped at max PS. */
+  function mendAfterSolve(action: CombatAction): void {
+    let mend = 0;
+    if (owns("mend-on-solve")) mend += MEND_ON_SOLVE_HP;
+    if (owns("shield-mends") && action === "shield") mend += SHIELD_MENDS_HP;
+    state.warriorHp = Math.min(warriorMaxHp, state.warriorHp + mend);
   }
 
   /** The creature's turn: what is left of its block ends, then it does what it telegraphed. */
@@ -210,7 +272,8 @@ export function createCombat(opts: CombatOpts): Combat {
 
     if (correct) {
       state.xpEarned += xpForSolve(grade);
-      state.lastPlayer = applyAction(action);
+      state.lastPlayer = applyAction(action, solveBoost());
+      mendAfterSolve(action);
       state.pendingProblem = null;
 
       if (state.enemyHp <= 0) {
@@ -224,6 +287,7 @@ export function createCombat(opts: CombatOpts): Combat {
     }
 
     state.lastPlayer = { kind: "fizzle", action };
+    if (owns("comeback")) state.comebackArmed = true;
     state.requeue.push(problem);
     state.teach = problem.teach;
     state.pendingProblem = null;
@@ -258,7 +322,8 @@ export function createCombat(opts: CombatOpts): Combat {
         if (state.phase !== "await_answer" || state.pendingAction === null || state.pendingProblem === null) {
           return false;
         }
-        state.lastPlayer = applyAction(state.pendingAction);
+        // A skip is not a solve: no charm fires or counts.
+        state.lastPlayer = applyAction(state.pendingAction, NO_BOOST);
         state.pendingAction = null;
         state.pendingProblem = null;
         state.hintText = null;
@@ -298,6 +363,7 @@ export function createCombat(opts: CombatOpts): Combat {
       turn: state.turn,
       lastPlayer: state.lastPlayer,
       lastEnemy: state.lastEnemy,
+      fourthDoubleCount: owns("fourth-double") ? state.charmCount : null,
     };
   }
 
@@ -308,6 +374,7 @@ export function createCombat(opts: CombatOpts): Combat {
         warriorHp: state.warriorHp,
         xpEarned: state.xpEarned,
         topicOutcomes: state.topicOutcomes,
+        charmState: { count: state.charmCount, comebackArmed: state.comebackArmed },
       };
     }
     return null;
