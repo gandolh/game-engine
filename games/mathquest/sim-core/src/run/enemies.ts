@@ -45,6 +45,7 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
   },
 } as const;
 
+/** The boss's class on the fixed ladder, and the run's top class when no class is picked. */
 export const BOSS_GRADE: Grade = 4;
 
 const ROSTER: {

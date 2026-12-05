@@ -29,6 +29,8 @@ function inputs(over: Partial<SnapshotInputs> = {}): SnapshotInputs {
     levelUpOffers: null,
     lootOffers: null,
     restHeal: 0,
+    classes: null,
+    topClass: 4,
     ...over,
   };
 }

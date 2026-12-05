@@ -1,5 +1,6 @@
 import type { Rng } from "@engine/core";
 import type { Grade } from "../combat/types";
+import { BOSS_GRADE } from "./enemies";
 
 export type NodeType = "combat" | "elite" | "rest" | "boss";
 
@@ -29,8 +30,6 @@ const ROW_COUNT = 6;
 
 const ROW_BASE_GRADE: readonly Grade[] = [1, 2, 2, 3, 3, 4];
 
-const BOSS_NODE_GRADE: Grade = 4;
-
 function clampGrade(g: number): Grade {
   return Math.max(1, Math.min(4, g)) as Grade;
 }
@@ -46,8 +45,17 @@ function shuffledRange(length: number, rng: Rng): number[] {
   return idx;
 }
 
-export function generateMap(rng: Rng, opts?: { readonly eliteUnlocked?: boolean }): RunMap {
+/** A run before its class is picked has no map yet. */
+export const EMPTY_MAP: RunMap = { nodes: [], startIds: [], bossId: -1 };
+
+/**
+ * The run's map. `topClass` is the class the player picked: a row's class is the lower of the fixed ladder's and
+ * `topClass`, an elite is one above its row (clamped to IV), and the boss is at `topClass`. The default, IV, is the
+ * fixed ladder, draw for draw: `topClass` moves no draw.
+ */
+export function generateMap(rng: Rng, opts?: { readonly eliteUnlocked?: boolean; readonly topClass?: Grade }): RunMap {
   const eliteUnlocked = opts?.eliteUnlocked ?? true;
+  const topClass = opts?.topClass ?? BOSS_GRADE;
   const sizeRng = rng.fork("sizes");
   const extraRowCount = sizeRng.int(0, 3);
   const bumpedRows = new Set(shuffledRange(ROW_COUNT, sizeRng.fork("bumped")).slice(0, extraRowCount));
@@ -66,7 +74,7 @@ export function generateMap(rng: Rng, opts?: { readonly eliteUnlocked?: boolean 
 
   for (let row = 0; row < ROW_COUNT; row++) {
     const size = rowSizes[row]!;
-    const base = ROW_BASE_GRADE[row]!;
+    const base = clampGrade(Math.min(ROW_BASE_GRADE[row] ?? BOSS_GRADE, topClass));
     const eliteCol = row === branchRow ? rng.fork(`elite-col:${row}`).int(0, size) : -1;
     const restCol = restRows.has(row) ? rng.fork(`rest-col:${row}`).int(0, size) : -1;
     const ids: number[] = [];
@@ -92,7 +100,7 @@ export function generateMap(rng: Rng, opts?: { readonly eliteUnlocked?: boolean 
     type: "boss",
     row: ROW_COUNT,
     col: 0,
-    grade: BOSS_NODE_GRADE,
+    grade: topClass,
     zone: zoneForRow(ROW_COUNT),
     next: [],
   });

@@ -364,3 +364,30 @@ describe("sim-worker — unknown message type", () => {
     expect(after.run.currentId).toBe(before.run.reachableIds[0]!);
   });
 });
+
+describe("sim-worker: the class pick (brief 45)", () => {
+  it("init with a class record waits on choose_class; choose-class draws the map with the boss at that class", () => {
+    dispatch({
+      type: "init",
+      seed: 5,
+      mastery: EMPTY_MASTERY_STORE,
+      locale: DEFAULT_LOCALE,
+      classes: { last: 2, won: [4] },
+    });
+    const waiting = lastSnapshot();
+    expect(waiting?.mode).toBe("choose_class");
+    expect(waiting?.run.classes).toEqual({ last: 2, won: [4] });
+    dispatch({ type: "choose-class", cls: 2 });
+    const picked = lastSnapshot();
+    expect(picked?.mode).toBe("map");
+    expect(picked?.run.classes).toEqual({ last: 2, won: [4] });
+    const boss = picked?.run.map.nodes.find((n) => n.id === picked.run.map.bossId);
+    expect(boss?.grade).toBe(2);
+  });
+
+  it("init without a record (the bench) boots straight onto the fixed ladder", () => {
+    const snap = initSim(5);
+    expect(snap.mode).toBe("map");
+    expect(snap.run.classes).toBeNull();
+  });
+});

@@ -1,8 +1,10 @@
 import { bootstrapMathquestSim } from "@mathquest/sim-core/sim-bootstrap";
 import type {
   AnswerResponse,
+  ClassRecord,
   CombatAction,
   GameSnapshot,
+  Grade,
   LifelineKind,
   Locale,
   MasteryStore,
@@ -13,6 +15,13 @@ export interface WorkerInitMessage {
   seed: number;
   mastery: MasteryStore;
   locale: Locale;
+  /** The player's class record; without one (the bench), the sim plays the fixed ladder. */
+  classes?: ClassRecord;
+}
+
+export interface WorkerChooseClassMessage {
+  type: "choose-class";
+  cls: Grade;
 }
 
 export interface WorkerChooseNodeMessage {
@@ -60,6 +69,7 @@ export interface WorkerNewRunMessage {
 
 export type WorkerInbound =
   | WorkerInitMessage
+  | WorkerChooseClassMessage
   | WorkerChooseNodeMessage
   | WorkerChooseActionMessage
   | WorkerSubmitAnswerMessage
@@ -95,8 +105,18 @@ self.onmessage = (event: MessageEvent<WorkerInbound>) => {
   }
   switch (msg.type) {
     case "init": {
-      sim = bootstrapMathquestSim({ seed: msg.seed, mastery: msg.mastery, locale: msg.locale });
+      sim = bootstrapMathquestSim({
+        seed: msg.seed,
+        mastery: msg.mastery,
+        locale: msg.locale,
+        ...(msg.classes !== undefined ? { classes: msg.classes } : {}),
+      });
       self.postMessage({ type: "ready" } satisfies WorkerOutbound);
+      postSnapshot();
+      break;
+    }
+    case "choose-class": {
+      sim?.chooseClass(msg.cls);
       postSnapshot();
       break;
     }

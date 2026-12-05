@@ -190,3 +190,19 @@ describe("charms (brief 44): rules and the count, inside the canvas font's glyph
     for (const text of texts) expect(text).toMatch(DRAWABLE);
   });
 });
+
+describe("the class card (brief 45): text inside the canvas font's glyph set", () => {
+  it("the title, the line and every button, star included", () => {
+    for (const strings of [STRINGS_RO, STRINGS_EN]) {
+      const texts = [
+        strings.classTitle,
+        strings.classLine,
+        strings.classButton(3, true),
+        strings.classButton(4, false),
+      ];
+      for (const text of texts) expect(text).toMatch(/^[\x20-\x7eĂăÂâÎîȘșȚț★]*$/u);
+    }
+    expect(STRINGS_RO.classButton(3, true)).toBe("Clasa III ★");
+    expect(STRINGS_EN.classButton(1, false)).toBe("Class I");
+  });
+});

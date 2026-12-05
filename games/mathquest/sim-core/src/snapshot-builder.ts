@@ -1,4 +1,6 @@
-import type { CombatSnapshot } from "./combat/types";
+import { TOPICS_FOR_GRADE } from "./combat/generators";
+import type { CombatSnapshot, Grade, MathTopic } from "./combat/types";
+import type { ClassRecord } from "./run/classes";
 import type { Locale } from "./i18n";
 import type { RunMap } from "./run/map";
 import { toItemView, type Item } from "./run/loot";
@@ -35,6 +37,15 @@ export interface SnapshotInputs {
   readonly levelUpOffers: readonly UpgradeKind[] | null;
   readonly lootOffers: readonly Item[] | null;
   readonly restHeal: number;
+  readonly classes: ClassRecord | null;
+  readonly topClass: Grade;
+}
+
+/** The topics a run at `topClass` can ask: every class's topics up to it. */
+function topicsUpTo(topClass: Grade): MathTopic[] {
+  const grades: readonly Grade[] = [1, 2, 3, 4];
+  const topics = new Set(grades.filter((g) => g <= topClass).flatMap((g) => TOPICS_FOR_GRADE[g]));
+  return [...topics];
 }
 
 function buildUnlocks(i: SnapshotInputs): RunView["unlocks"] {
@@ -48,7 +59,7 @@ function buildUnlocks(i: SnapshotInputs): RunView["unlocks"] {
 }
 
 function buildNextUnlock(i: SnapshotInputs): RunView["nextUnlock"] {
-  const next = nextBlueprintUnlock(i.mastery);
+  const next = nextBlueprintUnlock(i.mastery, topicsUpTo(i.topClass));
   if (next === null) return null;
   return {
     topic: next.topic,
@@ -75,6 +86,7 @@ export function buildRunView(i: SnapshotInputs): RunView {
     lastFight: i.lastFight,
     unlocks: buildUnlocks(i),
     nextUnlock: buildNextUnlock(i),
+    classes: i.classes,
   };
 }
 
@@ -89,6 +101,8 @@ export function buildGameSnapshot(i: SnapshotInputs): GameSnapshot {
       return { mode: "rest", run, heal: i.restHeal };
     case "loot":
       return { mode: "loot", run, offers: i.lootOffers!.map((it) => toItemView(it, i.locale)) };
+    case "choose_class":
+      return { mode: "choose_class", run };
     case "map":
       return { mode: "map", run };
     case "run_won":

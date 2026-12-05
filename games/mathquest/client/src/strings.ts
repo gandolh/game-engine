@@ -79,6 +79,12 @@ export interface Strings {
   readonly restTrainLabel: { label: string; desc: string };
 
   readonly lootTitle: string;
+
+  /** The class card before a run (brief 45). */
+  readonly classTitle: string;
+  readonly classLine: string;
+  /** A class's button: `Clasa III`, with ` ★` once a run was won at it. */
+  classButton(cls: Grade, won: boolean): string;
   readonly lootSkip: string;
 
   readonly statLabel: Record<keyof StatBonuses, string>;
@@ -258,6 +264,12 @@ export const STRINGS_RO: Strings = {
   restTrainLabel: { label: "Antrenează-te", desc: "Alege o îmbunătățire" },
 
   lootTitle: "Pradă!",
+
+  classTitle: "Alege clasa",
+  classLine: "Lupta finală e la clasa aleasă",
+  classButton(cls: Grade, won: boolean): string {
+    return `Clasa ${STRINGS_RO.gradeLabel[cls]}${won ? " ★" : ""}`;
+  },
   lootSkip: "Sari peste",
 
   statLabel: {
@@ -482,6 +494,12 @@ export const STRINGS_EN: Strings = {
   restTrainLabel: { label: "Train", desc: "Pick one upgrade" },
 
   lootTitle: "Loot!",
+
+  classTitle: "Choose your class",
+  classLine: "The final fight is at the class you pick",
+  classButton(cls: Grade, won: boolean): string {
+    return `Class ${STRINGS_EN.gradeLabel[cls]}${won ? " ★" : ""}`;
+  },
   lootSkip: "Skip",
 
   statLabel: {

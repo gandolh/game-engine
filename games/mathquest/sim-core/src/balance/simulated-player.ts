@@ -1,4 +1,5 @@
 import { createRng, type Rng } from "@engine/core";
+import { FRESH_CLASS_RECORD } from "../run/classes";
 import { bootstrapMathquestSim, type BootedMathquestSim } from "../sim-bootstrap";
 import { HEAL_AMOUNT } from "../combat/constants";
 import type { AnswerResponse, CombatAction, Grade, IntentKind, ProblemView } from "../combat/types";
@@ -67,13 +68,20 @@ export interface RunOutcome {
 const BOSS_ROW = 6;
 const MAX_STEPS = 20_000;
 
-export function playRun(seed: number, profile: Profile, policy: Policy): RunOutcome {
-  const sim: BootedMathquestSim = bootstrapMathquestSim({ seed });
+/** One seeded run. With `topClass`, the run starts on the class pick and picks it; without, the fixed ladder. */
+export function playRun(seed: number, profile: Profile, policy: Policy, topClass?: Grade): RunOutcome {
+  const sim: BootedMathquestSim =
+    topClass === undefined
+      ? bootstrapMathquestSim({ seed })
+      : bootstrapMathquestSim({ seed, classes: FRESH_CLASS_RECORD });
   const player: Rng = createRng(seed).fork("player");
   let row = 0;
   for (let step = 0; step < MAX_STEPS; step++) {
     const snap = sim.getSnapshot();
     switch (snap.mode) {
+      case "choose_class":
+        sim.chooseClass(topClass ?? 4);
+        break;
       case "map": {
         const nodes = snap.run.map.nodes;
         const reachable = [...snap.run.reachableIds].sort((a, b) => a - b);
@@ -127,11 +135,11 @@ export interface BatchSummary {
   readonly endRows: readonly number[];
 }
 
-export function playBatch(seeds: number, profile: Profile, policy: Policy): BatchSummary {
+export function playBatch(seeds: number, profile: Profile, policy: Policy, topClass?: Grade): BatchSummary {
   const endRows = new Array<number>(BOSS_ROW + 1).fill(0);
   let wins = 0;
   for (let seed = 1; seed <= seeds; seed++) {
-    const outcome = playRun(seed, profile, policy);
+    const outcome = playRun(seed, profile, policy, topClass);
     if (outcome.won) wins += 1;
     endRows[outcome.endRow] = (endRows[outcome.endRow] ?? 0) + 1;
   }

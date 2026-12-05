@@ -25,6 +25,13 @@ export {
 
 export { rollLoot, toItemView, foldItemBonus, type Item, type ItemView, type LootTier } from "./run/loot";
 export { CHARM_ITEMS, FOURTH_DOUBLE_EVERY, type CharmId } from "./run/charms";
+export {
+  ALL_CLASSES,
+  CLASS_RECORD_STORAGE_KEY,
+  FRESH_CLASS_RECORD,
+  parseClassRecord,
+  type ClassRecord,
+} from "./run/classes";
 
 export type {
   AnswerResponse,
