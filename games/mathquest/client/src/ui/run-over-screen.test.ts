@@ -87,7 +87,7 @@ describe("createRunOverScreen", () => {
     expect(screen.refresh("run_lost", run)).toBe(true);
   });
 
-  it("shows one line per topic with its correct/attempts and tier — e.g. Adunare: 12/15 · Nivel 2", () => {
+  it("shows one line per topic with its correct/attempts and tier, e.g. Adunare: 12/15 · Treapta 2, not a Nivel like the hero's", () => {
     const actions: RunOverScreenActions = { newRun: () => {} };
     const screen = createRunOverScreen(actions, STRINGS_RO);
     const run = testRun({
@@ -98,7 +98,8 @@ describe("createRunOverScreen", () => {
     });
     screen.refresh("run_won", run);
     const text = labels(screen.root).map((l) => l.text);
-    expect(text.some((t) => t.includes("Adunare") && t.includes("12/15") && t.includes("Nivel 1"))).toBe(true);
+    expect(text.some((t) => t.includes("Adunare") && t.includes("12/15") && t.includes("Treapta 1"))).toBe(true);
+    expect(text.some((t) => t.includes("Adunare") && t.includes("Nivel"))).toBe(false);
   });
 
   it("the mastery readout is IDENTICAL on run_lost as run_won for the SAME store (mastery survives death)", () => {

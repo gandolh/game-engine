@@ -334,7 +334,7 @@ export const STRINGS_RO: Strings = {
   } satisfies Record<MathTopic, string>,
 
   masteryLine(topic: MathTopic, m: TopicMastery): string {
-    return `${STRINGS_RO.topicName[topic]}: ${m.correct}/${m.attempts} · Nivel ${masteryTier(m.correct)}`;
+    return `${STRINGS_RO.topicName[topic]}: ${m.correct}/${m.attempts} · Treapta ${masteryTier(m.correct)}`;
   },
 
   unlockedLoot: (names: readonly string[]): string => `Nou în pradă: ${names.join(", ")}`,
@@ -564,7 +564,7 @@ export const STRINGS_EN: Strings = {
   } satisfies Record<MathTopic, string>,
 
   masteryLine(topic: MathTopic, m: TopicMastery): string {
-    return `${STRINGS_EN.topicName[topic]}: ${m.correct}/${m.attempts} · Level ${masteryTier(m.correct)}`;
+    return `${STRINGS_EN.topicName[topic]}: ${m.correct}/${m.attempts} · Tier ${masteryTier(m.correct)}`;
   },
 
   unlockedLoot: (names: readonly string[]): string => `New in the loot: ${names.join(", ")}`,
