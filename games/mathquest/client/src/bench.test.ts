@@ -66,6 +66,7 @@ describe("the bench loop", () => {
       else if (move.type === "acknowledge-teach") sim.acknowledgeTeach();
       else if (move.type === "choose-level-up") sim.chooseLevelUp(move.index);
       else if (move.type === "choose-loot") sim.chooseLoot(move.index);
+      else if (move.type === "choose-rest") sim.chooseRest(move.option);
       else if (move.type === "new-run") sim.newRun();
     }
     expect(seen).not.toContain("combat:teach");

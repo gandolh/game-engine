@@ -19,15 +19,25 @@ import {
   type A11yMirror,
 } from "@engine/ui";
 import {
+  CLASS_RECORD_STORAGE_KEY,
   DEFAULT_LOCALE,
   EMPTY_MASTERY_STORE,
+  FRESH_CLASS_RECORD,
   LIFELINE_KINDS,
   LOCALE_STORAGE_KEY,
   MASTERY_STORAGE_KEY,
+  parseClassRecord,
   parseLocale,
   parseMasteryStore,
 } from "@mathquest/sim-core";
-import type { AnswerResponse, CombatSnapshot, GameSnapshot, Locale, MasteryStore } from "@mathquest/sim-core";
+import type {
+  AnswerResponse,
+  ClassRecord,
+  CombatSnapshot,
+  GameSnapshot,
+  Locale,
+  MasteryStore,
+} from "@mathquest/sim-core";
 import { MATE_PAL } from "./render/mate-palette";
 import { benchRequested, mateBenchScene, runBench } from "./bench";
 import { MATE_THEME } from "./render/mate-theme";
@@ -39,6 +49,7 @@ import { createRestScreen, type RestScreen, type RestScreenActions } from "./ui/
 import { createLevelUpScreen, type LevelUpScreen, type LevelUpScreenActions } from "./ui/levelup-screen";
 import { createLootScreen, type LootScreen, type LootScreenActions } from "./ui/loot-screen";
 import { attachCanvasInput } from "./ui/canvas-input";
+import { createClassScreen, type ClassScreen, type ClassScreenActions } from "./ui/class-screen";
 import { createMapScreen } from "./ui/map-screen";
 import { createMapMirror, type MapMirror } from "./ui/map-mirror";
 import { createRunOverScreen, type RunOverScreen, type RunOverScreenActions } from "./ui/run-over-screen";
@@ -72,6 +83,22 @@ function saveMastery(serialized: string): void {
     localStorage.setItem(MASTERY_STORAGE_KEY, serialized);
   } catch {
     // Storage unavailable/full — degrade silently, same as `loadMastery`.
+  }
+}
+
+function loadClasses(): ClassRecord {
+  try {
+    return parseClassRecord(localStorage.getItem(CLASS_RECORD_STORAGE_KEY));
+  } catch {
+    return FRESH_CLASS_RECORD;
+  }
+}
+
+function saveClasses(serialized: string): void {
+  try {
+    localStorage.setItem(CLASS_RECORD_STORAGE_KEY, serialized);
+  } catch {
+    // Storage unavailable/full — degrade silently, same as `saveMastery`.
   }
 }
 
@@ -135,6 +162,16 @@ async function main(): Promise<void> {
   let held: { readonly view: CombatSnapshot; readonly until: number } | null = null;
   let lastPersistedMastery = JSON.stringify(EMPTY_MASTERY_STORE);
   let currentMastery: MasteryStore = BENCH ? EMPTY_MASTERY_STORE : loadMastery();
+  // The bench boots without a class record, so it plays the fixed ladder and its numbers stay comparable.
+  let currentClasses: ClassRecord = BENCH ? FRESH_CLASS_RECORD : loadClasses();
+  let lastPersistedClasses = JSON.stringify(currentClasses);
+  const initMessage = (): WorkerInbound => ({
+    type: "init",
+    seed: SEED,
+    mastery: currentMastery,
+    locale,
+    ...(BENCH ? {} : { classes: currentClasses }),
+  });
   worker.addEventListener("message", (event: MessageEvent<WorkerOutbound>) => {
     const readStart = performance.now();
     const msg = event.data;
@@ -146,6 +183,19 @@ async function main(): Promise<void> {
       combatScreen.observe(msg.snapshot, now);
       if (prev?.mode === "combat" && msg.snapshot.mode !== "combat" && msg.snapshot.run.lastFight !== null) {
         held = { view: finalCombatView(prev.combat, msg.snapshot), until: now + FINAL_HOLD_MS };
+      }
+      if (msg.snapshot.mode === "choose_class" && prev?.mode !== "choose_class") {
+        dispatcher.focus(classScreen.focusTarget(msg.snapshot.run.classes ?? FRESH_CLASS_RECORD));
+        syncFocus();
+      }
+      const classes = msg.snapshot.run.classes;
+      if (!BENCH && classes !== null) {
+        currentClasses = classes;
+        const serializedClasses = JSON.stringify(classes);
+        if (serializedClasses !== lastPersistedClasses) {
+          lastPersistedClasses = serializedClasses;
+          saveClasses(serializedClasses);
+        }
       }
       currentMastery = msg.snapshot.run.mastery;
       const serialized = JSON.stringify(msg.snapshot.run.mastery);
@@ -221,6 +271,12 @@ async function main(): Promise<void> {
     },
   };
 
+  const classActions: ClassScreenActions = {
+    chooseClass(cls) {
+      post({ type: "choose-class", cls });
+    },
+  };
+
   const lootActions: LootScreenActions = {
     chooseLoot(index) {
       post({ type: "choose-loot", index });
@@ -235,6 +291,7 @@ async function main(): Promise<void> {
   let levelUpScreen: LevelUpScreen;
   let restScreen: RestScreen;
   let lootScreen: LootScreen;
+  let classScreen: ClassScreen;
 
   function buildScreens(): void {
     combatScreen = createCombatScreen(combatActions, strings);
@@ -242,12 +299,15 @@ async function main(): Promise<void> {
     levelUpScreen = createLevelUpScreen(levelUpActions, strings);
     restScreen = createRestScreen(restActions, strings);
     lootScreen = createLootScreen(lootActions, strings);
+    classScreen = createClassScreen(classActions, strings);
   }
   buildScreens();
 
   function currentWidgetRoot(): ContainerNode | null {
     if (latest === null || held !== null) return null;
     switch (latest.mode) {
+      case "choose_class":
+        return classScreen.root;
       case "map":
         return null;
       case "combat":
@@ -296,7 +356,7 @@ async function main(): Promise<void> {
     latest = null;
     held = null;
 
-    post({ type: "init", seed: SEED, mastery: currentMastery, locale });
+    post(initMessage());
   }
 
   function inLocaleToggle(x: number, y: number): boolean {
@@ -412,7 +472,7 @@ async function main(): Promise<void> {
     }
   });
 
-  post({ type: "init", seed: SEED, mastery: currentMastery, locale });
+  post(initMessage());
 
   const CARD_INSET = 24;
 
@@ -446,6 +506,8 @@ async function main(): Promise<void> {
             changed = restScreen.refresh(snapshot.heal);
           } else if (snapshot.mode === "loot") {
             changed = lootScreen.refresh(snapshot.offers);
+          } else if (snapshot.mode === "choose_class") {
+            changed = classScreen.refresh(snapshot.run.classes ?? FRESH_CLASS_RECORD);
           } else if (snapshot.mode === "run_won" || snapshot.mode === "run_lost") {
             changed = runOverScreen.refresh(snapshot.mode, snapshot.run);
           }

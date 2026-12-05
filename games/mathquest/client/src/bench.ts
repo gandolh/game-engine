@@ -98,6 +98,9 @@ export function solveProblem(problem: ProblemView): AnswerResponse | null {
 export function mateBenchMove(snapshot: GameSnapshot | null): WorkerInbound | null {
   if (snapshot === null) return null;
   switch (snapshot.mode) {
+    case "choose_class":
+      // The bench boots without a class record, so it plays the fixed ladder and never lands here.
+      return { type: "choose-class", cls: 4 };
     case "map": {
       const id = snapshot.run.reachableIds[0];
       return id === undefined ? { type: "new-run" } : { type: "choose-node", id };

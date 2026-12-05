@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { correctResponseFor, wrongResponse } from "../balance/simulated-player";
 import { createRng } from "@engine/core";
 import { createCombat, type Combat, type CombatOpts } from "./combat";
-import { ATTACK_DAMAGE, WARRIOR_MAX_HP } from "./constants";
+import { ATTACK_DAMAGE, GUARD_BLOCK, HEAVY_EXTRA, SHIELD_BLOCK, WARRIOR_MAX_HP } from "./constants";
 import { ENEMY_ARCHETYPES } from "../run/enemies";
 import type { CombatSnapshot, Grade, MathTopic, ProblemView } from "./types";
 import type { TopicMastery } from "../run/mastery";
@@ -52,8 +52,13 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     expect(snap.warrior).toEqual({ hp: WARRIOR_MAX_HP, maxHp: WARRIOR_MAX_HP, block: 0 });
     expect(snap.enemy.hp).toBe(ENEMY_ARCHETYPES.combat.maxHp);
     expect(snap.enemy.name).toBe(ENEMY_ARCHETYPES.combat.name);
-    expect(snap.enemy.intent).toBeGreaterThanOrEqual(5);
-    expect(snap.enemy.intent).toBeLessThanOrEqual(8);
+    expect(["strike", "heavy"]).toContain(snap.enemy.intentKind);
+    const { intentBase, intentRoll } = ENEMY_ARCHETYPES.combat;
+    const extra = snap.enemy.intentKind === "heavy" ? HEAVY_EXTRA : 0;
+    const [lo, hi] = [intentBase + extra, intentBase + intentRoll - 1 + extra];
+    expect(snap.enemy.intent).toBeGreaterThanOrEqual(lo);
+    expect(snap.enemy.intent).toBeLessThanOrEqual(hi);
+    expect(snap.enemy.block).toBe(0);
     expect(snap.problem).toBeNull();
     expect(snap.teach).toBeNull();
     expect(snap.turn).toBe(1);
@@ -72,8 +77,13 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     const snap = combat.snapshot();
     expect(snap.enemy.hp).toBe(ENEMY_ARCHETYPES.elite.maxHp);
     expect(snap.enemy.name).toBe("Balaur");
-    expect(snap.enemy.intent).toBeGreaterThanOrEqual(ENEMY_ARCHETYPES.elite.intentBase);
-    expect(snap.enemy.intent).toBeLessThan(ENEMY_ARCHETYPES.elite.intentBase + ENEMY_ARCHETYPES.elite.intentRoll);
+    const { intentBase, intentRoll } = ENEMY_ARCHETYPES.elite;
+    if (snap.enemy.intentKind === "guard") expect(snap.enemy.intent).toBe(GUARD_BLOCK);
+    else {
+      const extra = snap.enemy.intentKind === "heavy" ? HEAVY_EXTRA : 0;
+      expect(snap.enemy.intent).toBeGreaterThanOrEqual(intentBase + extra);
+      expect(snap.enemy.intent).toBeLessThan(intentBase + intentRoll + extra);
+    }
   });
 
   it("chooseAction moves to await_answer and exposes a well-formed ProblemView for grade 1's topics", () => {
@@ -240,7 +250,7 @@ describe("createCombat — combat loop (M3: extracted factory, M1/M2 behavior pr
     const snap = combat.snapshot();
     expect(snap.phase).toBe("won");
     expect(snap.enemy.hp).toBe(0);
-    expect(snap.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE });
+    expect(snap.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE, blocked: 0 });
     expect(combat.result()).toMatchObject({ outcome: "won", warriorHp: snap.warrior.hp, xpEarned: 3 });
     expect(snap.warrior.hp).toBeLessThan(WARRIOR_MAX_HP);
     expect(snap.warrior.hp).toBeGreaterThan(0);
@@ -493,7 +503,7 @@ describe("createCombat — M4b useLifeline('skip')", () => {
     expect(skipped.useLifeline("skip")).toBe(true);
     const snap = skipped.snapshot();
     expect(snap.enemy.hp).toBe(ENEMY_ARCHETYPES.combat.maxHp - ATTACK_DAMAGE);
-    expect(snap.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE });
+    expect(snap.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE, blocked: 0 });
     expect(snap.problem).toBeNull();
   });
 
@@ -750,5 +760,119 @@ describe("createCombat — M4c topicOutcomes (CombatResult)", () => {
     const outcomes = combat.result()!.topicOutcomes;
     const totalAttempts = Object.values(outcomes).reduce((s, t) => s + t.attempts, 0);
     expect(totalAttempts).toBe(submitCount);
+  });
+});
+
+describe("creatures telegraph three kinds of move (brief 43)", () => {
+  const withCycle = (intentCycle: readonly ("strike" | "heavy" | "guard")[], maxHp = 99) => ({
+    ...ENEMY_ARCHETYPES.combat,
+    maxHp,
+    intentCycle,
+  });
+
+  // A fight's cycle starts at a drawn position: Scut (which stops a whole strike) through to the wanted move.
+  const stepTo = (combat: Combat, kind: "strike" | "heavy" | "guard"): void => {
+    for (let i = 0; i < 4 && combat.snapshot().enemy.intentKind !== kind; i++) actCorrectly(combat, "shield");
+    expect(combat.snapshot().enemy.intentKind).toBe(kind);
+  };
+
+  it("a strike rolls base + [0, roll), a heavy adds HEAVY_EXTRA, a guard telegraphs GUARD_BLOCK", () => {
+    const { intentBase, intentRoll } = ENEMY_ARCHETYPES.combat;
+    for (let seed = 1; seed <= 40; seed++) {
+      const strike = makeCombat(seed, { enemy: withCycle(["strike"]) }).snapshot().enemy;
+      expect(strike.intentKind).toBe("strike");
+      expect(strike.intent).toBeGreaterThanOrEqual(intentBase);
+      expect(strike.intent).toBeLessThan(intentBase + intentRoll);
+      const heavy = makeCombat(seed, { enemy: withCycle(["heavy"]) }).snapshot().enemy;
+      expect(heavy.intentKind).toBe("heavy");
+      expect(heavy.intent).toBeGreaterThanOrEqual(intentBase + HEAVY_EXTRA);
+      expect(heavy.intent).toBeLessThan(intentBase + intentRoll + HEAVY_EXTRA);
+      const guard = makeCombat(seed, { enemy: withCycle(["guard"]) }).snapshot().enemy;
+      expect(guard).toMatchObject({ intentKind: "guard", intent: GUARD_BLOCK });
+    }
+  });
+
+  it("steps through the archetype's cycle in order from a start drawn per fight", () => {
+    const cycle = ENEMY_ARCHETYPES.boss.intentCycle;
+    const starts = new Set<number>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const combat = makeCombat(seed, {
+        enemy: { ...ENEMY_ARCHETYPES.boss, maxHp: 999 },
+        warriorHp: 999,
+        warriorMaxHp: 999,
+      });
+      const seen: string[] = [];
+      for (let t = 0; t < 6; t++) {
+        seen.push(combat.snapshot().enemy.intentKind);
+        actCorrectly(combat, "shield");
+      }
+      const start = cycle.findIndex((_, i) => seen.every((k, t) => k === cycle[(i + t) % cycle.length]));
+      expect(start).toBeGreaterThanOrEqual(0);
+      starts.add(start);
+    }
+    expect(starts.size).toBeGreaterThan(1);
+  });
+
+  it("a guard raises the creature's block, an Atacă goes through it first, and the rest ends on the creature's next turn", () => {
+    const combat = makeCombat(3, { enemy: withCycle(["guard", "strike"]) });
+    stepTo(combat, "guard");
+    actCorrectly(combat, "heal");
+    let snap = combat.snapshot();
+    expect(snap.lastEnemy).toEqual({ kind: "enemy_guard", block: GUARD_BLOCK });
+    expect(snap.enemy.block).toBe(GUARD_BLOCK);
+    expect(snap.enemy.intentKind).toBe("strike");
+
+    const hpBefore = snap.enemy.hp;
+    actCorrectly(combat, "attack");
+    snap = combat.snapshot();
+    const blocked = Math.min(GUARD_BLOCK, ATTACK_DAMAGE);
+    expect(snap.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE - blocked, blocked });
+    expect(snap.enemy.hp).toBe(hpBefore - (ATTACK_DAMAGE - blocked));
+    // The strike turn ran: the creature's block ended when its turn started, then the cycle came back to guard.
+    expect(snap.lastEnemy.kind).toBe("enemy_hit");
+    expect(snap.enemy.block).toBe(0);
+    expect(snap.enemy.intentKind).toBe("guard");
+  });
+
+  it("leftover block ends on the creature's turn even when the child didn't attack into it", () => {
+    const combat = makeCombat(4, { enemy: withCycle(["guard", "strike", "strike"]) });
+    stepTo(combat, "guard");
+    actCorrectly(combat, "heal");
+    expect(combat.snapshot().enemy.block).toBe(GUARD_BLOCK);
+    actCorrectly(combat, "shield");
+    expect(combat.snapshot().enemy.block).toBe(0);
+  });
+
+  it("Scut takes SHIELD_BLOCK off a heavy hit and the rest lands", () => {
+    const combat = makeCombat(5, { enemy: withCycle(["heavy"]) });
+    const heavy = combat.snapshot().enemy.intent;
+    actCorrectly(combat, "shield");
+    const snap = combat.snapshot();
+    expect(snap.lastEnemy).toEqual({ kind: "enemy_hit", amount: heavy - SHIELD_BLOCK, blocked: SHIELD_BLOCK });
+    expect(snap.warrior.hp).toBe(WARRIOR_MAX_HP - (heavy - SHIELD_BLOCK));
+    expect(snap.warrior.block).toBe(0);
+  });
+
+  it("a guard turn deals no damage, and the child's unused Scut ends with it", () => {
+    const combat = makeCombat(6, { enemy: withCycle(["guard", "strike"]) });
+    stepTo(combat, "guard");
+    actCorrectly(combat, "shield");
+    const snap = combat.snapshot();
+    expect(snap.warrior.hp).toBe(WARRIOR_MAX_HP);
+    expect(snap.warrior.block).toBe(0);
+  });
+
+  it("every archetype's cycle is the one the brief set", () => {
+    expect(ENEMY_ARCHETYPES.combat.intentCycle).toEqual(["strike", "strike", "heavy"]);
+    expect(ENEMY_ARCHETYPES.elite.intentCycle).toEqual(["strike", "guard", "heavy"]);
+    expect(ENEMY_ARCHETYPES.boss.intentCycle).toEqual(["strike", "heavy", "guard", "strike"]);
+  });
+
+  it("the numbers the balance run settled: strikes from 3, a heavy hit 6 more, a guard of 6", () => {
+    // Owner's call 2026-12-05: the brief's heavy +5 on a strike from 5 cut a careful class IV child's
+    // win rate from 67.0% to 7.5%; strikes from 3 with heavy +6 keep it at 63.0% (mathquest-balance.md).
+    for (const kind of ["combat", "elite", "boss"] as const) expect(ENEMY_ARCHETYPES[kind].intentBase).toBe(3);
+    expect(HEAVY_EXTRA).toBe(6);
+    expect(GUARD_BLOCK).toBe(6);
   });
 });

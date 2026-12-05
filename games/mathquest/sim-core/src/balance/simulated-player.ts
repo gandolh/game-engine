@@ -1,6 +1,8 @@
 import { createRng, type Rng } from "@engine/core";
+import { FRESH_CLASS_RECORD } from "../run/classes";
 import { bootstrapMathquestSim, type BootedMathquestSim } from "../sim-bootstrap";
-import type { AnswerResponse, CombatAction, Grade, ProblemView } from "../combat/types";
+import { HEAL_AMOUNT } from "../combat/constants";
+import type { AnswerResponse, CombatAction, Grade, IntentKind, ProblemView } from "../combat/types";
 
 export type Profile = Readonly<Record<Grade, number>>;
 
@@ -15,6 +17,9 @@ export function flatProfile(accuracy: number): Profile {
 export interface PolicyView {
   readonly hp: number;
   readonly maxHp: number;
+  /** What the creature telegraphed for its next turn, and its amount. */
+  readonly intentKind: IntentKind;
+  readonly intent: number;
 }
 
 export type Policy = (view: PolicyView) => CombatAction;
@@ -22,6 +27,18 @@ export type Policy = (view: PolicyView) => CombatAction;
 export const alwaysAttack: Policy = () => "attack";
 
 export const careful: Policy = ({ hp, maxHp }) => (hp < maxHp * 0.4 ? "heal" : "attack");
+
+/** Reads the telegraph: Scut against a heavy hit; against a guard, Vindecă if a full heal fits, else Atacă. */
+export const intentAware: Policy = (view) => {
+  switch (view.intentKind) {
+    case "heavy":
+      return "shield";
+    case "guard":
+      return view.hp <= view.maxHp - HEAL_AMOUNT ? "heal" : "attack";
+    case "strike":
+      return careful(view);
+  }
+};
 
 function numbersIn(text: string): number[] {
   return (text.match(/-?\d+/g) ?? []).map(Number);
@@ -51,13 +68,20 @@ export interface RunOutcome {
 const BOSS_ROW = 6;
 const MAX_STEPS = 20_000;
 
-export function playRun(seed: number, profile: Profile, policy: Policy): RunOutcome {
-  const sim: BootedMathquestSim = bootstrapMathquestSim({ seed });
+/** One seeded run. With `topClass`, the run starts on the class pick and picks it; without, the fixed ladder. */
+export function playRun(seed: number, profile: Profile, policy: Policy, topClass?: Grade): RunOutcome {
+  const sim: BootedMathquestSim =
+    topClass === undefined
+      ? bootstrapMathquestSim({ seed })
+      : bootstrapMathquestSim({ seed, classes: FRESH_CLASS_RECORD });
   const player: Rng = createRng(seed).fork("player");
   let row = 0;
   for (let step = 0; step < MAX_STEPS; step++) {
     const snap = sim.getSnapshot();
     switch (snap.mode) {
+      case "choose_class":
+        sim.chooseClass(topClass ?? 4);
+        break;
       case "map": {
         const nodes = snap.run.map.nodes;
         const reachable = [...snap.run.reachableIds].sort((a, b) => a - b);
@@ -71,8 +95,15 @@ export function playRun(seed: number, profile: Profile, policy: Policy): RunOutc
       }
       case "combat": {
         const c = snap.combat;
-        if (c.phase === "await_action") sim.chooseAction(policy({ hp: c.warrior.hp, maxHp: c.warrior.maxHp }));
-        else if (c.phase === "teach") sim.acknowledgeTeach();
+        if (c.phase === "await_action") {
+          const view = {
+            hp: c.warrior.hp,
+            maxHp: c.warrior.maxHp,
+            intentKind: c.enemy.intentKind,
+            intent: c.enemy.intent,
+          };
+          sim.chooseAction(policy(view));
+        } else if (c.phase === "teach") sim.acknowledgeTeach();
         else if (c.phase === "await_answer" && c.problem !== null) {
           const correct = correctResponseFor(c.problem);
           sim.submitAnswer(player.nextFloat() < profile[c.problem.grade] ? correct : wrongResponse(correct));
@@ -104,11 +135,11 @@ export interface BatchSummary {
   readonly endRows: readonly number[];
 }
 
-export function playBatch(seeds: number, profile: Profile, policy: Policy): BatchSummary {
+export function playBatch(seeds: number, profile: Profile, policy: Policy, topClass?: Grade): BatchSummary {
   const endRows = new Array<number>(BOSS_ROW + 1).fill(0);
   let wins = 0;
   for (let seed = 1; seed <= seeds; seed++) {
-    const outcome = playRun(seed, profile, policy);
+    const outcome = playRun(seed, profile, policy, topClass);
     if (outcome.won) wins += 1;
     endRows[outcome.endRow] = (endRows[outcome.endRow] ?? 0) + 1;
   }

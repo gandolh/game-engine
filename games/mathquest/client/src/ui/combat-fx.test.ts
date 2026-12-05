@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ATTACK_DAMAGE,
+  GUARD_BLOCK,
+  SHIELD_BLOCK,
   bootstrapMathquestSim,
   type AnswerResponse,
   type BootedMathquestSim,
@@ -75,7 +77,7 @@ function takeHitsUntilNextOneKills(r: Recorder): void {
   let guard = 0;
   while (guard++ < 50) {
     const c = r.combat();
-    if (c.warrior.hp <= c.enemy.intent) return;
+    if (c.enemy.intentKind !== "guard" && c.warrior.hp <= c.enemy.intent) return;
     choose(r);
     r.step((sim) => sim.submitAnswer(wrongAnswer(r.combat())));
     r.step((sim) => sim.acknowledgeTeach());
@@ -93,7 +95,7 @@ describe("detectFxEvents", () => {
     expect(c.lastEnemy.kind).toBe("enemy_hit");
     if (c.lastEnemy.kind !== "enemy_hit") return;
     expect(events).toEqual([
-      { kind: "landed", action: "attack", amount: ATTACK_DAMAGE },
+      { kind: "landed", action: "attack", amount: ATTACK_DAMAGE, blocked: 0 },
       { kind: "enemy_hit", amount: c.lastEnemy.amount, blocked: c.lastEnemy.blocked },
     ]);
   });
@@ -120,7 +122,7 @@ describe("detectFxEvents", () => {
       events = r.step((sim) => sim.submitAnswer(rightAnswer(r.combat())));
     }
     expect(["level_up", "loot"]).toContain(r.last().mode);
-    expect(events).toEqual([{ kind: "landed", action: "attack", amount: ATTACK_DAMAGE }]);
+    expect(events).toEqual([{ kind: "landed", action: "attack", amount: ATTACK_DAMAGE, blocked: 0 }]);
   });
 
   it("the hero's death after a correct answer plays the landed action, then the fatal hit", () => {
@@ -134,7 +136,7 @@ describe("detectFxEvents", () => {
     const hit = after.run.lastFight?.lastEnemy;
     if (hit?.kind !== "enemy_hit") throw new Error("no fatal hit on lastFight");
     expect(events).toEqual([
-      { kind: "landed", action: "attack", amount: ATTACK_DAMAGE },
+      { kind: "landed", action: "attack", amount: ATTACK_DAMAGE, blocked: 0 },
       { kind: "enemy_hit", amount: hit.amount, blocked: hit.blocked },
     ]);
   });
@@ -161,10 +163,35 @@ describe("detectFxEvents", () => {
     const c = r.combat();
     if (c.lastEnemy.kind !== "enemy_hit") throw new Error("no enemy hit after the skip");
     expect(events).toEqual([
-      { kind: "landed", action: "shield", amount: c.lastPlayer.kind === "landed" ? c.lastPlayer.amount : -1 },
+      {
+        kind: "landed",
+        action: "shield",
+        amount: c.lastPlayer.kind === "landed" ? c.lastPlayer.amount : -1,
+        blocked: 0,
+      },
       { kind: "enemy_hit", amount: c.lastEnemy.amount, blocked: c.lastEnemy.blocked },
     ]);
     expect(c.lastEnemy.blocked).toBeGreaterThan(0);
+  });
+
+  it("a creature that guards plays its guard, not a hit (brief 43)", () => {
+    const r = recorder();
+    enterFight(r);
+    const prev = r.last();
+    if (prev.mode !== "combat") throw new Error("not in combat");
+    const next: GameSnapshot = {
+      ...prev,
+      combat: {
+        ...prev.combat,
+        turn: prev.combat.turn + 1,
+        lastPlayer: { kind: "landed", action: "shield", amount: SHIELD_BLOCK, blocked: 0 },
+        lastEnemy: { kind: "enemy_guard", block: GUARD_BLOCK },
+      },
+    };
+    expect(detectFxEvents(prev, next)).toEqual([
+      { kind: "landed", action: "shield", amount: SHIELD_BLOCK, blocked: 0 },
+      { kind: "enemy_guard", block: GUARD_BLOCK },
+    ]);
   });
 
   it("fires nothing when nothing changed: the same snapshot twice, an action chosen, a hint, no previous snapshot", () => {
@@ -178,7 +205,7 @@ describe("detectFxEvents", () => {
 });
 
 const T0 = 1000;
-const ATTACK_8: FxEvent = { kind: "landed", action: "attack", amount: 8 };
+const ATTACK_8: FxEvent = { kind: "landed", action: "attack", amount: 8, blocked: 0 };
 
 function at(events: readonly FxEvent[], ms: number, reducedMotion = false): FxFrame {
   return sampleFx(planFx(events, T0), T0 + ms, reducedMotion);
@@ -191,7 +218,7 @@ describe("the effects timeline", () => {
     expect(at([ATTACK_8], 80).hero.dx).toBeCloseTo(10);
     expect(at([ATTACK_8], 160).hero.dx).toBeCloseTo(5);
     expect(at([ATTACK_8], 240).hero.dx).toBe(0);
-    expect(at([{ kind: "landed", action: "heal", amount: 8 }], 40).hero.dx).toBe(0);
+    expect(at([{ kind: "landed", action: "heal", amount: 8, blocked: 0 }], 40).hero.dx).toBe(0);
   });
 
   it("the struck creature steps 6 px back at contact, holds 90 ms tinted salmon, then eases back over 150 ms", () => {
@@ -242,17 +269,17 @@ describe("the effects timeline", () => {
     expect(enemyNumber(80 + 550)?.alpha).toBeCloseTo(0.5);
     expect(enemyNumber(80 + 700)).toBeUndefined();
 
-    expect(at([{ kind: "landed", action: "heal", amount: 6 }], 0).numbers).toEqual([
+    expect(at([{ kind: "landed", action: "heal", amount: 6, blocked: 0 }], 0).numbers).toEqual([
       { target: "hero", text: "+6", color: MATE_PAL.green, rise: 0, alpha: 1, row: 0 },
     ]);
-    expect(at([{ kind: "landed", action: "shield", amount: 8 }], 0).numbers).toEqual([
+    expect(at([{ kind: "landed", action: "shield", amount: 8, blocked: 0 }], 0).numbers).toEqual([
       { target: "hero", text: "◆ 8", color: MATE_PAL.skyBlue, rise: 0, alpha: 1, row: 0 },
     ]);
   });
 
   it("a blocked hit shows the damage in red and the Scut's part in sky blue on one line, under the older line", () => {
     const events: FxEvent[] = [
-      { kind: "landed", action: "shield", amount: 8 },
+      { kind: "landed", action: "shield", amount: 8, blocked: 0 },
       { kind: "enemy_hit", amount: 2, blocked: 6 },
     ];
     expect(at(events, ENEMY_EVENT_AT_MS).numbers.map((n) => [n.text, n.color, n.row])).toEqual([
@@ -265,8 +292,31 @@ describe("the effects timeline", () => {
     expect(blockedAll.numbers.map((n) => n.text)).toEqual(["◆ 7"]);
   });
 
+  it("a creature's guard shows its block over the creature in sky blue, with no recoil or shake", () => {
+    const guard = planFx([{ kind: "enemy_guard", block: 6 }], T0);
+    expect(guard.strikes).toEqual([]);
+    expect(guard.lunges).toEqual([]);
+    const frame = at([{ kind: "enemy_guard", block: 6 }], ENEMY_EVENT_AT_MS);
+    expect(frame.numbers).toEqual([
+      { target: "enemy", text: "◆ 6", color: MATE_PAL.skyBlue, rise: 0, alpha: 1, row: 0 },
+    ]);
+    expect(frame.enemy).toEqual({ dx: 0, tint: undefined });
+    expect([frame.shakeX, frame.shakeY]).toEqual([0, 0]);
+  });
+
+  it("an Atacă into a guard shows what got through in yellow and what the guard took in sky blue", () => {
+    const frame = at([{ kind: "landed", action: "attack", amount: 2, blocked: 6 }], 80);
+    expect(frame.numbers.map((n) => [n.target, n.text, n.color])).toEqual([
+      ["enemy", "-2", MATE_PAL.yellow],
+      ["enemy", "◆ 6", MATE_PAL.skyBlue],
+    ]);
+    const allBlocked = at([{ kind: "landed", action: "attack", amount: 0, blocked: 6 }], 80);
+    expect(allBlocked.enemy).toEqual({ dx: 0, tint: undefined });
+    expect(allBlocked.numbers.map((n) => n.text)).toEqual(["◆ 6"]);
+  });
+
   it("a zero amount shows no number, and a fizzle plays nothing", () => {
-    expect(at([{ kind: "landed", action: "heal", amount: 0 }], 10).numbers).toEqual([]);
+    expect(at([{ kind: "landed", action: "heal", amount: 0, blocked: 0 }], 10).numbers).toEqual([]);
     const fizzle = planFx([{ kind: "fizzle" }], T0);
     expect(fizzle).toEqual({ lunges: [], strikes: [], popups: [] });
     expect(sampleFx(fizzle, T0 + 100, false)).toEqual({
@@ -279,7 +329,7 @@ describe("the effects timeline", () => {
   });
 
   it("under reduced motion: no lunge, recoil or shake; the tint hold stays and numbers fade in place", () => {
-    const big: FxEvent = { kind: "landed", action: "attack", amount: 12 };
+    const big: FxEvent = { kind: "landed", action: "attack", amount: 12, blocked: 0 };
     const contact = at([big], 85, true);
     expect(contact.hero.dx).toBe(0);
     expect(contact.enemy).toEqual({ dx: 0, tint: MATE_PAL.salmon });
@@ -306,7 +356,7 @@ describe("finalCombatView: the held scene after a fight's last answer", () => {
     expect(view.enemy.hp).toBe(0);
     expect(view.warrior.hp).toBe(next.run.warriorHp);
     expect(view.turn).toBe(last.turn + 1);
-    expect(view.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE });
+    expect(view.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE, blocked: 0 });
     expect(view.lastEnemy).toEqual({ kind: "none" });
     expect(view.phase).toBe(last.phase);
     expect(view.problem).toBe(last.problem);

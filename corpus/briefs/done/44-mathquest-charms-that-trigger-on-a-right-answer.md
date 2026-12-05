@@ -99,3 +99,31 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): borrow some of Dead Cells' or Slay the Spire's designs after a short research. The five
   charms, their names and numbers, where they drop and the balance bar are the controller's calls.
+
+## Outcome
+
+Built 2026-12-05, as written. `games/mathquest/sim-core/src/run/charms.ts` holds the five charm items (`bonus: {}`,
+`charm` set), their numbers and the run's `CharmState` (the count toward Ban de argint's double and the armed Apă
+vie). `createCombat` takes the owned charms and the state in and hands the state back on `CombatResult`; the run
+keeps it between fights and `newRun` clears it. A right answer adds every `+4` to the action's amount with stat
+bonuses, then doubles; Fir de busuioc and Fir roșu heal after the action, capped at max PS; a miss arms Apă vie; a
+lifeline skip fires and counts nothing. `rollLoot` takes the owned charms and places one unowned charm, drawn with
+its place from `rng.fork("charm")`, always after an elite and with chance 0.2 after a common fight. The snapshot
+gains `fourthDoubleCount`; the combat screen shows `Ban de argint n/4` in cyan under the hero's block, and the loot
+card shows a charm's rule in cyan on the bonus line. Both screens fit `MIN_VIEWPORT` in both languages.
+
+Balance: with `careful`, classIIChild 0.0% to 0.0% and classIVChild 63.0% to 61.5%, inside the bar; the common-loot
+chance stays 0.2. Both tables and how rarely the simulated player takes a charm are on
+[mathquest-balance.md](../../wiki/mathquest-balance.md).
+
+Small calls: `CHARM_CHANCE` for the boss tier is 0 (a boss win ends the run with no loot, and the loot tests use that
+tier as a stand-in for the better pool). The charm's place among the three offers is drawn, so the simulated player,
+which takes the first offer, measures charms as they fall.
+
+- **Commits:** f8b3661 (the code), and this close.
+- **Checks run:** `npm run check` (exit 0), `bash corpus/lint.sh`, the MateQuest sim-core and client suites, `npm run
+  balance -w @mathquest/sim-core` at f8b3661 (brief 43's after-table, at 7f18571, is the before).
+- **Checks skipped:** `npm run gates` (build, the startup smokes and pack-smoke): MateQuest has no startup smoke, and
+  the engine is unchanged.
+- **Owner steps:** from the vps-deploy checkout, `node cli.ts mathquest deploy`, then play until a charm is offered,
+  take it, and see it fire.

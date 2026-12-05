@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createRng } from "@engine/core";
 import { foldItemBonus, rollLoot, toItemView, type Item, type LootTier } from "./loot";
+import { CHARM_CHANCE, CHARM_ITEMS, type CharmId } from "./charms";
 import { ZERO_STATS } from "./progression";
 
 const TIERS: readonly LootTier[] = ["combat", "elite", "boss"];
@@ -34,12 +35,12 @@ describe("rollLoot", () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
-  it("every offered item carries a non-empty bonus OR a lifeline grant (M4b: pure-lifeline items have bonus:{})", () => {
+  it("every offered item carries a non-empty bonus, a lifeline grant or a charm (pure-lifeline and charm items have bonus:{})", () => {
     for (const tier of TIERS) {
       const items = rollLoot(createRng(3).fork(`b:${tier}`), tier);
       for (const item of items) {
         const hasBonus = Object.keys(item.bonus).length > 0;
-        expect(hasBonus || item.lifeline !== undefined).toBe(true);
+        expect(hasBonus || item.lifeline !== undefined || item.charm !== undefined).toBe(true);
       }
     }
   });
@@ -184,5 +185,62 @@ describe("rollLoot — M4c extraPool", () => {
     }
     expect(seenIds.has(BLUEPRINT_ITEM.id)).toBe(true);
     expect(seenIds.has(extra2.id)).toBe(true);
+  });
+});
+
+describe("rollLoot: charms (brief 44)", () => {
+  const charmsOf = (items: readonly Item[]): CharmId[] =>
+    items.flatMap((i) => (i.charm !== undefined ? [i.charm] : []));
+
+  it("elite loot always holds exactly one charm the player doesn't own, among three offers", () => {
+    const owned: CharmId[] = ["fourth-double", "comeback"];
+    for (let seed = 1; seed <= 60; seed++) {
+      const items = rollLoot(createRng(seed).fork("elite-charm"), "elite", [], owned);
+      expect(items).toHaveLength(3);
+      const charms = charmsOf(items);
+      expect(charms).toHaveLength(1);
+      expect(owned).not.toContain(charms[0]);
+      expect(charms[0]).toBe(items.find((i) => i.charm !== undefined)?.charm);
+      for (const item of items) if (item.charm !== undefined) expect(item.bonus).toEqual({});
+    }
+  });
+
+  it("an owned charm is never offered again, and no charm is offered once all five are owned", () => {
+    const all = CHARM_ITEMS.flatMap((i) => (i.charm !== undefined ? [i.charm] : []));
+    expect(all).toHaveLength(5);
+    for (let seed = 1; seed <= 40; seed++) {
+      const items = rollLoot(createRng(seed), "elite", [], all);
+      expect(items).toHaveLength(3);
+      expect(charmsOf(items)).toEqual([]);
+    }
+  });
+
+  it("common loot holds a charm about one time in five, and the charm can fall in any of the three places", () => {
+    let withCharm = 0;
+    const places = new Set<number>();
+    for (let seed = 1; seed <= 1000; seed++) {
+      const items = rollLoot(createRng(seed).fork("common-charm"), "combat");
+      expect(charmsOf(items).length).toBeLessThanOrEqual(1);
+      const at = items.findIndex((i) => i.charm !== undefined);
+      if (at >= 0) {
+        withCharm += 1;
+        places.add(at);
+      }
+    }
+    expect(withCharm / 1000).toBeCloseTo(CHARM_CHANCE.combat, 1);
+    expect([...places].sort()).toEqual([0, 1, 2]);
+  });
+
+  it("the same rng and owned charms give the same offers", () => {
+    const a = rollLoot(createRng(9).fork("same"), "elite", [], ["first-strong"]);
+    const b = rollLoot(createRng(9).fork("same"), "elite", [], ["first-strong"]);
+    expect(a).toEqual(b);
+  });
+
+  it("toItemView carries the charm", () => {
+    const coin = CHARM_ITEMS.find((i) => i.charm === "fourth-double");
+    if (coin === undefined) throw new Error("no Ban de argint");
+    expect(toItemView(coin)).toEqual({ id: "ban-de-argint", name: "Ban de argint", bonus: {}, charm: "fourth-double" });
+    expect(toItemView(coin, "en").name).toBe("Silver Coin");
   });
 });

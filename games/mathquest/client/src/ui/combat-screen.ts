@@ -7,9 +7,10 @@ import type {
   GameSnapshot,
   LifelineCharges,
   LifelineKind,
+  IntentKind,
   MathTopic,
 } from "@mathquest/sim-core";
-import { LIFELINE_KINDS } from "@mathquest/sim-core";
+import { FOURTH_DOUBLE_EVERY, LIFELINE_KINDS } from "@mathquest/sim-core";
 import { MATE_PAL } from "../render/mate-palette";
 import type { Strings } from "../strings";
 import {
@@ -39,6 +40,13 @@ const NUMBER_OUTLINE: readonly (readonly [number, number])[] = [
   [0, 2],
   [2, 2],
 ];
+
+/** A strike in gold, a heavy hit in red ("use Scut now"), a guard in the block's sky blue. */
+export const INTENT_COLOR: Record<IntentKind, string> = {
+  strike: MATE_PAL.gold,
+  heavy: MATE_PAL.red,
+  guard: MATE_PAL.skyBlue,
+};
 
 const TOPIC_ACCENT: Record<MathTopic, string> = {
   addition: MATE_PAL.green,
@@ -123,11 +131,13 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
   const enemyTitleLbl = label("", { color: MATE_PAL.steel });
   const enemyHpBar = makeHpBar(MATE_PAL.red);
   const enemyHpLbl = label("", { color: MATE_PAL.cream });
+  const enemyBlockLbl = label("", { color: MATE_PAL.skyBlue });
   const enemyIntentLbl = label("", { color: MATE_PAL.gold });
   const enemyBox = panel({ direction: "column", gap: 4 }, [
     enemyNameLbl,
     enemyTitleLbl,
     box({ direction: "row", gap: 8, align: "center" }, [enemyHpBar.track, enemyHpLbl]),
+    enemyBlockLbl,
     enemyIntentLbl,
   ]);
   const enemyRow = box({ direction: "row", padding: { top: 12, left: 16, right: 16, bottom: 0 } }, [
@@ -139,10 +149,12 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
   const warriorHpBar = makeHpBar(MATE_PAL.green);
   const warriorHpLbl = label("", { color: MATE_PAL.cream });
   const warriorBlockLbl = label("", { color: MATE_PAL.skyBlue });
+  const charmCountLbl = label("", { color: MATE_PAL.cyan });
   const warriorBox = panel({ direction: "column", gap: 4 }, [
     warriorNameLbl,
     box({ direction: "row", gap: 8, align: "center" }, [warriorHpBar.track, warriorHpLbl]),
     warriorBlockLbl,
+    charmCountLbl,
   ]);
   const warriorRow = box({ direction: "row", padding: { top: 0, left: 16, right: 16, bottom: 6 } }, [
     box({ grow: 1 }, []),
@@ -271,14 +283,21 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
     if (setHpBar(enemyHpBar, snapshot.enemy.hp, snapshot.enemy.maxHp)) changed = true;
     enemyHpBar.fillColor = hpColor(snapshot.enemy.hp, snapshot.enemy.maxHp);
     if (setText(enemyHpLbl, `${snapshot.enemy.hp}/${snapshot.enemy.maxHp}`)) changed = true;
-    const intentText = snapshot.phase === "await_action" ? `${strings.enemyIntentPrefix} ${snapshot.enemy.intent}` : "";
+    const alive = snapshot.phase === "await_action" || snapshot.phase === "await_answer" || snapshot.phase === "teach";
+    const intentText = alive ? strings.intentLabel(snapshot.enemy.intentKind, snapshot.enemy.intent) : "";
     if (setText(enemyIntentLbl, intentText)) changed = true;
+    enemyIntentLbl.color = INTENT_COLOR[snapshot.enemy.intentKind];
+    const enemyBlockText = snapshot.enemy.block > 0 ? `${strings.blockPrefix} ${snapshot.enemy.block}` : "";
+    if (setText(enemyBlockLbl, enemyBlockText)) changed = true;
 
     if (setHpBar(warriorHpBar, snapshot.warrior.hp, snapshot.warrior.maxHp)) changed = true;
     warriorHpBar.fillColor = hpColor(snapshot.warrior.hp, snapshot.warrior.maxHp);
     if (setText(warriorHpLbl, `${snapshot.warrior.hp}/${snapshot.warrior.maxHp}`)) changed = true;
-    const blockText = snapshot.warrior.block > 0 ? `${strings.warriorBlockPrefix} ${snapshot.warrior.block}` : "";
+    const blockText = snapshot.warrior.block > 0 ? `${strings.blockPrefix} ${snapshot.warrior.block}` : "";
     if (setText(warriorBlockLbl, blockText)) changed = true;
+    const count = snapshot.fourthDoubleCount;
+    const countText = count !== null ? strings.fourthDoubleCount(count, FOURTH_DOUBLE_EVERY) : "";
+    if (setText(charmCountLbl, countText)) changed = true;
 
     if (setText(turnLbl, strings.turnLabel(snapshot.turn))) changed = true;
     if (setText(playerCueLbl, strings.playerResultCue(snapshot.lastPlayer))) changed = true;

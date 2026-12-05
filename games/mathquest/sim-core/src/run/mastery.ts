@@ -87,11 +87,13 @@ export function blueprintItemsFor(blueprints: readonly string[]): Item[] {
   return items;
 }
 
+/** The blueprint closest to unlocking, among `topics` (every topic by default: a run's class may ask fewer). */
 export function nextBlueprintUnlock(
   store: MasteryStore,
+  topics: readonly MathTopic[] = ALL_TOPICS,
 ): { readonly topic: MathTopic; readonly correctLeft: number } | null {
   let best: { topic: MathTopic; correctLeft: number } | null = null;
-  for (const topic of ALL_TOPICS) {
+  for (const topic of topics) {
     if (store.blueprints.includes(BLUEPRINTS[topic].id)) continue;
     const correctLeft = Math.max(0, MASTERY_TIER_THRESHOLDS[1] - store.topics[topic].correct);
     if (best === null || correctLeft < best.correctLeft) best = { topic, correctLeft };
