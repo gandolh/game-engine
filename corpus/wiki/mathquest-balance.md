@@ -1,5 +1,5 @@
 ---
-summary: MateQuest's balance yardstick: a simulated player (seeded runs, a chance of a right answer per class, a fixed way of choosing) that reports win rate and where runs end, how to run it, brief 42's table, and the after-tables briefs 43-45 add (brief 43's: careful class IV 63.0%, intentAware 74.0%; brief 44's: 61.5% and 75.5%).
+summary: MateQuest's balance yardstick: a simulated player (seeded runs, a chance of a right answer per class, a fixed way of choosing) that reports win rate and where runs end, how to run it, brief 42's table, and the after-tables briefs 43-45 add (brief 43's: careful class IV 63.0%, intentAware 74.0%; brief 44's: 61.5% and 75.5%; brief 45's class rows: classIChild wins 57.0% at class I).
 updated: 2026-12-05
 ---
 
@@ -21,6 +21,7 @@ runs through the sim's public commands and reports how they end. Code:
 - **Fixed**: the first reachable node in id order, except a reachable rest node when PS is below half; the first
   level-up and loot offer (a charm included, when it falls first); no lifelines; the teach card acknowledged at once. At a rest node: heal below 60% of max PS,
   train otherwise.
+- **Class**: a batch runs on the fixed ladder (no class record) or at a picked class (brief 45), one class per batch.
 - **Output** per batch: runs, wins, win rate, and how many runs ended on each map row (row 6 is the boss: a run that
   ends there either won or lost to the boss, so read wins beside it).
 
@@ -104,3 +105,33 @@ it measures: it takes the first offer, and the charm falls in any of the three p
 batch, 139 loot screens held a charm, 51 were taken, and 44 of 200 runs ended holding one. Those runs won 40 of 44
 against 83 of 156 without, but a run that holds a charm survived long enough to be offered one, so that gap says little
 about the charms. The -1.5 points are noise: the charm's own draw (`rng.fork("charm")`) moves every later loot draw.
+
+### Brief 45: the player picks the run's class
+
+Before: brief 44's after-table (commit f8b3661); the ladder rows are unchanged by this brief. After, at commit
+63333ca, 2026-12-05, the class rows (`careful`, the class picked at the start):
+
+| profile | class (careful) | runs | wins | win rate | ended on row 0 / 1 / 2 / 3 / 4 / 5 / 6 |
+| --- | --- | --- | --- | --- | --- |
+| classIChild | I | 200 | 114 | 57.0% | 9 / 45 / 17 / 7 / 4 / 4 / 114 |
+| classIChild | II | 200 | 2 | 1.0% | 9 / 118 / 45 / 19 / 4 / 3 / 2 |
+| classIChild | III | 200 | 0 | 0.0% | 9 / 118 / 45 / 24 / 4 / 0 / 0 |
+| classIChild | IV | 200 | 0 | 0.0% | 9 / 118 / 45 / 24 / 4 / 0 / 0 |
+| classIIChild | I | 200 | 164 | 82.0% | 2 / 20 / 8 / 5 / 0 / 1 / 164 |
+| classIIChild | II | 200 | 125 | 62.5% | 2 / 46 / 12 / 6 / 4 / 3 / 127 |
+| classIIChild | III | 200 | 30 | 15.0% | 2 / 46 / 12 / 61 / 23 / 21 / 35 |
+| classIIChild | IV | 200 | 0 | 0.0% | 2 / 46 / 12 / 61 / 23 / 50 / 6 |
+| classIVChild | I | 200 | 114 | 57.0% | 9 / 45 / 17 / 7 / 4 / 4 / 114 |
+| classIVChild | II | 200 | 121 | 60.5% | 9 / 45 / 12 / 5 / 4 / 2 / 123 |
+| classIVChild | III | 200 | 122 | 61.0% | 9 / 45 / 12 / 5 / 4 / 1 / 124 |
+| classIVChild | IV | 200 | 123 | 61.5% | 9 / 45 / 12 / 5 / 4 / 1 / 124 |
+
+The bar held: classIChild at class I wins 57.0% against 0.0% on the fixed ladder, and classIVChild at class IV is
+the ladder's row exactly (123 wins, the same rows); an always-on test checks that equality over 40 seeds. A child who
+picks their own class wins at a rate close to the one class IV children get at theirs (57.0%, 62.5%, 61.5%).
+
+Two readings. A lower class is not easier for a child whose accuracy is flat: classIVChild wins less at class I
+(57.0%) than at IV (61.5%), because a solve's XP grows with its class (`xpForSolve`), so a class I run levels up
+less. And classIChild and classIVChild at class I give the same row: the simulated player starts each run with no mastery,
+so elites (one class up) stay locked, a class I run asks only class I, and both profiles answer that at 0.9 with the
+same draws.

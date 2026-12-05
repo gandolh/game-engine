@@ -4623,7 +4623,7 @@ happen silently; and every visit starts on seed 1. Eight patterns judged, each f
 [42](briefs/done/42-mathquest-a-simulated-player-measures-balance.md) a simulated player for balance,
 [43](briefs/done/43-mathquest-enemies-telegraph-three-kinds-of-move.md) three kinds of move,
 [44](briefs/done/44-mathquest-charms-that-trigger-on-a-right-answer.md) charms that fire on solving,
-[45](briefs/todo/45-mathquest-the-player-picks-the-runs-class.md) the run's class picked at the start. Not taken:
+[45](briefs/done/45-mathquest-the-player-picks-the-runs-class.md) the run's class picked at the start. Not taken:
 timed doors, real-time combat, text events, losing what you carry, shops, mutations, biome choice. No code changed.
 
 ## [2026-12-04] brief | MateQuest starts each visit on a new seed (brief 38)
@@ -4672,4 +4672,12 @@ every creature's strike base dropped from 5 to 3. After: careful 63.0%, the new 
 last the run and fire on solving: Ban de argint doubles every 4th right answer, Mărțișor and Apă vie add 4, Fir de
 busuioc and Fir roșu heal. Elite loot always offers one the player doesn't own, common loot one time in five. With
 `careful`, classIVChild went 63.0% to 61.5% ([mathquest-balance.md](wiki/mathquest-balance.md)), inside the bar.
+
+## [2026-12-05] brief | MateQuest: the player picks the run's class (brief 45)
+
+[Brief](briefs/done/45-mathquest-the-player-picks-the-runs-class.md). A class card before each run picks the run's
+top class (I to IV, all open, a `★` per class won, stored under `mathquest.classes.v1`); the map's rows are capped at
+it and the boss sits at it. Class IV is the old ladder draw for draw, and the sim without a record (the bench) is
+unchanged. classIChild at class I now wins 57.0% ([mathquest-balance.md](wiki/mathquest-balance.md)). The overview's
+Audience and Map rows say what the game does.
 

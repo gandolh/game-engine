@@ -34,13 +34,13 @@ math carries genuine, low-anxiety tension.
 
 | Axis | Decision |
 |---|---|
-| **Audience** | Romanian school, **grades I–IV as built** (the I–VIII ladder below is the curriculum's, not the game's — see the scope decision); difficulty = grade, **chosen by the player** via easy/hard map branches (incentive to climb, not forced) |
+| **Audience** | Romanian school, **grades I–IV as built** (the I–VIII ladder below is the curriculum's, not the game's — see the scope decision); difficulty = grade, **chosen by the player**: a class card before each run picks the run's top class (I–IV, all open, a `★` on each class won; brief 45), and easy/hard map branches below it (incentive to climb, not forced) |
 | **Language** | **Bilingual RO / EN** toggle from day one, centralized i18n |
 | **Core loop** | Pokémon-style action menu (Attack / Heal / Shield) + Slay-the-Spire turn stakes; **solve math to land the chosen action**; creatures telegraph a strike (`†`), a heavy hit (`★`, 6 more) or a guard (`◆`, 6 block an Atacă goes through first) in a learnable cycle per kind, shown in every phase (brief 43); HP bar; wrong = fizzle |
 | **Party** | You = **Warrior** (the **only solver in v1**) + auto-battling **Archer** & **Mage** companions; gear matters for all three |
 | **Answer input** | **Mixed by question type** — typed keypad for computation, multiple-choice for concept/geometry/word problems; lifelines adapt per type |
 | **Wrong answer** | Fizzle (+ possible retaliation) → **teach card with a worked step** → the problem (or a twin) **re-queues later** in the run (light spaced repetition) |
-| **Map** | Branching node path (Mewgenics / Slay-the-Spire) with **easy/hard bifurcations** — hard branch = tougher math, better loot |
+| **Map** | Branching node path (Mewgenics / Slay-the-Spire) with **easy/hard bifurcations** — hard branch = tougher math, better loot. Rows climb I, II, II, III, III, IV, capped at the class the player picked; an elite is one class above its row; the boss is at the picked class |
 | **Progression (two layers)** | **In-run:** correct solves → XP → level up → pick an upgrade (resets per run). A rest node offers a choice: heal up to 20 PS, or train for one upgrade pick. **Persistent:** per-topic **mastery meter** (honest learning signal) that survives death, gates hard branches, unlocks new problem types + gear blueprints |
 | **Loot** | Equipment = combat bonuses **+ math lifelines** (hint, 50-50 on MC, show-a-step, skip, +time) — the *Who-Wants-to-Be-a-Millionaire* items; plus five **charms** that last the run and fire on solving (a double every 4th right answer, +4 on a fight's first right answer or the one after a miss, a heal on each right answer or landed Scut). Elite loot always offers one (brief 44) |
 | **Failure** | **Soft roguelike** — party wipe → back home; lose in-run gear/levels/gold, **keep mastery + blueprints**; retry freely (no permadeath dread for strugglers) |
@@ -78,7 +78,7 @@ claim is narrowed to match the code rather than the code stretched to match the 
 | **I** | addition, subtraction, comparison | multiplication excluded — the *programa* introduces it in clasa a II-a, and `generateMultiplication` throws if dispatched here |
 | **II** | addition, subtraction, multiplication, comparison | ranges widen per rung via `ADD_SUB_RANGE[grade]`; multiplication branches on grade internally |
 | **III** | addition, subtraction, multiplication, comparison | |
-| **IV** | addition, subtraction, multiplication, comparison | `BOSS_NODE_GRADE` / `BOSS_GRADE` = 4 — the ladder's top rung |
+| **IV** | addition, subtraction, multiplication, comparison | `BOSS_GRADE` = 4, the ladder's top rung; since brief 45 the boss is at the class the player picks, and IV only when the sim runs without a class record (the bench) |
 
 **Be precise about what "I–IV" covers, because it is not the whole primary band either.** The four
 topics are arithmetic and comparison. **Division, intro fractions, units of measure and intuitive

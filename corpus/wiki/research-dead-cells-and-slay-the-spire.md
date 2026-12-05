@@ -141,7 +141,7 @@ harsher and doesn't fit. Medium. Brief 45, after 42. It changes a locked row.**
 | [42](../briefs/done/42-mathquest-a-simulated-player-measures-balance.md) | 5, simulated players | small | sim-core tests |
 | [43](../briefs/done/43-mathquest-enemies-telegraph-three-kinds-of-move.md) | 6, intents | medium | sim-core, client; built with strikes from 3 and a heavy hit 6 more ([balance](mathquest-balance.md)) |
 | [44](../briefs/done/44-mathquest-charms-that-trigger-on-a-right-answer.md) | 7, charms | medium | sim-core, client; built as written |
-| [45](../briefs/todo/45-mathquest-the-player-picks-the-runs-class.md) | 8, the run's class | medium | sim-core, client, overview |
+| [45](../briefs/done/45-mathquest-the-player-picks-the-runs-class.md) | 8, the run's class | medium | sim-core, client, overview; built as written |
 
 All eight deploy with `node cli.ts mathquest deploy` (the sim runs in the browser's Worker), except 42, which ships
 nothing. Several share `strings.ts`, `combat-screen.ts`, `main.ts` or `sim-bootstrap.ts`; built together, they go in

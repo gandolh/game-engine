@@ -1,6 +1,6 @@
 ---
 summary: The project's vocabulary — one canonical name per concept across the engine and the four games, each listing the synonyms it displaces (tick vs frame, spec vs brief, the two senses of "villager").
-updated: 2026-11-23
+updated: 2026-12-05
 ---
 
 # Glossary
@@ -189,6 +189,21 @@ _Avoid_: question, exercise, puzzle, challenge.
 **Mastery** (MateQuest):
 The persistent per-topic skill record that survives death, as opposed to in-run XP which does not.
 _Avoid_: progress, level, XP.
+
+**Class** (MateQuest):
+A school year of the curriculum, I to IV (`Grade` in code, "grade" in the English UI). The run's class is the top
+class the player picks on the class card before a run; the boss sits at it.
+_Avoid_: level, difficulty, tier, rung.
+
+**Telegraph** (MateQuest):
+The creature's next move (a strike, a heavy hit or a guard) and its amount, shown before the child acts; in code
+`intentKind` and `intent`.
+_Avoid_: intent icon, warning, preview.
+
+**Charm** (MateQuest):
+A loot item that lasts the run and fires on a solving event (a right answer, a fight's first right answer, the right
+answer after a miss) instead of adding a stat.
+_Avoid_: relic, trinket, perk, passive.
 
 ## See also
 
