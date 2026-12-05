@@ -186,7 +186,7 @@ export class ImmigrationSystem implements System {
           pushEvent(
             state,
             this.cozy
-              ? `Day ${state.day}: a villager left to find food (pop ${p.population}) — the larder is bare.`
+              ? `Day ${state.day}: a villager left to find food (pop ${p.population}). The larder is bare.`
               : `Day ${state.day}: a villager starved (pop ${p.population}).`,
           );
         }

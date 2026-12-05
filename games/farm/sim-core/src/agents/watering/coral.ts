@@ -84,5 +84,5 @@ export function deliberateCoralFishing(
     data: { targetTile: { x: reef.dock.x, y: reef.dock.y } },
     priority,
   });
-  recordReason(farmer, `row to coral reef — special fish worth the trip, deadline-free (day ${day})`);
+  recordReason(farmer, `row to coral reef: special fish worth the trip, deadline-free (day ${day})`);
 }

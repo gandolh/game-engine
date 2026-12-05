@@ -102,7 +102,7 @@ describe("placement (unit, no bootstrapSim)", () => {
 
     const r = placeOne(ctx, "house", state.width - 1, state.height - 1);
     expect(r).toBe("bounds");
-    expect(describeReject(state, "house", r)).toContain("off the map");
+    expect(describeReject(state, "house", r)).toContain("Off the map");
   });
 
   it("rejects for cost when chargeBuildCost is on and the player is broke", () => {

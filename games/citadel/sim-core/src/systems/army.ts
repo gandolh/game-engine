@@ -118,7 +118,7 @@ export class ArmySystem implements System {
           defender.gameOver = true;
           pushEvent(
             state,
-            `Day ${state.day + 1}: player ${army.attackerId}'s army SACKED player ${defender.id}'s town hall — ELIMINATED!`,
+            `Day ${state.day + 1}: player ${army.attackerId}'s army sacked player ${defender.id}'s town hall. Eliminated.`,
           );
         } else {
           pushEvent(

@@ -246,21 +246,21 @@ export function describeReject(state: SimState, buildingType: string, reason: Pl
   switch (reason) {
     case "tier": {
       const req = TIER_LOCK[buildingType];
-      return `Day ${state.day}: a ${buildingType} needs ${req ?? "a higher"} tier — unlock it first.`;
+      return `Day ${state.day}: a ${buildingType} needs ${req ?? "a higher"} tier. Unlock it first.`;
     }
     case "territory":
-      return `Day ${state.day}: can't build a ${buildingType} there — outside your territory.`;
+      return `Day ${state.day}: can't build a ${buildingType} there. Outside your territory.`;
     case "occupied":
-      return `Day ${state.day}: can't build a ${buildingType} there — those tiles are taken.`;
+      return `Day ${state.day}: can't build a ${buildingType} there. Those tiles are taken.`;
     case "terrain":
       return `Day ${state.day}: a ${buildingType} can't sit on that ground.`;
     case "bounds":
-      return `Day ${state.day}: can't build a ${buildingType} there — off the map.`;
+      return `Day ${state.day}: can't build a ${buildingType} there. Off the map.`;
     case "cost": {
       const need = Object.entries(buildCost(buildingType))
         .map(([g, q]) => `${q} ${g}`)
         .join(", ");
-      return `Day ${state.day}: can't afford a ${buildingType} — need ${need}.`;
+      return `Day ${state.day}: can't afford a ${buildingType}. Need ${need}.`;
     }
     default:
       return null;
@@ -285,14 +285,14 @@ export function placeDragged(
     const req = TIER_LOCK[buildingType];
     pushEvent(
       state,
-      `Day ${state.day}: ${tierBlocked} ${buildingType}${tierBlocked === 1 ? "" : "s"} need ${req ?? "a higher"} tier — unlock it first.`,
+      `Day ${state.day}: ${tierBlocked} ${buildingType}${tierBlocked === 1 ? "" : "s"} need ${req ?? "a higher"} tier. Unlock it first.`,
     );
   }
   const blocked = (counts.get("occupied") ?? 0) + (counts.get("terrain") ?? 0) + (counts.get("bounds") ?? 0);
   if (blocked > 0 && (placed > 0 || tierBlocked === 0)) {
     pushEvent(
       state,
-      `Day ${state.day}: ${blocked} ${buildingType} tile${blocked === 1 ? "" : "s"} blocked — the run has a gap.`,
+      `Day ${state.day}: ${blocked} ${buildingType} tile${blocked === 1 ? "" : "s"} blocked. The run has a gap.`,
     );
   }
 }

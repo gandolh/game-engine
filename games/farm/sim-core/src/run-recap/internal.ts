@@ -49,7 +49,7 @@ export function farmerArc(
   const farmerRows = history.filter((r) => r.farmerId === farmerId).sort((a, b) => a.day - b.day);
 
   if (farmerRows.length === 0) {
-    return `${name} — no recorded history.`;
+    return `${name}: no recorded history.`;
   }
 
   const totalDays = farmerRows.length;
@@ -71,11 +71,11 @@ export function farmerArc(
   }
 
   if (daysLast >= Math.ceil(totalDays * 0.5) && finalRank === 1) {
-    return `${name} — last for ${daysLast} days, surged to 1st in the final stretch.`;
+    return `${name}: last for ${daysLast} days, surged to 1st in the final stretch.`;
   }
 
   if (daysFirst >= Math.ceil(totalDays * 0.5) && finalRank >= 3) {
-    return `${name} — led for ${daysFirst} days, then collapsed to ${finalRank}${rankSuffix(finalRank)}.`;
+    return `${name}: led for ${daysFirst} days, then collapsed to ${finalRank}${rankSuffix(finalRank)}.`;
   }
 
   const topHalf = Math.ceil(lastPlace / 2);
@@ -85,10 +85,10 @@ export function farmerArc(
   }
   const topHalfFrac = daysInTopHalf / totalDays;
   if (topHalfFrac >= 0.75) {
-    return `${name} — steady all season, rarely left the top ${topHalf}.`;
+    return `${name}: steady all season, rarely left the top ${topHalf}.`;
   }
 
-  return `${name} — finished ${finalRank}${rankSuffix(finalRank)} after a ${describeTrajectory(farmerRows)} run.`;
+  return `${name}: finished ${finalRank}${rankSuffix(finalRank)} after a ${describeTrajectory(farmerRows)} run.`;
 }
 
 export function buildHeadline(events: readonly EventEntry[], winner: RecapStanding | undefined): string {

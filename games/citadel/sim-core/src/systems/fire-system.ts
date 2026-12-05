@@ -330,8 +330,8 @@ export class FireSystem implements System {
     fs.burnTicksLeft = scaleTicks(BURN_TICKS, state.ticksPerDay);
     const msg = this.cozy
       ? cause === "ignition"
-        ? `Day ${state.day}: a ${type} hearth is smouldering — a well nearby would settle it.`
-        : `Day ${state.day}: the smoulder drifted to a ${type} — keep a well close.`
+        ? `Day ${state.day}: a ${type} hearth is smouldering. A well nearby would settle it.`
+        : `Day ${state.day}: the smoulder drifted to a ${type}. Keep a well close.`
       : cause === "ignition"
         ? `Day ${state.day}: a ${type} caught fire!`
         : `Day ${state.day}: fire spread to a ${type}!`;

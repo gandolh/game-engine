@@ -227,12 +227,12 @@ export class EventFeedSystem implements System {
     this.seen.add(key);
     let text: string;
     if (body.winnerId === null || body.winnerName === null) {
-      text = `${body.name} — no contest entries this year`;
+      text = `${body.name}: no contest entries this year`;
     } else {
       const quality = body.winnerQuality ?? "normal";
 
       const qLabel = quality.charAt(0).toUpperCase() + quality.slice(1);
-      text = `${body.name} — ${body.winnerName} wins with a ${qLabel} ${body.contestCrop}`;
+      text = `${body.name}: ${body.winnerName} wins with a ${qLabel} ${body.contestCrop}`;
     }
     out.push({
       tick,
@@ -285,7 +285,7 @@ export class EventFeedSystem implements System {
       tick,
       day,
       key,
-      text: `${body.farmerName} delivered a harbor contract — +${body.reward}g, +${body.reputationReward} rep`,
+      text: `${body.farmerName} delivered a harbor contract: +${body.reward}g, +${body.reputationReward} rep`,
       drama: dramaScore("contract-delivered", { day, maxDays: this.dayClock.maxDays }),
       farmerId: body.farmerId,
     });
@@ -299,7 +299,7 @@ export class EventFeedSystem implements System {
       tick,
       day,
       key,
-      text: `${body.farmerName} missed a harbor contract deadline — -${body.penaltyReputation} rep`,
+      text: `${body.farmerName} missed a harbor contract deadline: -${body.penaltyReputation} rep`,
       drama: dramaScore("contract-missed", { day, maxDays: this.dayClock.maxDays }),
       farmerId: body.farmerId,
     });
@@ -416,7 +416,7 @@ export class EventFeedSystem implements System {
       tick,
       day,
       key,
-      text: `Final stretch — ${leaderName} and ${secondName} separated by ${gapStr}%`,
+      text: `Final stretch: ${leaderName} and ${secondName} separated by ${gapStr}%`,
       drama: dramaScore("race-on", { day, maxDays }),
       farmerId: leadRow.farmerId,
     });

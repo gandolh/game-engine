@@ -174,7 +174,7 @@ export function buildSprites(
       description = `${who} · ${gold}g · ${region}${doing}${cue!.suffix}`;
     } else if (entity.blacksmith) {
       label = "Blacksmith";
-      description = "Forges tool upgrades — bring ore and gold to buy stone/iron tools.";
+      description = "Forges tool upgrades. Bring ore and gold to buy stone/iron tools.";
     } else if (entity.carpenter) {
       label = "Carpenter";
       description = "Builds wood kits and structures from logs.";
@@ -183,7 +183,7 @@ export function buildSprites(
       description = "Buys your crops and sells the daily seed/tool slate.";
     } else if (entity.marketWall) {
       label = "Market";
-      description = "The village market — prices move with supply and demand.";
+      description = "The village market. Prices move with supply and demand.";
     } else if (entity.mill) {
       label = "Miller";
       description = "Grinds wheat into flour for a better sale price.";
@@ -191,14 +191,14 @@ export function buildSprites(
       label = "Well";
       description = "Refill your watering can here without walking home.";
     } else if (entity.auctionPodium) {
-      label = "Auction Podium";
+      label = "Auction podium";
       description = "Where farmers gather to bid on the daily contract.";
     } else if (entity.noticeBoard) {
-      label = "Notice Board";
+      label = "Notice board";
       description = entity.noticeBoard.bountyText ?? "Today's bounty is posted here.";
     } else if (entity.fishingSpot) {
-      label = "Fishing Spot";
-      description = "Cast a fishing rod here (from the tile in front) — 1 AP, lands a minnow, bass, or salmon.";
+      label = "Fishing spot";
+      description = "Cast a fishing rod here (from the tile in front). Costs 1 AP and lands a minnow, bass, or salmon.";
     } else if (entity.fountain) {
       label = "Fountain";
       description = "Refill your watering can at your farm's fountain.";
@@ -208,13 +208,13 @@ export function buildSprites(
     } else if (entity.tileFeature) {
       if (entity.tileFeature.kind === "tree") {
         label = "Tree";
-        description = "Chop with the axe (from the tile in front) for wood — and the odd seed.";
+        description = "Chop with the axe (from the tile in front) for wood, and the odd seed.";
       } else if (entity.tileFeature.kind === "stone") {
         label = "Stone";
         description = "Mine with the pickaxe (from the tile in front) for stone.";
       } else {
-        label = "Berry Bush";
-        description = "Click to forage it for a random seed — no tool needed.";
+        label = "Berry bush";
+        description = "Click to forage it for a random seed. No tool needed.";
       }
     } else {
       const deco = DECORATION_LABELS[frame];

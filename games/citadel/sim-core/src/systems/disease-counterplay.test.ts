@@ -277,7 +277,7 @@ describe("healer legibility — start/end event copy", () => {
     const withHealer = endEvent(true, true, 0xf00d5);
     expect(noHealer).toContain("back on its feet.");
     expect(noHealer).not.toContain("thank the healer");
-    expect(withHealer).toContain("back on its feet — thank the healer.");
+    expect(withHealer).toContain("back on its feet. Thank the healer.");
   });
 
   it("sharp end: appends healer copy iff healerNear, keeps 'disease outbreak ended' substring intact", () => {

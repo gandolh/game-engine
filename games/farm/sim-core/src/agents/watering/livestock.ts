@@ -46,7 +46,7 @@ export function deliberateBuildPen(
   });
   recordReason(
     farmer,
-    `building ${penKind} (${animal}) — surplus gold ${farmer.inventory.gold}, ${goldDue}g${wood >= recipe.woodCost ? " (wood discount)" : ""}`,
+    `building ${penKind} (${animal}): surplus gold ${farmer.inventory.gold}, ${goldDue}g${wood >= recipe.woodCost ? " (wood discount)" : ""}`,
   );
 }
 

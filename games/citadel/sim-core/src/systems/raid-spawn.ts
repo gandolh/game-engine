@@ -126,7 +126,7 @@ export class RaidSpawnSystem implements System {
         const incoming = 10 + p.raidCount * 5;
         pushEvent(
           state,
-          `Day ${state.day + 1}: Scouts report raiders massing — strength ~${incoming} in ~${SCOUT_LEAD_DAYS} days.`,
+          `Day ${state.day + 1}: Scouts report raiders massing. Strength ~${incoming} in ~${SCOUT_LEAD_DAYS} days.`,
         );
         p.scoutWarned = true;
       }

@@ -121,7 +121,7 @@ export class DiseaseSystem implements System {
           state,
           this.cozy
             ? healerNear
-              ? `Day ${state.day}: the town is back on its feet — thank the healer.`
+              ? `Day ${state.day}: the town is back on its feet. Thank the healer.`
               : `Day ${state.day}: the town is back on its feet.`
             : `Day ${state.day}: disease outbreak ended.` + (healerNear ? " The healer helped." : ""),
         );

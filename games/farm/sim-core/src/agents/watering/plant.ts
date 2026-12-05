@@ -219,6 +219,6 @@ export function deliberateBuildGreenhouse(
   });
   recordReason(
     farmer,
-    `build greenhouse — surplus gold ${farmer.inventory.gold}, ${goldDue}g${useMaterials ? " (material discount)" : ""}`,
+    `build greenhouse: surplus gold ${farmer.inventory.gold}, ${goldDue}g${useMaterials ? " (material discount)" : ""}`,
   );
 }
