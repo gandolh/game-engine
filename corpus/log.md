@@ -4688,3 +4688,14 @@ Audience and Map rows say what the game does.
 backlog. The Farm and Citadel servers each read `PORT` (Farm also `NODE_ENV`) in a `config.ts` with `readConfig`; a
 bad `PORT` now stops the host at start with the value named. The `game-engine/process-env-warns` block is gone, so
 `n/no-process-env` is an error in both hosts again, and the lint ceiling is 3 lower.
+
+## [2026-12-05] brief | Unslop the games' text and look (briefs 47 and 48; 49 filed)
+
+[Brief 47](briefs/done/47-unslop-the-games-text-and-look.md) built [the unslop todo](todos/unslop-the-ui.md) on the
+owner's approval, with each owner call's recommendation: 103 text rows across the portal, the four clients and the sim
+cores (Farm's JSON exports identical for three seeds, Citadel's reports differ only in event text), the capitals out of
+three alert labels, Citadel's HUD saying `Villagers N/M`, Farm's tooltip heads in sentence case, and Hollow's chronicle
+marking a category with a dot instead of a side stripe. [Brief 48](briefs/done/48-mathquest-shows-a-topics-mastery-as-treapta.md)
+shows a topic's mastery tier as `Treapta N`, so `Nivel` means only the hero's level ([glossary.md](wiki/glossary.md)).
+[Brief 49](briefs/todo/49-the-games-draw-no-emoji.md) is filed for call 3, the emoji Hollow and Farm draw as icons.
+[ai-tells.md](wiki/ai-tells.md), [portal.md](wiki/portal.md) and [status.md](wiki/status.md) follow.

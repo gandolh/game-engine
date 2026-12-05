@@ -1,11 +1,13 @@
 ---
 title: Unslop the games' text and look
 created: 2026-12-01
-status: open
+status: promoted (briefs 47 and 48 done, 49 in todo, 2026-12-05)
 ---
 
-The findings and the reasons are in [the wiki page](../wiki/ai-tells.md). This todo waits for the owner's go on it
-and on its seven owner calls. No brief is filed yet. Every quoted string is copied from the source as of 2026-12-01.
+The findings and the reasons are in [the wiki page](../wiki/ai-tells.md). The owner approved it on 2026-12-05 with
+each owner call's recommendation: [brief 47](../briefs/done/47-unslop-the-games-text-and-look.md) built every row
+below, [brief 48](../briefs/done/48-mathquest-shows-a-topics-mastery-as-treapta.md) call 5, and
+[brief 49](../briefs/todo/49-the-games-draw-no-emoji.md) waits with call 3. Every quoted string is copied from the source as of 2026-12-01.
 Canvas text can draw only ASCII plus the code points in `EXTRA_CODEPOINTS` (`engine/ui/src/text/fonts.ts:38`), and
 every proposed text below stays inside that set. Each row is one source line. A row whose fix needs more than the
 quoted part says so in its last cell.

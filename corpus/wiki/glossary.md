@@ -187,7 +187,8 @@ separate attack input.
 _Avoid_: question, exercise, puzzle, challenge.
 
 **Mastery** (MateQuest):
-The persistent per-topic skill record that survives death, as opposed to in-run XP which does not.
+The persistent per-topic skill record that survives death, as opposed to in-run XP which does not. Its step, 0 to 3,
+is the tier (`masteryTier`), shown as `Treapta N` (`Tier N`); `Nivel` is the hero's level.
 _Avoid_: progress, level, XP.
 
 **Class** (MateQuest):

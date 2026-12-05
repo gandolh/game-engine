@@ -1,12 +1,16 @@
 ---
-summary: What an unslop pass would change in the games' and portal's text and look, researched 2026-12-01 (brief 36, nothing changed). Words: 79 findings, 48 Change, 7 Owner, 24 Keep, plus 55 Change rows in sim-core text that reaches the screen (a labelled group the owner can drop). Look: detector 0 hits on 19 files, 1 on 27 DOM-panel files; 11 judged findings, 1 Change, 10 Keep. The Change rows wait in the todo.
-updated: 2026-12-01
+summary: What the unslop pass changed in the games' and portal's text and look: researched 2026-12-01 (brief 36), built 2026-12-05 (briefs 47 and 48, emoji left to brief 49). Words: 79 findings, 48 Change, 7 Owner, 24 Keep, plus 55 Change rows in sim-core text that reaches the screen (taken). Look: detector 0 hits on 19 files, 1 on 27 DOM-panel files; 11 judged findings, 1 Change, 10 Keep. The owner took every call's recommendation.
+updated: 2026-12-05
 ---
 
 # AI tells in the games' text and look
 
-Research for [brief 36](../briefs/done/36-find-the-ai-tells-in-the-ui-text.md). Nothing outside `corpus/` changed. The Change
-rows are in [the todo](../todos/unslop-the-ui.md), which waits for the owner's go on it and on the seven owner calls below.
+Research for [brief 36](../briefs/done/36-find-the-ai-tells-in-the-ui-text.md), which changed nothing outside `corpus/`. The
+owner approved [the todo](../todos/unslop-the-ui.md) on 2026-12-05 with each owner call's recommendation, and
+[brief 47](../briefs/done/47-unslop-the-games-text-and-look.md) built its rows, calls 1, 2, 4, 6 and 7 and the look row;
+[brief 48](../briefs/done/48-mathquest-shows-a-topics-mastery-as-treapta.md) built call 5, and
+[brief 49](../briefs/todo/49-the-games-draw-no-emoji.md) holds call 3. The page below is the research as written; the
+before-and-after tables now describe the code's past and present.
 Quoted strings are copied from the source as of 2026-12-01. The games were never on the redesign board, so no approved
 design binds them. The only rulings read were [engine-ui.md](engine-ui.md), [mathquest-ui.md](mathquest-ui.md) and
 [glossary.md](glossary.md).
@@ -145,6 +149,9 @@ cards in cards, bounce easing in the DOM, all-caps body text, display fonts (the
 Emoji as icons is owner call 3.
 
 ## Owner calls
+
+Answered 2026-12-05: the owner took each recommendation.
+
 
 1. **Sim-core text that reaches the screen.** 55 rows in the todo's last group (Farm 42, Citadel 13). The brief leaves
    sim cores out, yet these show on screen as written. Phrases other code matches stay unchanged.

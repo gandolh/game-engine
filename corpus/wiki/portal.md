@@ -1,6 +1,6 @@
 ---
 summary: The games portal at /games (portal/, built 2026-11-03) — a card per engine game, each played in a same-origin frame with a Fullscreen button, a warning page under 1280×640 for games that don't play on phones, EDG32 pixel style; the frame check per game, the card art, the deploy stacks, and what the owner still checks.
-updated: 2026-11-23
+updated: 2026-12-05
 ---
 
 # The games portal
@@ -26,7 +26,9 @@ Y8 and itch.io the layout follows (Miniclip no longer frames games).
   description below. The frame takes keyboard focus when it loads, and again after Fullscreen.
 - **Phones and tablets:** each game has `playsOnPhones` (all `false`: every game needs the 1280×640
   floor). Under 1280×640, by screen size only, such a game shows a warning page instead of the
-  frame: "This game is unavailable for phones or tablets." The page re-renders only when that
+  frame: "This game needs a window at least 1280 by 640 pixels." (the owner's "This game is
+  unavailable for phones or tablets." until the unslop pass of 2026-12-05, since the check is a window
+  size, not a device). The page re-renders only when that
   answer flips, so a resize never reloads a running game.
 - **The look:** EDG32 colours only (the palette guard scans `portal/`), headings drawn from
   `@engine/ui`'s UNSCII display font onto a canvas ([pixel-text.ts](../../portal/src/pixel-text.ts))
