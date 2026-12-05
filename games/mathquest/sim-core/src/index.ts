@@ -36,6 +36,7 @@ export type {
   EnemySprite,
   EnemyView,
   Grade,
+  IntentKind,
   MathTopic,
   PlayerResult,
   Problem,
@@ -46,7 +47,15 @@ export type {
 
 export { createCombat, type Combat, type CombatOpts, type CombatResult } from "./combat/combat";
 
-export { ATTACK_DAMAGE, DEFAULT_GRADE, HEAL_AMOUNT, SHIELD_BLOCK, WARRIOR_MAX_HP } from "./combat/constants";
+export {
+  ATTACK_DAMAGE,
+  DEFAULT_GRADE,
+  GUARD_BLOCK,
+  HEAL_AMOUNT,
+  HEAVY_EXTRA,
+  SHIELD_BLOCK,
+  WARRIOR_MAX_HP,
+} from "./combat/constants";
 
 export { generateMap, zoneForRow, type NodeType, type MapNode, type RunMap, type Zone } from "./run/map";
 

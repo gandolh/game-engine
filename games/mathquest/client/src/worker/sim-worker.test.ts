@@ -207,7 +207,7 @@ describe("sim-worker — choose-action / submit-answer / acknowledge-teach", () 
 
     const after = lastSnapshot()!;
     if (after.mode !== "combat") throw new Error("unreachable — row-0 archetypes never die to one attack");
-    expect(after.combat.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE });
+    expect(after.combat.lastPlayer).toEqual({ kind: "landed", action: "attack", amount: ATTACK_DAMAGE, blocked: 0 });
     expect(after.combat.enemy.hp).toBe(enemyHpBefore - ATTACK_DAMAGE);
     expect(after.combat.phase).toBe("await_action");
     expect(after.combat.turn).toBe(2);

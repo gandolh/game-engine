@@ -60,7 +60,7 @@ describe("buildGameSnapshot (no sim boot)", () => {
 
   it("carries the last fight's results onto RunView", () => {
     const lastFight = {
-      lastPlayer: { kind: "landed", action: "attack", amount: 8 },
+      lastPlayer: { kind: "landed", action: "attack", amount: 8, blocked: 0 },
       lastEnemy: { kind: "enemy_hit", amount: 5, blocked: 2 },
     } as const;
     expect(buildRunView(inputs({ lastFight })).lastFight).toEqual(lastFight);

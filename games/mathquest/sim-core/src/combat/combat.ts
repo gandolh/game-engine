@@ -2,7 +2,7 @@ import type { Rng } from "@engine/core";
 import { ATTACK_DAMAGE, HEAL_AMOUNT, SHIELD_BLOCK } from "./constants";
 import { GENERATORS, TOPICS_FOR_GRADE } from "./generators";
 import { DEFAULT_LOCALE, type Locale } from "../i18n";
-import { rollEnemyIntent } from "./logic";
+import { rollEnemyIntent, type EnemyIntent } from "./logic";
 import type {
   AnswerResponse,
   CombatAction,
@@ -61,7 +61,9 @@ interface CombatState {
   warriorHp: number;
   warriorBlock: number;
   enemyHp: number;
-  enemyIntent: number;
+  enemyBlock: number;
+  cycleIndex: number;
+  enemyIntent: EnemyIntent;
   pendingAction: CombatAction | null;
   pendingProblem: Problem | null;
   requeue: Problem[];
@@ -93,12 +95,19 @@ export function createCombat(opts: CombatOpts): Combat {
   const mods: StatBonuses = opts.mods ?? ZERO_STATS;
   const locale: Locale = opts.locale ?? DEFAULT_LOCALE;
 
+  const cycle = enemy.intentCycle;
+  const intentAt = (index: number): EnemyIntent =>
+    rollEnemyIntent(rng.fork("intent"), cycle[index] ?? "strike", enemy.intentBase, enemy.intentRoll);
+  const startIndex = rng.fork("intent-start").int(0, cycle.length);
+
   const state: CombatState = {
     phase: "await_action",
     warriorHp: opts.warriorHp,
     warriorBlock: 0,
     enemyHp: enemy.maxHp,
-    enemyIntent: rollEnemyIntent(rng.fork("intent"), enemy.intentBase, enemy.intentRoll),
+    enemyBlock: 0,
+    cycleIndex: startIndex,
+    enemyIntent: intentAt(startIndex),
     pendingAction: null,
     pendingProblem: null,
     requeue: [],
@@ -120,31 +129,43 @@ export function createCombat(opts: CombatOpts): Combat {
     return GENERATORS[topic](rng.fork("problem"), grade, locale);
   }
 
-  function applyAction(action: CombatAction): number {
+  /** Applies a landed action; an Atacă goes through the creature's block first. */
+  function applyAction(action: CombatAction): PlayerResult {
     switch (action) {
       case "attack": {
         const damage = ATTACK_DAMAGE + mods.atk;
-        state.enemyHp = Math.max(0, state.enemyHp - damage);
-        return damage;
+        const blocked = Math.min(state.enemyBlock, damage);
+        state.enemyBlock -= blocked;
+        const amount = damage - blocked;
+        state.enemyHp = Math.max(0, state.enemyHp - amount);
+        return { kind: "landed", action, amount, blocked };
       }
       case "heal": {
         const before = state.warriorHp;
         state.warriorHp = Math.min(warriorMaxHp, state.warriorHp + HEAL_AMOUNT + mods.heal);
-        return state.warriorHp - before;
+        return { kind: "landed", action, amount: state.warriorHp - before, blocked: 0 };
       }
       case "shield": {
         state.warriorBlock = SHIELD_BLOCK + mods.block;
-        return state.warriorBlock;
+        return { kind: "landed", action, amount: state.warriorBlock, blocked: 0 };
       }
     }
   }
 
+  /** The creature's turn: what is left of its block ends, then it does what it telegraphed. */
   function runEnemyTurn(): void {
-    const blocked = Math.min(state.warriorBlock, state.enemyIntent);
-    const damage = state.enemyIntent - blocked;
-    state.warriorHp = Math.max(0, state.warriorHp - damage);
+    state.enemyBlock = 0;
+    const intent = state.enemyIntent;
+    if (intent.kind === "guard") {
+      state.enemyBlock = intent.amount;
+      state.lastEnemy = { kind: "enemy_guard", block: intent.amount };
+    } else {
+      const blocked = Math.min(state.warriorBlock, intent.amount);
+      const damage = intent.amount - blocked;
+      state.warriorHp = Math.max(0, state.warriorHp - damage);
+      state.lastEnemy = { kind: "enemy_hit", amount: damage, blocked };
+    }
     state.warriorBlock = 0;
-    state.lastEnemy = { kind: "enemy_hit", amount: damage, blocked };
 
     if (state.warriorHp <= 0) {
       state.phase = "lost";
@@ -152,7 +173,8 @@ export function createCombat(opts: CombatOpts): Combat {
       return;
     }
 
-    state.enemyIntent = rollEnemyIntent(rng.fork("intent"), enemy.intentBase, enemy.intentRoll);
+    state.cycleIndex = (state.cycleIndex + 1) % cycle.length;
+    state.enemyIntent = intentAt(state.cycleIndex);
     state.phase = "await_action";
     state.turn += 1;
   }
@@ -188,8 +210,7 @@ export function createCombat(opts: CombatOpts): Combat {
 
     if (correct) {
       state.xpEarned += xpForSolve(grade);
-      const amount = applyAction(action);
-      state.lastPlayer = { kind: "landed", action, amount };
+      state.lastPlayer = applyAction(action);
       state.pendingProblem = null;
 
       if (state.enemyHp <= 0) {
@@ -237,9 +258,7 @@ export function createCombat(opts: CombatOpts): Combat {
         if (state.phase !== "await_answer" || state.pendingAction === null || state.pendingProblem === null) {
           return false;
         }
-        const action = state.pendingAction;
-        const amount = applyAction(action);
-        state.lastPlayer = { kind: "landed", action, amount };
+        state.lastPlayer = applyAction(state.pendingAction);
         state.pendingAction = null;
         state.pendingProblem = null;
         state.hintText = null;
@@ -261,11 +280,12 @@ export function createCombat(opts: CombatOpts): Combat {
     const enemyView: EnemyView = {
       hp: state.enemyHp,
       maxHp: enemy.maxHp,
-      block: 0,
+      block: state.enemyBlock,
       name: enemy.name,
       title: enemy.title,
       sprite: enemy.sprite,
-      intent: state.enemyIntent,
+      intentKind: state.enemyIntent.kind,
+      intent: state.enemyIntent.amount,
     };
     return {
       phase: state.phase,

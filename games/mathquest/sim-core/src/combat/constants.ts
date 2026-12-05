@@ -8,6 +8,12 @@ export const HEAL_AMOUNT = 8;
 
 export const SHIELD_BLOCK = 8;
 
+/** A heavy hit is a strike's roll plus this. */
+export const HEAVY_EXTRA = 6;
+
+/** The block a creature raises on a guard turn; it lasts until the creature's next turn starts. */
+export const GUARD_BLOCK = 6;
+
 export const DEFAULT_GRADE: Grade = 1;
 
 export interface OperandRange {

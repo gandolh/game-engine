@@ -6,6 +6,7 @@ import {
   classIIChild,
   classIVChild,
   flatProfile,
+  intentAware,
   playBatch,
   type BatchSummary,
   type Policy,
@@ -32,11 +33,27 @@ const PRESETS: readonly (readonly [string, Profile])[] = [
 const POLICIES: readonly (readonly [string, Policy])[] = [
   ["alwaysAttack", alwaysAttack],
   ["careful", careful],
+  ["intentAware", intentAware],
 ];
 
 function row(profile: string, policy: string, s: BatchSummary): string {
   return `| ${profile} | ${policy} | ${s.runs} | ${s.wins} | ${(s.winRate * 100).toFixed(1)}% | ${s.endRows.join(" / ")} |`;
 }
+
+describe("intentAware", () => {
+  const view = { hp: 30, maxHp: 30, intent: 6 } as const;
+  it("raises Scut against a heavy hit, even at full PS", () => {
+    expect(intentAware({ ...view, intentKind: "heavy", intent: 11 })).toBe("shield");
+  });
+  it("heals into a guard when a full Vindecă fits, else attacks", () => {
+    expect(intentAware({ ...view, intentKind: "guard", hp: 22 })).toBe("heal");
+    expect(intentAware({ ...view, intentKind: "guard", hp: 23 })).toBe("attack");
+  });
+  it("plays careful against a strike", () => {
+    expect(intentAware({ ...view, intentKind: "strike", hp: 11 })).toBe("heal");
+    expect(intentAware({ ...view, intentKind: "strike", hp: 12 })).toBe("attack");
+  });
+});
 
 describe.skipIf(process.env["BALANCE"] !== "1")("balance table", () => {
   it("prints win rates for every preset and policy", () => {

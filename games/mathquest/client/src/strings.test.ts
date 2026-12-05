@@ -101,8 +101,8 @@ describe("STRINGS_EN — a real translation, not a passthrough (spot-check)", ()
   });
 
   it("playerResultCue/enemyResultCue differ across every kind", () => {
-    expect(STRINGS_EN.playerResultCue({ kind: "landed", action: "attack", amount: 5 })).not.toBe(
-      STRINGS_RO.playerResultCue({ kind: "landed", action: "attack", amount: 5 }),
+    expect(STRINGS_EN.playerResultCue({ kind: "landed", action: "attack", amount: 5, blocked: 0 })).not.toBe(
+      STRINGS_RO.playerResultCue({ kind: "landed", action: "attack", amount: 5, blocked: 0 }),
     );
     expect(STRINGS_EN.playerResultCue({ kind: "fizzle", action: "heal" })).not.toBe(
       STRINGS_RO.playerResultCue({ kind: "fizzle", action: "heal" }),
@@ -112,6 +112,20 @@ describe("STRINGS_EN — a real translation, not a passthrough (spot-check)", ()
     );
     expect(STRINGS_EN.playerResultCue({ kind: "none" })).toBe("");
     expect(STRINGS_RO.playerResultCue({ kind: "none" })).toBe("");
+  });
+
+  it("the creature's telegraph and its guard read the same in both bundles' words (brief 43)", () => {
+    expect(STRINGS_RO.intentLabel("strike", 7)).toBe("† 7 lovitură");
+    expect(STRINGS_RO.intentLabel("heavy", 12)).toBe("★ 12 lovitură grea");
+    expect(STRINGS_RO.intentLabel("guard", 6)).toBe("◆ 6 apărare");
+    expect(STRINGS_EN.intentLabel("strike", 7)).toBe("† 7 hit");
+    expect(STRINGS_EN.intentLabel("heavy", 12)).toBe("★ 12 heavy hit");
+    expect(STRINGS_EN.intentLabel("guard", 6)).toBe("◆ 6 guard");
+    expect(STRINGS_RO.enemyResultCue({ kind: "enemy_guard", block: 6 }, "Balaur")).toBe("Balaur se apără (◆ 6)");
+    expect(STRINGS_EN.enemyResultCue({ kind: "enemy_guard", block: 6 }, "Balaur")).toBe("Balaur guards (◆ 6)");
+    const intoBlock = { kind: "landed", action: "attack", amount: 2, blocked: 6 } as const;
+    expect(STRINGS_RO.playerResultCue(intoBlock)).toBe("Lovitură! -2 (6 blocat)");
+    expect(STRINGS_EN.playerResultCue(intoBlock)).toBe("Hit! -2 (6 blocked)");
   });
 
   it("bonusSummary/lifelineSummary differ when non-empty, both empty on an all-zero/undefined input", () => {

@@ -59,7 +59,8 @@ function driveCombat(sim: BootedMathquestSim, healThreshold = 14): void {
       const hp = c.warrior.hp;
       const intent = c.enemy.intent;
       let action: "attack" | "heal" | "shield";
-      if (hp <= healThreshold) action = "heal";
+      if (c.enemy.hp <= ATTACK_DAMAGE && c.enemy.block === 0) action = "attack";
+      else if (hp <= healThreshold) action = "heal";
       else if (hp - intent <= 6) action = "shield";
       else action = "attack";
       sim.chooseAction(action);
@@ -1361,7 +1362,7 @@ describe("bootstrapMathquestSim — lastFight keeps the results of the fight tha
     const after = sim.getSnapshot();
     expect(["level_up", "loot"]).toContain(after.mode);
     expect(after.run.lastFight).toEqual({
-      lastPlayer: { kind: "landed", action: "attack", amount: ATTACK_DAMAGE },
+      lastPlayer: { kind: "landed", action: "attack", amount: ATTACK_DAMAGE, blocked: 0 },
       lastEnemy: { kind: "none" },
     });
   });
