@@ -3,11 +3,11 @@
 An in-house TypeScript game engine and the four browser games built on it, kept in one monorepo. It is for readers who want to see how one deterministic simulation engine can carry very different games that never import each other.
 
 <p align="center">
-  <img src="docs/images/four-games.webp" width="100%" alt="Four game screens in a two-by-two grid. Top left, Farm Valley: pixel-art farm islands joined by wooden bridges, with a Farmers panel listing each AI farmer's gold, state and action points. Top right, Citadel: an isometric village with a mill, a field, houses, a chapel and a road. Bottom left, Hollow: a 3D town of red-roofed houses next to a chronicle of events and population charts. Bottom right, MateQuest: a knight facing a small green dragon above the problem 5 - 2 = ? and a number pad.">
+  <img src="docs/images/four-games.webp" width="100%" alt="Four game screens in a two-by-two grid. Top left, Farm Valley: pixel-art farm islands joined by wooden bridges, with a Farmers panel listing each AI farmer's gold, state and action points. Top right, Citadel: an isometric village with a mill, a field, houses, a chapel and a road. Bottom left, Hollow: a 3D town of red-roofed houses next to a chronicle of events and population charts. Bottom right, MateQuest: a knight facing a small green dragon above the problem 6 - 2 = ? and a number pad.">
 </p>
 <p align="center"><sub>Top: Farm Valley, Citadel. Bottom: Hollow, MateQuest.</sub></p>
 
-**Status:** Personal project, in active development since May 2026. Farm Valley, Citadel and Hollow are playable online; MateQuest runs locally only. A games portal that frames all four is built but not deployed. The engine packages are used only inside this repo.
+**Status:** Personal project, in active development since May 2026. All four games and a games portal that frames them were deployed by 2026-11-23; the portal's check on an Android phone is still open. The engine packages are used only inside this repo.
 
 ## What it does
 
@@ -22,19 +22,19 @@ An in-house TypeScript game engine and the four browser games built on it, kept 
 | Farm Valley | 21 farmers (20 BDI agents plus Pip, whom you can steer) compete for gold over 100 in-game days | `/farm-valley/` |
 | Citadel | A settlement builder: place buildings and roads, then watch the town live. In cozy mode setbacks pass; in challenge mode fire and raids can ruin you | `/citadel/` |
 | Hollow | A generational social sim and research tool: needs, relationships, lineage, governance, death. The only 3D game | `/hollow/` |
-| MateQuest | A roguelike on the Romanian grades I-IV math curriculum, where solving a problem is the attack. UI defaults to Romanian | `npm run mathquest` |
+| MateQuest | A roguelike on the Romanian grades I-IV math curriculum, where solving a problem is the attack. UI defaults to Romanian | `/mathquest/` |
 
 This is not a general-purpose engine. There is no editor, no published npm package and no API reference; the engine grows only as far as these four games need. If you want to ship your own game, Phaser or Godot will serve you better. If you want to read a small engine end to end, with the reasons for each decision written down, this is that.
 
 ## Screenshots
 
-MateQuest: pick a path on the map, choose Attack, answer the problem, and the answer lands as damage.
+MateQuest: pick a grade, then a path on the map; choose Attack, answer the problem, and the answer lands as damage. Each creature shows its next strike before it lands.
 
-<img src="docs/images/mathquest-combat.gif" width="100%" alt="MateQuest turn sequence: the route map, then a fight against a small dragon. The player picks Attack, answers 5 - 2 with 3, and the dragon's health drops from 24 to 16. Next turn the player answers a comparison, 10 and 7, with the greater-than sign, and the dragon drops to 8.">
+<img src="docs/images/mathquest-combat.gif" width="100%" alt="MateQuest turn sequence: the grade picker, the route map, then a fight against a small dragon that shows it will strike for 6. The player picks Attack, answers 6 - 2 with 4, and the dragon's health drops from 24 to 16 as it hits back. Next turn the player answers 4 - 4 with 0, the dragon drops to 8, and it warns of a heavy hit for 12.">
 
 | Hollow's chronicle and live metrics | Farm Valley's Farmers panel |
 |---|---|
-| ![Hollow's left panel: a chronicle of year-18 events such as villagers joining community #1 and gifting food, above population, births and deaths charts, beside the 3D town](docs/images/hollow-chronicle.webp) | ![Farm Valley at midday on the first day, which the panel labels Day 0: Pip's island on the left and the Farmers panel on the right, listing Cora, Atticus and Hannah with their gold, crops, state, action points and region](docs/images/farm-farmers-panel.webp) |
+| ![Hollow's left panel: a chronicle of year-18 events such as villagers sharing materials with community #1 and gifting food, above population, births and deaths charts, beside the 3D town](docs/images/hollow-chronicle.webp) | ![Farm Valley at midday on the first day, which the panel labels Day 0: Pip's island on the left and the Farmers panel on the right, listing Cora, Atticus and Hannah with their gold, crops, state, action points and region](docs/images/farm-farmers-panel.webp) |
 
 ## How it works
 
