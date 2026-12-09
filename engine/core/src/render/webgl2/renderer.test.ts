@@ -1,7 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the mocked GL context's shape is private to this file
-const rec = vi.hoisted(() => ({ order: [] as string[], life: [] as string[], contexts: [] as any[] }));
+const rec = vi.hoisted(() => ({
+  order: [] as string[],
+  life: [] as string[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the mocked GL context's shape is private to this file
+  contexts: [] as any[],
+  maxTexture: 8192,
+}));
 
 vi.mock("./gl-context", () => {
   class GlContext {
@@ -13,6 +18,8 @@ vi.mock("./gl-context", () => {
         rec.order.push("clear");
       },
       COLOR_BUFFER_BIT: 0x4000,
+      MAX_TEXTURE_SIZE: 0x0d33,
+      getParameter: () => rec.maxTexture,
     };
     lost = false;
     lostHandlers: Array<() => void> = [];
@@ -749,6 +756,25 @@ describe("WebGl2Renderer guards", () => {
     const camera = new Camera2D({ worldUnitsX: 640, worldUnitsY: 480, centerX: 0, centerY: 0 });
     const r = WebGl2Renderer.create(makeCanvas(), camera);
     expect(() => r.bakeStaticLayer([], 10, 10)).toThrow(/addAtlas/);
+  });
+
+  it("refuses an atlas wider or taller than the device's MAX_TEXTURE_SIZE, naming the atlas and its size", () => {
+    const camera = new Camera2D({ worldUnitsX: 640, worldUnitsY: 480, centerX: 0, centerY: 0 });
+    const r = WebGl2Renderer.create(makeCanvas(), camera);
+    rec.maxTexture = 2048;
+    try {
+      const wide = stubAtlas("ui-icons");
+      wide.manifest.width = 2112;
+      wide.manifest.height = 16;
+      expect(() => r.addAtlas(wide)).toThrow(/"ui-icons" is 2112x16px.*MAX_TEXTURE_SIZE is 2048px/);
+      const tall = stubAtlas("tall");
+      tall.manifest.height = 4096;
+      expect(() => r.addAtlas(tall)).toThrow(/"tall" is 1x4096px/);
+      expect(r.getAtlas("ui-icons")).toBeUndefined();
+      expect(() => r.addAtlas(stubAtlas("ok"))).not.toThrow();
+    } finally {
+      rec.maxTexture = 8192;
+    }
   });
 
   it("resizes with CSS pixels — GlContext applies DPR itself, so the renderer must not pre-scale", () => {

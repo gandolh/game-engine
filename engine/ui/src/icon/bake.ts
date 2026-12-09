@@ -26,8 +26,8 @@ import { PAINTED_SHADES, shadeIndexOf, validateIconRecipe, type IconRecipe, type
  * transparent), the three draws never blend into each other; they just union into the final
  * three-tone icon. This needs zero renderer changes, reuses the exact tint path text already
  * proves out, and keeps the bake byte-identical/deterministic like the font bake. The cost is 3x
- * the draw calls and 3x the atlas frames per icon versus option (a) — for a ~25-30 icon HUD set at
- * 12x12 that's negligible (a few dozen tiny quads a frame, same order as a button's glyph run).
+ * the draw calls and 3x the atlas frames per icon versus option (a) — for a HUD set of a few dozen 16x16 icons
+ * that's negligible (a few dozen tiny quads a frame, same order as a button's glyph run).
  */
 
 /** Frame name for one shade of one icon in the baked atlas. */
@@ -37,6 +37,12 @@ export function frameNameForIcon(name: string, shade: PaintedShade): string {
 
 /** Shared atlas id every baked icon frame lives on (one atlas for the whole icon set). */
 export const ICON_ATLAS_ID = "ui-icons";
+
+/**
+ * The widest the baked raster may be. WebGL2 guarantees a `MAX_TEXTURE_SIZE` of only 2048, so the atlas wraps into
+ * rows of whole cells no wider than this rather than growing into one long strip.
+ */
+export const ICON_ATLAS_MAX_WIDTH = 2048;
 
 /** A baked icon set: the raw RGBA raster + the atlas manifest describing its shade frames. */
 export interface BakedIconAtlas {
@@ -51,14 +57,15 @@ export interface BakedIconAtlas {
  * Deterministically bake `icons` (default the full built-in {@link ICONS} registry) into an
  * RGBA raster + manifest: three `ICON_SIZE x ICON_SIZE` mask frames per icon (dark/mid/light,
  * see the module doc), packed left-to-right in icon-name order (sorted, so the layout never
- * depends on object key insertion order) into a single row. Pure — same input always yields a
+ * depends on object key insertion order) into rows no wider than {@link ICON_ATLAS_MAX_WIDTH}. Pure — same input always yields a
  * byte-identical buffer; there is no runtime asset file and no platform rasterizer involved.
  */
 export function bakeIconAtlas(icons: Readonly<Record<string, IconRecipe>> = ICONS): BakedIconAtlas {
   const names = icons === ICONS ? allIconNames() : Object.keys(icons).sort();
   const cols = names.length * PAINTED_SHADES.length;
-  const width = cols * ICON_SIZE;
-  const height = ICON_SIZE;
+  const perRow = Math.max(1, Math.floor(ICON_ATLAS_MAX_WIDTH / ICON_SIZE));
+  const width = Math.min(cols, perRow) * ICON_SIZE;
+  const height = Math.max(1, Math.ceil(cols / perRow)) * ICON_SIZE;
   const rgba = new Uint8ClampedArray(width * height * 4);
 
   const [wr, wg, wb] = rgbOf(EDG.white);
@@ -69,20 +76,21 @@ export function bakeIconAtlas(icons: Readonly<Record<string, IconRecipe>> = ICON
     const recipe = icons[name]!;
     validateIconRecipe(recipe);
     for (const shade of PAINTED_SHADES) {
-      const cellX = col * ICON_SIZE;
+      const cellX = (col % perRow) * ICON_SIZE;
+      const cellY = Math.floor(col / perRow) * ICON_SIZE;
       for (let y = 0; y < recipe.height; y += 1) {
         const row = recipe.pixels[y]!;
         for (let x = 0; x < recipe.width; x += 1) {
           if (shadeIndexOf(recipe, row[x]!) !== shade) continue;
           const px = cellX + x;
-          const o = (y * width + px) * 4;
+          const o = ((cellY + y) * width + px) * 4;
           rgba[o] = wr;
           rgba[o + 1] = wg;
           rgba[o + 2] = wb;
           rgba[o + 3] = 255;
         }
       }
-      frames[frameNameForIcon(name, shade)] = { x: cellX, y: 0, w: ICON_SIZE, h: ICON_SIZE };
+      frames[frameNameForIcon(name, shade)] = { x: cellX, y: cellY, w: ICON_SIZE, h: ICON_SIZE };
       col += 1;
     }
   }

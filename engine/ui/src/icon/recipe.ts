@@ -4,8 +4,8 @@
  * An {@link IconRecipe} is an ASCII pixel grid, in the spirit of Citadel's
  * `PixelRecipe` (`games/citadel/client/src/render/sprites/types.ts`) — but where a Citadel
  * recipe char indexes a *palette* (baked-in colour), an icon recipe char indexes a **shade**
- * (`.`/`1`/`2`/`3`). Colour never appears in an icon: `@engine/ui` is shared by two games
- * with different palettes (EDG32 for the engine + Farm, Apollo-46 for Citadel), and the
+ * (`.`/`1`/`2`/`3`). Colour never appears in an icon: `@engine/ui` is shared by games
+ * with different palettes (EDG32 for the engine + Farm, Apollo-46 for Citadel, HOLLOW_PAL for Hollow), and the
  * repo-wide palette guard forbids a raw hex literal here anyway. The CONSUMER supplies a
  * 3-colour ramp from its own palette at draw time (see `./draw`); this module only ever
  * emits shade *indices*.

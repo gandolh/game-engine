@@ -4,8 +4,8 @@ import { bakeIconAtlas, type BakedIconAtlas } from "./bake";
 /**
  * Turn a {@link BakedIconAtlas} (RGBA raster + manifest) into a `LoadedAtlasImage` the
  * renderer can blit, by uploading the raster to an `ImageBitmap`. Register the result with
- * `renderer.addAtlas(...)` once at startup (games/citadel and games/farm each own their own
- * call site); thereafter `icon(...)` widgets emit `pushUI` quads referencing `ICON_ATLAS_ID`
+ * `renderer.addAtlas(...)` once at startup (games/citadel owns the call site; Hollow bakes
+ * its own sheet); thereafter `icon(...)` widgets emit `pushUI` quads referencing `ICON_ATLAS_ID`
  * + the per-shade frame names (see `./bake`).
  *
  * Async because `createImageBitmap` is the only portable RGBA→bitmap path; the bake itself

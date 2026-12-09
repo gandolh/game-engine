@@ -374,6 +374,17 @@ export class WebGl2Renderer implements RendererLike {
   }
 
   addAtlas(atlas: LoadedAtlasImage): void {
+    if (!this._glCtx.isLost()) {
+      const gl = this._glCtx.gl;
+      const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+      const { id, width, height } = atlas.manifest;
+      if (width > max || height > max) {
+        throw new RangeError(
+          `addAtlas: atlas "${id}" is ${width}x${height}px but this device's MAX_TEXTURE_SIZE is ${max}px. ` +
+            `Pack the atlas into rows or sheets no larger than that.`,
+        );
+      }
+    }
     this._atlases.set(atlas.manifest.id, atlas);
     if (this._glCtx.isLost()) return;
     this._store.add(atlas);

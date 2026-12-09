@@ -110,6 +110,36 @@ describe("bakeIconAtlas determinism + coverage", () => {
     expect(Object.keys(baked.manifest.frames)).toHaveLength(allIconNames().length * 3);
   });
 
+  it("wraps the full set into rows no wider than WebGL2's guaranteed 2048px texture", () => {
+    const baked = bakeIconAtlas();
+    expect(baked.width).toBeLessThanOrEqual(2048);
+    expect(baked.height).toBeLessThanOrEqual(2048);
+    expect(baked.rgba.length).toBe(baked.width * baked.height * 4);
+    for (const f of Object.values(baked.manifest.frames)) {
+      expect(f.x + f.w).toBeLessThanOrEqual(baked.width);
+      expect(f.y + f.h).toBeLessThanOrEqual(baked.height);
+    }
+  });
+
+  it("puts each frame's pixels at its own (x, y), whichever row it landed on", () => {
+    const baked = bakeIconAtlas();
+    const names = allIconNames();
+    for (const name of [names[0]!, names[Math.floor(names.length / 2)]!, names[names.length - 1]!]) {
+      const recipe = ICONS[name]!;
+      for (const shade of [1, 2, 3] as const) {
+        const f = baked.manifest.frames[frameNameForIcon(name, shade)]!;
+        for (let y = 0; y < ICON_SIZE; y += 1) {
+          for (let x = 0; x < ICON_SIZE; x += 1) {
+            const lit = shadeIndexOf(recipe, recipe.pixels[y]![x]!) === shade;
+            expect(baked.rgba[((f.y + y) * baked.width + f.x + x) * 4 + 3], `${name} ${shade} ${x},${y}`).toBe(
+              lit ? 255 : 0,
+            );
+          }
+        }
+      }
+    }
+  });
+
   it("produces a byte-identical raster on repeated bakes", () => {
     const a = bakeIconAtlas();
     const b = bakeIconAtlas();
@@ -131,7 +161,7 @@ describe("bakeIconAtlas determinism + coverage", () => {
     for (let y = 0; y < ICON_SIZE; y += 1) {
       for (let x = 0; x < ICON_SIZE; x += 1) {
         const idx = shadeIndexOf(recipe, recipe.pixels[y]![x]!);
-        const o = (y * baked.width + houseFrameDark.x + x) * 4;
+        const o = ((houseFrameDark.y + y) * baked.width + houseFrameDark.x + x) * 4;
         if (idx === 1) {
           expect(baked.rgba[o + 3]).toBe(255);
           expect(baked.rgba[o]).toBe(255);

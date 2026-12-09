@@ -3,7 +3,8 @@ import { validateIconRecipe } from "./recipe";
 
 /**
  * `@engine/ui`'s built-in icon set: building, tool and good glyphs for the in-canvas UI
- * (Citadel's build bar + goods strip; Farm's HUD).
+ * (Citadel's build bar + goods strip, which bakes them into the shared atlas; Hollow's action overlay
+ * bakes its own sheet from the same recipes).
  *
  * **Size: 16x16.** A first pass at 12x12 collapsed on the fine-grained goods — `grain` vs
  * `flour` vs `bread` need a readable silhouette AND two shade bands, and 12px could not
