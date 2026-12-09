@@ -242,6 +242,57 @@ describe("JuiceLayer — popup pool cap", () => {
     expect(countActivePopups()).toBeGreaterThan(0);
   });
 
+  function activePopupTexts(): { readonly text: string; readonly color: string }[] {
+    const overlay = parent.firstChild as HTMLElement;
+    const out: { text: string; color: string }[] = [];
+    for (const child of overlay.children) {
+      const el = child as HTMLElement;
+      if (el.style.display !== "none") out.push({ text: el.textContent ?? "", color: el.style.color });
+    }
+    return out;
+  }
+
+  it("a festival win pops Won, in the colour the 1st! pop uses", () => {
+    layer.update([rankFlipEvent(), festivalEvent()], EMPTY_MAP, camera, canvas, 0.016);
+    const pops = activePopupTexts();
+    const won = pops.find((p) => p.text === "Won");
+    const first = pops.find((p) => p.text === "1st!");
+    expect(won).toBeDefined();
+    expect(first).toBeDefined();
+    expect(won?.color).not.toBe("");
+    expect(won?.color).toBe(first?.color);
+  });
+
+  it("pops no emoji for any event it reacts to", () => {
+    const finalStretch: SnapshotEvent = {
+      tick: nextTick++,
+      day: 90,
+      text: "Final stretch: ten days left",
+      drama: 0.5,
+      farmerId: null,
+    };
+    const drought: SnapshotEvent = {
+      tick: nextTick++,
+      day: 6,
+      text: "Drought! The wells run dry",
+      drama: 0.5,
+      farmerId: 2,
+    };
+    const events = [
+      tradeEvent(42),
+      auctionEvent(),
+      contractDeliveredEvent(),
+      rankFlipEvent(),
+      festivalEvent(),
+      finalStretch,
+      drought,
+    ];
+    layer.update(events, EMPTY_MAP, camera, canvas, 0.016);
+    const texts = activePopupTexts().map((p) => p.text);
+    expect(texts).toHaveLength(events.length);
+    for (const text of texts) expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
   it("popup spawns for auction win", () => {
     layer.update([auctionEvent()], EMPTY_MAP, camera, canvas, 0.016);
     expect(countActivePopups()).toBeGreaterThan(0);

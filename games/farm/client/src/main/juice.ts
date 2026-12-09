@@ -90,7 +90,7 @@ function classifyEvent(ev: SnapshotEvent): PopupSpec | null {
   }
 
   if (t.includes("wins with a")) {
-    return { kind: "positive", label: "🏆" };
+    return { kind: "positive", label: "Won" };
   }
 
   if (t.includes("overtakes") && t.includes("for 1st")) {
