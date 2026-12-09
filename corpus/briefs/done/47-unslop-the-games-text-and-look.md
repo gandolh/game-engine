@@ -25,7 +25,7 @@ All settled. The owner took each call's recommendation.
    Phrases other code matches stay as they are.
 2. **Capitals typed into strings:** `[Locked: needs …]`, `Keep sacked` and ` • starving` in sentence case; the
    `PIP'S FARM` marker keeps its capitals.
-3. **Emoji as icons:** replaced, in a brief of its own ([49](../todo/49-the-games-draw-no-emoji.md)).
+3. **Emoji as icons:** replaced, in a brief of its own ([49](49-the-games-draw-no-emoji.md)).
 4. **MateQuest's and Farm's exclamations:** kept, as game voice.
 5. **`Nivel` for two things:** the mastery tier becomes `Treapta N` / `Tier N`, in a brief of its own
    ([48](48-mathquest-shows-a-topics-mastery-as-treapta.md)).

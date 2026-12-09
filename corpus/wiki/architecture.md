@@ -1,6 +1,6 @@
 ---
 summary: The load-bearing map: all four game stacks and their workspaces, the four-layer dependency rule (and the test that enforces it), the sim loop, ECS, message bus, per-tick data flow, render, audio, WASM, the library-packaging seam, and how to drive each client headlessly.
-updated: 2026-11-30
+updated: 2026-12-09
 ---
 
 # Architecture
@@ -10,7 +10,7 @@ updated: 2026-11-30
 ```
 engine/
   core/            @engine/core          — reusable engine
-  ui/              @engine/ui            — shared in-canvas UI toolkit (text/icons/widgets/layout/theme); used by Farm, Citadel and MateQuest — Hollow's client does not import it
+  ui/              @engine/ui            — shared in-canvas UI toolkit (text/icons/widgets/layout/theme); used by all four clients (Hollow's only for its overlay icons, since 2026-12-09)
   wasm-modules/    @engine/wasm-modules  — AssemblyScript sources
 games/
   farm/

@@ -1,6 +1,6 @@
 ---
 summary: The current-state snapshot — where each game stands, current sim/determinism behaviour, which gates run, architecture milestones, and open gaps. Brief-by-brief history lives in log.md and the todos/briefs directories, not here.
-updated: 2026-12-05
+updated: 2026-12-09
 ---
 
 # Project Status
@@ -138,7 +138,7 @@ migration exposed, and the reusable A/B probe technique: the 2026-08-18 entries 
 
 See [open-questions.md](open-questions.md) for the live list.
 
-- **Unslop** (researched 2026-12-01 in brief 36, built 2026-12-05 in briefs 47 and 48): the games' and portal's text and Hollow's chronicle stripe are fixed, see [ai-tells.md](ai-tells.md). Emoji as icons wait in [brief 49](../briefs/todo/49-the-games-draw-no-emoji.md). The portal, Citadel, Hollow and MateQuest deploys and `farm-valley all` are owner steps.
+- **Unslop** (researched 2026-12-01 in brief 36, built 2026-12-05 in briefs 47 and 48, and 2026-12-09 in brief 49): the games' and portal's text, Hollow's chronicle stripe and the emoji drawn as icons are fixed, see [ai-tells.md](ai-tells.md). The portal, Citadel, Hollow and MateQuest deploys and `farm-valley all` are owner steps.
 
 ## Where spec and brief state lives
 

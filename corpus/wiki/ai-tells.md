@@ -1,6 +1,6 @@
 ---
-summary: What the unslop pass changed in the games' and portal's text and look: researched 2026-12-01 (brief 36), built 2026-12-05 (briefs 47 and 48, emoji left to brief 49). Words: 79 findings, 48 Change, 7 Owner, 24 Keep, plus 55 Change rows in sim-core text that reaches the screen (taken). Look: detector 0 hits on 19 files, 1 on 27 DOM-panel files; 11 judged findings, 1 Change, 10 Keep. The owner took every call's recommendation.
-updated: 2026-12-05
+summary: What the unslop pass changed in the games' and portal's text and look: researched 2026-12-01 (brief 36), built 2026-12-05 (briefs 47 and 48) and 2026-12-09 (brief 49, the emoji). Words: 79 findings, 48 Change, 7 Owner, 24 Keep, plus 55 Change rows in sim-core text that reaches the screen (taken). Look: detector 0 hits on 19 files, 1 on 27 DOM-panel files; 11 judged findings, 1 Change, 10 Keep. The owner took every call's recommendation.
+updated: 2026-12-09
 ---
 
 # AI tells in the games' text and look
@@ -9,8 +9,9 @@ Research for [brief 36](../briefs/done/36-find-the-ai-tells-in-the-ui-text.md), 
 owner approved [the todo](../todos/unslop-the-ui.md) on 2026-12-05 with each owner call's recommendation, and
 [brief 47](../briefs/done/47-unslop-the-games-text-and-look.md) built its rows, calls 1, 2, 4, 6 and 7 and the look row;
 [brief 48](../briefs/done/48-mathquest-shows-a-topics-mastery-as-treapta.md) built call 5, and
-[brief 49](../briefs/todo/49-the-games-draw-no-emoji.md) holds call 3. The page below is the research as written; the
-before-and-after tables now describe the code's past and present.
+[brief 49](../briefs/done/49-the-games-draw-no-emoji.md) built call 3 on 2026-12-09: Hollow's action glyphs and
+the grave-digger's cue are `@engine/ui` icons on a `HOLLOW_PAL` ramp, and Farm's trophy pop reads `Won`. The page below
+is the research as written; the before-and-after tables now describe the code's past and present.
 Quoted strings are copied from the source as of 2026-12-01. The games were never on the redesign board, so no approved
 design binds them. The only rulings read were [engine-ui.md](engine-ui.md), [mathquest-ui.md](mathquest-ui.md) and
 [glossary.md](glossary.md).

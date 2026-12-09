@@ -1,6 +1,6 @@
 ---
 summary: The shared in-canvas UI toolkit (@engine/ui) — the UNSCII text stack, the palette-agnostic icon pipeline, the widget vocabulary, the custom-draw escape hatch, pointer input and the click slop, the optional immediate-mode layer, and the layout traps that bite when text metrics change.
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # @engine/ui — the in-canvas UI toolkit
@@ -36,8 +36,10 @@ wide; UNSCII is **8px** — see the reflow trap below, which is the whole story 
 
 ## Icons — palette-agnostic shade-ramp masks
 
-Icons live in [engine/ui/src/icon/](../../engine/ui/src/icon/): **34 glyphs at 16×16** covering
-Citadel's build bar (22 buildings + 5 tools) and goods strip (7 goods).
+Icons live in [engine/ui/src/icon/](../../engine/ui/src/icon/): **44 glyphs at 16×16** covering
+Citadel's build bar (22 buildings + 5 tools) and goods strip (7 goods), and Hollow's action marks (10, since
+2026-12-09, brief 49). Hollow doesn't use the WebGL atlas: its overlay paints the recipes it needs onto a small
+Canvas2D sheet in `HOLLOW_PAL` and draws them with `drawImage`, smoothing off.
 
 - **An icon stores SHADE INDICES, never colours** (`.`/`1`/`2`/`3` = transparent/dark/mid/light).
   The **consumer supplies a 3-colour ramp** from its own palette at draw time. That is what lets ONE

@@ -4697,5 +4697,13 @@ cores (Farm's JSON exports identical for three seeds, Citadel's reports differ o
 three alert labels, Citadel's HUD saying `Villagers N/M`, Farm's tooltip heads in sentence case, and Hollow's chronicle
 marking a category with a dot instead of a side stripe. [Brief 48](briefs/done/48-mathquest-shows-a-topics-mastery-as-treapta.md)
 shows a topic's mastery tier as `Treapta N`, so `Nivel` means only the hero's level ([glossary.md](wiki/glossary.md)).
-[Brief 49](briefs/todo/49-the-games-draw-no-emoji.md) is filed for call 3, the emoji Hollow and Farm draw as icons.
+[Brief 49](briefs/done/49-the-games-draw-no-emoji.md) is filed for call 3, the emoji Hollow and Farm draw as icons.
 [ai-tells.md](wiki/ai-tells.md), [portal.md](wiki/portal.md) and [status.md](wiki/status.md) follow.
+
+## [2026-12-09] brief | The games draw no emoji (brief 49)
+
+[Brief](briefs/done/49-the-games-draw-no-emoji.md), owner call 3 of the unslop pass. Hollow's action glyphs and the
+grave-digger's job cue are `@engine/ui` icons on a `HOLLOW_PAL` ramp, baked once onto a Canvas2D sheet by the overlay;
+the icon set gains ten recipes (gift, people, hand, book, scales, mask, burst, speech, swords, spade), and Hollow's client
+now depends on `@engine/ui`. Farm's festival-win pop reads `Won`. [ai-tells.md](wiki/ai-tells.md),
+[engine-ui.md](wiki/engine-ui.md), [architecture.md](wiki/architecture.md) and [status.md](wiki/status.md) follow.

@@ -67,3 +67,30 @@ All settled.
 ## Owner steps
 
 - `node cli.ts hollow deploy` and `node cli.ts farm-valley all` from the vps-deploy checkout.
+
+## Outcome
+
+Built 2026-12-09. `glyphs.ts` names an `@engine/ui` icon per action: `eat` takes `bread`, `work` takes `tools`, and ten
+new recipes cover the rest. `gift` is a wrapped box, `share` is `people` (two figures, since a 16 px handshake read as a
+bar or a roof), `help` is an open `hand`, `teach` an open `book`, `trade` the `scales`, `steal` a bandit `mask`,
+`sabotage` a `burst`, `rumor` a `speech` bubble, `attack` crossed `swords`, and the grave-digger's job cue is a `spade`
+drawn inside its job tile while the other jobs keep their letters. `overlay.ts` bakes those twelve icons once onto a
+Canvas2D sheet in `HOLLOW_PAL`'s ink, cream and white (the ramp Citadel uses), then draws each with `drawImage`,
+smoothing off and snapped to whole pixels. `mount.ts` bakes the sheet when the overlay starts. Farm's festival-win pop
+reads `Won` in the `1st!` pop's colour; `✗` stays.
+
+Ten recipes, not the eleven step 1 counts: the Decisions give `eat` and `work` existing icons, which leaves nine actions
+and the grave-digger. The new tests failed on the old code first.
+
+In Chrome (headless, the dev server, 8x for 30 s): `bread`, `tools` and the `spade` were drawn over the villagers. The
+nine social actions last a tick and were not on screen at the five sample points, so all twelve icons were checked on a
+sheet baked in Chrome by the overlay's own module: 1630 pixels, every one opaque and in `HOLLOW_PAL`. With job cues
+off, every opaque overlay pixel was a `HOLLOW_PAL` colour in all five samples. With them on, the job letters'
+antialiasing blends into their tiles, as it did before this brief.
+
+- **Commits:** aab50a0, 8db2eff, b49623d.
+- **Checks run:** `npm run gates` (all 11 gates, exit 0); `npm run build -w @hollow/client`; the icon sheet for each
+  new icon; the Chrome look above; `bash corpus/lint.sh` at the closeout.
+- **Checks skipped:** the deploys (owner steps).
+- **Ticket:** ready_for_deploy.
+- **Owner steps:** `node cli.ts hollow deploy` and `node cli.ts farm-valley all`, from the vps-deploy checkout.
