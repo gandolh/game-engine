@@ -64,9 +64,10 @@ describe("built-in icon registry", () => {
   ];
   const TOOLS = ["road", "wall", "upgrade", "demolish", "cancel"];
   const GOODS = ["grain", "flour", "bread", "wood", "planks", "stone", "tools"];
+  const ACTIONS = ["gift", "people", "hand", "book", "scales", "mask", "burst", "speech", "swords", "spade"];
 
-  it("covers every build-bar building + tool and every tradeable good, ICON_SIZE square", () => {
-    for (const name of [...BUILDINGS, ...TOOLS, ...GOODS]) {
+  it("covers every build-bar building + tool, every tradeable good and every action mark, ICON_SIZE square", () => {
+    for (const name of [...BUILDINGS, ...TOOLS, ...GOODS, ...ACTIONS]) {
       const recipe = ICONS[name];
       expect(recipe, `missing built-in icon "${name}"`).toBeDefined();
       expect(recipe!.width, `${name} width`).toBe(ICON_SIZE);
