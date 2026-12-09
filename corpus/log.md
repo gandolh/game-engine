@@ -4707,3 +4707,9 @@ grave-digger's job cue are `@engine/ui` icons on a `HOLLOW_PAL` ramp, baked once
 the icon set gains ten recipes (gift, people, hand, book, scales, mask, burst, speech, swords, spade), and Hollow's client
 now depends on `@engine/ui`. Farm's festival-win pop reads `Won`. [ai-tells.md](wiki/ai-tells.md),
 [engine-ui.md](wiki/engine-ui.md), [architecture.md](wiki/architecture.md) and [status.md](wiki/status.md) follow.
+
+## [2026-12-09] brief | The icon atlas wraps into rows under WebGL2's 2048 px (brief 50)
+
+[Brief](briefs/done/50-the-icon-atlas-wraps-into-rows-under-webgl2s-2048-px.md). Brief 49's ten icons took the shared
+icon atlas to 2112 px in one row, past WebGL2's guaranteed 2048. It now wraps into rows (2048 x 32), and `addAtlas`
+refuses an oversized atlas by name and size. Only Citadel bakes the shared atlas.

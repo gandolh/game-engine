@@ -63,3 +63,25 @@ All settled, none open. These are the controller's calls.
 - Citadel is the only game that bakes the shared atlas: `node cli.ts citadel deploy` from the vps-deploy checkout (a
   static site, no server phase). Farm and Hollow do not bake it, so they need nothing from this brief. Brief 49's
   `node cli.ts hollow deploy` and `node cli.ts farm-valley all` are separate.
+
+## Outcome
+
+Built 2026-12-09. `bakeIconAtlas` now packs the frames into rows of whole 16 px cells no wider than 2048 px
+(`ICON_ATLAS_MAX_WIDTH`): the 44 icons, 132 frames, bake to 2048 x 32 instead of 2112 x 16. Each frame's `x` and `y` are
+in the manifest; the renderer and the Canvas2D path already read both, so only the icon test, which indexed the raster by
+`x`, changed. `addAtlas` throws a `RangeError` naming the atlas and its size when either side is over `MAX_TEXTURE_SIZE`,
+and registers nothing. The mocked GL context in `renderer.test.ts` gained a `getParameter`.
+
+Only Citadel bakes the shared atlas. Farm and MateQuest register none; Hollow's overlay bakes its own sheet.
+`CLAUDE.md` now lists Hollow among `@engine/ui`'s users; the stale game counts in `icons.ts`, `recipe.ts`, `bake.ts` and
+`icon-atlas.ts` are corrected; the lint ceiling is 3553 (measured, 0 errors).
+
+The width test and the `addAtlas` test failed on the old code first; the `(x, y)` pixel test passes on both, as a guard
+for the new layout. In headless Chrome (dev server, Citadel's new-game screen) the goods strip and the build bar draw all
+their icons.
+
+- **Commits:** the brief and the code commit above.
+- **Checks run:** `npm run gates` (all 11, exit 0); eslint over the repo (0 errors, 3553 warnings); `bash corpus/lint.sh`;
+  the Chrome look.
+- **Ticket:** ready_for_deploy.
+- **Owner steps:** `node cli.ts citadel deploy` from the vps-deploy checkout.
