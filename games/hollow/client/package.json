@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@engine/core": "0.1.0",
+    "@engine/ui": "0.1.0",
     "@hollow/sim-core": "0.0.0"
   },
   "devDependencies": {

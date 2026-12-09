@@ -1,9 +1,10 @@
 import type { Mat4, Vec3 } from "@engine/core/render3d";
+import { ICONS, ICON_SIZE, shadeIndexOf, type IconRecipe, type PaintedShade } from "@engine/ui/icon";
 import { NEED_MIN, NEED_MAX } from "@hollow/sim-core/economy";
 import { HOLLOW_PAL } from "../render/hollow-palette";
 import { agentName } from "../agent-name";
 import { projectToScreen } from "./screen-project";
-import { glyphForAction, glyphForOccupation } from "./glyphs";
+import { glyphForAction, glyphForOccupation, OVERLAY_ICON_NAMES } from "./glyphs";
 
 export interface DepletedNeed {
   readonly kind: string;
@@ -66,6 +67,12 @@ export interface OverlayDrawOptions {
   readonly showTags: boolean;
   readonly showJobs: boolean;
   readonly selectedAgentId: number | null;
+  readonly icons: OverlayIcons | null;
+}
+
+export interface OverlayIcons {
+  readonly sheet: CanvasImageSource;
+  readonly frameX: ReadonlyMap<string, number>;
 }
 
 export interface OverlayCtx {
@@ -75,15 +82,82 @@ export interface OverlayCtx {
   font: string;
   textAlign: string;
   textBaseline: string;
+  imageSmoothingEnabled: boolean;
   clearRect(x: number, y: number, w: number, h: number): void;
   fillRect(x: number, y: number, w: number, h: number): void;
   fillText(text: string, x: number, y: number): void;
   beginPath(): void;
   arc(x: number, y: number, radius: number, startAngle: number, endAngle: number): void;
   stroke(): void;
+  drawImage(
+    image: CanvasImageSource,
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    dx: number,
+    dy: number,
+    dw: number,
+    dh: number,
+  ): void;
 }
 
-const GLYPH_FONT = "16px sans-serif";
+const ICON_SHADES: Readonly<Record<PaintedShade, string>> = {
+  1: HOLLOW_PAL.ink,
+  2: HOLLOW_PAL.cream,
+  3: HOLLOW_PAL.white,
+};
+
+function paintRecipe(ctx: CanvasRenderingContext2D, recipe: IconRecipe, x0: number): void {
+  recipe.pixels.forEach((row, y) => {
+    const shades = [...row].map((ch) => shadeIndexOf(recipe, ch));
+    let start = 0;
+    while (start < shades.length) {
+      const shade = shades[start] ?? 0;
+      let end = start + 1;
+      while (end < shades.length && shades[end] === shade) end += 1;
+      if (shade !== 0) {
+        ctx.fillStyle = ICON_SHADES[shade];
+        ctx.fillRect(x0 + start, y, end - start, 1);
+      }
+      start = end;
+    }
+  });
+}
+
+export function bakeOverlayIcons(sheet: HTMLCanvasElement): OverlayIcons | null {
+  sheet.width = OVERLAY_ICON_NAMES.length * ICON_SIZE;
+  sheet.height = ICON_SIZE;
+  const ctx = sheet.getContext("2d");
+  if (!ctx) return null;
+  const frameX = new Map<string, number>();
+  OVERLAY_ICON_NAMES.forEach((name, i) => {
+    const recipe = ICONS[name];
+    if (!recipe) throw new Error(`overlay icon "${name}" is not in @engine/ui's icon set`);
+    paintRecipe(ctx, recipe, i * ICON_SIZE);
+    frameX.set(name, i * ICON_SIZE);
+  });
+  return { sheet, frameX };
+}
+
+function drawOverlayIcon(ctx: OverlayCtx, icons: OverlayIcons | null, name: string, cx: number, cy: number): void {
+  const sx = icons?.frameX.get(name);
+  if (!icons || sx === undefined) return;
+  const half = ICON_SIZE / 2;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(
+    icons.sheet,
+    sx,
+    0,
+    ICON_SIZE,
+    ICON_SIZE,
+    Math.round(cx - half),
+    Math.round(cy - half),
+    ICON_SIZE,
+    ICON_SIZE,
+  );
+}
+
 const TAG_NAME_FONT = "11px monospace";
 const GLYPH_Y_OFFSET = 16;
 const BAR_W = 28;
@@ -116,14 +190,9 @@ export function drawAgentOverlay(
       ctx.stroke();
     }
 
-    const glyph = glyphForAction(agent.action);
+    const icon = glyphForAction(agent.action);
     const glyphY = p.y - GLYPH_Y_OFFSET;
-    if (glyph) {
-      ctx.font = GLYPH_FONT;
-      ctx.textBaseline = "bottom";
-      ctx.fillStyle = HOLLOW_PAL.cream;
-      ctx.fillText(glyph, p.x, glyphY);
-    }
+    if (icon) drawOverlayIcon(ctx, opts.icons, icon, p.x, glyphY - ICON_SIZE / 2);
 
     if (opts.showJobs) {
       const cue = glyphForOccupation(agent.occupation);
@@ -132,10 +201,14 @@ export function drawAgentOverlay(
         const badgeCy = glyphY - GLYPH_Y_OFFSET / 2;
         ctx.fillStyle = HOLLOW_PAL[occupationColorRole(agent.occupation)];
         ctx.fillRect(badgeCx - JOB_BADGE_SIZE / 2, badgeCy - JOB_BADGE_SIZE / 2, JOB_BADGE_SIZE, JOB_BADGE_SIZE);
-        ctx.font = JOB_BADGE_FONT;
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = HOLLOW_PAL.ink;
-        ctx.fillText(cue, badgeCx, badgeCy);
+        if (cue.kind === "icon") {
+          drawOverlayIcon(ctx, opts.icons, cue.icon, badgeCx, badgeCy);
+        } else {
+          ctx.font = JOB_BADGE_FONT;
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = HOLLOW_PAL.ink;
+          ctx.fillText(cue.letter, badgeCx, badgeCy);
+        }
       }
     }
 

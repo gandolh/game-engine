@@ -18,7 +18,13 @@ import { startHollowApp } from "./render3d/app";
 import { HOLLOW_BENCH_SEED, hollowBenchScene, runBench } from "./bench";
 import { DebugOverlay, showUnsupportedNotice } from "@engine/core";
 import { HOLLOW_PAL } from "./render/hollow-palette";
-import { createOverlayCanvas, resizeOverlayCanvas, drawAgentOverlay, type OverlayAgentInput } from "./render3d/overlay";
+import {
+  bakeOverlayIcons,
+  createOverlayCanvas,
+  resizeOverlayCanvas,
+  drawAgentOverlay,
+  type OverlayAgentInput,
+} from "./render3d/overlay";
 import { renderInspectPanel, type InspectPanelCallbacks } from "./inspect-panel";
 import type { InspectDetail } from "./inspect-detail";
 import { ingestEvents, ingestMetricsRow, resetResearchStore } from "./research-store";
@@ -305,6 +311,7 @@ export function mountHollow(container: HTMLElement, options: MountOptions): () =
     if (!overlayCtx) {
       console.error("[hollow] 2D overlay canvas context unavailable — glyphs/tags will not render.");
     }
+    const overlayIcons = overlayCtx ? bakeOverlayIcons(document.createElement("canvas")) : null;
 
     let overlayRaf = 0;
     function overlayFrame(): void {
@@ -347,6 +354,7 @@ export function mountHollow(container: HTMLElement, options: MountOptions): () =
             showTags,
             showJobs,
             selectedAgentId,
+            icons: overlayIcons,
           });
         } else {
           overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
