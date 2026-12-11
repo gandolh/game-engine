@@ -82,6 +82,12 @@ function optionalNumberInput(
 export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLElement {
   let state: PersonaFormState = defaultPersonaFormState();
 
+  function archetypeAt(index: number): ArchetypeRowState {
+    const row = state.archetypes[index];
+    if (row === undefined) throw new Error(`persona form: no archetype ${index} of ${state.archetypes.length}`);
+    return row;
+  }
+
   const root = el("div", "hollow-setup-panel");
   root.style.background = HOLLOW_PAL.ink;
   root.style.color = HOLLOW_PAL.cream;
@@ -161,7 +167,7 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
     countInput.min = "0";
     countInput.value = String(initialRow.count);
     countInput.addEventListener("change", () => {
-      const row = state.archetypes[index]!;
+      const row = archetypeAt(index);
       state = withRow(state, index, withCount(row, Number(countInput.value) || 0));
     });
 
@@ -197,7 +203,7 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
     });
 
     randomizeBtn.addEventListener("click", () => {
-      const row = state.archetypes[index]!;
+      const row = archetypeAt(index);
       state = withRow(state, index, randomizeUnlocked(row));
       sliderRefresh?.();
     });
@@ -221,12 +227,12 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
       const label = el("span", "hollow-setup-gene-label", geneLabel);
       label.style.color = HOLLOW_PAL.silver;
 
-      const currentValue = () => read(state.archetypes[index]!) ?? (min + max) / 2;
+      const currentValue = () => read(archetypeAt(index)) ?? (min + max) / 2;
       const valueLabel = el("span", "hollow-setup-gene-value", fmt(currentValue()));
       valueLabel.style.color = HOLLOW_PAL.cream;
 
       const slider = numberInput(currentValue(), min, max, step, (n) => {
-        const current = state.archetypes[index]!;
+        const current = archetypeAt(index);
         state = withRow(state, index, write(current, n));
         valueLabel.textContent = fmt(n);
       });
@@ -235,9 +241,9 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
       lockLabel.className = "hollow-setup-lock-label";
       const lockCheckbox = document.createElement("input");
       lockCheckbox.type = "checkbox";
-      lockCheckbox.checked = state.archetypes[index]!.lock.includes(geneKey);
+      lockCheckbox.checked = archetypeAt(index).lock.includes(geneKey);
       lockCheckbox.addEventListener("change", () => {
-        const current = state.archetypes[index]!;
+        const current = archetypeAt(index);
         state = withRow(state, index, withLockToggled(current, geneKey));
       });
       lockLabel.appendChild(lockCheckbox);
@@ -252,7 +258,7 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
         const v = currentValue();
         slider.value = String(v);
         valueLabel.textContent = fmt(v);
-        lockCheckbox.checked = state.archetypes[index]!.lock.includes(geneKey);
+        lockCheckbox.checked = archetypeAt(index).lock.includes(geneKey);
       });
       return row;
     }
@@ -279,10 +285,10 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
         opt.textContent = role;
         select.appendChild(opt);
       }
-      select.value = read(state.archetypes[index]!) ?? "";
+      select.value = read(archetypeAt(index)) ?? "";
       select.addEventListener("change", () => {
         if (select.value === "") return;
-        const current = state.archetypes[index]!;
+        const current = archetypeAt(index);
         state = withRow(state, index, write(current, select.value as SkinToneRole | HairToneRole));
       });
 
@@ -290,9 +296,9 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
       lockLabel.className = "hollow-setup-lock-label";
       const lockCheckbox = document.createElement("input");
       lockCheckbox.type = "checkbox";
-      lockCheckbox.checked = state.archetypes[index]!.lock.includes(geneKey);
+      lockCheckbox.checked = archetypeAt(index).lock.includes(geneKey);
       lockCheckbox.addEventListener("change", () => {
-        const current = state.archetypes[index]!;
+        const current = archetypeAt(index);
         state = withRow(state, index, withLockToggled(current, geneKey));
       });
       lockLabel.appendChild(lockCheckbox);
@@ -303,8 +309,8 @@ export function renderPersonaSetupPanel(callbacks: PersonaSetupCallbacks): HTMLE
       row.appendChild(lockLabel);
 
       refreshers.push(() => {
-        select.value = read(state.archetypes[index]!) ?? "";
-        lockCheckbox.checked = state.archetypes[index]!.lock.includes(geneKey);
+        select.value = read(archetypeAt(index)) ?? "";
+        lockCheckbox.checked = archetypeAt(index).lock.includes(geneKey);
       });
       return row;
     }

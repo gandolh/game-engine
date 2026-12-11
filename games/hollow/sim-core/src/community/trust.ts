@@ -10,30 +10,30 @@ export function mutualTrust(a: TrustCarrier, b: TrustCarrier): number {
   return (relationshipScore(a.relationships, b.id) + relationshipScore(b.relationships, a.id)) / 2;
 }
 
-export function connectedComponents(ids: readonly number[], hasEdge: (a: number, b: number) => boolean): number[][] {
+export function connectedComponents(
+  ids: readonly number[],
+  hasEdge: (a: number, b: number) => boolean,
+): [number, ...number[]][] {
   const sorted = [...ids].sort((x, y) => x - y);
   const visited = new Set<number>();
-  const components: number[][] = [];
+  const components: [number, ...number[]][] = [];
   for (const start of sorted) {
     if (visited.has(start)) continue;
     visited.add(start);
-    const queue: number[] = [start];
-    const comp: number[] = [];
-    while (queue.length > 0) {
-      const cur = queue.shift()!;
-      comp.push(cur);
+    const comp: [number, ...number[]] = [start];
+    for (const cur of comp) {
       for (const other of sorted) {
         if (visited.has(other)) continue;
         if (hasEdge(cur, other)) {
           visited.add(other);
-          queue.push(other);
+          comp.push(other);
         }
       }
     }
     comp.sort((x, y) => x - y);
     components.push(comp);
   }
-  components.sort((x, y) => x[0]! - y[0]!);
+  components.sort((x, y) => x[0] - y[0]);
   return components;
 }
 
@@ -42,9 +42,9 @@ export function density(ids: readonly number[], hasEdge: (a: number, b: number) 
   if (n < 2) return 0;
   const sorted = [...ids].sort((x, y) => x - y);
   let edges = 0;
-  for (let i = 0; i < sorted.length; i++) {
-    for (let j = i + 1; j < sorted.length; j++) {
-      if (hasEdge(sorted[i]!, sorted[j]!)) edges++;
+  for (const [i, a] of sorted.entries()) {
+    for (const b of sorted.slice(i + 1)) {
+      if (hasEdge(a, b)) edges++;
     }
   }
   const possible = (n * (n - 1)) / 2;

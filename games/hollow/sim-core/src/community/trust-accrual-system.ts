@@ -53,14 +53,12 @@ export class HollowTrustAccrualSystem implements System {
       entities.push(e as TrustEntity);
     }
     entities.sort((a, b) => a.id - b.id);
-    const byId = new Map<number, TrustEntity>();
-    for (const e of entities) byId.set(e.id, e);
 
     const isGatherPhase = dayPhase(ctx.tick, this.ticksPerDay).phase === "gather";
 
     this.decayAll(entities);
-    this.accrueProximity(entities, byId, isGatherPhase);
-    this.accrueSharedActivity(entities, byId);
+    this.accrueProximity(entities, isGatherPhase);
+    this.accrueSharedActivity(entities);
   }
 
   private decayAll(entities: readonly TrustEntity[]): void {
@@ -77,12 +75,8 @@ export class HollowTrustAccrualSystem implements System {
     }
   }
 
-  private accrueProximity(
-    entities: readonly TrustEntity[],
-    byId: Map<number, TrustEntity>,
-    isGatherPhase: boolean,
-  ): void {
-    const byTile = new Map<string, number[]>();
+  private accrueProximity(entities: readonly TrustEntity[], isGatherPhase: boolean): void {
+    const byTile = new Map<string, TrustEntity[]>();
     for (const e of entities) {
       const key = `${e.agent.gx},${e.agent.gy}`;
       let bucket = byTile.get(key);
@@ -90,16 +84,16 @@ export class HollowTrustAccrualSystem implements System {
         bucket = [];
         byTile.set(key, bucket);
       }
-      bucket.push(e.id);
+      bucket.push(e);
     }
-    for (const tileKey of [...byTile.keys()].sort()) {
+    for (const [tileKey, group] of [...byTile].sort(([a], [b]) => (a < b ? -1 : 1))) {
       const delta = isGatherPhase && tileKey === HEARTH_TILE_KEY ? this.gatheringDelta : this.proximityDelta;
-      this.accrueGroup(byTile.get(tileKey)!, byId, delta);
+      this.accrueGroup(group, delta);
     }
   }
 
-  private accrueSharedActivity(entities: readonly TrustEntity[], byId: Map<number, TrustEntity>): void {
-    const byNode = new Map<number, number[]>();
+  private accrueSharedActivity(entities: readonly TrustEntity[]): void {
+    const byNode = new Map<number, TrustEntity[]>();
     for (const e of entities) {
       const intention = e.intentions.queue[0];
       if (!intention) continue;
@@ -111,20 +105,18 @@ export class HollowTrustAccrualSystem implements System {
         bucket = [];
         byNode.set(nodeId, bucket);
       }
-      bucket.push(e.id);
+      bucket.push(e);
     }
-    for (const nodeId of [...byNode.keys()].sort((a, b) => a - b)) {
-      this.accrueGroup(byNode.get(nodeId)!, byId, this.sharedNodeDelta);
+    for (const [, group] of [...byNode].sort(([a], [b]) => a - b)) {
+      this.accrueGroup(group, this.sharedNodeDelta);
     }
   }
 
-  private accrueGroup(ids: readonly number[], byId: Map<number, TrustEntity>, delta: number): void {
-    if (ids.length < 2) return;
-    const sorted = [...ids].sort((a, b) => a - b);
-    for (let i = 0; i < sorted.length; i++) {
-      for (let j = i + 1; j < sorted.length; j++) {
-        const a = byId.get(sorted[i]!)!;
-        const b = byId.get(sorted[j]!)!;
+  private accrueGroup(group: readonly TrustEntity[], delta: number): void {
+    if (group.length < 2) return;
+    const sorted = [...group].sort((a, b) => a.id - b.id);
+    for (const [i, a] of sorted.entries()) {
+      for (const b of sorted.slice(i + 1)) {
         applyRelationshipDelta(a.relationships, b.id, delta);
         applyRelationshipDelta(b.relationships, a.id, delta);
       }

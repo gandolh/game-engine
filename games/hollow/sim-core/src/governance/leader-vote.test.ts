@@ -4,8 +4,7 @@ import { makeNeed } from "@engine/core/agent";
 import type { HollowEntity, Genome } from "../components";
 import { NEED_BELONGING } from "../economy";
 import { CommunityRegistry } from "../community";
-import type { HollowDeliberationContext } from "../agents/registry";
-import type { SocialAgent } from "../agents/social-verbs";
+import type { HollowDeliberationContext, SocialAgent } from "../agents/deliberation-types";
 import {
   createStubRationalizer,
   RationalizerSeam,

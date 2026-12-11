@@ -65,11 +65,9 @@ export class HollowPairBondSystem implements System {
     candidates.sort((a, b) => a.id - b.id);
 
     const bonded = new Set<number>();
-    for (let i = 0; i < candidates.length; i++) {
-      const a = candidates[i]!;
+    for (const [i, a] of candidates.entries()) {
       if (bonded.has(a.id)) continue;
-      for (let j = i + 1; j < candidates.length; j++) {
-        const b = candidates[j]!;
+      for (const b of candidates.slice(i + 1)) {
         if (bonded.has(b.id)) continue;
         if (!this.eligible(a, b)) continue;
 

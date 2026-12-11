@@ -29,8 +29,8 @@ export class HollowShockSystem implements System {
   private readonly pendingByTick = new Map<number, Intervention[]>();
   private readonly log: Intervention[] = [];
   private nextSeq = 0;
-  private readonly activeWindows: ActiveWindow[] = [];
-  private readonly activePlagues: ActivePlague[] = [];
+  private activeWindows: ActiveWindow[] = [];
+  private activePlagues: ActivePlague[] = [];
 
   constructor(world: World<HollowEntity>, resources: ResourceWorld, bus: MessageBus, shockRng: Rng) {
     this.world = world;
@@ -111,9 +111,7 @@ export class HollowShockSystem implements System {
   }
 
   private recomputeRegenMultipliers(tick: number): void {
-    for (let i = this.activeWindows.length - 1; i >= 0; i--) {
-      if (this.activeWindows[i]!.endTick <= tick) this.activeWindows.splice(i, 1);
-    }
+    this.activeWindows = this.activeWindows.filter((w) => w.endTick > tick);
     for (const kind of RESOURCE_KINDS) {
       let multiplier = 1;
       for (const w of this.activeWindows) {
@@ -124,9 +122,7 @@ export class HollowShockSystem implements System {
   }
 
   private drainPlagues(tick: number): void {
-    for (let i = this.activePlagues.length - 1; i >= 0; i--) {
-      if (this.activePlagues[i]!.endTick <= tick) this.activePlagues.splice(i, 1);
-    }
+    this.activePlagues = this.activePlagues.filter((p) => p.endTick > tick);
     if (this.activePlagues.length === 0) return;
     for (const entity of this.world.query("needs")) {
       for (const plague of this.activePlagues) {

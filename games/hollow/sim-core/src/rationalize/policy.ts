@@ -1,4 +1,4 @@
-import type { ScoredChoice } from "../agents/social-verbs";
+import type { ScoredChoice } from "../agents/deliberation-types";
 
 export const SIGNIFICANT_SOCIAL_VERBS: ReadonlySet<string> = new Set(["steal", "sabotage", "attack", "rumor", "trade"]);
 

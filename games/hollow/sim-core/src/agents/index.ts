@@ -5,15 +5,17 @@ export {
   buildCorpseIndex,
   buildSickIndex,
 } from "./registry";
+export type { HollowDeliberator } from "./registry";
 export type {
   HollowDeliberationContext,
-  HollowDeliberator,
   NeighborView,
   CorpseTargetView,
   SickTargetView,
-} from "./registry";
+  ScoredChoice,
+  SocialAgent,
+} from "./deliberation-types";
 export { VILLAGER_KIND } from "./villager";
 export { chooseSocialAction, enumerateSocialActions, bestCandidateIndex } from "./social-verbs";
-export type { ScoredChoice, SocialAgent, ChooseSocialActionOptions } from "./social-verbs";
+export type { ChooseSocialActionOptions } from "./social-verbs";
 
 import "./villager";

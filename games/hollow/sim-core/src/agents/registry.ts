@@ -1,47 +1,9 @@
 import type { World } from "@engine/core";
 import { createPersonalityRegistry, type Deliberator } from "@engine/core/agent";
 import type { HollowEntity } from "../components";
-import type { ResourceWorld } from "../world";
 import { GOOD_FOOD, GOOD_MATERIALS } from "../economy";
 import { SKILL_MATERIAL } from "../social/constants";
-import type { CommunityRegistry } from "../community";
-import type { RationalizerSeam } from "../rationalize/seam";
-
-export interface NeighborView {
-  readonly id: number;
-  readonly gx: number;
-  readonly gy: number;
-  readonly communityId: number | null;
-  readonly householdId: number | null;
-  readonly materials: number;
-  readonly food: number;
-  readonly materialSkill: number;
-}
-
-export interface CorpseTargetView {
-  readonly id: number;
-  readonly gx: number;
-  readonly gy: number;
-  readonly rotting: boolean;
-}
-
-export interface SickTargetView {
-  readonly id: number;
-  readonly gx: number;
-  readonly gy: number;
-}
-
-export interface HollowDeliberationContext {
-  readonly tick: number;
-  readonly resources: ResourceWorld;
-  readonly neighbors: readonly NeighborView[];
-  readonly ticksPerDay: number;
-  readonly communities: CommunityRegistry;
-  readonly corpses: readonly CorpseTargetView[];
-  readonly sick: readonly SickTargetView[];
-  readonly medicMaxTreatmentsPerDay: number;
-  readonly rationalizer?: RationalizerSeam | undefined;
-}
+import type { CorpseTargetView, HollowDeliberationContext, NeighborView, SickTargetView } from "./deliberation-types";
 
 export function buildNeighborIndex(world: World<HollowEntity>): readonly NeighborView[] {
   const out: NeighborView[] = [];

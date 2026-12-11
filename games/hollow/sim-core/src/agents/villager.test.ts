@@ -3,7 +3,7 @@ import { createRng } from "@engine/core";
 import { makeNeed } from "@engine/core/agent";
 import { personalityRegistry } from "./registry";
 import { VILLAGER_KIND } from "./villager";
-import type { HollowDeliberationContext, NeighborView } from "./registry";
+import type { HollowDeliberationContext, NeighborView } from "./deliberation-types";
 import type { HollowEntity } from "../components";
 import { makeSkills, GENE_MAX, GENE_MIN } from "../components";
 import { NEED_FOOD, NEED_REST, NEED_WEALTH, SEEK_THRESHOLD_FRACTION } from "../economy";

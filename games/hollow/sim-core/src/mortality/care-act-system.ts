@@ -1,4 +1,4 @@
-import type { SimContext, System, World, MessageBus, Intention } from "@engine/core";
+import type { SimContext, System, World, MessageBus, Intention, With } from "@engine/core";
 import { PERFORMATIVE } from "@engine/core/agent";
 import type { HollowEntity, HollowFsmState } from "../components";
 import { GRAVEYARD_TILE } from "../world";
@@ -10,6 +10,8 @@ import { medicTreatsRemaining, recordMedicTreatment } from "./medic";
 const ACT_STATE: HollowFsmState = "ACT";
 
 export const CARE_ACT_KINDS: ReadonlySet<string> = new Set(["collect_corpse", "bury_corpse", "treat"]);
+
+type CareActor = With<HollowEntity, "agent" | "intentions"> & { id: number };
 
 export interface CareActSystemOptions {
   ticksPerDay: number;
@@ -42,22 +44,23 @@ export class HollowCareActSystem implements System {
     for (const e of this.world.query("corpse")) {
       if (e.id !== undefined) corpseById.set(e.id, e);
     }
-    const agentById = new Map<number, HollowEntity>();
+    const agentById = new Map<number, With<HollowEntity, "agent">>();
     for (const e of this.world.query("agent")) {
       if (e.id !== undefined) agentById.set(e.id, e);
     }
 
-    const actors: (HollowEntity & { id: number })[] = [];
+    const actors: CareActor[] = [];
     for (const e of this.world.query("agent", "fsm", "intentions")) {
       if (e.id === undefined) continue;
       if (e.fsm.current !== ACT_STATE) continue;
       const top = e.intentions.queue[0];
-      if (top && CARE_ACT_KINDS.has(top.kind)) actors.push(e as HollowEntity & { id: number });
+      if (top && CARE_ACT_KINDS.has(top.kind)) actors.push(e as CareActor);
     }
     actors.sort((a, b) => a.id - b.id);
 
     for (const actor of actors) {
-      const intention = actor.intentions!.queue[0]!;
+      const intention = actor.intentions.queue[0];
+      if (intention === undefined) continue;
       switch (intention.kind) {
         case "collect_corpse":
           this.runCollect(actor, intention, corpseById);
@@ -69,17 +72,13 @@ export class HollowCareActSystem implements System {
           this.runTreat(actor, intention, agentById, ctx.tick);
           break;
       }
-      actor.intentions!.queue.shift();
+      actor.intentions.queue.shift();
     }
   }
 
-  private runCollect(
-    actor: HollowEntity & { id: number },
-    intention: Intention,
-    corpseById: Map<number, HollowEntity>,
-  ): void {
-    const pos = actor.agent!;
-    if (actor.agent!.carryingCorpseId != null) return;
+  private runCollect(actor: CareActor, intention: Intention, corpseById: Map<number, HollowEntity>): void {
+    const pos = actor.agent;
+    if (pos.carryingCorpseId != null) return;
     const corpseId = intention.data.corpseId as number | undefined;
     if (corpseId === undefined) return;
     const corpseEntity = corpseById.get(corpseId);
@@ -91,8 +90,8 @@ export class HollowCareActSystem implements System {
     pos.currentAction = "work";
   }
 
-  private runBury(actor: HollowEntity & { id: number }, corpseById: Map<number, HollowEntity>, tick: number): void {
-    const pos = actor.agent!;
+  private runBury(actor: CareActor, corpseById: Map<number, HollowEntity>, tick: number): void {
+    const pos = actor.agent;
     const corpseId = pos.carryingCorpseId;
     if (corpseId == null) return;
     pos.carryingCorpseId = null;
@@ -109,12 +108,12 @@ export class HollowCareActSystem implements System {
   }
 
   private runTreat(
-    actor: HollowEntity & { id: number },
+    actor: CareActor,
     intention: Intention,
-    agentById: Map<number, HollowEntity>,
+    agentById: Map<number, With<HollowEntity, "agent">>,
     tick: number,
   ): void {
-    const pos = actor.agent!;
+    const pos = actor.agent;
     const dayOfRun = dayPhase(tick, this.ticksPerDay).dayOfRun;
     if (medicTreatsRemaining(actor, dayOfRun, this.medicCap) <= 0) return;
     const patientId = intention.data.patientId as number | undefined;
@@ -122,7 +121,7 @@ export class HollowCareActSystem implements System {
     const patient = agentById.get(patientId);
     const disease = patient?.disease;
     if (!patient || !disease || disease.treated) return;
-    if (chebyshev(pos.gx, pos.gy, patient.agent!.gx, patient.agent!.gy) > 1) return;
+    if (chebyshev(pos.gx, pos.gy, patient.agent.gx, patient.agent.gy) > 1) return;
     disease.treated = true;
     recordMedicTreatment(actor, dayOfRun);
     pos.currentAction = "help";

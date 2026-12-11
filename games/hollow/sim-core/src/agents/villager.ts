@@ -1,3 +1,4 @@
+import type { With } from "@engine/core";
 import { needFraction } from "@engine/core/agent";
 import type { HollowEntity } from "../components";
 import { NEED_FOOD, NEED_REST, SEEK_THRESHOLD_FRACTION, REST_SEEK_THRESHOLD_FRACTION } from "../economy";
@@ -5,19 +6,20 @@ import { INDUSTRIOUSNESS_REST_INFLUENCE } from "../family/constants";
 import { SOCIAL_COOLDOWN_TICKS } from "../social/deliberation-constants";
 import { dayPhase, HEARTH_TILE, GRAVEYARD_TILE } from "../world";
 import { medicTreatsRemaining } from "../mortality";
-import { registerPersonality, type HollowDeliberationContext } from "./registry";
-import {
-  chooseSocialAction,
-  enumerateSocialActions,
-  bestCandidateIndex,
-  type ScoredChoice,
-  type SocialAgent,
-} from "./social-verbs";
+import { registerPersonality } from "./registry";
+import type { HollowDeliberationContext, ScoredChoice, SocialAgent } from "./deliberation-types";
+import { chooseSocialAction, enumerateSocialActions, bestCandidateIndex } from "./social-verbs";
 
 const ROUTINE_GOTO_PRIORITY = 60;
 
-function homeAnchor(agent: HollowEntity, ctx: HollowDeliberationContext): { gx: number; gy: number } {
-  const pos = agent.agent!;
+type Villager = With<HollowEntity, "agent" | "needs" | "intentions">;
+
+function canDeliberate(agent: HollowEntity): agent is Villager {
+  return agent.agent !== undefined && agent.needs !== undefined && agent.intentions !== undefined;
+}
+
+function homeAnchor(agent: Villager, ctx: HollowDeliberationContext): { gx: number; gy: number } {
+  const pos = agent.agent;
   const communityId = agent.communityId ?? null;
   const community = communityId != null ? ctx.communities.get(communityId) : undefined;
   if (!community || community.territory.length === 0) {
@@ -32,31 +34,22 @@ function homeAnchor(agent: HollowEntity, ctx: HollowDeliberationContext): { gx: 
   return { gx: Math.round(sumX / community.territory.length), gy: Math.round(sumY / community.territory.length) };
 }
 
-function offSocialCooldown(agent: HollowEntity, ctx: HollowDeliberationContext): boolean {
-  const last = agent.agent?.lastSocialActTick;
+function offSocialCooldown(agent: Villager, ctx: HollowDeliberationContext): boolean {
+  const last = agent.agent.lastSocialActTick;
   return last === undefined || ctx.tick - last >= SOCIAL_COOLDOWN_TICKS;
 }
 
-function tryQueueSocialAction(
-  agent: HollowEntity,
-  ctx: HollowDeliberationContext,
-  restrictToCloseTies: boolean,
-): boolean {
+function tryQueueSocialAction(agent: Villager, ctx: HollowDeliberationContext, restrictToCloseTies: boolean): boolean {
   if (!offSocialCooldown(agent, ctx)) return false;
   const social = tryChooseSocialAction(agent, ctx, restrictToCloseTies);
   if (!social) return false;
-  agent.intentions!.queue.push({ kind: social.kind, data: social.data, priority: 50 });
-  agent.agent!.lastSocialActTick = ctx.tick;
+  agent.intentions.queue.push({ kind: social.kind, data: social.data, priority: 50 });
+  agent.agent.lastSocialActTick = ctx.tick;
   return true;
 }
 
-function applyGatherOrSleepRoutine(
-  agent: HollowEntity,
-  ctx: HollowDeliberationContext,
-  phase: "gather" | "sleep",
-): true {
-  const pos = agent.agent!;
-  const intentions = agent.intentions!;
+function applyGatherOrSleepRoutine(agent: Villager, ctx: HollowDeliberationContext, phase: "gather" | "sleep"): true {
+  const { agent: pos, intentions } = agent;
   const target = phase === "gather" ? HEARTH_TILE : homeAnchor(agent, ctx);
 
   if (pos.gx !== target.gx || pos.gy !== target.gy) {
@@ -113,9 +106,8 @@ function chebyshev(ax: number, ay: number, bx: number, by: number): number {
   return Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 }
 
-function applyGraveDiggerRoutine(agent: HollowEntity, ctx: HollowDeliberationContext): boolean {
-  const pos = agent.agent!;
-  const intentions = agent.intentions!;
+function applyGraveDiggerRoutine(agent: Villager, ctx: HollowDeliberationContext): boolean {
+  const { agent: pos, intentions } = agent;
 
   if (pos.carryingCorpseId != null) {
     if (pos.gx !== GRAVEYARD_TILE.gx || pos.gy !== GRAVEYARD_TILE.gy) {
@@ -149,9 +141,8 @@ function applyGraveDiggerRoutine(agent: HollowEntity, ctx: HollowDeliberationCon
   return true;
 }
 
-function applyMedicRoutine(agent: HollowEntity, ctx: HollowDeliberationContext): boolean {
-  const pos = agent.agent!;
-  const intentions = agent.intentions!;
+function applyMedicRoutine(agent: Villager, ctx: HollowDeliberationContext): boolean {
+  const { agent: pos, intentions } = agent;
   const dayOfRun = dayPhase(ctx.tick, ctx.ticksPerDay).dayOfRun;
   if (medicTreatsRemaining(agent, dayOfRun, ctx.medicMaxTreatmentsPerDay) <= 0) return false;
 
@@ -175,10 +166,8 @@ function applyMedicRoutine(agent: HollowEntity, ctx: HollowDeliberationContext):
 }
 
 function villagerDeliberate(agent: HollowEntity, ctx: HollowDeliberationContext): void {
-  const needs = agent.needs;
-  const pos = agent.agent;
-  const intentions = agent.intentions;
-  if (!needs || !pos || !intentions) return;
+  if (!canDeliberate(agent)) return;
+  const { needs, agent: pos, intentions } = agent;
 
   intentions.queue.length = 0;
 

@@ -103,9 +103,19 @@ import {
 } from "./governance";
 import { HollowJobAssignmentSystem, JOBS_ASSIGN_INTERVAL_TICKS } from "./jobs";
 import { getSnapshot as buildSnapshot } from "./snapshot-builder";
+import type { HollowSnapshot } from "./snapshot-types";
 import { RationalizerSeam, type Rationalizer, type RationalizerSeamOptions } from "./rationalize";
 
 export type { HollowEntity } from "./components";
+export type {
+  HollowAppearanceSnapshot,
+  HollowAgentSnapshot,
+  HollowCorpseSnapshot,
+  HollowResourceNodeSnapshot,
+  HollowCommunityNormsSnapshot,
+  HollowCommunitySnapshot,
+  HollowSnapshot,
+} from "./snapshot-types";
 
 export interface HollowSimOptions {
   seed: number;
@@ -190,81 +200,6 @@ export interface HollowSimOptions {
   rationalizerOptions?: RationalizerSeamOptions;
 }
 
-export interface HollowAppearanceSnapshot {
-  readonly height: number;
-  readonly build: number;
-  readonly skinTone: string;
-  readonly hairTone: string;
-}
-
-export interface HollowAgentSnapshot {
-  readonly id: number;
-  readonly kind: string;
-  readonly gx: number;
-  readonly gy: number;
-  readonly needs: Readonly<Record<string, number>>;
-  readonly inventory: Readonly<Record<string, number>>;
-  readonly starving: boolean;
-  readonly communityId: number | null;
-  readonly ageTicks: number;
-  readonly stage: string;
-  readonly householdId: number | null;
-  readonly appearance: HollowAppearanceSnapshot;
-  readonly action: string;
-  readonly occupation: string;
-  readonly diseased: boolean;
-}
-
-export interface HollowCorpseSnapshot {
-  readonly id: number;
-  readonly deceasedId: number;
-  readonly gx: number;
-  readonly gy: number;
-  readonly buried: boolean;
-  readonly rotting: boolean;
-  readonly carriedBy: number | null;
-}
-
-export interface HollowResourceNodeSnapshot {
-  readonly id: number;
-  readonly kind: string;
-  readonly gx: number;
-  readonly gy: number;
-  readonly stock: number;
-  readonly maxStock: number;
-}
-
-export interface HollowCommunityNormsSnapshot {
-  readonly shareRate: number;
-  readonly cooperationExpectation: number;
-  readonly admissionPolicy?: number;
-}
-
-export interface HollowCommunitySnapshot {
-  readonly id: number;
-  readonly members: readonly number[];
-  readonly territory: readonly { readonly gx: number; readonly gy: number }[];
-  readonly stockpile: Readonly<Record<string, number>>;
-  readonly norms: HollowCommunityNormsSnapshot;
-  readonly leaderId?: number | null;
-}
-
-export interface HollowSnapshot {
-  readonly tick: number;
-  readonly aliveCount: number;
-  readonly agents: readonly HollowAgentSnapshot[];
-  readonly resourceNodes: readonly HollowResourceNodeSnapshot[];
-  readonly communities: readonly HollowCommunitySnapshot[];
-  readonly bornCount: number;
-  readonly diedCount: number;
-  readonly householdCount: number;
-  readonly socialCounts: Readonly<Record<string, number>>;
-  readonly hearth?: { readonly gx: number; readonly gy: number };
-  readonly corpses?: readonly HollowCorpseSnapshot[];
-  readonly graveyard?: { readonly gx: number; readonly gy: number };
-  readonly buriedCount?: number;
-}
-
 export interface BootedHollowSim {
   world: World<HollowEntity>;
   bus: MessageBus;
@@ -338,7 +273,7 @@ export function bootstrapHollowSim(opts: HollowSimOptions): BootedHollowSim {
     buriedCount++;
   });
 
-  const socialCounts: Record<string, number> = {
+  const socialCounts = {
     gift: 0,
     share: 0,
     help: 0,
@@ -350,31 +285,31 @@ export function bootstrapHollowSim(opts: HollowSimOptions): BootedHollowSim {
     attack: 0,
   };
   bus.subscribeOntology(ONT_SOCIAL.GIFT, () => {
-    socialCounts["gift"]!++;
+    socialCounts.gift++;
   });
   bus.subscribeOntology(ONT_SOCIAL.SHARE, () => {
-    socialCounts["share"]!++;
+    socialCounts.share++;
   });
   bus.subscribeOntology(ONT_SOCIAL.HELP, () => {
-    socialCounts["help"]!++;
+    socialCounts.help++;
   });
   bus.subscribeOntology(ONT_SOCIAL.TEACH, () => {
-    socialCounts["teach"]!++;
+    socialCounts.teach++;
   });
   bus.subscribeOntology(ONT_SOCIAL.TRADE, (msg) => {
-    if (msg.body.accepted === true) socialCounts["trade"]!++;
+    if (msg.body.accepted === true) socialCounts.trade++;
   });
   bus.subscribeOntology(ONT_SOCIAL.STEAL, () => {
-    socialCounts["steal"]!++;
+    socialCounts.steal++;
   });
   bus.subscribeOntology(ONT_SOCIAL.SABOTAGE, () => {
-    socialCounts["sabotage"]!++;
+    socialCounts.sabotage++;
   });
   bus.subscribeOntology(ONT_SOCIAL.RUMOR, () => {
-    socialCounts["rumor"]!++;
+    socialCounts.rumor++;
   });
   bus.subscribeOntology(ONT_SOCIAL.ATTACK, () => {
-    socialCounts["attack"]!++;
+    socialCounts.attack++;
   });
 
   const shockSystem = new HollowShockSystem(world, resources, bus, shockRng);

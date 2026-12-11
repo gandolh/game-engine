@@ -1,6 +1,6 @@
 import { needFraction, relationshipScore } from "@engine/core/agent";
-import type { HollowEntity, BehaviorGene } from "../components";
-import type { HollowDeliberationContext, NeighborView } from "./registry";
+import type { BehaviorGene } from "../components";
+import type { HollowDeliberationContext, NeighborView, ScoredChoice, SocialAgent } from "./deliberation-types";
 import { NEED_FOOD, NEED_WEALTH, GOOD_FOOD, GOOD_MATERIALS } from "../economy";
 import { SKILL_MATERIAL } from "../social/constants";
 import {
@@ -39,22 +39,6 @@ import {
   TRADE_WEIGHTS,
 } from "../social/deliberation-constants";
 import { FEUD_DELIBERATION_WEIGHT } from "../social/feud-constants";
-
-export interface ScoredChoice {
-  readonly score: number;
-  readonly kind: string;
-  readonly data: Record<string, unknown>;
-}
-
-export type SocialAgent = HollowEntity & {
-  id: number;
-  agent: NonNullable<HollowEntity["agent"]>;
-  needs: NonNullable<HollowEntity["needs"]>;
-  inventory: NonNullable<HollowEntity["inventory"]>;
-  genome: NonNullable<HollowEntity["genome"]>;
-  relationships: NonNullable<HollowEntity["relationships"]>;
-  skills: NonNullable<HollowEntity["skills"]>;
-};
 
 function chebyshev(ax: number, ay: number, bx: number, by: number): number {
   return Math.max(Math.abs(ax - bx), Math.abs(ay - by));
@@ -422,8 +406,7 @@ export function enumerateSocialActions(
 export function bestCandidateIndex(candidates: readonly ScoredChoice[]): number {
   let bestIndex = -1;
   let bestScore = -Infinity;
-  for (let i = 0; i < candidates.length; i++) {
-    const choice = candidates[i]!;
+  for (const [i, choice] of candidates.entries()) {
     if (choice.score > bestScore) {
       bestScore = choice.score;
       bestIndex = i;
@@ -438,6 +421,5 @@ export function chooseSocialAction(
   opts: ChooseSocialActionOptions = {},
 ): ScoredChoice | null {
   const candidates = enumerateSocialActions(agent, ctx, opts);
-  const index = bestCandidateIndex(candidates);
-  return index < 0 ? null : candidates[index]!;
+  return candidates[bestCandidateIndex(candidates)] ?? null;
 }

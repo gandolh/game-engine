@@ -53,6 +53,6 @@ export {
   DEFAULT_MAX_DECISION_LOG,
   type RationalizerSeamOptions,
   type RationalizerDecision,
-  type ConsiderInput,
   type ConsiderVoteInput,
 } from "./seam";
+export type { ConsiderInput } from "../agents/deliberation-types";

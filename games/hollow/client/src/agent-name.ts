@@ -57,7 +57,7 @@ const SYLLABLE_B = [
 
 export function agentName(id: number): string {
   const h = hashId(id);
-  const a = SYLLABLE_A[h % SYLLABLE_A.length]!;
-  const b = SYLLABLE_B[Math.floor(h / SYLLABLE_A.length) % SYLLABLE_B.length]!;
+  const a = SYLLABLE_A[h % SYLLABLE_A.length] ?? SYLLABLE_A[0];
+  const b = SYLLABLE_B[Math.floor(h / SYLLABLE_A.length) % SYLLABLE_B.length] ?? SYLLABLE_B[0];
   return `${a}${b}`;
 }

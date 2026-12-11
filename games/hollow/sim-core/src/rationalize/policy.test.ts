@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { ScoredChoice } from "../agents/social-verbs";
+import type { ScoredChoice } from "../agents/deliberation-types";
 import { SIGNIFICANT_SOCIAL_VERBS, isSignificantDecision } from "./policy";
 
 function choice(kind: string, score = 0.7): ScoredChoice {

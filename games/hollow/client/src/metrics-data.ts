@@ -10,9 +10,10 @@ export interface ChartScale {
 }
 
 export function chartScale(values: readonly number[]): ChartScale {
-  if (values.length === 0) return { min: 0, max: 1 };
-  let min = values[0]!;
-  let max = values[0]!;
+  const [first] = values;
+  if (first === undefined) return { min: 0, max: 1 };
+  let min = first;
+  let max = first;
   for (const v of values) {
     if (v < min) min = v;
     if (v > max) max = v;

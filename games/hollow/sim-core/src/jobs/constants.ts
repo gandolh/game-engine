@@ -3,7 +3,7 @@ import type { JobRole } from "../components";
 
 export const JOBS_ASSIGN_INTERVAL_TICKS = 50;
 
-export const ASSIGNABLE_JOB_ROLES: readonly JobRole[] = [
+export const ASSIGNABLE_JOB_ROLES: readonly [JobRole, ...JobRole[]] = [
   "food-gatherer",
   "material-gatherer",
   "crafter",

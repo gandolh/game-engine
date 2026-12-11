@@ -54,10 +54,10 @@ export function householdLayout(snapshot: HollowSnapshot): Map<number, Household
   for (const householdId of householdIds) {
     let anchor: HouseholdPosition = { x: GRID_SIZE / 2, y: GRID_SIZE / 2 };
     const votes = votesByHousehold.get(householdId);
-    if (votes && votes.size > 0) {
+    if (votes) {
       const sorted = [...votes.entries()].sort((a, b) => a[0] - b[0]);
-      let bestId = sorted[0]![0];
-      let bestCount = sorted[0]![1];
+      let bestId = -1;
+      let bestCount = 0;
       for (const [cid, count] of sorted) {
         if (count > bestCount) {
           bestCount = count;

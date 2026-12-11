@@ -11,7 +11,7 @@ import { takeGoods } from "../components";
 import { NEED_BELONGING } from "../economy";
 import type { CommunityRegistry, Community } from "../community";
 import type { RationalizerSeam } from "../rationalize";
-import type { ScoredChoice } from "../agents/social-verbs";
+import type { ScoredChoice } from "../agents/deliberation-types";
 import { ONT_SOCIAL, ONT_GOVERNANCE, type GovernanceNormKind } from "../protocols";
 import {
   GOVERNANCE_INTERVAL_TICKS,

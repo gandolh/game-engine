@@ -6,8 +6,8 @@ import { ResourceWorld } from "../world";
 import { NEED_FOOD, NEED_WEALTH } from "../economy";
 import { STEAL_GREED_GATE } from "../social/deliberation-constants";
 import { FEUD_DELIBERATION_WEIGHT } from "../social/feud-constants";
-import { chooseSocialAction, type SocialAgent } from "./social-verbs";
-import type { NeighborView, HollowDeliberationContext } from "./registry";
+import { chooseSocialAction } from "./social-verbs";
+import type { NeighborView, HollowDeliberationContext, SocialAgent } from "./deliberation-types";
 import { CommunityRegistry } from "../community";
 
 function flatGenome(overrides: Partial<Genome["behavior"]> = {}): Genome {

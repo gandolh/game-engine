@@ -6,11 +6,13 @@ export interface DayPhaseBoundary {
   readonly end: number;
 }
 
+const SLEEP: DayPhaseBoundary = { phase: "sleep", start: 0.9, end: 1 };
+
 export const DAY_PHASE_BOUNDARIES: readonly DayPhaseBoundary[] = [
   { phase: "commute", start: 0, end: 0.15 },
   { phase: "work", start: 0.15, end: 0.7 },
   { phase: "gather", start: 0.7, end: 0.9 },
-  { phase: "sleep", start: 0.9, end: 1 },
+  SLEEP,
 ];
 
 export interface DayPhaseResult {
@@ -34,18 +36,9 @@ export function dayPhase(tick: number, ticksPerDay: number): DayPhaseResult {
   const tickIntoDay = tick - dayOfRun * ticksPerDay;
   const fractionOfDay = tickIntoDay / ticksPerDay;
 
-  const lastIndex = DAY_PHASE_BOUNDARIES.length - 1;
-  for (let i = 0; i <= lastIndex; i++) {
-    const boundary = DAY_PHASE_BOUNDARIES[i]!;
-    if (fractionOfDay < boundary.end || i === lastIndex) {
-      const span = boundary.end - boundary.start;
-      const rawFraction = span > 0 ? (fractionOfDay - boundary.start) / span : 0;
-      const fractionThroughPhase = Math.min(1, Math.max(0, rawFraction));
-      return { phase: boundary.phase, dayOfRun, fractionThroughPhase };
-    }
-  }
-
-  /* istanbul ignore next -- unreachable: the loop's last-index branch above
-   * always matches before falling off the end. */
-  return DEFAULT_RESULT;
+  const boundary = DAY_PHASE_BOUNDARIES.find((b) => fractionOfDay < b.end) ?? SLEEP;
+  const span = boundary.end - boundary.start;
+  const rawFraction = span > 0 ? (fractionOfDay - boundary.start) / span : 0;
+  const fractionThroughPhase = Math.min(1, Math.max(0, rawFraction));
+  return { phase: boundary.phase, dayOfRun, fractionThroughPhase };
 }

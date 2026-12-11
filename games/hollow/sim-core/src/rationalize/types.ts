@@ -1,4 +1,4 @@
-import type { ScoredChoice } from "../agents/social-verbs";
+import type { ScoredChoice } from "../agents/deliberation-types";
 
 export interface RationalizerCandidate {
   readonly index: number;

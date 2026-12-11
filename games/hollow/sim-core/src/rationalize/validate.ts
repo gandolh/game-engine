@@ -1,4 +1,4 @@
-import type { ScoredChoice } from "../agents/social-verbs";
+import type { ScoredChoice } from "../agents/deliberation-types";
 import type { RationalizerCandidate, RationalizerResult, RationalizerResponse } from "./types";
 
 export const RATIONALE_MAX_CHARS = 400;
@@ -47,10 +47,7 @@ export function findCandidateByIdentity(
   offered: { readonly kind: string; readonly data: Readonly<Record<string, unknown>> },
 ): number {
   const key = candidateOptionKey(offered);
-  for (let i = 0; i < candidates.length; i++) {
-    if (candidateOptionKey(candidates[i]!) === key) return i;
-  }
-  return -1;
+  return candidates.findIndex((candidate) => candidateOptionKey(candidate) === key);
 }
 
 function isIndexLike(value: unknown): value is number {
@@ -127,7 +124,10 @@ export function validateRationalizerResult(
     return { accepted: true, choiceIndex: null, offeredIndex: null, rationale: shape.rationale };
   }
 
-  const chosen = offered[shape.choiceIndex]!;
+  const chosen = offered[shape.choiceIndex];
+  if (chosen === undefined) {
+    throw new Error(`rationalizer: validated choice ${shape.choiceIndex} of ${offered.length} offered`);
+  }
   const liveIndex = findCandidateByIdentity(candidates, chosen);
   if (liveIndex < 0) {
     return {

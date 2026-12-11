@@ -1,6 +1,5 @@
 import { needFraction, relationshipScore } from "@engine/core/agent";
-import type { HollowDeliberationContext } from "../agents/registry";
-import type { ScoredChoice, SocialAgent } from "../agents/social-verbs";
+import type { HollowDeliberationContext, ScoredChoice, SocialAgent } from "../agents/deliberation-types";
 import type { HollowEntity } from "../components";
 import type { Community } from "../community";
 import { candidateFingerprint } from "./validate";

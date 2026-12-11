@@ -1,6 +1,4 @@
-import type { ScoredChoice } from "../agents/social-verbs";
-import type { HollowDeliberationContext } from "../agents/registry";
-import type { SocialAgent } from "../agents/social-verbs";
+import type { ConsiderInput, ScoredChoice, SocialRationalizer } from "../agents/deliberation-types";
 import type { Community } from "../community";
 import { buildRationalizerRequest, buildVoteRequest, type ConsultedAgent, type VoterView } from "./request";
 import { isSignificantDecision } from "./policy";
@@ -31,13 +29,6 @@ export interface RationalizerDecision {
   readonly rationale: string;
   readonly bdiKind: string;
   readonly chosenKind: string;
-}
-
-export interface ConsiderInput {
-  readonly agent: SocialAgent;
-  readonly ctx: HollowDeliberationContext;
-  readonly candidates: readonly ScoredChoice[];
-  readonly bdiChoiceIndex: number;
 }
 
 export interface ConsiderVoteInput {
@@ -72,7 +63,7 @@ function requestKey(request: RationalizerRequest): string {
     : keyOf(request.site, request.agentId);
 }
 
-export class RationalizerSeam {
+export class RationalizerSeam implements SocialRationalizer {
   private readonly provider: Rationalizer;
 
   private readonly requestTimeoutTicks: number;
@@ -186,7 +177,11 @@ export class RationalizerSeam {
   }): ScoredChoice {
     const { candidates, bdiChoiceIndex } = args;
     const bdi = candidates[bdiChoiceIndex];
-    if (!bdi) return candidates[0]!;
+    if (!bdi) {
+      const [first] = candidates;
+      if (first === undefined) throw new Error(`rationalizer: no ${args.site} candidates for agent ${args.agentId}`);
+      return first;
+    }
 
     const key = args.key;
     const parked = this.arrived.get(key);
@@ -251,7 +246,10 @@ export class RationalizerSeam {
       return bdi;
     }
 
-    const chosen = candidates[outcome.choiceIndex]!;
+    const chosen = candidates[outcome.choiceIndex];
+    if (chosen === undefined) {
+      throw new Error(`rationalizer: accepted choice ${outcome.choiceIndex} of ${candidates.length} candidates`);
+    }
     this.record({
       tick,
       site: result.request.site,

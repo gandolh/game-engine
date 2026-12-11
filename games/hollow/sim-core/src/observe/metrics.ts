@@ -32,8 +32,7 @@ export function gini(values: readonly number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   let numerator = 0;
   let sum = 0;
-  for (let i = 0; i < n; i++) {
-    const x = sorted[i]!;
+  for (const [i, x] of sorted.entries()) {
     numerator += (2 * (i + 1) - n - 1) * x;
     sum += x;
   }

@@ -6,14 +6,8 @@ import { ResourceWorld } from "../world";
 import { NEED_FOOD, NEED_WEALTH, GOOD_FOOD, GOOD_MATERIALS } from "../economy";
 import { SOCIAL_ACTION_MIN_SCORE } from "../social/deliberation-constants";
 import { CommunityRegistry } from "../community";
-import {
-  chooseSocialAction,
-  enumerateSocialActions,
-  bestCandidateIndex,
-  type ScoredChoice,
-  type SocialAgent,
-} from "./social-verbs";
-import type { NeighborView, HollowDeliberationContext } from "./registry";
+import { chooseSocialAction, enumerateSocialActions, bestCandidateIndex } from "./social-verbs";
+import type { NeighborView, HollowDeliberationContext, ScoredChoice, SocialAgent } from "./deliberation-types";
 
 const VERB_ORDER_KINDS = [
   "steal",

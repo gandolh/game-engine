@@ -140,7 +140,7 @@ export class HollowCommunitySystem implements System {
         const shares = distributeEvenly(total, remaining.length);
         remaining.forEach((memberId, i) => {
           const entity = byId.get(memberId);
-          if (entity) addGoods(entity.inventory, kind, shares[i]!);
+          if (entity) addGoods(entity.inventory, kind, shares[i] ?? 0);
         });
       }
     }
@@ -161,12 +161,11 @@ export class HollowCommunitySystem implements System {
       const components = connectedComponents(community.members, hasEdge);
       const qualifying = components
         .filter((c) => c.length >= this.minSize)
-        .sort((a, b) => b.length - a.length || a[0]! - b[0]!);
-      if (qualifying.length < 2) continue;
+        .sort((a, b) => b.length - a.length || a[0] - b[0]);
+      const [halfA, halfB] = qualifying;
+      if (halfA === undefined || halfB === undefined) continue;
 
-      const halfA = qualifying[0]!;
-      const halfB = qualifying[1]!;
-      const keeperIsA = halfA[0]! < halfB[0]!;
+      const keeperIsA = halfA[0] < halfB[0];
       const keeper = [...(keeperIsA ? halfA : halfB)].sort((a, b) => a - b);
       const mover = [...(keeperIsA ? halfB : halfA)].sort((a, b) => a - b);
       const placed = new Set([...keeper, ...mover]);
@@ -210,11 +209,11 @@ export class HollowCommunitySystem implements System {
 
   private runMerge(tick: number, byId: Map<number, CommunityEntity>): void {
     const ids = this.registry.all().map((c) => c.id);
-    for (let i = 0; i < ids.length; i++) {
-      const a = this.registry.get(ids[i]!);
+    for (const [i, idA] of ids.entries()) {
+      const a = this.registry.get(idA);
       if (!a) continue;
-      for (let j = i + 1; j < ids.length; j++) {
-        const b = this.registry.get(ids[j]!);
+      for (const idB of ids.slice(i + 1)) {
+        const b = this.registry.get(idB);
         if (!b) continue;
         if (!this.territoriesNear(a.territory, b.territory)) continue;
         const cross = this.crossTrust(a, b, byId);
@@ -249,11 +248,10 @@ export class HollowCommunitySystem implements System {
       if (community.members.length === 0) continue;
       const unaffiliated = [...byId.values()]
         .filter((e) => e.communityId === null && !joinedThisPass.has(e.id))
-        .map((e) => e.id)
-        .sort((a, b) => a - b);
+        .sort((a, b) => a.id - b.id);
 
-      for (const candidateId of unaffiliated) {
-        const candidate = byId.get(candidateId)!;
+      for (const candidate of unaffiliated) {
+        const candidateId = candidate.id;
         let toSum = 0;
         let fromSum = 0;
         let n = 0;

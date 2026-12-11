@@ -155,7 +155,7 @@ export class HollowJobAssignmentSystem implements System {
   }
 
   private pickRole(genome: Genome, demand: Demand | undefined, care: CareDemand): JobRole {
-    let best: JobRole = ASSIGNABLE_JOB_ROLES[0]!;
+    let best: JobRole = ASSIGNABLE_JOB_ROLES[0];
     let bestScore = -Infinity;
     for (const role of ASSIGNABLE_JOB_ROLES) {
       let score = this.roleFit(genome, role);

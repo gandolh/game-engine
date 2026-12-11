@@ -11,7 +11,7 @@ import type {
   HollowCorpseSnapshot,
   HollowResourceNodeSnapshot,
   HollowCommunitySnapshot,
-} from "./sim-bootstrap";
+} from "./snapshot-types";
 
 export function getSnapshot(
   world: World<HollowEntity>,
