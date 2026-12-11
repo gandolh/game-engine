@@ -4717,3 +4717,7 @@ refuses an oversized atlas by name and size. Only Citadel bakes the shared atlas
 ## [2026-12-11] done | Task 51: dependency install scripts run only when approved
 
 e9ab6752. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. root: denied `@swc/core`, `core-js`, `esbuild`. See [the brief](briefs/done/51-house-style-1-7-0-install-scripts-run-only-when-approved.md).
+
+## [2026-12-11] hold | Task 59: the block number reads against the sky
+
+Built as written, looked at, and not kept: the ink outline fills the holes of a black digit, so the number reads worse than today's. The choice goes back to the owner. See [the brief](briefs/todo/59-the-block-number-reads-against-the-sky.md).

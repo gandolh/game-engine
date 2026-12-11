@@ -66,3 +66,22 @@ The rest are below 2.8 (`skyBlue` itself is 1.0). The winner is **`MATE_PAL.blac
 ## Owner steps
 
 None. Nothing changes in the games' behaviour, so these ride along with the next deploy of each game.
+
+## Tried and held back (2026-12-11)
+
+Built as written and looked at in the dev server; the code was not kept, because the number came out harder to read than
+today's. "The outline only thickens it" (step 2) is wrong: the ink outline also fills the holes inside the digits, so a
+black `8` or `6` becomes a dark block. At 1280x800 the digit is 8 px wide and its holes are 2 px.
+
+| Number | What it looks like on the sky |
+|---|---|
+| Today: `skyBlue` + ink outline | An outlined digit with no fill. Readable, pale |
+| This brief: `black` + ink outline | A dark block; `8` and `6` are told apart only up close |
+| `black`, no outline | Readable, thin, the only number in the fight without an outline |
+| `white` + ink outline | The clearest, and drawn like the yellow, red and green numbers |
+
+`white` is 2.94 against the sky, but the edge that has to show is the ink outline (3.96) and then the fill against that
+outline, where white is 11.6 and black 1.3. Ranking the fills against the sky measured the wrong pair.
+
+**For the owner:** `white` with the outline (recommended), `black` without it, or leave it as it is. With an answer this is
+one constant in `combat-fx.ts` and its tests; `black` without the outline also needs a condition in `combat-screen.ts`.
