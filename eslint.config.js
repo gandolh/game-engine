@@ -40,6 +40,16 @@ export default [
     ],
   }),
   {
+    name: "game-engine/tests-non-null",
+    files: [
+      "**/*.test.{ts,tsx,mts,cts}",
+      "**/*.spec.{ts,tsx,mts,cts}",
+      "**/*-spec.{ts,tsx,mts,cts}",
+      "**/{test,tests,__tests__,testing,e2e}/**",
+    ],
+    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
+  },
+  {
     name: "game-engine/rules",
     files: ["**/*.{ts,tsx,js,mjs,cjs}"],
     rules: {
@@ -57,10 +67,5 @@ export default [
     name: "game-engine/tools",
     files: ["engine/ui/tools/**"],
     rules: { "no-console": "off", "n/no-process-env": "off" },
-  },
-  {
-    name: "game-engine/non-null-warns",
-    files: ["**/*.{ts,tsx,mts,cts}"],
-    rules: { "@typescript-eslint/no-non-null-assertion": "warn" },
   },
 ];
