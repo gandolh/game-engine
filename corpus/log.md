@@ -4713,3 +4713,7 @@ now depends on `@engine/ui`. Farm's festival-win pop reads `Won`. [ai-tells.md](
 [Brief](briefs/done/50-the-icon-atlas-wraps-into-rows-under-webgl2s-2048-px.md). Brief 49's ten icons took the shared
 icon atlas to 2112 px in one row, past WebGL2's guaranteed 2048. It now wraps into rows (2048 x 32), and `addAtlas`
 refuses an oversized atlas by name and size. Only Citadel bakes the shared atlas.
+
+## [2026-12-11] done | Task 51: dependency install scripts run only when approved
+
+e9ab6752. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. root: denied `@swc/core`, `core-js`, `esbuild`. See [the brief](briefs/done/51-house-style-1-7-0-install-scripts-run-only-when-approved.md).
