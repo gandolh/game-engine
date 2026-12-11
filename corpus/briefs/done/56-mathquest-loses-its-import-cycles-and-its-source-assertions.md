@@ -1,6 +1,6 @@
 # Task 56: MateQuest loses its import cycles and its source assertions
 
-**Depends on:** Nothing. Build in number order: the cap number is shared. [Brief 59](59-the-block-number-reads-against-the-sky.md) edits one client file this brief may touch (`ui/combat-fx.ts`); either order works.
+**Depends on:** Nothing. Build in number order: the cap number is shared. [Brief 59](../todo/59-the-block-number-reads-against-the-sky.md) edits one client file this brief may touch (`ui/combat-fx.ts`); either order works.
 
 **Builder:** Sonnet. Three small cycles and 53 mechanical edits.
 
@@ -12,7 +12,7 @@ The two rules are warnings since 2026-11-11 ([the todo](../../todos/the-rules-an
 `@typescript-eslint/no-non-null-assertion` (`eslint.config.js`, the `game-engine/non-null-warns` block) and dependency-cruiser's
 `no-circular` (`.dependency-cruiser.cjs`). The controller proposed leaving both. the owner, 2026-12-11 chose "Both, split by area": one
 brief per game, plus one for the engine, the tools and the portal, and a last one that turns the rules back to error
-([brief 58](58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
+([brief 58](../todo/58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
 (`--max-warnings 3553` today), so the number can only go down; each brief lowers it by what it removed.
 
 This brief is MateQuest's: its 3 cycles and its 53 source assertions.
@@ -108,3 +108,38 @@ MateQuest has no headless tool, so its checks are the tests and one throwaway sc
 ## Owner steps
 
 None. Nothing changes in the games' behaviour, so these ride along with the next deploy of each game.
+
+## Outcome (2026-12-11)
+
+Built in 02e11969. No behaviour changed, so it rides along with MateQuest's next deploy.
+
+| File | Assertions removed |
+|---|---|
+| `client/src/ui/combat-screen.ts` | 15 |
+| `client/src/ui/map-screen.ts` | 13 |
+| `client/src/ui/levelup-screen.ts`, `loot-screen.ts`, `run-over-screen.ts` | 1 each |
+| `sim-core/src/run/map.ts` | 14 |
+| `sim-core/src/combat/generators.ts`, `snapshot-builder.ts` | 3 each |
+| `sim-core/src/run/progression.ts` | 2 |
+| **All** (client 31, sim-core 22) | **53** |
+
+All 3 cycles are gone (`npx depcruise "games/mathquest/*/src"`: no violation). `--max-warnings` went from 3159 to 3106.
+
+- **The cycles.** `Item`, `LootTier` and `CharmId` are in `run/item.ts`; `BOSS_GRADE` moved from `enemies.ts` to
+  `run/constants.ts`; `RunMode`, `RunView` and `GameSnapshot` are in `game-snapshot.ts`, which `sim-bootstrap.ts`
+  re-exports. The barrel exports what it did. Two tests import `CharmId`, `Item` and `LootTier` from `./item` now; their
+  assertions are unchanged.
+- **The shapes.** `generateMap` builds its rows as lists of draft nodes and links them by position. The three copies of
+  the same shuffle (map, problem generators, upgrade offers) are one `shuffled(items, rng)` in `shuffle.ts`, drawing in the
+  same order. The combat keypad is built row by row, the choice buttons and the map's columns are walked with `entries()`,
+  and the run-over labels sit in a `Map` keyed by topic.
+- **Determinism, before and after, all identical.** The sim-core determinism tests pass. A hash script outside the repo:
+  the scripted run from the test at `sim-bootstrap.test.ts:546` for seeds 1, 2 and 777, 40 mixed playthroughs, 8,000
+  generated maps, 10,000 upgrade rolls, and the client's map frames and every screen in Romanian and English.
+- **No `Rng` draw moved, and no line kept an old behaviour inside a check.** Four places throw by name where a missing
+  value used to pass on as `undefined`: a snapshot in combat, level-up or loot mode without its fight or its offers, and a
+  map screen with no zones.
+- **In the browser** (dev server, seed 1, grade II): five fights with typed and comparison problems, two level-ups, the loot
+  screen and the map after each node. No console error. One older glitch shows: a ground tile at the map's bottom-left edge
+  takes the mountain colours, because `zoneAtX` falls back to the last zone for a point left of the first. The frames before
+  the change show it too, so it stays as it was.

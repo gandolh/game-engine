@@ -1,6 +1,6 @@
 # Task 59: The block number reads against the sky
 
-**Depends on:** Nothing. It edits `combat-fx.ts`, which [brief 56](56-mathquest-loses-its-import-cycles-and-its-source-assertions.md) may touch for assertions; either order works.
+**Depends on:** Nothing. It edits `combat-fx.ts`, which [brief 56](../done/56-mathquest-loses-its-import-cycles-and-its-source-assertions.md) may touch for assertions; either order works.
 
 **Builder:** Sonnet. A colour constant and its tests.
 

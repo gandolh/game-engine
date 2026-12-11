@@ -4737,3 +4737,7 @@ d43d0c8a. 19 import cycles and 65 source assertions gone, the lint cap down from
 ## [2026-12-11] done | Task 55: Hollow loses its import cycles and its source assertions
 
 2c1a5020. 11 import cycles and 81 source assertions gone, the lint cap down from 3240 to 3159, and the research runs byte-identical in three rationalizer modes. See [the brief](briefs/done/55-hollow-loses-its-import-cycles-and-its-source-assertions.md).
+
+## [2026-12-11] done | Task 56: MateQuest loses its import cycles and its source assertions
+
+02e11969. 3 import cycles and 53 source assertions gone, the lint cap down from 3159 to 3106, and seeded runs, maps and screens hash the same as before. See [the brief](briefs/done/56-mathquest-loses-its-import-cycles-and-its-source-assertions.md).

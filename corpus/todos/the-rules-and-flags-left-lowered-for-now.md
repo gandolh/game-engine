@@ -12,7 +12,7 @@ Promoted 2026-12-11: the owner chose to fix both ("Both, split by area"). Briefs
 [53](../briefs/done/53-farms-sim-loses-its-non-null-assertions.md) (Farm),
 [54](../briefs/done/54-citadel-loses-its-import-cycles-and-its-source-assertions.md) (Citadel),
 [55](../briefs/done/55-hollow-loses-its-import-cycles-and-its-source-assertions.md) (Hollow),
-[56](../briefs/todo/56-mathquest-loses-its-import-cycles-and-its-source-assertions.md) (MateQuest) and
+[56](../briefs/done/56-mathquest-loses-its-import-cycles-and-its-source-assertions.md) (MateQuest) and
 [57](../briefs/todo/57-the-engine-the-tools-and-the-portal-lose-their-source-assertions.md) (engine, tools, portal) take the
 source assertions and the cycles, and
 [58](../briefs/todo/58-no-circular-and-no-non-null-assertion-are-errors-again.md) turns both rules back to error. The counts
