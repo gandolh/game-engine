@@ -4725,3 +4725,7 @@ Built as written, looked at, and not kept: the ink outline fills the holes of a 
 ## [2026-12-11] done | Task 52: Farm loses its cycles and its client and server assertions
 
 d43d0c8a. 19 import cycles and 65 source assertions gone, the lint cap down from 3553 to 3488, and the sim output byte-identical. See [the brief](briefs/done/52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md).
+
+## [2026-12-11] done | Task 53: Farm's sim loses its non-null assertions
+
+76f46199. 159 source assertions gone, the lint cap down from 3488 to 3324, and a 100-day run byte-identical to the old code. See [the brief](briefs/done/53-farms-sim-loses-its-non-null-assertions.md).

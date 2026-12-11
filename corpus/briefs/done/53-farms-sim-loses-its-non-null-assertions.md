@@ -1,6 +1,6 @@
 # Task 53: Farm's sim loses its non-null assertions
 
-**Depends on:** [Brief 52](../done/52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md) (same package, and it moves types in files this brief edits).
+**Depends on:** [Brief 52](52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md) (same package, and it moves types in files this brief edits).
 
 **Builder:** Sonnet. 159 edits in a deterministic sim, guarded by the determinism checks; no design in them.
 
@@ -12,7 +12,7 @@ The two rules are warnings since 2026-11-11 ([the todo](../../todos/the-rules-an
 `@typescript-eslint/no-non-null-assertion` (`eslint.config.js`, the `game-engine/non-null-warns` block) and dependency-cruiser's
 `no-circular` (`.dependency-cruiser.cjs`). The controller proposed leaving both. the owner, 2026-12-11 chose "Both, split by area": one
 brief per game, plus one for the engine, the tools and the portal, and a last one that turns the rules back to error
-([brief 58](58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
+([brief 58](../todo/58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
 (`--max-warnings 3553` today), so the number can only go down; each brief lowers it by what it removed.
 
 This is the second Farm brief. It takes the assertions in `games/farm/sim-core/src`.
@@ -98,3 +98,35 @@ is part of this brief. Run all three before the first edit and before you commit
 ## Owner steps
 
 None. Nothing changes in the games' behaviour, so these ride along with the next deploy of each game.
+
+## Outcome (2026-12-11)
+
+Built in 76f46199. No behaviour changed, so it rides along with Farm's next deploy.
+
+| Folder under `sim-core/src` | Assertions removed |
+|---|---|
+| `agents` | 30 |
+| `world` | 29 |
+| `systems/act` | 20 |
+| `systems/world-time` | 15 |
+| `render-systems` | 11 |
+| `systems/travel` | 10 |
+| `systems/social` | 7 |
+| `snapshot-builder`, `systems/economy` | 6 each |
+| `systems/combat`, `systems/player-control`, `systems/rivalry` | 4 each |
+| `run-recap`, `systems/auction`, `systems/encounter-trade`, `systems/festival` | 2 each |
+| `protocols`, `sim-bootstrap.ts`, `systems/cognition`, `systems/messaging`, `systems/skills.ts` | 1 each |
+| **All** | **159** |
+
+`--max-warnings` went from 3488 to 3324: the 159, and five in `skill-valuation.test.ts` that the new `TEMPERAMENT` type
+made needless. No cycle came back (`npx depcruise` for Farm: 0).
+
+- **How most went: the type says it.** Lists that are never empty are typed so (`readonly [T, ...T[]]`: reefs, ports, fish
+  kinds, seasons), lookup tables are keyed by their union instead of `string`, and handlers take the entity the query
+  gave them (`With<GameEntity, "plot">`). Search queues loop with `for...of` over the list they grow.
+- **Determinism, before and after.** `npm run check-determinism`: MATCH, 100 days, 21 farmers. `snapshot-builder`: 51
+  passed. `SEED=7 MAX_DAYS=10 npm run sim`: byte-identical. On top of the task's checks, a 100-day run at seed 11 (40,835
+  lines) is byte-identical between the old and the new code, 67 s against 72 s.
+- **No `Rng` draw moved, and no line kept an old behaviour inside a check.** Five places throw by name where a missing value
+  used to be a bare `TypeError`: a work NPC's station, an empty animation clip, an isle with no edge tile, a player with
+  no state machine, and empty weather weights.
