@@ -4741,3 +4741,7 @@ d43d0c8a. 19 import cycles and 65 source assertions gone, the lint cap down from
 ## [2026-12-11] done | Task 56: MateQuest loses its import cycles and its source assertions
 
 02e11969. 3 import cycles and 53 source assertions gone, the lint cap down from 3159 to 3106, and seeded runs, maps and screens hash the same as before. See [the brief](briefs/done/56-mathquest-loses-its-import-cycles-and-its-source-assertions.md).
+
+## [2026-12-11] done | Task 57: The engine, the tools and the portal lose their source assertions
+
+55635ac5. 107 source assertions gone from the engine, the tools and the portal, the lint cap down from 3106 to 2999, and all four games' runs byte-identical before and after. See [the brief](briefs/done/57-the-engine-the-tools-and-the-portal-lose-their-source-assertions.md).

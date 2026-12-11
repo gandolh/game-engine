@@ -12,7 +12,7 @@ The two rules are warnings since 2026-11-11 ([the todo](../../todos/the-rules-an
 `@typescript-eslint/no-non-null-assertion` (`eslint.config.js`, the `game-engine/non-null-warns` block) and dependency-cruiser's
 `no-circular` (`.dependency-cruiser.cjs`). The controller proposed leaving both. the owner, 2026-12-11 chose "Both, split by area": one
 brief per game, plus one for the engine, the tools and the portal, and a last one that turns the rules back to error
-([brief 58](58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
+([brief 58](../todo/58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
 (`--max-warnings 3553` today), so the number can only go down; each brief lowers it by what it removed.
 
 This brief is the shared code's: the engine (`@engine/core`, `@engine/ui`), the tools and the portal. They have no cycles today (the tally of 39 has none outside the games).
@@ -105,3 +105,50 @@ The engine feeds every game, so run all four games' checks (each is named in bri
 ## Owner steps
 
 None. Nothing changes in the games' behaviour, so these ride along with the next deploy of each game.
+
+## Outcome (2026-12-11)
+
+Built in 55635ac5. No behaviour changed, so it rides along with the next deploy of each game.
+
+| Folder | Assertions removed |
+|---|---|
+| `engine/core/src` | 33 |
+| `engine/ui/src` and `engine/ui/tools/hex-to-glyphs.ts` | 17 + 2 |
+| `tools/run-sim` | 21 |
+| `tools/world-preview` | 10 |
+| `tools/citadel-sim` | 10 |
+| `tools/image-patches` | 4 |
+| `portal/scripts/cards.ts` | 10 |
+| **All** | **107** |
+
+No cycles to remove: there were none outside the games. `--max-warnings` went from 3106 to 2999.
+
+- **The shapes.** The ECS query iterator fills its pooled buffer with `push` and stops at the first empty slot; an animation clip
+  keeps its first and last frame from the constructor's empty check; needs decay walks `Object.values`; the profiler copies the
+  ring with `set` and sums the copy; the a11y mirror hands the checkbox's `<input>` to its listener; focus cycling picks the
+  next node in one index expression, which also covers the empty list; layout reads a child's measured size through one
+  local `measuredSize` that names the node. `Rng.pick` now takes only arrays whose items are never `undefined`
+  (`T extends NonNullable<unknown> | null`): every caller in the four games already did, and `npm run typecheck` proves it.
+  The tools read PNG bytes with `Buffer.readUInt8`, which throws on a bad offset.
+- **The WebGL renderer adds no per-frame allocation.** `renderer.ts`: the UI-quad loop checks the slot and throws by name; the
+  check allocates nothing unless it throws. The hex helpers in `renderer.ts` and `water-pass.ts` do the same six-character
+  concatenation as before, with `charAt` in place of the index (water-pass's runs once at module load; the renderer's runs per
+  frame on six-digit palette colours, where the three-digit branch never runs).
+- **Named throws where a value was assumed:** an agent in the deliberation query without its fsm, personality or intentions; a
+  path waypoint past the coordinates WebAssembly returned; a picked item that reads back `undefined`; a UI-queue slot that is
+  empty; a checkbox entry without its `<input>`; an icon without a recipe; a font without its fallback glyph; a node arranged
+  before it was measured; in the scripts, a reported run without an event log, a probe's missing seed or festival day, and a
+  palette with no swatch.
+- **No `Rng` draw moved, and no line kept an old behaviour inside a check.** `Rng.pick` still checks for an empty array before
+  it draws.
+- **Determinism, before and after, all identical** (the outputs were saved before the first edit):
+  - Farm: `check-determinism` passed; `SEED=7 MAX_DAYS=10 npm run sim` and a 60-day run at seed 3 print the same.
+  - Citadel: 18 `sim:citadel` reports (6 scenarios × 3 seeds), the state-hash script and the client render hashes.
+  - Hollow: 9 research runs (3 seeds × off, stub, contrarian) with their exports, `check-determinism` passed, the snapshot and
+    client hashes.
+  - MateQuest: the seeded runs, maps, upgrade rolls and screens hash the same.
+  - `npm test -w @engine/core` (817 tests, `runtime/rng.test.ts` among them) and `-w @engine/ui` (232) pass.
+  - `npm run preview` writes a byte-identical `world-preview.png`.
+- The tools' tests (run-sim 27, citadel-sim 8, image-patches 3) and the portal's 12 pass.
+- `npm run check`: typecheck, lint, conventions and tests passed on the first run; format:check flagged three files Prettier
+  wanted rewrapped. After `prettier --write` on them, `npm run format:check` passes.
