@@ -52,31 +52,23 @@ export function extendTrail(
   seen?: Set<number>,
 ): void {
   if (tx < 0 || ty < 0 || tx >= dims.width || ty >= dims.height) return;
-  if (trail.length === 0) {
+  const tail = trail.at(-1);
+  if (tail === undefined) {
     trail.push({ x: tx, y: ty });
     seen?.add(ty * dims.width + tx);
     return;
   }
-  const tail = trail[trail.length - 1]!;
   if (tail.x === tx && tail.y === ty) return;
 
-  for (let i = trail.length - 2; i >= 0; i--) {
-    if (trail[i]!.x === tx && trail[i]!.y === ty) {
-      if (seen !== undefined) {
-        for (let j = i + 1; j < trail.length; j++) {
-          const t = trail[j]!;
-          seen.delete(t.y * dims.width + t.x);
-        }
-      }
-      trail.length = i + 1;
-      return;
-    }
+  const visited = trail.findIndex((t) => t.x === tx && t.y === ty);
+  if (visited !== -1) {
+    for (const t of trail.splice(visited + 1)) seen?.delete(t.y * dims.width + t.x);
+    return;
   }
 
   const index = seen ?? new Set(trail.map((t) => t.y * dims.width + t.x));
   const connector = shortestRoadPath(tail.x, tail.y, tx, ty, dims);
-  for (let i = 1; i < connector.length; i++) {
-    const c = connector[i]!;
+  for (const c of connector.slice(1)) {
     const k = c.y * dims.width + c.x;
     if (index.has(k)) continue;
     index.add(k);
@@ -158,11 +150,7 @@ export class PlacementStateManager {
   private _trailHasBlockedInterior(): boolean {
     if (this._dragTiles.length < 3 || this._terrain === null) return false;
     const isBlocked = this._blockedForRoad(this._terrain, this._buildings);
-    for (let i = 1; i < this._dragTiles.length - 1; i++) {
-      const t = this._dragTiles[i]!;
-      if (isBlocked(t.x, t.y)) return true;
-    }
-    return false;
+    return this._dragTiles.slice(1, -1).some((t) => isBlocked(t.x, t.y));
   }
 
   endRoadDrag(): Array<{ x: number; y: number }> {

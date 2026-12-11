@@ -4,6 +4,7 @@ import { createResourceHud } from "../ui/resource-hud";
 import type { ResourceHud } from "../ui/resource-hud";
 import type { SiegeHud } from "../ui/siege-hud";
 import { createStatusPanel } from "./status-panel";
+import type { PanelId } from "./panel-id";
 import { renderer } from "./renderer-state";
 import { a11yMount, siegeA11yMount } from "./dom";
 import { togglePause, setSpeedAndResume } from "./sim-client";
@@ -33,7 +34,6 @@ export let siegeHud: SiegeHud | undefined;
 export let siegeDispatcher: InputDispatcher | undefined;
 export let siegeMirror: A11yMirror | undefined;
 
-export type PanelId = "status";
 const PANEL_IDS: readonly PanelId[] = ["status"];
 const PANEL_DEFAULTS: Record<PanelId, boolean> = { status: true };
 const PANEL_STORAGE_KEY = "citadel.ui.panels.v1";

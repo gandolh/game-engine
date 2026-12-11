@@ -36,17 +36,8 @@ import {
 import { pendingPlacements } from "./pending-placements";
 import { uiDispatcher, a11yMirror, siegeDispatcher, siegeMirror } from "./hud-panels";
 import { inspectDispatcher, inspectMirror, inspectOpen, closeInspect, openInspectAtTile } from "./inspect";
-import {
-  villagerPanel,
-  villagerDispatcher,
-  buildBarDispatcher,
-  buildBarMirror,
-  followId,
-  setFollowId,
-  clearFollow,
-  updateModeLabel,
-  setTool,
-} from "./build-controls";
+import { buildBarDispatcher, buildBarMirror, updateModeLabel, setTool } from "./build-controls";
+import { villagerPanel, villagerDispatcher, followId, setFollowId, clearFollow } from "./follow";
 import { settingsDispatcher, settingsMirror, settingsModal, closeSettings } from "./settings";
 import { newGameDispatcher, newGameMirror, newGameOpen } from "./new-game";
 import { minimap } from "./minimap-wiring";

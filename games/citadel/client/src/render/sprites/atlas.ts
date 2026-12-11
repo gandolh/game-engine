@@ -25,11 +25,17 @@ export async function createCitadelSpriteAtlas(): Promise<LoadedAtlasImage> {
     ctx.putImageData(img, x, y);
   };
 
-  const pxRect = packed.frames[QUAD_FRAME]!;
+  const frameRect = (frame: string): Readonly<PixelRect> => {
+    const rect = packed.frames[frame];
+    if (rect === undefined) throw new Error(`citadel sprite atlas: unknown frame ${frame}`);
+    return rect;
+  };
+
+  const pxRect = frameRect(QUAD_FRAME);
   blit(new Uint8ClampedArray([255, 255, 255, 255]), 1, 1, pxRect.x, pxRect.y);
 
   for (const r of rasters) {
-    const rect = packed.frames[r.name]!;
+    const rect = frameRect(r.name);
     blit(r.rgba, r.width, r.height, rect.x, rect.y);
   }
 
@@ -44,10 +50,6 @@ export async function createCitadelSpriteAtlas(): Promise<LoadedAtlasImage> {
       frames: packed.frames,
     },
     bitmap,
-    frameRect(frame: string): Readonly<PixelRect> {
-      const rect = packed.frames[frame];
-      if (rect === undefined) throw new Error(`citadel sprite atlas: unknown frame ${frame}`);
-      return rect;
-    },
+    frameRect,
   };
 }

@@ -1,5 +1,6 @@
 import type { System, SimContext } from "@engine/core";
-import type { SimState, PlayerState, BarterOffer } from "../sim-state";
+import type { SimState, PlayerState } from "../sim-state";
+import type { BarterOffer } from "../barter-offer";
 import type { GoodType } from "../entities/building";
 
 const TRADEABLE: readonly GoodType[] = ["grain", "flour", "bread", "wood", "stone", "planks", "tools"];
@@ -49,13 +50,12 @@ export class TraderSystem implements System {
       return d !== 0 ? d : TRADEABLE.indexOf(a) - TRADEABLE.indexOf(b);
     });
     const plentiful = [...ranked].reverse();
-    const scarce = ranked;
+    const scarce = ranked.slice(0, MAX_OFFERS);
 
     const offers: BarterOffer[] = [];
-    for (let i = 0; i < MAX_OFFERS; i++) {
-      const give = plentiful[i]!;
-      const receive = scarce[i]!;
-      if (give === receive) continue;
+    for (const [i, receive] of scarce.entries()) {
+      const give = plentiful[i];
+      if (give === undefined || give === receive) continue;
       offers.push({ give, giveQty: GIVE_QTY, receive, receiveQty: RECEIVE_QTY });
     }
     if (offers.length === 0) {

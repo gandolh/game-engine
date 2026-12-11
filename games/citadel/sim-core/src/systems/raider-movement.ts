@@ -44,8 +44,8 @@ export class RaiderMovementSystem implements System {
           }
         }
 
-        if (raider.pathStep < raider.path.length) {
-          const next = raider.path[raider.pathStep]!;
+        const next = raider.path[raider.pathStep];
+        if (next !== undefined) {
           raider.tileX = next.x;
           raider.tileY = next.y;
           raider.x = next.x;

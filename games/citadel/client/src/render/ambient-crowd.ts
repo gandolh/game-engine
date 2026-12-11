@@ -16,7 +16,7 @@ const PED_SIZE = TILE_SIZE * 0.6;
 const SPEED_MIN = 8;
 const SPEED_MAX = 18;
 
-const PED_COLORS: readonly string[] = [
+const PED_COLORS: readonly [string, ...string[]] = [
   EDG.tan,
   EDG.cream,
   EDG.salmon,
@@ -129,7 +129,7 @@ export class CitadelAmbientCrowd {
         dcx: 0,
         dcy: 0,
         speed: SPEED_MIN,
-        tint: packTint(PED_COLORS[i % PED_COLORS.length]!),
+        tint: packTint(PED_COLORS[i % PED_COLORS.length] ?? PED_COLORS[0]),
         moving: false,
       });
     }
@@ -195,7 +195,8 @@ export class CitadelAmbientCrowd {
   }
 
   private spawn(p: Pedestrian): void {
-    const start = this.roads.tiles[this.rng.int(0, this.roads.tiles.length)]!;
+    const start = this.roads.tiles[this.rng.int(0, this.roads.tiles.length)];
+    if (start === undefined) return;
     p.active = true;
     p.x = start.x;
     p.y = start.y;
@@ -214,12 +215,9 @@ export class CitadelAmbientCrowd {
       seen++;
       if (this.rng.int(0, seen) === 0) chosen = n;
     }
-    if (chosen === undefined) {
-      chosen = this.roads.tiles[this.rng.int(0, this.roads.tiles.length)]!;
-      p.moving = false;
-    } else {
-      p.moving = true;
-    }
+    p.moving = chosen !== undefined;
+    chosen ??= this.roads.tiles[this.rng.int(0, this.roads.tiles.length)];
+    if (chosen === undefined) return;
     p.tx = chosen.x;
     p.ty = chosen.y;
     p.dcx = chosen.col;
@@ -228,8 +226,7 @@ export class CitadelAmbientCrowd {
 
   quads(): QuadSpec[] {
     const out: QuadSpec[] = [];
-    for (let i = 0; i < this.pool.length; i++) {
-      const p = this.pool[i]!;
+    for (const [i, p] of this.pool.entries()) {
       if (!p.active) continue;
       const bob = gaitOffset(this.walkTime, i, p.moving);
       let lean = 0;

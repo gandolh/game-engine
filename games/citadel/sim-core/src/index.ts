@@ -1,7 +1,8 @@
 export { bootstrapSim, loadFromSave } from "./sim-bootstrap";
 export type { CitadelSimOptions, CitadelSimResult } from "./sim-bootstrap";
 export { computeTier, tierAtLeast, TierSystem, TIER_ORDER, TIER_THRESHOLDS, TIER_LOCK } from "./systems/tiers";
-export type { SettlementTier } from "./systems/tiers";
+export type { SettlementTier } from "./settlement-tier";
+export type { BarterOffer } from "./barter-offer";
 export {
   generateTerrain,
   isWalkable,
@@ -59,7 +60,7 @@ export { bfsPath } from "./world/pathfinder";
 export type { PathNode } from "./world/pathfinder";
 export { getSeason, grainMultiplier } from "./world/seasons";
 export type { Season } from "./world/seasons";
-export type { SimState, Stockpiles, BarterOffer, RaiderState, PlayerState, ArmyState } from "./sim-state";
+export type { SimState, Stockpiles, RaiderState, PlayerState, ArmyState } from "./sim-state";
 export { villagerWalkable, makePlayerState, localPlayer, playerById } from "./sim-state";
 export { RoadConnectivitySystem } from "./systems/road-connectivity";
 export { ProductionSystem, outputBufferCap } from "./systems/production";

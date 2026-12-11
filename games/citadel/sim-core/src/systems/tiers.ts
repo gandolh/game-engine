@@ -2,8 +2,7 @@ import type { System, SimContext } from "@engine/core";
 import type { SimState } from "../sim-state";
 import { pushEvent } from "../sim-state";
 import { getProductionDef } from "../entities/building";
-
-export type SettlementTier = "Hamlet" | "Village" | "Town" | "Citadel" | "Fortress-City";
+import type { SettlementTier } from "../settlement-tier";
 
 export const TIER_ORDER: readonly SettlementTier[] = ["Hamlet", "Village", "Town", "Citadel", "Fortress-City"];
 

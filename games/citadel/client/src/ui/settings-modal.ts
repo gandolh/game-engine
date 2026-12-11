@@ -132,7 +132,7 @@ export class SettingsModal {
     });
     const tabRow = box({ direction: "row", gap: 6, align: "center" }, [...this.tabButtons]);
 
-    this.root = panel({ direction: "column", gap: 12, align: "stretch" }, [header, tabRow, this.tabPanels[0]!]);
+    this.root = panel({ direction: "column", gap: 12, align: "stretch" }, [header, tabRow, displayPanel]);
 
     this.selectTab(0);
   }

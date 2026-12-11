@@ -2,17 +2,11 @@ import { bootstrapSim, makePlayerState } from "@citadel/sim-core";
 import type { CitadelSimResult } from "@citadel/sim-core/sim-bootstrap";
 import type { WorkerInbound, WorkerOutbound, RenderSnapshot, RosterEntry } from "@citadel/sim-core/snapshot";
 import { CitadelBot } from "./bot";
+import type { Peer, SendFn } from "./peer";
 
 const MAX_SPEED_MULTIPLIER = 8;
 
 const MAX_DRAG_TILES = 4096;
-
-export type SendFn = (msg: WorkerOutbound) => void;
-
-export interface Peer {
-  readonly send: SendFn;
-  readonly playerId: number;
-}
 
 export interface CitadelSimHostOptions {
   worldWidth?: number;
@@ -257,15 +251,15 @@ export class CitadelSimHost {
     }
   }
 
-  private snapshotFor(peer: Peer): RenderSnapshot {
-    this.sim!.state.localId = peer.playerId;
-    const snap = this.sim!.getSnapshot(this.tick);
+  private snapshotFor(sim: CitadelSimResult, peer: Peer): RenderSnapshot {
+    sim.state.localId = peer.playerId;
+    const snap = sim.getSnapshot(this.tick);
     return { ...snap, isHost: peer === this.hostPeer, speed: this.speed, paused: this.paused };
   }
 
   private sendSnapshotTo(peer: Peer): void {
     if (this.sim === null) return;
-    peer.send({ type: "snapshot", snapshot: this.snapshotFor(peer) });
+    peer.send({ type: "snapshot", snapshot: this.snapshotFor(this.sim, peer) });
   }
 
   private broadcastSnapshot(): void {

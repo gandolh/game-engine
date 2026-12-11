@@ -2,7 +2,7 @@ import { CitadelMinimap } from "../ui/minimap";
 import { iso } from "./renderer-state";
 import { camera } from "./renderer-state";
 import { terrain } from "./terrain";
-import { clearFollow } from "./build-controls";
+import { clearFollow } from "./follow";
 import { clampCenterToMap } from "./camera-bounds";
 
 export let minimap: CitadelMinimap | null = null;

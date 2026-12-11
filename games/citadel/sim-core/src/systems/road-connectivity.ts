@@ -40,10 +40,7 @@ export class RoadConnectivitySystem implements System {
       }
     }
 
-    let head = 0;
-    while (head < queue.length) {
-      const cur = queue[head]!;
-      head++;
+    for (const cur of queue) {
       const cx = cur % width;
       const cy = (cur - cx) / width;
       const tryTile = (nx: number, ny: number): void => {

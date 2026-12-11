@@ -149,8 +149,8 @@ function applyRaidDamage(state: SimState, p: PlayerState, raidStrength: number, 
   const loss = Math.min(candidates.length, raidStrength >= 30 ? 2 : 1 + rng.int(0, 2));
   for (let i = 0; i < loss && candidates.length > 0; i++) {
     const pickIdx = rng.int(0, candidates.length);
-    const targetId = candidates[pickIdx]!;
-    candidates.splice(pickIdx, 1);
+    const [targetId] = candidates.splice(pickIdx, 1);
+    if (targetId === undefined) continue;
     for (const entity of state.buildingWorld.query("building")) {
       if (entity.id !== targetId) continue;
       const b = entity.building;
@@ -191,8 +191,8 @@ function applyRaidDamage(state: SimState, p: PlayerState, raidStrength: number, 
       woodCandidates.push({ id: entity.id, type: entity.building.type });
     }
     if (woodCandidates.length > 0) {
-      const pick = woodCandidates[rng.int(0, woodCandidates.length)]!;
-      igniteBuildingById(state, p, pick.id, pick.type);
+      const pick = woodCandidates[rng.int(0, woodCandidates.length)];
+      if (pick !== undefined) igniteBuildingById(state, p, pick.id, pick.type);
     }
   }
 
@@ -242,8 +242,7 @@ export class SiegeResolutionSystem implements System {
       if (p.raiders.length === 0) continue;
 
       const toRemove: number[] = [];
-      for (let i = 0; i < p.raiders.length; i++) {
-        const raider = p.raiders[i]!;
+      for (const [i, raider] of p.raiders.entries()) {
         if (raider.resolved) {
           toRemove.push(i);
           continue;
@@ -320,9 +319,7 @@ export class SiegeResolutionSystem implements System {
         toRemove.push(i);
       }
 
-      for (let i = toRemove.length - 1; i >= 0; i--) {
-        p.raiders.splice(toRemove[i]!, 1);
-      }
+      for (const i of toRemove.reverse()) p.raiders.splice(i, 1);
     }
   }
 }

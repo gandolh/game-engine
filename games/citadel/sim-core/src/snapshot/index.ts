@@ -1,4 +1,4 @@
-import type { BarterOffer } from "../sim-state";
+import type { BarterOffer } from "../barter-offer";
 
 export interface BuildingSnapshot {
   readonly type: string;

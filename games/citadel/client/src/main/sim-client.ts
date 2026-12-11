@@ -14,7 +14,7 @@ import { CitadelSimClient } from "../worker/sim-client";
 import { CitadelServerClient } from "../worker/server-client";
 import { toasts, citadelAudio } from "./hud-wiring";
 import { villagerInterp, raiderInterp } from "./fx";
-import { followId, setFollowId, villagerMirror } from "./build-controls";
+import { followId, setFollowId, villagerMirror } from "./follow";
 import { camera, iso, inputReady } from "./renderer-state";
 
 export const useServer = typeof location !== "undefined" && new URLSearchParams(location.search).has("mp");

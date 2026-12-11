@@ -125,10 +125,9 @@ export function showcaseLayout(iso: IsoProjection, burning = false): ShowcaseLay
 }
 
 function firstOverlapIn(items: readonly ShowcaseItem[]): [ShowcaseItem, ShowcaseItem] | null {
-  for (let i = 0; i < items.length; i++) {
-    for (let j = i + 1; j < items.length; j++) {
-      if (aabbsOverlap(items[i]!.aabb, items[j]!.aabb)) return [items[i]!, items[j]!];
-    }
+  for (const [i, a] of items.entries()) {
+    const b = items.slice(i + 1).find((other) => aabbsOverlap(a.aabb, other.aabb));
+    if (b !== undefined) return [a, b];
   }
   return null;
 }
@@ -166,13 +165,7 @@ export function aabbsOverlap(a: Aabb, b: Aabb): boolean {
 }
 
 export function firstOverlap(layout: ShowcaseLayout): [ShowcaseItem, ShowcaseItem] | null {
-  const items = layout.items;
-  for (let i = 0; i < items.length; i++) {
-    for (let j = i + 1; j < items.length; j++) {
-      if (aabbsOverlap(items[i]!.aabb, items[j]!.aabb)) return [items[i]!, items[j]!];
-    }
-  }
-  return null;
+  return firstOverlapIn(layout.items);
 }
 
 export interface ShowcaseToggles {

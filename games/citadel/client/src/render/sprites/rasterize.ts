@@ -15,13 +15,12 @@ export function rasterizeRecipe(recipe: PixelRecipe): RasterizedRecipe {
     throw new Error(`recipe "${name}": expected ${height} rows, got ${pixels.length}`);
   }
   const rgba = new Uint8ClampedArray(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    const row = pixels[y]!;
+  for (const [y, row] of pixels.entries()) {
     if (row.length !== width) {
       throw new Error(`recipe "${name}": row ${y} has ${row.length} chars, expected ${width}`);
     }
     for (let x = 0; x < width; x++) {
-      const [r, g, b, a] = colorOf(row[x]!);
+      const [r, g, b, a] = colorOf(row.charAt(x));
       const i = (y * width + x) * 4;
       rgba[i] = r;
       rgba[i + 1] = g;

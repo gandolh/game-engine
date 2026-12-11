@@ -47,9 +47,7 @@ export class OccupancyBadgeLayer {
     }
 
     const activeCount = i;
-    for (let j = activeCount; j < this.pool.length; j++) {
-      this.pool[j]!.container.opacity = 0;
-    }
+    for (const idle of this.pool.slice(activeCount)) idle.container.opacity = 0;
 
     this.active.length = activeCount;
   }

@@ -25,7 +25,7 @@ export class Grid {
   }
 
   get(x: number, y: number): string {
-    return this.inb(x, y) ? this.cells[y * this.w + x]! : ".";
+    return (this.inb(x, y) ? this.cells[y * this.w + x] : undefined) ?? ".";
   }
 
   fillRect(x: number, y: number, w: number, h: number, ch: string): void {

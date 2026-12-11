@@ -1,6 +1,7 @@
 import { WebSocketServer, type WebSocket } from "ws";
 import type { WorkerInbound } from "@citadel/sim-core/snapshot";
-import { CitadelSimHost, type Peer } from "./sim-host";
+import { CitadelSimHost } from "./sim-host";
+import type { Peer } from "./peer";
 import { readConfig } from "./config";
 
 const config = readConfig();

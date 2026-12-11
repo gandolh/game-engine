@@ -6,8 +6,7 @@ export function getSeason(day: number, daysPerYear: number): Season {
   if (daysPerYear <= 0) return "spring";
   const perSeason = daysPerYear / 4;
   const dayOfYear = ((day % daysPerYear) + daysPerYear) % daysPerYear;
-  const idx = Math.min(3, Math.floor(dayOfYear / perSeason));
-  return SEASON_ORDER[idx]!;
+  return SEASON_ORDER[Math.floor(dayOfYear / perSeason)] ?? "winter";
 }
 
 export function grainMultiplier(season: Season): number {

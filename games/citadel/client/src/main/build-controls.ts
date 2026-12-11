@@ -2,35 +2,12 @@ import { getBuildingDef, getProductionDef, tierAtLeast, BUILDING_MAX_LEVEL, upgr
 import type { BuildingSnapshot, SettlementTier } from "@citadel/sim-core";
 import { createInputDispatcher, createA11yMirror } from "@engine/ui";
 import type { InputDispatcher, A11yMirror } from "@engine/ui";
-import { createVillagerPanel } from "../ui/villager-panel";
-import type { VillagerPanel } from "../ui/villager-panel";
 import { createBuildBar } from "../ui/build-bar";
 import type { BuildBar, BuildTool } from "../ui/build-bar";
-import { villagerA11yMount, buildBarA11yMount } from "./dom";
+import { buildBarA11yMount } from "./dom";
+import { clearFollow } from "./follow";
 import { placementState } from "./placement-wiring";
 import { currentBuildings, peakTier } from "./sim-client";
-
-export let villagerPanel: VillagerPanel | undefined;
-export let villagerMirror: A11yMirror | undefined;
-export let villagerDispatcher: InputDispatcher | undefined;
-
-export let followId: number | null = null;
-export function setFollowId(id: number | null): void {
-  followId = id;
-}
-
-export function clearFollow(): void {
-  followId = null;
-  villagerMirror?.update(null);
-}
-
-export function initVillagerPanel(): void {
-  villagerPanel = createVillagerPanel();
-  villagerDispatcher = createInputDispatcher(() => (followId !== null ? (villagerPanel?.root ?? null) : null));
-  if (villagerA11yMount !== null) {
-    villagerMirror = createA11yMirror(villagerA11yMount, { rootLabel: "Followed villager" });
-  }
-}
 
 export let buildBar: BuildBar | undefined;
 export let buildBarDispatcher: InputDispatcher | undefined;

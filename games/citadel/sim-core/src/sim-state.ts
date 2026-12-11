@@ -4,20 +4,14 @@ import type { GoodType, BuildingRuntimeState, BuildingEntity } from "./entities/
 import { getProductionDef } from "./entities/building";
 import type { VillagerEntity } from "./entities/villager";
 import type { Rng } from "@engine/core";
-import type { SettlementTier } from "./systems/tiers";
+import type { SettlementTier } from "./settlement-tier";
+import type { BarterOffer } from "./barter-offer";
 import type { CitadelCommand } from "./snapshot/index";
 
 export interface BuildingFireState {
   burning: boolean;
   burnTicksLeft: number;
   destroyed: boolean;
-}
-
-export interface BarterOffer {
-  give: GoodType;
-  giveQty: number;
-  receive: GoodType;
-  receiveQty: number;
 }
 
 export type Stockpiles = Record<GoodType, number>;

@@ -150,8 +150,9 @@ export function createInspectPanel(actions: InspectPanelActions): InspectPanel {
     const nextChildren: (LabelNode | ButtonNode)[] = [];
     if (show) {
       nextChildren.push(tradeHeadingLbl);
-      offers.slice(0, MAX_TRADE_OFFERS).forEach((offer, i) => {
-        const btn = tradeOfferBtns[i]!;
+      tradeOfferBtns.forEach((btn, i) => {
+        const offer = offers[i];
+        if (offer === undefined) return;
         const text = `${offer.giveQty} ${offer.give} → ${offer.receiveQty} ${offer.receive}`;
         if (btn.label !== text) {
           btn.label = text;
@@ -218,7 +219,7 @@ export function createInspectPanel(actions: InspectPanelActions): InspectPanel {
 function titleCase(type: string): string {
   return type
     .split(/[-_]/)
-    .map((w) => (w.length === 0 ? w : w[0]!.toUpperCase() + w.slice(1)))
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
 }
 

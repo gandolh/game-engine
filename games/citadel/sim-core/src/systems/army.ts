@@ -64,15 +64,14 @@ export class ArmySystem implements System {
     const move = ctx.tick % scaleTicks(MOVE_INTERVAL, state.ticksPerDay) === 0;
     const toRemove: number[] = [];
 
-    for (let i = 0; i < state.armies.length; i++) {
-      const army = state.armies[i]!;
+    for (const [i, army] of state.armies.entries()) {
       if (army.resolved) {
         toRemove.push(i);
         continue;
       }
 
-      if (move && army.pathStep < army.path.length) {
-        const next = army.path[army.pathStep]!;
+      const next = army.path[army.pathStep];
+      if (move && next !== undefined) {
         army.tileX = next.x;
         army.tileY = next.y;
         army.x = next.x;
@@ -143,8 +142,6 @@ export class ArmySystem implements System {
       toRemove.push(i);
     }
 
-    for (let i = toRemove.length - 1; i >= 0; i--) {
-      state.armies.splice(toRemove[i]!, 1);
-    }
+    for (const i of toRemove.reverse()) state.armies.splice(i, 1);
   }
 }

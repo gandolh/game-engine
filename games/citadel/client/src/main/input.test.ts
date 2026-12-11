@@ -4,7 +4,7 @@ import type { InputDispatcher, A11yMirror, ConsumeResult, ButtonNode } from "@en
 import { createStatusPanel } from "./status-panel";
 import { pendingPlacements } from "./pending-placements";
 import type { PanelPrefs } from "@engine/ui";
-import type { PanelId } from "./hud-panels";
+import type { PanelId } from "./panel-id";
 
 function stubDispatcher(): InputDispatcher {
   return {
@@ -187,16 +187,19 @@ vi.mock("./inspect", () => ({
   openInspectAtTile: fakes.openInspectAtTile,
 }));
 
-vi.mock("./build-controls", () => ({
+vi.mock("./follow", () => ({
   villagerPanel: undefined,
   villagerDispatcher: stubDispatcher(),
+  followId: null,
+  setFollowId: vi.fn(),
+  clearFollow: vi.fn(),
+}));
+
+vi.mock("./build-controls", () => ({
   get buildBarDispatcher() {
     return refs.buildBarDispatcher ?? stubDispatcher();
   },
   buildBarMirror: stubMirror(),
-  followId: null,
-  setFollowId: vi.fn(),
-  clearFollow: vi.fn(),
   updateModeLabel: vi.fn(),
   setTool: fakes.setTool,
 }));

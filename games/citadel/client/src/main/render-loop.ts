@@ -91,15 +91,8 @@ import { snapshotPhase, RENDER_DELAY_INTERVALS } from "../render/entity-interp";
 import { debugOverlay } from "./debug-overlay-wiring";
 import { hud, uiSurface, a11yMirror, siegeHud, siegeMirror } from "./hud-panels";
 import { inspectPanel, inspectSelection, inspectMirror, closeInspect } from "./inspect";
-import {
-  villagerPanel,
-  villagerMirror,
-  buildBar,
-  buildBarDispatcher,
-  buildBarMirror,
-  followId,
-  modeLabelText,
-} from "./build-controls";
+import { buildBar, buildBarDispatcher, buildBarMirror, modeLabelText } from "./build-controls";
+import { villagerPanel, villagerMirror, followId } from "./follow";
 import { settingsModal, settingsMirror } from "./settings";
 import { newGameModal, newGameMirror } from "./new-game";
 import { minimap } from "./minimap-wiring";

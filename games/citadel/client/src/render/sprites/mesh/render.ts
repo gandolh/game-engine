@@ -51,9 +51,12 @@ export function renderMeshModel(model: MeshModel): RasterizedRecipe {
   const { positions, tris } = model.mesh;
 
   for (const t of tris) {
-    const v0 = positions[t.a]!,
-      v1 = positions[t.b]!,
-      v2 = positions[t.c]!;
+    const v0 = positions[t.a],
+      v1 = positions[t.b],
+      v2 = positions[t.c];
+    if (v0 === undefined || v1 === undefined || v2 === undefined) {
+      throw new Error(`mesh "${model.name}": a triangle points past its ${positions.length} vertices`);
+    }
     const n = cross(sub(v1, v0), sub(v2, v0));
     if (dot(n, VIEWER) <= 0) continue;
     const tones = MATERIALS[t.material];
@@ -89,7 +92,7 @@ export function renderMeshModel(model: MeshModel): RasterizedRecipe {
         if (b0 < 0 || b1 < 0 || b2 < 0) continue;
         const depth = b0 * d0 + b1 * d1 + b2 * d2;
         const idx = py * W + px;
-        if (depth <= zbuf[idx]!) continue;
+        if (depth <= (zbuf[idx] ?? -Infinity)) continue;
         zbuf[idx] = depth;
         const o = idx * 4;
         rgba[o] = fill[0];
@@ -117,7 +120,7 @@ function outlinePass(
   const isEdge = (x: number, y: number): boolean => {
     const idx = y * W + x;
     if (rgba[idx * 4 + 3] === 0) return false;
-    const d = depth[idx]!;
+    const d = depth[idx] ?? -Infinity;
     for (const [dx, dy] of [
       [1, 0],
       [-1, 0],
@@ -129,14 +132,14 @@ function outlinePass(
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) return true;
       const ni = ny * W + nx;
       if (rgba[ni * 4 + 3] === 0) return true;
-      if (d - zbuf[ni]! > CREASE) return true;
+      if (d - (zbuf[ni] ?? -Infinity) > CREASE) return true;
     }
     return false;
   };
   const edges: number[] = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isEdge(x, y)) edges.push(y * W + x);
   for (const idx of edges) {
-    const packed = outlineBuf[idx]!;
+    const packed = outlineBuf[idx] ?? -1;
     if (packed < 0) continue;
     const o = idx * 4;
     rgba[o] = (packed >> 16) & 0xff;

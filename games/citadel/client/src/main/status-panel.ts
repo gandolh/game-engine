@@ -2,7 +2,7 @@ import { box, button } from "@engine/ui";
 import { createSiegeHud } from "../ui/siege-hud";
 import type { SiegeHud, SiegeHudState } from "../ui/siege-hud";
 import type { PanelPrefs } from "@engine/ui";
-import type { PanelId } from "./hud-panels";
+import type { PanelId } from "./panel-id";
 
 const STATUS_PANEL_ID: PanelId = "status";
 

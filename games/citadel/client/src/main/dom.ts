@@ -1,8 +1,14 @@
 export const canvas = document.getElementById("canvas") as HTMLCanvasElement;
 
-export const btnSave = document.getElementById("btn-save")!;
-export const btnLoad = document.getElementById("btn-load")!;
-export const loadFileInput = document.getElementById("load-file-input")! as HTMLInputElement;
+function pageElement(id: string): HTMLElement {
+  const el = document.getElementById(id);
+  if (el === null) throw new Error(`index.html has no #${id}`);
+  return el;
+}
+
+export const btnSave = pageElement("btn-save");
+export const btnLoad = pageElement("btn-load");
+export const loadFileInput = pageElement("load-file-input") as HTMLInputElement;
 
 export const toastLiveEl = document.getElementById("toast-live");
 
@@ -14,4 +20,4 @@ export const buildBarA11yMount = document.getElementById("ui-a11y-buildbar");
 export const settingsA11yMount = document.getElementById("ui-a11y-settings");
 export const newGameA11yMount = document.getElementById("ui-a11y-newgame");
 
-export const btnSettings = document.getElementById("btn-settings")!;
+export const btnSettings = pageElement("btn-settings");

@@ -33,12 +33,17 @@ class SeededNoise {
     for (let i = 0; i < 256; i++) p[i] = i;
     for (let i = 255; i > 0; i--) {
       const j = rng.int(0, i + 1);
-      const tmp = p[i]!;
-      p[i] = p[j]!;
+      const tmp = p[i] ?? 0;
+      p[i] = p[j] ?? 0;
       p[j] = tmp;
     }
     this.perm = new Uint8Array(512);
-    for (let i = 0; i < 512; i++) this.perm[i] = p[i & 255]!;
+    this.perm.set(p);
+    this.perm.set(p, 256);
+  }
+
+  private _hash(i: number): number {
+    return this.perm[i] ?? 0;
   }
 
   at(x: number, y: number): number {
@@ -49,13 +54,13 @@ class SeededNoise {
     const u = this._fade(xf);
     const v = this._fade(yf);
 
-    const a = (this.perm[xi]! + yi) & 255;
-    const b = (this.perm[xi + 1]! + yi) & 255;
+    const a = (this._hash(xi) + yi) & 255;
+    const b = (this._hash(xi + 1) + yi) & 255;
 
-    const aa = this.perm[a]!;
-    const ab = this.perm[a + 1]!;
-    const ba = this.perm[b]!;
-    const bb = this.perm[b + 1]!;
+    const aa = this._hash(a);
+    const ab = this._hash(a + 1);
+    const ba = this._hash(b);
+    const bb = this._hash(b + 1);
 
     const lerp = (a: number, b: number, t: number) => a + t * (b - a);
     const grad = (h: number, gx: number, gy: number) => {
@@ -259,7 +264,7 @@ export const CORE_BOX_H = 6;
 
 function cellBuildable(cells: Uint8Array, width: number, height: number, tx: number, ty: number): boolean {
   if (tx < 0 || ty < 0 || tx >= width || ty >= height) return false;
-  const t = cells[ty * width + tx]!;
+  const t = cells[ty * width + tx];
   return t !== TerrainType.Water && t !== TerrainType.Rough;
 }
 
@@ -323,10 +328,11 @@ export function repairSolvability(cells: Uint8Array, width: number, height: numb
   {
     dist[coreIdx] = 0;
     let frontier: number[] = [coreIdx];
+    let steps = 0;
     while (frontier.length > 0) {
+      steps++;
       const next: number[] = [];
       for (const idx of frontier) {
-        const d = dist[idx]!;
         const x = idx % width;
         const y = (idx - x) / width;
         const neighbors: Array<[number, number]> = [
@@ -338,10 +344,10 @@ export function repairSolvability(cells: Uint8Array, width: number, height: numb
         for (const [nxx, nyy] of neighbors) {
           if (nxx < 0 || nyy < 0 || nxx >= width || nyy >= height) continue;
           const nIdx = nyy * width + nxx;
-          if (dist[nIdx]! >= 0) continue;
-          const t = cells[nIdx]!;
+          if (dist[nIdx] !== -1) continue;
+          const t = cells[nIdx];
           if (t === TerrainType.Water || t === TerrainType.Rough) continue;
-          dist[nIdx] = d + 1;
+          dist[nIdx] = steps;
           next.push(nIdx);
         }
       }
@@ -349,11 +355,11 @@ export function repairSolvability(cells: Uint8Array, width: number, height: numb
     }
   }
 
-  const isReachable = (idx: number): boolean => dist[idx]! >= 0;
+  const isReachable = (idx: number): boolean => (dist[idx] ?? -1) >= 0;
 
   const hasReachableWithin = (type: TerrainType): boolean => {
     for (let i = 0; i < cells.length; i++) {
-      const d = dist[i]!;
+      const d = dist[i] ?? -1;
       if (cells[i] === type && d >= 0 && d <= RESOURCE_MAX_DISTANCE) return true;
     }
     return false;
@@ -388,7 +394,7 @@ export function repairSolvability(cells: Uint8Array, width: number, height: numb
           if (nxx < 0 || nyy < 0 || nxx >= width || nyy >= height) continue;
           const nIdx = nyy * width + nxx;
           if (visited[nIdx]) continue;
-          const t = cells[nIdx]!;
+          const t = cells[nIdx];
           if (t === TerrainType.Water || t === TerrainType.Rough) continue;
           visited[nIdx] = 1;
           next.push(nIdx);
@@ -430,6 +436,6 @@ export function repairSolvability(cells: Uint8Array, width: number, height: numb
 
 export function isWalkable(grid: TerrainGrid, tx: number, ty: number): boolean {
   if (tx < 0 || ty < 0 || tx >= grid.width || ty >= grid.height) return false;
-  const t = grid.cells[ty * grid.width + tx]!;
+  const t = grid.cells[ty * grid.width + tx];
   return t !== TerrainType.Water && t !== TerrainType.Rough;
 }

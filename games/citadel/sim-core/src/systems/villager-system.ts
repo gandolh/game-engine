@@ -341,9 +341,9 @@ export class VillagerSystem implements System {
   }
 
   private advance(v: VillagerComponent): boolean {
-    if (v.pathStep >= v.pathX.length) return true;
-    const nextX = v.pathX[v.pathStep]!;
-    const nextY = v.pathY[v.pathStep]!;
+    const nextX = v.pathX[v.pathStep];
+    const nextY = v.pathY[v.pathStep];
+    if (nextX === undefined || nextY === undefined) return true;
     const isFinalStep = v.pathStep === v.pathX.length - 1;
     if (!isFinalStep && !villagerWalkable(this.state, nextX, nextY)) {
       this.pendingReplan.add(v.id);
@@ -355,8 +355,10 @@ export class VillagerSystem implements System {
 }
 
 export function villagerPos(v: VillagerComponent): { x: number; y: number } {
-  if (v.pathStep > 0 && v.pathStep <= v.pathX.length) {
-    return { x: v.pathX[v.pathStep - 1]!, y: v.pathY[v.pathStep - 1]! };
+  if (v.pathStep > 0) {
+    const x = v.pathX[v.pathStep - 1];
+    const y = v.pathY[v.pathStep - 1];
+    if (x !== undefined && y !== undefined) return { x, y };
   }
   if (v.fsm === "idle" || v.fsm === "walkToWork") {
     return { x: v.homeX, y: v.homeY };

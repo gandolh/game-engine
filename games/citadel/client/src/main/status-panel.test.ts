@@ -3,7 +3,7 @@ import type { ButtonNode } from "@engine/ui";
 import { createStatusPanel } from "./status-panel";
 import type { SiegeHudState } from "../ui/siege-hud";
 import type { PanelPrefs } from "@engine/ui";
-import type { PanelId } from "./hud-panels";
+import type { PanelId } from "./panel-id";
 
 function baseState(overrides: Partial<SiegeHudState> = {}): SiegeHudState {
   return {

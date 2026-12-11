@@ -18,8 +18,7 @@ export function clusterBuildings(buildings: readonly BuildingSnapshot[], type = 
   const subjects = buildings.filter((b) => b.type === type);
 
   const tileOwner = new Map<number, number>();
-  for (let i = 0; i < subjects.length; i++) {
-    const b = subjects[i]!;
+  for (const [i, b] of subjects.entries()) {
     for (let dy = 0; dy < b.h; dy++) {
       for (let dx = 0; dx < b.w; dx++) {
         tileOwner.set(tileKey(b.x + dx, b.y + dy), i);
@@ -41,9 +40,9 @@ export function clusterBuildings(buildings: readonly BuildingSnapshot[], type = 
     let maxTx = -Infinity;
     let maxTy = -Infinity;
 
-    while (queue.length > 0) {
-      const idx = queue.pop()!;
-      const b = subjects[idx]!;
+    for (let idx = queue.pop(); idx !== undefined; idx = queue.pop()) {
+      const b = subjects[idx];
+      if (b === undefined) continue;
       members.push(b);
       minTx = Math.min(minTx, b.x);
       minTy = Math.min(minTy, b.y);

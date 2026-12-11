@@ -2,13 +2,19 @@ import { createRng } from "@engine/core";
 import type { Rng } from "@engine/core";
 import { TerrainType } from "@citadel/sim-core/world/terrain";
 import type { TerrainGrid } from "@citadel/sim-core/world/terrain";
-import type { CitadelCommand } from "@citadel/sim-core/snapshot";
-import type { CitadelSimHost, Peer } from "./sim-host";
+import type { CitadelCommand, WorkerInbound } from "@citadel/sim-core/snapshot";
+import type { CitadelSimResult } from "@citadel/sim-core/sim-bootstrap";
+import type { Peer } from "./peer";
 
 const BUILD_TYPES = ["house", "farm", "house", "woodcutter"] as const;
 
+export interface BotHost {
+  readonly simResult: CitadelSimResult | null;
+  handleInbound(peer: Peer, msg: WorkerInbound): void;
+}
+
 export class CitadelBot {
-  private readonly host: CitadelSimHost;
+  private readonly host: BotHost;
   private readonly peer: Peer;
 
   private readonly rng: Rng;
@@ -16,7 +22,7 @@ export class CitadelBot {
   private placedAnchor = false;
   private updates = 0;
 
-  constructor(host: CitadelSimHost, peer: Peer, seed: number) {
+  constructor(host: BotHost, peer: Peer, seed: number) {
     this.host = host;
     this.peer = peer;
 
@@ -45,7 +51,7 @@ export class CitadelBot {
     }
 
     if (this.anchor !== null && this.rng.nextFloat() < 0.25) {
-      const t = BUILD_TYPES[this.rng.int(0, BUILD_TYPES.length)]!;
+      const t = BUILD_TYPES[this.rng.int(0, BUILD_TYPES.length)] ?? BUILD_TYPES[0];
       const dx = this.rng.int(-4, 5);
       const dy = this.rng.int(-4, 5);
       const x = this.anchor.x + dx;

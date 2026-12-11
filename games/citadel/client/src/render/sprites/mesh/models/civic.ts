@@ -1,5 +1,5 @@
 import { box, cylinder, pyramid, gable, banner, translate, merge } from "../geometry";
-import type { Mesh, MeshModel, MaterialKey } from "../types";
+import type { Mesh, MeshModel, MaterialKey, Vec3 } from "../types";
 
 export function chapel(): MeshModel {
   const nave = translate(box([1.3, 1.5, 2.5], "plaster"), [0.35, 0.25, 0]);
@@ -25,12 +25,13 @@ export function market(): MeshModel {
     canopyMat: MaterialKey,
     goodsMat: MaterialKey,
   ): Mesh => {
-    const posts = [
-      [ox, oy],
-      [ox + s, oy],
-      [ox, oy + s],
-      [ox + s, oy + s],
-    ].map(([x, y]) => translate(cylinder(0.045, postH, 6, "timber"), [x!, y!, 0]));
+    const corners: readonly Vec3[] = [
+      [ox, oy, 0],
+      [ox + s, oy, 0],
+      [ox, oy + s, 0],
+      [ox + s, oy + s, 0],
+    ];
+    const posts = corners.map((corner) => translate(cylinder(0.045, postH, 6, "timber"), corner));
     const canopy = translate(gable([s + 0.24, s + 0.24, 0.22], "x", canopyMat), [ox - 0.12, oy - 0.12, postH]);
     const bench = translate(box([s * 0.7, s * 0.5, 0.24], goodsMat), [ox + s * 0.15, oy + s * 0.1, 0]);
     const crate = translate(box([0.22, 0.22, 0.2], "timber"), [ox + s * 0.5, oy + s * 0.55, 0]);

@@ -169,7 +169,7 @@ export class RaidSpawnSystem implements System {
 
       pushEvent(
         state,
-        `Day ${state.day + 1}: Raid ${raidNum} spotted! Strength ${strength}. Raiders approach from the ${EDGE_NAMES[edge]!}.`,
+        `Day ${state.day + 1}: Raid ${raidNum} spotted! Strength ${strength}. Raiders approach from the ${EDGE_NAMES[edge] ?? "west"}.`,
       );
     }
   }

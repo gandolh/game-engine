@@ -54,11 +54,7 @@ export function bfsPath(
   stamp[startIdx] = gen;
 
   const queue: number[] = [startIdx];
-  let head = 0;
-
-  while (head < queue.length) {
-    const cur = queue[head]!;
-    head++;
+  for (const cur of queue) {
     if (cur === goalIdx) break;
 
     const cx = cur % width;
@@ -85,8 +81,7 @@ export function bfsPath(
     const cx = cur % width;
     const cy = (cur - cx) / width;
     path.push({ x: cx, y: cy });
-    const p = prev[cur]!;
-    cur = p;
+    cur = prev[cur] ?? startIdx;
   }
   path.reverse();
   return path;

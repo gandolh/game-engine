@@ -60,7 +60,8 @@ export class ToastManager {
 
   tick(nowMs: number): void {
     for (let i = this.live.length - 1; i >= 0; i--) {
-      const t = this.live[i]!;
+      const t = this.live[i];
+      if (t === undefined) continue;
       const age = nowMs - t.bornMs;
       if (age >= TOAST_HOLD_MS + TOAST_FADE_MS) {
         this.detach(t.panel);

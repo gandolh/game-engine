@@ -2,7 +2,7 @@ import { CITADEL_PAL as EDG } from "./citadel-palette";
 import type { ParticleSystem, Rng } from "@engine/core";
 import { TILE_SIZE } from "@citadel/sim-core";
 import type { BuildingSnapshot, VillagerSnapshot } from "@citadel/sim-core";
-import { villagerQuad, packTint, type QuadSpec } from "./citadel-renderer";
+import { villagerQuad, packTint, type QuadSpec } from "./quads";
 import { tileKey } from "./autotile";
 
 export const PLACEMENT_EASE_MS = 200;
