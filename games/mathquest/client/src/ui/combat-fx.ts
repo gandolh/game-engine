@@ -2,6 +2,8 @@ import { easeOutCubic, easeOutQuad, smoothstep } from "@engine/core/animation";
 import type { CombatAction, CombatSnapshot, EnemyResult, GameSnapshot, PlayerResult } from "@mathquest/sim-core";
 import { MATE_PAL } from "../render/mate-palette";
 
+export const BLOCK_NUMBER_COLOR = MATE_PAL.white;
+
 export type FxEvent =
   | { readonly kind: "fizzle" }
   | { readonly kind: "landed"; readonly action: CombatAction; readonly amount: number; readonly blocked: number }
@@ -138,10 +140,10 @@ export function planFx(events: readonly FxEvent[], startMs: number): FxTimeline 
             strikes.push({ target: "enemy", at: at + LUNGE_OUT_MS, amount: event.amount });
             popup("enemy", at + LUNGE_OUT_MS, `-${event.amount}`, MATE_PAL.yellow);
           }
-          if (event.blocked > 0) popup("enemy", at + LUNGE_OUT_MS, `◆ ${event.blocked}`, MATE_PAL.skyBlue);
+          if (event.blocked > 0) popup("enemy", at + LUNGE_OUT_MS, `◆ ${event.blocked}`, BLOCK_NUMBER_COLOR);
         } else if (event.amount > 0) {
           if (event.action === "heal") popup("hero", at, `+${event.amount}`, MATE_PAL.green);
-          else popup("hero", at, `◆ ${event.amount}`, MATE_PAL.skyBlue);
+          else popup("hero", at, `◆ ${event.amount}`, BLOCK_NUMBER_COLOR);
         }
         break;
       }
@@ -151,12 +153,12 @@ export function planFx(events: readonly FxEvent[], startMs: number): FxTimeline 
           strikes.push({ target: "hero", at, amount: event.amount });
           popup("hero", at, `-${event.amount}`, MATE_PAL.red);
         }
-        if (event.blocked > 0) popup("hero", at, `◆ ${event.blocked}`, MATE_PAL.skyBlue);
+        if (event.blocked > 0) popup("hero", at, `◆ ${event.blocked}`, BLOCK_NUMBER_COLOR);
         break;
       }
       case "enemy_guard":
         // A guard is no hit: no recoil, no shake, just the block it raised.
-        popup("enemy", startMs + ENEMY_EVENT_AT_MS, `◆ ${event.block}`, MATE_PAL.skyBlue);
+        popup("enemy", startMs + ENEMY_EVENT_AT_MS, `◆ ${event.block}`, BLOCK_NUMBER_COLOR);
         break;
     }
   }

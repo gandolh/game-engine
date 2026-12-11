@@ -12,6 +12,7 @@ import {
 import { MATE_PAL } from "../render/mate-palette";
 import { solveProblem } from "../bench";
 import {
+  BLOCK_NUMBER_COLOR,
   ENEMY_EVENT_AT_MS,
   detectFxEvents,
   finalCombatView,
@@ -273,42 +274,43 @@ describe("the effects timeline", () => {
       { target: "hero", text: "+6", color: MATE_PAL.green, rise: 0, alpha: 1, row: 0 },
     ]);
     expect(at([{ kind: "landed", action: "shield", amount: 8, blocked: 0 }], 0).numbers).toEqual([
-      { target: "hero", text: "◆ 8", color: MATE_PAL.skyBlue, rise: 0, alpha: 1, row: 0 },
+      { target: "hero", text: "◆ 8", color: BLOCK_NUMBER_COLOR, rise: 0, alpha: 1, row: 0 },
     ]);
+    expect(BLOCK_NUMBER_COLOR).toBe(MATE_PAL.white);
   });
 
-  it("a blocked hit shows the damage in red and the Scut's part in sky blue on one line, under the older line", () => {
+  it("a blocked hit shows the damage in red and the Scut's part in white on one line, under the older line", () => {
     const events: FxEvent[] = [
       { kind: "landed", action: "shield", amount: 8, blocked: 0 },
       { kind: "enemy_hit", amount: 2, blocked: 6 },
     ];
     expect(at(events, ENEMY_EVENT_AT_MS).numbers.map((n) => [n.text, n.color, n.row])).toEqual([
-      ["◆ 8", MATE_PAL.skyBlue, 1],
+      ["◆ 8", BLOCK_NUMBER_COLOR, 1],
       ["-2", MATE_PAL.red, 0],
-      ["◆ 6", MATE_PAL.skyBlue, 0],
+      ["◆ 6", BLOCK_NUMBER_COLOR, 0],
     ]);
     const blockedAll = at([{ kind: "enemy_hit", amount: 0, blocked: 7 }], ENEMY_EVENT_AT_MS);
     expect(blockedAll.hero).toEqual({ dx: 0, tint: undefined });
     expect(blockedAll.numbers.map((n) => n.text)).toEqual(["◆ 7"]);
   });
 
-  it("a creature's guard shows its block over the creature in sky blue, with no recoil or shake", () => {
+  it("a creature's guard shows its block over the creature in white, with no recoil or shake", () => {
     const guard = planFx([{ kind: "enemy_guard", block: 6 }], T0);
     expect(guard.strikes).toEqual([]);
     expect(guard.lunges).toEqual([]);
     const frame = at([{ kind: "enemy_guard", block: 6 }], ENEMY_EVENT_AT_MS);
     expect(frame.numbers).toEqual([
-      { target: "enemy", text: "◆ 6", color: MATE_PAL.skyBlue, rise: 0, alpha: 1, row: 0 },
+      { target: "enemy", text: "◆ 6", color: BLOCK_NUMBER_COLOR, rise: 0, alpha: 1, row: 0 },
     ]);
     expect(frame.enemy).toEqual({ dx: 0, tint: undefined });
     expect([frame.shakeX, frame.shakeY]).toEqual([0, 0]);
   });
 
-  it("an Atacă into a guard shows what got through in yellow and what the guard took in sky blue", () => {
+  it("an Atacă into a guard shows what got through in yellow and what the guard took in white", () => {
     const frame = at([{ kind: "landed", action: "attack", amount: 2, blocked: 6 }], 80);
     expect(frame.numbers.map((n) => [n.target, n.text, n.color])).toEqual([
       ["enemy", "-2", MATE_PAL.yellow],
-      ["enemy", "◆ 6", MATE_PAL.skyBlue],
+      ["enemy", "◆ 6", BLOCK_NUMBER_COLOR],
     ]);
     const allBlocked = at([{ kind: "landed", action: "attack", amount: 0, blocked: 6 }], 80);
     expect(allBlocked.enemy).toEqual({ dx: 0, tint: undefined });
