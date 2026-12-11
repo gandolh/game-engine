@@ -1,7 +1,7 @@
 import { enterState, type SimContext, type System, type World, type MessageBus, type Rng } from "@engine/core";
 import type { GameEntity } from "../../components";
 import { actionTicks } from "./helpers";
-import type { ActContext } from "./types";
+import type { ActContext, PlotEntity } from "./types";
 
 import { handlePlant, handleWater, handleTill } from "./handlers/farming";
 import {
@@ -63,7 +63,7 @@ export class ActSystem implements System {
   }
 
   private buildActContext(): ActContext {
-    const plotsByOwner = new Map<number, GameEntity[]>();
+    const plotsByOwner = new Map<number, PlotEntity[]>();
     const occupiedByOwner = new Map<number, Set<string>>();
 
     for (const plot of this.world.query("plot")) {

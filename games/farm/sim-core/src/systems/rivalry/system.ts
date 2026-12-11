@@ -52,10 +52,8 @@ export class RivalrySystem implements System {
   }
 
   private detectNewAlliances(farmers: ReadonlyArray<{ id: number; entity: GameEntity }>): void {
-    for (let i = 0; i < farmers.length; i++) {
-      for (let j = i + 1; j < farmers.length; j++) {
-        const fa = farmers[i]!;
-        const fb = farmers[j]!;
+    for (const [i, fa] of farmers.entries()) {
+      for (const fb of farmers.slice(i + 1)) {
         const key = pairKey(fa.id, fb.id);
         if (this.announcedAllianceKeys.has(key)) continue;
         const trustAtoB = fa.entity.trust?.byId.get(fb.id) ?? 0.5;
@@ -101,10 +99,8 @@ export class RivalrySystem implements System {
   activeAlliances(): readonly ActiveAlliance[] {
     const farmers = this.sortedFarmers();
     const out: ActiveAlliance[] = [];
-    for (let i = 0; i < farmers.length; i++) {
-      for (let j = i + 1; j < farmers.length; j++) {
-        const fa = farmers[i]!;
-        const fb = farmers[j]!;
+    for (const [i, fa] of farmers.entries()) {
+      for (const fb of farmers.slice(i + 1)) {
         const trustAtoB = fa.entity.trust?.byId.get(fb.id) ?? 0.5;
         const trustBtoA = fb.entity.trust?.byId.get(fa.id) ?? 0.5;
         if (trustAtoB >= ALLIANCE_TRUST_THRESHOLD && trustBtoA >= ALLIANCE_TRUST_THRESHOLD) {

@@ -128,13 +128,11 @@ function assertAllRegionsReachable(regions: readonly RegionDef[], roads: readonl
   const start = village.center;
   const seen = new Uint8Array(WORLD_WIDTH * WORLD_HEIGHT);
   const queue: number[] = [];
-  let head = 0;
   const sk = start.y * WORLD_WIDTH + start.x;
   if (walk[sk] !== 1) throw new Error("assertAllRegionsReachable: village center not walkable");
   seen[sk] = 1;
   queue.push(sk);
-  while (head < queue.length) {
-    const k = queue[head++]!;
+  for (const k of queue) {
     const x = k % WORLD_WIDTH;
     const nbrs = [k - 1, k + 1, k - WORLD_WIDTH, k + WORLD_WIDTH];
     if (x === 0) nbrs[0] = -1;
@@ -380,8 +378,10 @@ export function onWorldSwap(cb: () => void): void {
 }
 
 function activeWorld(): GeneratedWorld {
-  if (ACTIVE_WORLD === null) setActiveWorld(generateWorld(WORLD_GEN_SEED));
-  return ACTIVE_WORLD!;
+  if (ACTIVE_WORLD !== null) return ACTIVE_WORLD;
+  const world = generateWorld(WORLD_GEN_SEED);
+  setActiveWorld(world);
+  return world;
 }
 
 export function ranchForFarm(farmId: RegionId): RegionId | undefined {
@@ -471,8 +471,9 @@ export function getRegion(id: RegionId): RegionDef {
 }
 
 export function nearestResourceZone(farmCenter: { x: number; y: number }, kind: "tree" | "stone"): RegionId {
-  const candidates: RegionId[] = kind === "tree" ? ["forest-north", "forest-south"] : ["quarry-north", "quarry-south"];
-  let best: RegionId = candidates[0]!;
+  const candidates: readonly [RegionId, RegionId] =
+    kind === "tree" ? ["forest-north", "forest-south"] : ["quarry-north", "quarry-south"];
+  let best: RegionId = candidates[0];
   let bestDist = Infinity;
   for (const id of candidates) {
     const c = getRegion(id).center;

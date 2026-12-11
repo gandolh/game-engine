@@ -43,9 +43,9 @@ export class ShockSystem implements System {
   }
 
   private applyBlight(ctx: SimContext): void {
-    const farmers: GameEntity[] = [];
+    const farmers: { id: number; name: string }[] = [];
     for (const f of this.world.query("farmer")) {
-      if (f.id !== undefined) farmers.push(f);
+      if (f.id !== undefined) farmers.push({ id: f.id, name: f.farmer.name });
     }
     if (farmers.length === 0) return;
 
@@ -56,15 +56,14 @@ export class ShockSystem implements System {
       }
     }
 
-    farmers.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
-    const withCrops = farmers.filter((f) => (plantedByOwner.get(f.id!) ?? 0) > 0);
+    farmers.sort((a, b) => a.id - b.id);
+    const withCrops = farmers.filter((f) => (plantedByOwner.get(f.id) ?? 0) > 0);
     const pool = withCrops.length > 0 ? withCrops : farmers;
     const target = this.shockRng.pick(pool);
-    const targetId = target.id!;
 
     let plotsWiped = 0;
     for (const plot of this.world.query("plot")) {
-      if (plot.plot.ownerId !== targetId) continue;
+      if (plot.plot.ownerId !== target.id) continue;
       if (plot.plot.state.kind === "planted") {
         plot.plot.state = { kind: "empty" };
         plotsWiped += 1;
@@ -74,8 +73,8 @@ export class ShockSystem implements System {
     const body: ShockBody = {
       kind: this.kind,
       day: this.shockDay,
-      targetFarmerId: targetId,
-      targetName: target.farmer?.name ?? `#${targetId}`,
+      targetFarmerId: target.id,
+      targetName: target.name,
       plotsWiped,
     };
     this.bus.send(

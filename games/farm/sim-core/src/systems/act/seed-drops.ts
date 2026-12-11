@@ -1,7 +1,7 @@
 import type { Rng } from "@engine/core";
 import type { CropKind } from "../../components";
 
-const SEED_DROP_ORDER: readonly CropKind[] = [
+const SEED_DROP_ORDER: readonly [CropKind, ...CropKind[]] = [
   "radish",
   "wheat",
   "carrot",
@@ -33,5 +33,5 @@ export function pickWeightedSeed(rng: Rng): CropKind {
     acc += SEED_WEIGHTS[k];
     if (r < acc) return k;
   }
-  return SEED_DROP_ORDER[SEED_DROP_ORDER.length - 1]!;
+  return SEED_DROP_ORDER.at(-1) ?? SEED_DROP_ORDER[0];
 }

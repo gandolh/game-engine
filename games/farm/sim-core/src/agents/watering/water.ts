@@ -51,6 +51,7 @@ export function deliberateRefillCan(farmer: GameEntity, planWaterCount: number):
 }
 
 export function deliberateWatering(farmer: GameEntity, style: WateringStyle): void {
+  if (!farmer.intentions) return;
   const sense = farmer.beliefs?.data.plotWater as PlotWaterSense | undefined;
   if (!sense || sense.due <= 0) return;
   const urgent = sense.maxDrySoFar >= 2;
@@ -69,7 +70,7 @@ export function deliberateWatering(farmer: GameEntity, style: WateringStyle): vo
 
   if (inReach.length > 0) {
     for (const p of inReach) {
-      farmer.intentions!.queue.push({
+      farmer.intentions.queue.push({
         kind: "water",
         data: { tileX: p.tileX, tileY: p.tileY },
         priority: 0,
@@ -77,8 +78,8 @@ export function deliberateWatering(farmer: GameEntity, style: WateringStyle): vo
     }
     if (outOfReach.length > 0) {
       const nearest = nearestTile(transform, outOfReach);
-      if (nearest && !farmer.intentions!.queue.some((i) => i.kind === "travel" && i.data.targetTile)) {
-        farmer.intentions!.queue.push({
+      if (nearest && !farmer.intentions.queue.some((i) => i.kind === "travel" && i.data.targetTile)) {
+        farmer.intentions.queue.push({
           kind: "travel",
           data: { targetTile: { x: nearest.tileX, y: nearest.tileY } },
           priority: -1,
@@ -87,8 +88,8 @@ export function deliberateWatering(farmer: GameEntity, style: WateringStyle): vo
     }
   } else {
     const nearest = nearestTile(transform, candidatePlots);
-    if (nearest && !farmer.intentions!.queue.some((i) => i.kind === "travel" && i.data.targetTile)) {
-      farmer.intentions!.queue.push({
+    if (nearest && !farmer.intentions.queue.some((i) => i.kind === "travel" && i.data.targetTile)) {
+      farmer.intentions.queue.push({
         kind: "travel",
         data: { targetTile: { x: nearest.tileX, y: nearest.tileY } },
         priority: -1,

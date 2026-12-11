@@ -1,4 +1,4 @@
-import type { SimContext, System, MessageBus, World, Rng } from "@engine/core";
+import type { SimContext, System, MessageBus, With, World, Rng } from "@engine/core";
 import { bodyOf } from "@engine/core";
 import type { GameEntity, CropKind } from "../../components";
 import { ONT_SIMULATION, PERFORMATIVE } from "../../protocols";
@@ -26,7 +26,7 @@ export class NoticeBoardSystem implements System {
 
   run(ctx: SimContext): void {
     const board = this.findBoard();
-    if (!board || !board.inbox) return;
+    if (!board) return;
 
     let newDay: number | null = null;
     for (const msg of board.inbox.messages) {
@@ -47,7 +47,7 @@ export class NoticeBoardSystem implements System {
       bounty = { crop, multiplier, quantity, day: newDay };
     }
 
-    board.noticeBoard!.bountyText = bounty
+    board.noticeBoard.bountyText = bounty
       ? `Wanted: ${bounty.quantity} ${bounty.crop} @ ${bounty.multiplier}× price`
       : "No bounty today";
 
@@ -64,7 +64,7 @@ export class NoticeBoardSystem implements System {
     );
   }
 
-  private findBoard(): GameEntity | undefined {
+  private findBoard(): With<GameEntity, "noticeBoard" | "inbox"> | undefined {
     for (const e of this.world.query("noticeBoard", "inbox")) return e;
     return undefined;
   }

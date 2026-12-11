@@ -24,6 +24,7 @@ export function expectedBeanBid(farmer: GameEntity, cfp: AuctionCfpBody, params:
 }
 
 export function deliberateBean(farmer: GameEntity, valueFactor: number, options: { resell?: boolean } = {}): void {
+  if (!farmer.intentions) return;
   const resell = options.resell ?? true;
 
   const factor = (farmer.desires?.data.beanValueFactor as number | undefined) ?? valueFactor;
@@ -31,12 +32,12 @@ export function deliberateBean(farmer: GameEntity, valueFactor: number, options:
   if (open) {
     const bid = expectedBeanBid(farmer, open, { valueFactor: factor });
     if (bid !== null) {
-      farmer.intentions!.queue.push({
+      farmer.intentions.queue.push({
         kind: "auction-entry",
         data: { auctionId: open.auctionId },
         priority: 1,
       });
-      farmer.intentions!.queue.push({
+      farmer.intentions.queue.push({
         kind: "auction-bid",
         data: { auctionId: open.auctionId, amount: bid },
         priority: 1,
@@ -47,7 +48,7 @@ export function deliberateBean(farmer: GameEntity, valueFactor: number, options:
 
   const beans = farmer.inventory?.goldenBeans ?? 0;
   if (resell && beans > 0) {
-    farmer.intentions!.queue.push({
+    farmer.intentions.queue.push({
       kind: "resale-bean",
       data: { quantity: beans },
       priority: 0,

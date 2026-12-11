@@ -121,9 +121,9 @@ const FIXED_FARMER_SPECS: FarmerSpec[] = [
   },
 ];
 
-const EXTRA_FARMER_TEMPLATES: ReadonlyArray<
-  Omit<FarmerSpec, "homeRegion" | "homeX" | "homeY" | "name"> & { baseName: string }
-> = [
+type ExtraFarmerTemplate = Omit<FarmerSpec, "homeRegion" | "homeX" | "homeY" | "name"> & { baseName: string };
+
+const EXTRA_FARMER_TEMPLATES: readonly [ExtraFarmerTemplate, ...ExtraFarmerTemplate[]] = [
   {
     baseName: "Cora",
     personality: "conservative",
@@ -161,7 +161,7 @@ const EXTRA_FARMER_TEMPLATES: ReadonlyArray<
 function makeExtraFarmerSpecs(): FarmerSpec[] {
   const specs: FarmerSpec[] = [];
   for (let i = 0; i < EXTRA_FARM_COUNT; i++) {
-    const t = EXTRA_FARMER_TEMPLATES[i % EXTRA_FARMER_TEMPLATES.length]!;
+    const t = EXTRA_FARMER_TEMPLATES[i % EXTRA_FARMER_TEMPLATES.length] ?? EXTRA_FARMER_TEMPLATES[0];
     specs.push({
       name: `${t.baseName}-${i}`,
       personality: t.personality,

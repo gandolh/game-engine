@@ -97,7 +97,7 @@ export function deliberateAggressive(farmer: GameEntity, ctx: DeliberateContext)
     deliberateTill(farmer, occupied, 3, 3);
   }
   const features = (farmer.beliefs.data.tileFeatures as TileFeature[] | undefined) ?? [];
-  const nonFarm = nonFarmFocus(farmer, TEMPERAMENT.aggressive!);
+  const nonFarm = nonFarmFocus(farmer, TEMPERAMENT.aggressive);
   const gb = gatherBias(nonFarm, 2, 7);
   deliberateResourceGather(farmer, features, gb.maxActions, gb.priority, gb.preferKind);
 

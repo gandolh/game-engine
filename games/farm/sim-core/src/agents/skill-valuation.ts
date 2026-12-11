@@ -9,7 +9,7 @@ import { FORAGE_ZONES } from "../systems/act/constants";
 
 export type NonFarmLine = "fishing" | "foraging" | "mining";
 
-export const NON_FARM_LINES: readonly NonFarmLine[] = ["fishing", "foraging", "mining"];
+export const NON_FARM_LINES: readonly [NonFarmLine, ...NonFarmLine[]] = ["fishing", "foraging", "mining"];
 
 const CROP_KINDS = Object.keys(CROP_SELL_PRICE) as CropKind[];
 export const FARM_BASELINE_GPA: number =
@@ -93,7 +93,7 @@ function nameBucket(f: GameEntity): NonFarmLine {
     h ^= name.charCodeAt(i);
     h = Math.imul(h, 0x01000193);
   }
-  return NON_FARM_LINES[(h >>> 0) % NON_FARM_LINES.length]!;
+  return NON_FARM_LINES[(h >>> 0) % NON_FARM_LINES.length] ?? NON_FARM_LINES[0];
 }
 
 export const ENDOWMENT_THRESHOLD = 3;
@@ -110,7 +110,7 @@ export interface NonFarmTemperament {
   chaseBest?: boolean;
 }
 
-export const TEMPERAMENT: Record<string, NonFarmTemperament> = {
+export const TEMPERAMENT: Record<"conservative" | "hoarder" | "aggressive" | "opportunist", NonFarmTemperament> = {
   conservative: { diversify: 0.25 },
   hoarder: { diversify: 0.5 },
   aggressive: { diversify: 0.6 },

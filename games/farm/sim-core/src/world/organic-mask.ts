@@ -80,7 +80,6 @@ export function buildOrganicMaskAttempt(
 
   const visited = new Uint8Array(size);
   const queue: number[] = [];
-  let head = 0;
 
   for (const t of core) {
     if (t.x < minX || t.x > maxX || t.y < minY || t.y > maxY) continue;
@@ -91,8 +90,7 @@ export function buildOrganicMaskAttempt(
     }
   }
 
-  while (head < queue.length) {
-    const ci = queue[head++]!;
+  for (const ci of queue) {
     const cx = (ci % w) + minX;
     const cy = Math.floor(ci / w) + minY;
     const neighbours: [number, number][] = [

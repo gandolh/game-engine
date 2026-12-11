@@ -1,6 +1,6 @@
 import type { SimContext, System, World, AgentMessage } from "@engine/core";
 import { OfferLedger } from "@engine/core/agent";
-import type { GameEntity, CropKind } from "../../components";
+import type { GameEntity, CropKind, Inventory } from "../../components";
 import { findById } from "../entity-helpers";
 import { debitCrop, bankHarvest } from "../../economy";
 import {
@@ -239,21 +239,14 @@ export class EncounterTradeSystem implements System {
     if (!initiator || !acceptor) return;
     if (!initiator.inventory || !acceptor.inventory) return;
 
-    this.applyTransfer(initiator, acceptor, pending.offer, pending.commodity);
+    this.applyTransfer(initiator.inventory, acceptor.inventory, pending.offer, pending.commodity);
   }
 
   private handleDecline(body: DeclineBody): void {
     this.ledger.remove(body.offerId);
   }
 
-  private applyTransfer(
-    initiator: GameEntity,
-    acceptor: GameEntity,
-    offer: OfferSeedBody,
-    commodity: TradeCommodity,
-  ): void {
-    const inv1 = initiator.inventory!;
-    const inv2 = acceptor.inventory!;
+  private applyTransfer(inv1: Inventory, inv2: Inventory, offer: OfferSeedBody, commodity: TradeCommodity): void {
     const total = offer.unitPrice * offer.quantity;
     const crop: CropKind = offer.crop;
     const qty = offer.quantity;

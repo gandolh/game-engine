@@ -22,5 +22,8 @@ export function cycleIndex(clip: AnimationClip, nowMs: number, phaseFrames = 0):
 }
 
 export function sampleCycle(clip: AnimationClip, nowMs: number, phaseFrames = 0): string {
-  return clip.frames[cycleIndex(clip, nowMs, phaseFrames)]!.frame;
+  const index = cycleIndex(clip, nowMs, phaseFrames);
+  const frame = clip.frames[index];
+  if (frame === undefined) throw new Error(`animation clip has no frame ${index} of ${clip.frames.length}`);
+  return frame.frame;
 }

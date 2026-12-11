@@ -61,8 +61,7 @@ export class RunHistorySystem implements System {
       return a.id - b.id;
     });
 
-    for (let i = 0; i < standings.length; i++) {
-      const s = standings[i]!;
+    for (const [i, s] of standings.entries()) {
       this.rows.push({
         day: newDay,
         farmerId: s.id,

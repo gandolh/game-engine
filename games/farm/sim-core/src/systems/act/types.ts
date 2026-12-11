@@ -3,8 +3,10 @@ import type { GameEntity } from "../../components";
 
 export type ActingFarmer = With<GameEntity, "fsm" | "intentions" | "inventory">;
 
+export type PlotEntity = With<GameEntity, "plot">;
+
 export interface ActContext {
-  plotsByOwner: Map<number, GameEntity[]>;
+  plotsByOwner: Map<number, PlotEntity[]>;
   occupiedByOwner: Map<number, Set<string>>;
   featuresByTile: Map<string, GameEntity>;
   fountainByRegion: Map<string, GameEntity>;

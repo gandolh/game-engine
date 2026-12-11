@@ -34,8 +34,9 @@ export function handleChopTree(
   featuresByTile.delete(`${tileX},${tileY}`);
   axe.durability -= 1;
   if (axe.durability <= 0) {
-    const idx = (farmer.inventory.tools ?? []).indexOf(axe);
-    if (idx >= 0) farmer.inventory.tools!.splice(idx, 1);
+    const tools = farmer.inventory.tools ?? [];
+    const idx = tools.indexOf(axe);
+    if (idx >= 0) tools.splice(idx, 1);
   }
 }
 
@@ -91,8 +92,9 @@ export function handleMineStone(
   featuresByTile.delete(`${tileX},${tileY}`);
   pick.durability -= 1;
   if (pick.durability <= 0) {
-    const idx = (farmer.inventory.tools ?? []).indexOf(pick);
-    if (idx >= 0) farmer.inventory.tools!.splice(idx, 1);
+    const tools = farmer.inventory.tools ?? [];
+    const idx = tools.indexOf(pick);
+    if (idx >= 0) tools.splice(idx, 1);
   }
 }
 

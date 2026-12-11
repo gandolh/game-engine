@@ -59,7 +59,7 @@ const BUY_PRICE_MULTIPLIER = 1.1;
 
 function pickCropFromWeatherAndSeason(forecast: WeatherCondition | undefined, day: number): CropKind {
   const season = seasonForDay(day);
-  const inSeason: Record<Season, CropKind[]> = {
+  const inSeason: Record<Season, readonly [CropKind, ...CropKind[]]> = {
     spring: ["wheat", "carrot", "radish"],
     summer: ["corn", "tomato"],
     autumn: ["grape", "pumpkin"],
@@ -67,9 +67,9 @@ function pickCropFromWeatherAndSeason(forecast: WeatherCondition | undefined, da
   };
   const candidates = inSeason[season];
   if (forecast === "storm" || forecast === "rainy") {
-    return candidates[candidates.length - 1]!;
+    return candidates.at(-1) ?? candidates[0];
   }
-  return candidates[0]!;
+  return candidates[0];
 }
 
 const FALLBACK_LADDER: CropKind[] = (["tomato", "carrot", "radish", "winter-squash", "wheat"] as CropKind[])
@@ -115,7 +115,7 @@ export function deliberateOpportunist(farmer: GameEntity, ctx: DeliberateContext
     deliberateTill(farmer, occupied, 2, 4);
   }
   const features = (farmer.beliefs.data.tileFeatures as TileFeature[] | undefined) ?? [];
-  const focus = nonFarmFocus(farmer, TEMPERAMENT.opportunist!);
+  const focus = nonFarmFocus(farmer, TEMPERAMENT.opportunist);
   const gb = gatherBias(focus, 1, 8);
   deliberateResourceGather(farmer, features, gb.maxActions, gb.priority, gb.preferKind);
 

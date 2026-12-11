@@ -32,9 +32,9 @@ export function rankSuffix(rank: number): string {
 }
 
 export function describeTrajectory(rows: readonly RunHistoryRow[]): string {
-  if (rows.length < 2) return "brief";
-  const first = rows[0]!.rank;
-  const last = rows[rows.length - 1]!.rank;
+  const first = rows[0]?.rank;
+  const last = rows.at(-1)?.rank;
+  if (rows.length < 2 || first === undefined || last === undefined) return "brief";
   if (last < first) return "rising";
   if (last > first) return "declining";
   return "consistent";

@@ -44,7 +44,8 @@ export function deliberateTill(
   const hoe = (farmer.inventory?.tools ?? []).find((t) => t.kind === "hoe" && t.durability > 0);
   if (!hoe) return;
 
-  const farmDef = REGIONS.find((r) => r.id === farmer.farmer!.homeRegion);
+  const { homeRegion } = farmer.farmer;
+  const farmDef = REGIONS.find((r) => r.id === homeRegion);
   if (!farmDef || farmDef.kind !== "farm") return;
 
   const candidates: Array<{ tileX: number; tileY: number }> = [];

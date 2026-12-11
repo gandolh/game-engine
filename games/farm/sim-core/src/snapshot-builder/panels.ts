@@ -49,12 +49,13 @@ export function buildRelationshipsData(world: World<GameEntity>): RelationshipMa
 
   const trust: Record<number, Record<number, number>> = {};
   for (const from of farmerList) {
-    trust[from.id] = {};
+    const row: Record<number, number> = {};
+    trust[from.id] = row;
     for (const to of farmerList) {
       if (from.id === to.id) {
-        trust[from.id]![to.id] = 1.0;
+        row[to.id] = 1.0;
       } else {
-        trust[from.id]![to.id] = from.entity.trust?.byId.get(to.id) ?? 0.5;
+        row[to.id] = from.entity.trust?.byId.get(to.id) ?? 0.5;
       }
     }
   }

@@ -326,9 +326,8 @@ const OCEAN_DEPTH: Int16Array = (() => {
     }
   }
 
-  for (let head = 0; head < queue.length; head++) {
-    const i = queue[head]!;
-    const d = depth[i]!;
+  for (const i of queue) {
+    const d = depth[i] ?? 0;
     if (d >= COAST_DEPTH_MAX) continue;
     const x = i % WORLD_WIDTH;
     const y = (i - x) / WORLD_WIDTH;
@@ -353,7 +352,7 @@ const OCEAN_DEPTH: Int16Array = (() => {
 
 export function oceanDepthAt(tx: number, ty: number): number {
   if (tx < 0 || ty < 0 || tx >= WORLD_WIDTH || ty >= WORLD_HEIGHT) return 0;
-  return OCEAN_DEPTH[ty * WORLD_WIDTH + tx]!;
+  return OCEAN_DEPTH[ty * WORLD_WIDTH + tx] ?? 0;
 }
 
 export const GRADIENT_DEPTH_MAX = 14;
@@ -373,9 +372,8 @@ const OCEAN_GRADIENT: Float32Array = (() => {
     }
   }
 
-  for (let head = 0; head < queue.length; head++) {
-    const i = queue[head]!;
-    const d = grad[i]!;
+  for (const i of queue) {
+    const d = grad[i] ?? 0;
     if (d >= GRADIENT_DEPTH_MAX) continue;
     const x = i % WORLD_WIDTH;
     const y = (i - x) / WORLD_WIDTH;
@@ -396,8 +394,7 @@ const OCEAN_GRADIENT: Float32Array = (() => {
     }
   }
 
-  for (let i = 0; i < grad.length; i++) {
-    const d = grad[i]!;
+  for (const [i, d] of grad.entries()) {
     grad[i] = d > 0 ? (GRADIENT_DEPTH_MAX - d + 1) / GRADIENT_DEPTH_MAX : 0;
   }
   return grad;
@@ -405,7 +402,7 @@ const OCEAN_GRADIENT: Float32Array = (() => {
 
 export function oceanGradientAt(tx: number, ty: number): number {
   if (tx < 0 || ty < 0 || tx >= WORLD_WIDTH || ty >= WORLD_HEIGHT) return 0;
-  return OCEAN_GRADIENT[ty * WORLD_WIDTH + tx]!;
+  return OCEAN_GRADIENT[ty * WORLD_WIDTH + tx] ?? 0;
 }
 
 export const COASTLINE_BUBBLE_TILES: ReadonlyArray<{ tx: number; ty: number }> = (() => {
@@ -455,7 +452,8 @@ function computeCoral(): readonly CoralTile[] {
   const candidateSet = new Set(candidates.map((c) => key(c.tx, c.ty)));
 
   for (let c = 0; c < CLUSTERS && candidates.length > 0; c++) {
-    const seedTile = candidates[Math.floor(rand() * candidates.length)]!;
+    const seedTile = candidates[Math.floor(rand() * candidates.length)];
+    if (seedTile === undefined) break;
     const size = 10 + Math.floor(rand() * 8);
     const frontier = new Map<number, { tx: number; ty: number }>();
     const dist2 = (t: { tx: number; ty: number }) => (t.tx - seedTile.tx) ** 2 + (t.ty - seedTile.ty) ** 2;
@@ -505,7 +503,7 @@ function computeCoral(): readonly CoralTile[] {
   const FILL_VARIANTS = ["tile/coral-fill", "tile/coral-fill-b", "tile/coral-fill-c"] as const;
   const fillFrameFor = (tx: number, ty: number): string => {
     const h = (Math.imul(tx + 1, 0x27d4eb2f) ^ Math.imul(ty + 1, 0x165667b1)) >>> 0;
-    return FILL_VARIANTS[h % 3]!;
+    return FILL_VARIANTS[h % 3] ?? FILL_VARIANTS[0];
   };
   const out: CoralTile[] = [];
   for (const k of taken) {
@@ -569,7 +567,7 @@ export function farmCottageFrame(regionId: string): string {
         "structure/cottage-hoarder",
         "structure/cottage-opportunist",
       ] as const;
-      return byMod[i % 4]!;
+      return byMod[i % 4] ?? byMod[0];
     }
   }
 }

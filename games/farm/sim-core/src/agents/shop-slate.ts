@@ -99,7 +99,7 @@ export function generateDailySlate(rng: Rng, prices?: Partial<PriceTable>): Shop
 
   const offers: ShopOffer[] = [];
   for (let i = 0; i < SLATE_SIZE; i++) {
-    const crop = CROPS[rng.range(0, CROPS.length) | 0]!;
+    const crop = CROPS[rng.range(0, CROPS.length) | 0] ?? CROPS[0];
     const base = (table[crop] ?? DEFAULT_PRICES[crop]).sell;
     const unitPrice = Math.max(1, Math.round(base * (1 + rng.range(-PRICE_JITTER, PRICE_JITTER))));
     const quantity = Math.floor(rng.range(5, 21));

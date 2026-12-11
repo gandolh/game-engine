@@ -31,8 +31,7 @@ export function bspLeaves(rng: Rng, count: number): Bounds[] {
   while (leaves.length < count) {
     let bestIdx = -1;
     let bestArea = -1;
-    for (let i = 0; i < leaves.length; i++) {
-      const b = leaves[i]!;
+    for (const [i, b] of leaves.entries()) {
       const w = b.maxX - b.minX + 1;
       const h = b.maxY - b.minY + 1;
       if (w < 2 * MIN_LEAF && h < 2 * MIN_LEAF) continue;
@@ -43,7 +42,8 @@ export function bspLeaves(rng: Rng, count: number): Bounds[] {
       }
     }
     if (bestIdx < 0) break;
-    const b = leaves.splice(bestIdx, 1)[0]!;
+    const [b] = leaves.splice(bestIdx, 1);
+    if (b === undefined) break;
     const w = b.maxX - b.minX + 1;
     const h = b.maxY - b.minY + 1;
     const splitRng = rng.fork("bsp-" + n++);
@@ -117,9 +117,9 @@ function placeOnce(specs: readonly RegionSpec[], rng: Rng, scale: number): Place
 
   const islands: PlacedIsland[] = [];
   let landTiles = 0;
-  for (let i = 0; i < order.length; i++) {
-    const spec = order[i]!;
-    const leaf = leafOrder[i]!;
+  for (const [i, spec] of order.entries()) {
+    const leaf = leafOrder[i];
+    if (leaf === undefined) return null;
     const sizeRng = rng.fork("size-" + spec.id);
     const size = sizeIsland(spec, leaf, scale, sizeRng);
     if (size === null) return null;
@@ -139,9 +139,9 @@ function placeOnce(specs: readonly RegionSpec[], rng: Rng, scale: number): Place
     landTiles += size.w * size.h;
   }
 
-  for (let i = 0; i < islands.length; i++) {
-    for (let j = i + 1; j < islands.length; j++) {
-      if (!gapOk(islands[i]!.bounds, islands[j]!.bounds, GAP)) return null;
+  for (const [i, a] of islands.entries()) {
+    for (const b of islands.slice(i + 1)) {
+      if (!gapOk(a.bounds, b.bounds, GAP)) return null;
     }
   }
 

@@ -80,7 +80,7 @@ export function deliberateHoarder(farmer: GameEntity, ctx: DeliberateContext): v
     deliberateTill(farmer, occupied, 1, 3);
   }
   const features = (farmer.beliefs.data.tileFeatures as TileFeature[] | undefined) ?? [];
-  const focus = nonFarmFocus(farmer, TEMPERAMENT.hoarder!);
+  const focus = nonFarmFocus(farmer, TEMPERAMENT.hoarder);
   const gb = gatherBias(focus, 1, 9);
   deliberateResourceGather(farmer, features, gb.maxActions, gb.priority, gb.preferKind);
 

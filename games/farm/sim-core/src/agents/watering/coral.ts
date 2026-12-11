@@ -1,6 +1,6 @@
 import type { GameEntity } from "../../components";
 import { recordReason } from "../../components";
-import { CORAL_REEFS, isCoralReefTile, isDockTile, nearestReef } from "../../world/coral";
+import { isCoralReefTile, isDockTile, nearestReef } from "../../world/coral";
 
 export function deliberateCoralFishing(
   farmer: GameEntity,
@@ -42,7 +42,7 @@ export function deliberateCoralFishing(
       return;
     }
 
-    const reef = nearestReef(fx, fy) ?? CORAL_REEFS[0]!;
+    const reef = nearestReef(fx, fy);
     if (onDock && tripStillWorth) {
       farmer.intentions.queue.push({
         kind: "travel",

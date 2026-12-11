@@ -9,7 +9,9 @@ export interface Port {
 
 type Vec = { x: number; y: number };
 
-let _ports: readonly Port[] | undefined;
+type Ports = readonly [Port, ...Port[]];
+
+let _ports: Ports | undefined;
 let _portLaneSet: ReadonlySet<string> | undefined;
 
 export function invalidatePortsCache(): void {
@@ -62,7 +64,8 @@ function portForIsle(id: Port["id"], isle: RegionId): Port {
   const isOpenOcean = (x: number, y: number): boolean =>
     x >= 0 && y >= 0 && x < WORLD_WIDTH && y < WORLD_HEIGHT && !isWalkable(x, y);
 
-  let dock: Vec = edgeTiles[0]!;
+  let dock = edgeTiles[0];
+  if (dock === undefined) throw new Error(`port ${id}: ${isle} has no edge tile`);
   for (const e of edgeTiles) {
     const onLand = regionAt(e.x, e.y) === isle;
     if (onLand && isOpenOcean(e.x + outward.x, e.y + outward.y)) {
@@ -81,7 +84,7 @@ function portForIsle(id: Port["id"], isle: RegionId): Port {
   return { id, isle, dock, lane };
 }
 
-function buildPorts(): readonly Port[] {
+function buildPorts(): Ports {
   return [
     portForIsle("port-fishing-isle", "fishing-isle"),
     portForIsle("port-fishing-isle-2", "fishing-isle-2"),
@@ -89,7 +92,7 @@ function buildPorts(): readonly Port[] {
   ];
 }
 
-export function ports(): readonly Port[] {
+export function ports(): Ports {
   if (!_ports) _ports = buildPorts();
   return _ports;
 }
@@ -97,7 +100,7 @@ export function ports(): readonly Port[] {
 /** @deprecated prefer ports() — live-binding getter for legacy importers. */
 export const PORTS: readonly Port[] = new Proxy([] as Port[], {
   get(_t, prop) {
-    return Reflect.get(ports() as Port[], prop);
+    return Reflect.get(ports(), prop);
   },
 });
 
@@ -109,7 +112,7 @@ export function isPortDockTile(x: number, y: number): boolean {
 
 export function nearestPort(x: number, y: number): Port {
   const ps = ports();
-  let best = ps[0]!;
+  let best = ps[0];
   let bestD = Infinity;
   for (const p of ps) {
     const d = Math.abs(p.dock.x - x) + Math.abs(p.dock.y - y);

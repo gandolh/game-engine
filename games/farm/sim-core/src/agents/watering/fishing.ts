@@ -19,8 +19,9 @@ export function deliberateFishing(farmer: GameEntity, period: number, casts: num
       const cast = t
         ? [...castTiles].sort(
             (a, b) => Math.abs(a.x - t.x) + Math.abs(a.y - t.y) - (Math.abs(b.x - t.x) + Math.abs(b.y - t.y)),
-          )[0]!
-        : castTiles[0]!;
+          )[0]
+        : castTiles[0];
+      if (cast === undefined) return;
       farmer.intentions.queue.push({
         kind: "travel",
         data: { targetTile: { x: cast.x, y: cast.y } },

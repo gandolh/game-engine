@@ -9,7 +9,9 @@ export interface CoralReef {
   lane: ReadonlyArray<{ x: number; y: number }>;
 }
 
-let _reefs: readonly CoralReef[] | undefined;
+type Reefs = readonly [CoralReef, ...CoralReef[]];
+
+let _reefs: Reefs | undefined;
 let _reefTiles: ReadonlySet<string> | undefined;
 let _dockTiles: ReadonlySet<string> | undefined;
 
@@ -36,7 +38,7 @@ function reefOffIsle(id: CoralReef["id"], isleId: "fishing-isle" | "fishing-isle
   };
 }
 
-export function coralReefs(): readonly CoralReef[] {
+export function coralReefs(): Reefs {
   if (!_reefs) {
     _reefs = [reefOffIsle("reef-mill", "fishing-isle"), reefOffIsle("reef-forest", "fishing-isle-2")];
   }
@@ -46,7 +48,7 @@ export function coralReefs(): readonly CoralReef[] {
 /** @deprecated prefer coralReefs() — live-binding getter for legacy importers. */
 export const CORAL_REEFS: readonly CoralReef[] = new Proxy([] as CoralReef[], {
   get(_t, prop) {
-    return Reflect.get(coralReefs() as CoralReef[], prop);
+    return Reflect.get(coralReefs(), prop);
   },
 });
 
@@ -70,7 +72,7 @@ export function isDockTile(x: number, y: number): boolean {
 
 export function nearestReef(x: number, y: number): CoralReef {
   const rs = coralReefs();
-  let best = rs[0]!;
+  let best = rs[0];
   let bestD = Infinity;
   for (const r of rs) {
     const d = Math.abs(r.dock.x - x) + Math.abs(r.dock.y - y);

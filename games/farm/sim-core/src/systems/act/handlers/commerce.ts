@@ -255,27 +255,29 @@ export function handleProcessCrop(farmer: ActingFarmer, intent: Intention): void
 export function handleSellProduct(farmer: ActingFarmer, intent: Intention): void {
   if (farmer.farmer?.currentRegion !== "village") return;
   const productKind = intent.data.kind as import("../../../components").ProductKind;
-  const q = farmer.inventory.products?.[productKind];
-  if (!q) return;
+  const { products } = farmer.inventory;
+  const q = products?.[productKind];
+  if (!products || !q) return;
   const base = PRODUCT_SELL_PRICE[productKind];
   const total =
     q.normal * base * QUALITY_MULTIPLIER.normal +
     q.silver * base * QUALITY_MULTIPLIER.silver +
     q.gold * base * QUALITY_MULTIPLIER.gold;
   farmer.inventory.gold += Math.round(total);
-  farmer.inventory.products![productKind] = { normal: 0, silver: 0, gold: 0 };
+  products[productKind] = { normal: 0, silver: 0, gold: 0 };
 }
 
 export function handleSellFruit(farmer: ActingFarmer, intent: Intention): void {
   if (farmer.farmer?.currentRegion !== "village") return;
   const fruitKind = intent.data.kind as import("../../../components").FruitKind;
-  const q = farmer.inventory.fruit?.[fruitKind];
-  if (!q) return;
+  const { fruit } = farmer.inventory;
+  const q = fruit?.[fruitKind];
+  if (!fruit || !q) return;
   const base = FRUIT_SELL_PRICE[fruitKind];
   const total =
     q.normal * base * QUALITY_MULTIPLIER.normal +
     q.silver * base * QUALITY_MULTIPLIER.silver +
     q.gold * base * QUALITY_MULTIPLIER.gold;
   farmer.inventory.gold += Math.round(total);
-  farmer.inventory.fruit![fruitKind] = { normal: 0, silver: 0, gold: 0 };
+  fruit[fruitKind] = { normal: 0, silver: 0, gold: 0 };
 }

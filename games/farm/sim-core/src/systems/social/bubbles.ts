@@ -61,14 +61,13 @@ export class BubbleSystem implements System {
       const pool = ring.slice();
       for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(this.rng.nextFloat() * (i + 1));
-        const a = pool[i]!;
-        const b = pool[j]!;
+        const a = pool[i];
+        const b = pool[j];
+        if (a === undefined || b === undefined) continue;
         pool[i] = b;
         pool[j] = a;
       }
-      const n = Math.min(BUBBLE_COUNT, pool.length);
-      for (let i = 0; i < n; i++) {
-        const t = pool[i]!;
+      for (const t of pool.slice(0, BUBBLE_COUNT)) {
         this.world.spawn({
           transform: { x: t.x, y: t.y, prevX: t.x, prevY: t.y, rotation: 0 },
           sprite: { atlasId: "main", frame: "structure/fishing-spot", layer: 4, tintRgba: 0xffffffff },

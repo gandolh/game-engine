@@ -164,14 +164,14 @@ export function buildSprites(
     let description: string | null = null;
     const cue = isFarmer ? farmerCue(entity, day) : null;
 
-    if (isFarmer) {
-      label = entity.farmer!.name;
+    if (entity.farmer && cue) {
+      label = entity.farmer.name;
       const kind = entity.personality?.kind ?? "farmer";
       const gold = entity.inventory?.gold ?? 0;
-      const region = entity.farmer!.currentRegion;
+      const region = entity.farmer.currentRegion;
       const who = entity.player ? "You (player)" : `${kind} farmer`;
       const doing = action ? `, ${action}` : "";
-      description = `${who} · ${gold}g · ${region}${doing}${cue!.suffix}`;
+      description = `${who} · ${gold}g · ${region}${doing}${cue.suffix}`;
     } else if (entity.blacksmith) {
       label = "Blacksmith";
       description = "Forges tool upgrades. Bring ore and gold to buy stone/iron tools.";

@@ -1,4 +1,12 @@
-import type { Inventory, ResourceInventory, ItemRef, CropKind, FishKind, CropQualityCounts } from "../../components";
+import type {
+  Inventory,
+  ResourceInventory,
+  ItemRef,
+  CropKind,
+  FishKind,
+  CropQualityCounts,
+  HotbarToolKind,
+} from "../../components";
 import { itemKey } from "../../components";
 
 export const HOTBAR_SIZE = 8;
@@ -104,7 +112,7 @@ function titleCase(kind: string): string {
     .join(" ");
 }
 
-const TOOL_DISPLAY: Record<string, { label: string; glyph: string; frame: string }> = {
+const TOOL_DISPLAY: Record<HotbarToolKind, { label: string; glyph: string; frame: string }> = {
   can: { label: "Can", glyph: "🪣", frame: "tool/can" },
   hoe: { label: "Hoe", glyph: "⛏", frame: "tool/hoe" },
   axe: { label: "Axe", glyph: "🪓", frame: "tool/axe" },
@@ -125,7 +133,7 @@ const FRUIT_GLYPH: Record<string, string> = { apple: "🍎", cherry: "🍒" };
 export function resolveItem(ref: ItemRef, inv: Inventory, resources: ResourceInventory | undefined): ResolvedItem {
   switch (ref.kind) {
     case "tool": {
-      const d = TOOL_DISPLAY[ref.tool]!;
+      const d = TOOL_DISPLAY[ref.tool];
       if (ref.tool === "can") {
         const can = inv.wateringCan;
         const text = can ? `${can.charges}/${can.maxCharges}` : "0/0";

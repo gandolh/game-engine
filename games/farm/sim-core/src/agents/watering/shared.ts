@@ -71,12 +71,11 @@ export function nearestTile(
   transform: { x: number; y: number } | undefined,
   tiles: Array<{ tileX: number; tileY: number }>,
 ): { tileX: number; tileY: number } | undefined {
-  if (tiles.length === 0) return undefined;
-  if (!transform) return tiles[0];
-  let best = tiles[0]!;
+  const first = tiles[0];
+  if (first === undefined || !transform) return first;
+  let best = first;
   let bestDist = Math.abs(best.tileX - transform.x) + Math.abs(best.tileY - transform.y);
-  for (let i = 1; i < tiles.length; i++) {
-    const t = tiles[i]!;
+  for (const t of tiles.slice(1)) {
     const d = Math.abs(t.tileX - transform.x) + Math.abs(t.tileY - transform.y);
     if (
       d < bestDist ||

@@ -215,8 +215,7 @@ export class AuctionSystem implements System {
     const participants = uniqueParticipants(a.bids.map((b) => b.bidderId));
     const sorted = a.bids.slice().sort(compareSealedBids);
 
-    for (let i = 0; i < sorted.length; i++) {
-      const cand = sorted[i]!;
+    for (const [i, cand] of sorted.entries()) {
       if (cand.amount < a.cfp.reservePrice) break;
       const next = sorted[i + 1];
       const paid = next ? Math.max(next.amount, a.cfp.reservePrice) : a.cfp.reservePrice;
@@ -251,8 +250,7 @@ export class AuctionSystem implements System {
     const participants = uniqueParticipants(a.bids.map((b) => b.bidderId));
     const sorted = a.bids.slice().sort(compareSealedBids);
 
-    for (let i = 0; i < sorted.length; i++) {
-      const cand = sorted[i]!;
+    for (const cand of sorted) {
       if (cand.amount < a.cfp.reservePrice) break;
       if (!this.canAfford(cand.bidderId, cand.amount)) continue;
       this.broadcastResult(

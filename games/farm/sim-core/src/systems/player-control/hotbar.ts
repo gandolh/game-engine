@@ -1,6 +1,6 @@
-import type { CropKind } from "../../components";
+import type { CropKind, Player } from "../../components";
 
-export const DIR_DELTA: Record<string, { dx: number; dy: number }> = {
+export const DIR_DELTA: Record<Player["facing"], { dx: number; dy: number }> = {
   up: { dx: 0, dy: -1 },
   down: { dx: 0, dy: 1 },
   left: { dx: -1, dy: 0 },

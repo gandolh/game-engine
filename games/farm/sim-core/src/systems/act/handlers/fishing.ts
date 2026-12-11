@@ -22,7 +22,7 @@ export function pickWeightedFish(weights: Record<FishKind, number>, fishRng: Rng
     acc += weights[k];
     if (r < acc) return k;
   }
-  return FISH_KINDS[FISH_KINDS.length - 1]!;
+  return FISH_KINDS.at(-1) ?? FISH_KINDS[0];
 }
 
 export function handleFish(farmer: ActingFarmer, bubbleTiles: ReadonlySet<string>, tick: number, fishRng: Rng): void {

@@ -62,7 +62,9 @@ function rollWeighted(rng: Rng, weights: WeatherWeights): WeatherCondition {
     if (r < cumulative) return entry.condition;
   }
 
-  return weights[weights.length - 1]!.condition;
+  const last = weights.at(-1);
+  if (last === undefined) throw new Error("weather: no weights to roll from");
+  return last.condition;
 }
 
 export class WeatherSystem implements System {
@@ -132,8 +134,7 @@ export class WeatherSystem implements System {
         _ctx.tick,
       );
 
-      for (let i = 0; i < forecast.length; i++) {
-        const fc = forecast[i]!;
+      for (const [i, fc] of forecast.entries()) {
         const forDay = newDay + i + 1;
         const forecastBody: WeatherForecastBody = {
           forDay,

@@ -38,8 +38,9 @@ export class PlayerControlSystem implements System {
       const mx = player.pendingMoveX;
       const my = player.pendingMoveY;
 
-      if (mx !== null || my !== null) {
-        player.facing = mx ?? my!;
+      const heading = mx ?? my;
+      if (heading !== null) {
+        player.facing = heading;
 
         const vx = mx === "left" ? -PLAYER_SPEED : mx === "right" ? PLAYER_SPEED : 0;
         const vy = my === "up" ? -PLAYER_SPEED : my === "down" ? PLAYER_SPEED : 0;
@@ -88,7 +89,7 @@ export class PlayerControlSystem implements System {
           tx = clickedTile.x;
           ty = clickedTile.y;
         } else {
-          const { dx, dy } = DIR_DELTA[player.facing]!;
+          const { dx, dy } = DIR_DELTA[player.facing];
           tx = Math.round(transform.x) + dx;
           ty = Math.round(transform.y) + dy;
         }
@@ -113,7 +114,8 @@ export class PlayerControlSystem implements System {
                   : null;
         if (intent !== null) {
           entity.intentions.queue = [intent];
-          enterState(entity.fsm!, "ACT", ctx.tick);
+          if (entity.fsm === undefined) throw new Error(`player ${entity.id} has no fsm to act with`);
+          enterState(entity.fsm, "ACT", ctx.tick);
         }
       }
     }

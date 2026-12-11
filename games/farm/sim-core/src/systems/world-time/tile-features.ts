@@ -45,27 +45,29 @@ export class TileFeatureSystem implements System {
     this.lastDayProcessed = newDay;
 
     const occupiedByRegion = new Map<string, Set<string>>();
+    const occupy = (rid: string, key: string): void => {
+      const tiles = occupiedByRegion.get(rid);
+      if (tiles === undefined) occupiedByRegion.set(rid, new Set([key]));
+      else tiles.add(key);
+    };
     const featureCountByRegion = new Map<string, number>();
 
     for (const e of this.world.query("plot")) {
       const rid = e.plot.regionId;
       const key = `${e.plot.tileX},${e.plot.tileY}`;
-      if (!occupiedByRegion.has(rid)) occupiedByRegion.set(rid, new Set());
-      occupiedByRegion.get(rid)!.add(key);
+      occupy(rid, key);
     }
     for (const e of this.world.query("fountain")) {
       const rid = e.fountain.regionId;
       const t = e.transform;
       if (!t) continue;
       const key = `${Math.round(t.x)},${Math.round(t.y)}`;
-      if (!occupiedByRegion.has(rid)) occupiedByRegion.set(rid, new Set());
-      occupiedByRegion.get(rid)!.add(key);
+      occupy(rid, key);
     }
     for (const e of this.world.query("tileFeature")) {
       const rid = e.tileFeature.regionId;
       const key = `${e.tileFeature.tileX},${e.tileFeature.tileY}`;
-      if (!occupiedByRegion.has(rid)) occupiedByRegion.set(rid, new Set());
-      occupiedByRegion.get(rid)!.add(key);
+      occupy(rid, key);
       featureCountByRegion.set(rid, (featureCountByRegion.get(rid) ?? 0) + 1);
     }
 
@@ -73,8 +75,7 @@ export class TileFeatureSystem implements System {
       const rid = e.farmer.homeRegion;
       if (!rid) continue;
       const key = `${Math.round(e.transform.x)},${Math.round(e.transform.y)}`;
-      if (!occupiedByRegion.has(rid)) occupiedByRegion.set(rid, new Set());
-      occupiedByRegion.get(rid)!.add(key);
+      occupy(rid, key);
     }
 
     const farmOwnerByRegion = new Map<string, number>();
@@ -146,9 +147,9 @@ export class TileFeatureSystem implements System {
 
       const placements = this.growClusters(candidates, occupied, centerCount, targetCount);
 
-      for (let i = 0; i < placements.length; i++) {
-        const { x, y } = placements[i]!;
-        const kind = slots[i]!;
+      for (const [i, { x, y }] of placements.entries()) {
+        const kind = slots[i];
+        if (kind === undefined) break;
         const frame = kind === "tree" ? "structure/tree" : kind === "stone" ? "structure/stone" : "structure/bush";
         this.world.spawn({
           transform: { x, y, prevX: x, prevY: y, rotation: 0 },
@@ -178,21 +179,23 @@ export class TileFeatureSystem implements System {
     const seeds = Math.min(centerCount, seedPool.length);
     for (let s = 0; s < seeds; s++) {
       const idx = this.cluster.int(0, seedPool.length);
-      const center = seedPool[idx]!;
-      seedPool[idx] = seedPool[seedPool.length - 1]!;
-      seedPool.pop();
+      const center = seedPool[idx];
+      const last = seedPool.pop();
+      if (center === undefined || last === undefined) break;
+      if (idx < seedPool.length) seedPool[idx] = last;
       frontiers.push([center]);
     }
 
     let active = true;
     while (result.length < targetCount && active) {
       active = false;
-      for (let f = 0; f < frontiers.length && result.length < targetCount; f++) {
-        const frontier = frontiers[f]!;
+      for (const frontier of frontiers) {
+        if (result.length >= targetCount) break;
 
         let placed = false;
-        while (frontier.length > 0 && !placed) {
-          const tile = frontier.shift()!;
+        while (!placed) {
+          const tile = frontier.shift();
+          if (tile === undefined) break;
           const k = key(tile.x, tile.y);
           if (claimed.has(k) || !inRegion.has(k)) continue;
           claimed.add(k);

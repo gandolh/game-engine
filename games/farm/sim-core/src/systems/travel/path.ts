@@ -4,7 +4,8 @@ export function smoothPath(
   path: ReadonlyArray<{ x: number; y: number }>,
   isWalkable: (x: number, y: number) => boolean,
 ): { x: number; y: number }[] {
-  if (path.length <= 2) return path.map((p) => ({ x: p.x, y: p.y }));
+  const start = path[0];
+  if (start === undefined || path.length <= 2) return path.map((p) => ({ x: p.x, y: p.y }));
 
   const lineOfSight = (a: { x: number; y: number }, b: { x: number; y: number }) => {
     let x = a.x;
@@ -37,22 +38,26 @@ export function smoothPath(
     return true;
   };
 
-  const anchors: { x: number; y: number }[] = [{ x: path[0]!.x, y: path[0]!.y }];
+  const turns: { x: number; y: number }[] = [];
+  let from = start;
   let anchor = 0;
   while (anchor < path.length - 1) {
     let farthest = anchor + 1;
     for (let j = anchor + 2; j < path.length; j += 1) {
-      if (lineOfSight(path[anchor]!, path[j]!)) farthest = j;
+      const to = path[j];
+      if (to !== undefined && lineOfSight(from, to)) farthest = j;
       else break;
     }
-    anchors.push({ x: path[farthest]!.x, y: path[farthest]!.y });
+    const next = path[farthest];
+    if (next === undefined) break;
+    turns.push(next);
+    from = next;
     anchor = farthest;
   }
 
-  const dense: { x: number; y: number }[] = [{ x: anchors[0]!.x, y: anchors[0]!.y }];
-  for (let i = 0; i < anchors.length - 1; i += 1) {
-    const a = anchors[i]!;
-    const b = anchors[i + 1]!;
+  const dense: { x: number; y: number }[] = [{ x: start.x, y: start.y }];
+  let a = start;
+  for (const b of turns) {
     let x = a.x;
     let y = a.y;
     const dxAbs = Math.abs(b.x - a.x);
@@ -73,6 +78,7 @@ export function smoothPath(
       }
       dense.push({ x, y });
     }
+    a = b;
   }
   return dense;
 }

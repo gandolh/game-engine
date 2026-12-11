@@ -101,7 +101,7 @@ export function deliberateConservative(farmer: GameEntity): void {
   }
 
   const features = (farmer.beliefs.data.tileFeatures as TileFeature[] | undefined) ?? [];
-  const focus = nonFarmFocus(farmer, TEMPERAMENT.conservative!);
+  const focus = nonFarmFocus(farmer, TEMPERAMENT.conservative);
   const gb = gatherBias(focus, 1, 8);
   deliberateResourceGather(farmer, features, gb.maxActions, gb.priority, gb.preferKind);
 

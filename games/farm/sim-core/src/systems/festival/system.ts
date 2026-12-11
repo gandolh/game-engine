@@ -178,15 +178,15 @@ export class FestivalSystem implements System {
     const entries: Submission[] = dayMap ? [...dayMap.values()] : [];
 
     const ranked = rankSubmissions(entries);
+    const top = ranked[0];
     let winner: Submission | null = null;
-    if (ranked.length > 0) {
-      winner = ranked[0]!;
+    if (top !== undefined) {
+      winner = top;
 
-      const top = winner;
       const tied = ranked.filter((s) => s.bestRank === top.bestRank && s.bestCount === top.bestCount);
       if (tied.length > 1) {
         const pick = Math.min(tied.length - 1, Math.floor(this.rng.nextFloat() * tied.length));
-        winner = tied[pick]!;
+        winner = tied[pick] ?? top;
       }
     }
 

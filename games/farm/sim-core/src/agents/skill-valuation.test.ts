@@ -80,15 +80,15 @@ describe("affinity from owned endowment", () => {
 
 describe("temperament + focus", () => {
   it("TEMPERAMENT covers every AI personality kind (registry side-effect imports in sim-bootstrap)", () => {
-    for (const kind of ["conservative", "aggressive", "hoarder", "opportunist"]) {
+    for (const kind of ["conservative", "aggressive", "hoarder", "opportunist"] as const) {
       expect(TEMPERAMENT[kind], `missing temperament for ${kind}`).toBeDefined();
     }
   });
 
   it("commit rises with skill tier for the same farmer/temperament", () => {
     const feats = Array.from({ length: ENDOWMENT_THRESHOLD }, () => ({ kind: "stone" }));
-    const low = nonFarmFocus(stub({ features: feats }), TEMPERAMENT.opportunist!);
-    const high = nonFarmFocus(stub({ features: feats, skills: { mining: HIGH_XP } }), TEMPERAMENT.opportunist!);
+    const low = nonFarmFocus(stub({ features: feats }), TEMPERAMENT.opportunist);
+    const high = nonFarmFocus(stub({ features: feats, skills: { mining: HIGH_XP } }), TEMPERAMENT.opportunist);
     expect(high).not.toBeNull();
     if (low !== null) expect(high!.commit).toBeGreaterThan(low.commit);
   });
@@ -96,8 +96,8 @@ describe("temperament + focus", () => {
   it("a stronger diversifier commits at least as hard as a weaker one", () => {
     const farmer = () =>
       stub({ features: [{ kind: "stone" }, { kind: "stone" }, { kind: "stone" }], skills: { mining: HIGH_XP } });
-    const cons = nonFarmFocus(farmer(), TEMPERAMENT.conservative!);
-    const opp = nonFarmFocus(farmer(), TEMPERAMENT.opportunist!);
+    const cons = nonFarmFocus(farmer(), TEMPERAMENT.conservative);
+    const opp = nonFarmFocus(farmer(), TEMPERAMENT.opportunist);
     expect(opp).not.toBeNull();
     expect(opp!.commit).toBeGreaterThanOrEqual(cons?.commit ?? 0);
   });
@@ -107,7 +107,7 @@ describe("temperament + focus", () => {
       features: Array.from({ length: ENDOWMENT_THRESHOLD }, () => ({ kind: "stone" })),
       skills: { fishing: HIGH_XP },
     });
-    const focus = nonFarmFocus(f, TEMPERAMENT.opportunist!);
+    const focus = nonFarmFocus(f, TEMPERAMENT.opportunist);
     expect(focus).not.toBeNull();
     expect(focus!.line).toBe("fishing");
   });

@@ -17,8 +17,7 @@ function buildComponentMap(): Int32Array {
     map[start] = id;
     const stack: number[] = [start];
 
-    while (stack.length > 0) {
-      const i = stack.pop()!;
+    for (let i = stack.pop(); i !== undefined; i = stack.pop()) {
       const x = i % WORLD_WIDTH;
       const y = (i - x) / WORLD_WIDTH;
 
@@ -42,7 +41,7 @@ function buildComponentMap(): Int32Array {
 export function componentOf(x: number, y: number): number {
   if (x < 0 || y < 0 || x >= WORLD_WIDTH || y >= WORLD_HEIGHT) return -1;
   if (!componentMap) componentMap = buildComponentMap();
-  return componentMap[y * WORLD_WIDTH + x]!;
+  return componentMap[y * WORLD_WIDTH + x] ?? -1;
 }
 
 export function sameComponent(ax: number, ay: number, bx: number, by: number): boolean {

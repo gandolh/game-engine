@@ -1,6 +1,6 @@
 export type FishKind = "minnow" | "bass" | "salmon" | "coral-trout" | "lobster";
 
-export const FISH_KINDS: readonly FishKind[] = ["minnow", "bass", "salmon", "coral-trout", "lobster"];
+export const FISH_KINDS: readonly [FishKind, ...FishKind[]] = ["minnow", "bass", "salmon", "coral-trout", "lobster"];
 
 export const SHORE_FISH_KINDS: readonly FishKind[] = ["minnow", "bass", "salmon"];
 

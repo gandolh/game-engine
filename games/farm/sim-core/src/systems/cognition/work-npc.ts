@@ -29,7 +29,8 @@ export class WorkNpcSystem implements System {
 
 function step(npc: WorkNpc, transform: GameEntity["transform"]): void {
   if (!transform || npc.stations.length === 0) return;
-  const station = npc.stations[npc.stationIndex]!;
+  const station = npc.stations[npc.stationIndex];
+  if (station === undefined) throw new Error(`work npc: no station ${npc.stationIndex} of ${npc.stations.length}`);
 
   if (npc.phase === "walking") {
     npc.poseFrame = npc.idlePose;

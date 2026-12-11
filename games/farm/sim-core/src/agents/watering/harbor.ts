@@ -10,7 +10,8 @@ export function deliberateHarborContract(
   priority: number,
   travelPriority?: number,
 ): void {
-  if (!farmer.intentions || !farmer.inventory || !farmer.farmer) return;
+  const { inventory } = farmer;
+  if (!farmer.intentions || !inventory || !farmer.farmer) return;
 
   const committed = farmer.farmer?.committedContract;
   if (committed !== undefined) {
@@ -30,7 +31,7 @@ export function deliberateHarborContract(
     if (daysLeft <= 0) return false;
 
     const { crop, quantity } = c.goods;
-    const have = farmer.inventory!.crops[crop] ?? 0;
+    const have = inventory.crops[crop] ?? 0;
 
     if (have >= quantity) return true;
 

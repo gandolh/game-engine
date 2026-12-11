@@ -5,6 +5,13 @@ interface PathPoint {
   y: number;
 }
 
+const STEPS = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+] as const;
+
 export class JsPathfinder {
   findPath(grid: PathfinderGrid, start: PathPoint, end: PathPoint): PathPoint[] {
     const { cells, width, height } = grid;
@@ -25,14 +32,9 @@ export class JsPathfinder {
     visited[startIdx] = 1;
     queue.push(startIdx);
 
-    const DX = [0, 1, 0, -1];
-    const DY = [-1, 0, 1, 0];
-
-    let head = 0;
     let found = false;
 
-    while (head < queue.length) {
-      const cur = queue[head++]!;
+    for (const cur of queue) {
       if (cur === endIdx) {
         found = true;
         break;
@@ -41,9 +43,9 @@ export class JsPathfinder {
       const cx = cur % width;
       const cy = Math.floor(cur / width);
 
-      for (let d = 0; d < 4; d++) {
-        const nx = cx + DX[d]!;
-        const ny = cy + DY[d]!;
+      for (const [dx, dy] of STEPS) {
+        const nx = cx + dx;
+        const ny = cy + dy;
         if (!inBounds(nx, ny)) continue;
         const ni = ny * width + nx;
         if (visited[ni] || !isWalkable(nx, ny)) continue;
@@ -59,7 +61,7 @@ export class JsPathfinder {
     let cur = endIdx;
     while (cur !== -1) {
       path.push({ x: cur % width, y: Math.floor(cur / width) });
-      cur = parent[cur]!;
+      cur = parent[cur] ?? -1;
     }
     path.reverse();
     return path;

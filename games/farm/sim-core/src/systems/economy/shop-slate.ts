@@ -1,4 +1,4 @@
-import type { SimContext, System, MessageBus, World, Rng } from "@engine/core";
+import type { SimContext, System, MessageBus, With, World, Rng } from "@engine/core";
 import { bodyOf } from "@engine/core";
 import type { GameEntity } from "../../components";
 import { generateDailySlate } from "../../agents/shop-slate";
@@ -25,7 +25,7 @@ export class ShopSlateSystem implements System {
 
   run(ctx: SimContext): void {
     const shop = this.findShopkeeper();
-    if (!shop || !shop.inbox) return;
+    if (!shop) return;
 
     let newDay: number | null = null;
     for (const msg of shop.inbox.messages) {
@@ -42,7 +42,7 @@ export class ShopSlateSystem implements System {
     this.lastDayProcessed = newDay;
 
     const offers = generateDailySlate(this.rng);
-    shop.shopkeeper!.dailySlate = offers;
+    shop.shopkeeper.dailySlate = offers;
 
     const body: DailySlateBody = { offers };
     this.bus.send(
@@ -57,7 +57,7 @@ export class ShopSlateSystem implements System {
     );
   }
 
-  private findShopkeeper(): GameEntity | undefined {
+  private findShopkeeper(): With<GameEntity, "shopkeeper" | "inbox"> | undefined {
     for (const e of this.world.query("shopkeeper", "inbox")) return e;
     return undefined;
   }

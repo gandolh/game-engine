@@ -1,10 +1,15 @@
-import type { SimContext, System, MessageBus, World, AgentMessage } from "@engine/core";
+import type { SimContext, System, MessageBus, With, World, AgentMessage } from "@engine/core";
 import type { GameEntity } from "../../components";
 import { REGIONS, type RegionId } from "../../world/regions";
 import { ONT_ENCOUNTER, type MeetBody } from "../../protocols/encounter";
 import { PERFORMATIVE } from "../../protocols/performatives";
 
 export const MEET_COOLDOWN_TICKS = 20;
+
+interface Present {
+  id: number;
+  entity: With<GameEntity, "farmer" | "inbox">;
+}
 
 export class EncounterSystem implements System {
   private readonly world: World<GameEntity>;
@@ -22,17 +27,17 @@ export class EncounterSystem implements System {
   }
 
   run(ctx: SimContext): void {
-    const farmers: GameEntity[] = [];
-    for (const e of this.world.query("farmer", "inbox")) {
-      if (e.id === undefined) continue;
-      farmers.push(e);
+    const farmers: Present[] = [];
+    for (const entity of this.world.query("farmer", "inbox")) {
+      if (entity.id === undefined) continue;
+      farmers.push({ id: entity.id, entity });
     }
     if (farmers.length < 2) return;
-    farmers.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+    farmers.sort((a, b) => a.id - b.id);
 
-    const byRegion = new Map<RegionId, GameEntity[]>();
+    const byRegion = new Map<RegionId, Present[]>();
     for (const f of farmers) {
-      const region = f.farmer?.currentRegion;
+      const region = f.entity.farmer.currentRegion;
       if (!region) continue;
       let list = byRegion.get(region);
       if (!list) {
@@ -45,20 +50,16 @@ export class EncounterSystem implements System {
     for (const regionDef of REGIONS) {
       const group = byRegion.get(regionDef.id);
       if (!group || group.length < 2) continue;
-      for (let i = 0; i < group.length; i++) {
-        for (let j = i + 1; j < group.length; j++) {
-          const a = group[i]!;
-          const b = group[j]!;
-          const aid = a.id!;
-          const bid = b.id!;
-          const lo = aid < bid ? aid : bid;
-          const hi = aid < bid ? bid : aid;
+      for (const [i, a] of group.entries()) {
+        for (const b of group.slice(i + 1)) {
+          const lo = a.id < b.id ? a.id : b.id;
+          const hi = a.id < b.id ? b.id : a.id;
           const key = `${lo}:${hi}`;
           const last = this.lastMet.get(key);
           if (last !== undefined && ctx.tick - last <= MEET_COOLDOWN_TICKS) continue;
 
-          this.emitMeet(a, bid, regionDef.id, ctx.tick);
-          this.emitMeet(b, aid, regionDef.id, ctx.tick);
+          this.emitMeet(a.entity, b.id, regionDef.id, ctx.tick);
+          this.emitMeet(b.entity, a.id, regionDef.id, ctx.tick);
           this.lastMet.set(key, ctx.tick);
         }
       }

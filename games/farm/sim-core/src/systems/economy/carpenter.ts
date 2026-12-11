@@ -1,4 +1,4 @@
-import type { SimContext, System, MessageBus, World, AgentMessage } from "@engine/core";
+import type { SimContext, System, MessageBus, With, World, AgentMessage } from "@engine/core";
 import type { GameEntity, PendingCommission } from "../../components";
 import { DECORATION_RECIPE, MAX_DECORATION_BOOST } from "../../components";
 import { REGIONS, forEachLandTile } from "../../world/regions";
@@ -21,7 +21,7 @@ export class CarpenterSystem implements System {
 
   run(ctx: SimContext): void {
     const carpenter = this.findCarpenter();
-    if (!carpenter || !carpenter.inbox || !carpenter.carpenter) return;
+    if (!carpenter) return;
 
     const remaining: AgentMessage[] = [];
     for (const msg of carpenter.inbox.messages) {
@@ -48,7 +48,7 @@ export class CarpenterSystem implements System {
     }
   }
 
-  private acceptOrder(msg: AgentMessage, ctx: SimContext, carpenter: GameEntity): void {
+  private acceptOrder(msg: AgentMessage, ctx: SimContext, carpenter: With<GameEntity, "carpenter">): void {
     if (msg.sender === "world" || typeof msg.sender !== "number") return;
     const farmer = findById(this.world, msg.sender, "farmer", "inventory");
     if (!farmer || !farmer.inventory || !farmer.farmer?.homeRegion) return;
@@ -79,9 +79,9 @@ export class CarpenterSystem implements System {
     }
 
     res.wood -= recipe.woodCost;
-    if (!carpenter.carpenter!.pending) carpenter.carpenter!.pending = [];
-    carpenter.carpenter!.pending.push({
-      ownerId: farmer.id!,
+    carpenter.carpenter.pending ??= [];
+    carpenter.carpenter.pending.push({
+      ownerId: msg.sender,
       regionId: farmer.farmer.homeRegion,
       kind,
       ticksLeft: COMMISSION_BUILD_TICKS,
@@ -155,7 +155,7 @@ export class CarpenterSystem implements System {
     );
   }
 
-  private findCarpenter(): GameEntity | undefined {
+  private findCarpenter(): With<GameEntity, "carpenter" | "inbox"> | undefined {
     for (const c of this.world.query("carpenter", "inbox")) return c;
     return undefined;
   }

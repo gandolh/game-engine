@@ -8,12 +8,8 @@ export function buildMeets(meetIndicators: MeetIndicatorSystem, tick: number): S
 }
 
 export function buildEvents(eventFeed: EventFeedSystem): SnapshotEvent[] {
-  const all = eventFeed.recent();
-  const start = Math.max(0, all.length - EVENT_SNAPSHOT_CAP);
-  const out: SnapshotEvent[] = [];
-  for (let i = start; i < all.length; i += 1) {
-    const e = all[i]!;
-    out.push({ tick: e.tick, day: e.day, text: e.text, drama: e.drama, farmerId: e.farmerId ?? null });
-  }
-  return out;
+  return eventFeed
+    .recent()
+    .slice(-EVENT_SNAPSHOT_CAP)
+    .map((e) => ({ tick: e.tick, day: e.day, text: e.text, drama: e.drama, farmerId: e.farmerId ?? null }));
 }

@@ -34,8 +34,8 @@ export function placeProps(
 }
 
 export function placeFootprint(world: World<GameEntity>, tiles: ReadonlyArray<{ x: number; y: number }>): void {
-  if (tiles.length === 0) return;
-  const anchor = tiles[0]!;
+  const anchor = tiles[0];
+  if (anchor === undefined) return;
   const ridden0 = scaleAroundNearestIsland(anchor);
   const dx = ridden0.x - anchor.x;
   const dy = ridden0.y - anchor.y;

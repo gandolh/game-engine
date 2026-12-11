@@ -1,4 +1,4 @@
-import type { SimContext, System, World, MessageBus } from "@engine/core";
+import type { SimContext, System, With, World, MessageBus } from "@engine/core";
 import type { GameEntity } from "../../components";
 import { isWithinReach } from "../proximity";
 import { ONT_COMBAT, type ChallengeBody } from "../../protocols/combat";
@@ -61,22 +61,22 @@ export class ChaseSystem implements System {
         continue;
       }
 
-      this.repathToward(chaser, target);
+      this.repathToward(chaser, target.transform);
       this.markFleeing(target, chaser.id, ctx.tick);
     }
   }
 
-  private repathToward(chaser: GameEntity, target: GameEntity): void {
-    const tx = Math.round(target.transform!.x);
-    const ty = Math.round(target.transform!.y);
-    const queue = chaser.intentions!.queue;
+  private repathToward(chaser: With<GameEntity, "farmer" | "intentions">, goal: { x: number; y: number }): void {
+    const tx = Math.round(goal.x);
+    const ty = Math.round(goal.y);
+    const queue = chaser.intentions.queue;
     const front = queue[0];
     const isChaseTravel = front?.kind === "travel" && front.data.chasePursuit === true;
     if (isChaseTravel) {
       const t = front.data.targetTile as { x: number; y: number } | undefined;
       if (t && t.x === tx && t.y === ty) return;
 
-      delete chaser.farmer!.path;
+      delete chaser.farmer.path;
       queue.shift();
     }
     queue.unshift({

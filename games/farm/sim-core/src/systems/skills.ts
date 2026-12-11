@@ -13,8 +13,8 @@ export const SKILL_LEVEL_XP: readonly number[] = (() => {
 
 export function skillLevel(xp: number): number {
   let level = 1;
-  for (let i = 1; i < SKILL_LEVEL_XP.length; i++) {
-    if (xp >= SKILL_LEVEL_XP[i]!) level = i + 1;
+  for (const [i, needed] of SKILL_LEVEL_XP.entries()) {
+    if (xp >= needed) level = i + 1;
     else break;
   }
   return level;

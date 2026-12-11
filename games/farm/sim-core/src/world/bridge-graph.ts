@@ -110,9 +110,9 @@ function rectsOverlap(a: RoadRect, b: RoadRect): boolean {
 }
 
 function crossesIsland(rect: RoadRect, ai: number, bi: number, islands: readonly PlacedIsland[]): boolean {
-  for (let i = 0; i < islands.length; i++) {
+  for (const [i, island] of islands.entries()) {
     if (i === ai || i === bi) continue;
-    if (rectsOverlap(rect, islands[i]!.bounds)) return true;
+    if (rectsOverlap(rect, island.bounds)) return true;
   }
   return false;
 }
@@ -124,9 +124,8 @@ class UnionFind {
   }
   find(x: number): number {
     let r = x;
-    while (this.parent[r] !== r) r = this.parent[r]!;
-    while (this.parent[x] !== r) {
-      const nx = this.parent[x]!;
+    for (let up = this.parent[r]; up !== undefined && up !== r; up = this.parent[r]) r = up;
+    for (let nx = this.parent[x]; nx !== undefined && nx !== r; nx = this.parent[x]) {
       this.parent[x] = r;
       x = nx;
     }
@@ -149,9 +148,10 @@ export function buildBridgeGraph(
   const n = islands.length;
 
   const cands: Candidate[] = [];
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 1; j < n; j++) {
-      for (const c of candidatesFor(i, j, islands[i]!.bounds, islands[j]!.bounds)) {
+  for (const [i, a] of islands.entries()) {
+    for (const [j, b] of islands.entries()) {
+      if (j <= i) continue;
+      for (const c of candidatesFor(i, j, a.bounds, b.bounds)) {
         if (!crossesIsland(c.rect, c.a, c.b, islands)) cands.push(c);
       }
     }
@@ -195,16 +195,15 @@ export function isConnected(n: number, edges: ReadonlyArray<[number, number]>): 
   if (n === 0) return true;
   const adj: number[][] = Array.from({ length: n }, () => []);
   for (const [a, b] of edges) {
-    adj[a]!.push(b);
-    adj[b]!.push(a);
+    adj[a]?.push(b);
+    adj[b]?.push(a);
   }
   const seen = new Uint8Array(n);
   const stack = [0];
   seen[0] = 1;
   let count = 1;
-  while (stack.length) {
-    const x = stack.pop()!;
-    for (const y of adj[x]!)
+  for (let x = stack.pop(); x !== undefined; x = stack.pop()) {
+    for (const y of adj[x] ?? [])
       if (!seen[y]) {
         seen[y] = 1;
         count++;

@@ -1,3 +1,4 @@
+import type { Beliefs } from "@engine/core";
 import type { GameEntity } from "../../components";
 import { recordReason } from "../../components";
 import { PORTS, isPortDockTile, nearestPort, portAtDockTile, type Port } from "../../world/ports";
@@ -16,7 +17,7 @@ export function deliberatePortHop(farmer: GameEntity, period: number, priority: 
   const onPortDock = isPortDockTile(fx, fy);
 
   if (aboard) {
-    const target = existingTripTarget(farmer, day);
+    const target = existingTripTarget(farmer.beliefs.data, day);
     if (!target) {
       if (onPortDock) farmer.intentions.queue.push({ kind: "return-to-shore", data: {}, priority });
       return;
@@ -24,7 +25,7 @@ export function deliberatePortHop(farmer: GameEntity, period: number, priority: 
     const atTarget = portAtDockTile(fx, fy)?.id === target.id;
     if (atTarget) {
       farmer.intentions.queue.push({ kind: "return-to-shore", data: {}, priority });
-      clearTrip(farmer);
+      clearTrip(farmer.beliefs.data);
       recordReason(farmer, `arrive at ${target.id}, disembark (day ${day})`);
       return;
     }
@@ -41,7 +42,7 @@ export function deliberatePortHop(farmer: GameEntity, period: number, priority: 
   if (day % period !== 0) return;
   if (farmer.ap.current < apFloor) return;
 
-  const targetId = resolveTarget(farmer, day, fx, fy);
+  const targetId = resolveTarget(farmer.beliefs.data, day, fx, fy);
   const target = PORTS.find((p) => p.id === targetId);
   if (!target) return;
 
@@ -63,19 +64,17 @@ export function deliberatePortHop(farmer: GameEntity, period: number, priority: 
 function pickTarget(fx: number, fy: number): Port {
   const near = nearestPort(fx, fy);
   const i = PORTS.findIndex((p) => p.id === near.id);
-  return PORTS[(i + 1) % PORTS.length]!;
+  return PORTS[(i + 1) % PORTS.length] ?? near;
 }
 
-function existingTripTarget(farmer: GameEntity, day: number): Port | undefined {
-  const b = farmer.beliefs!.data;
+function existingTripTarget(b: Beliefs["data"], day: number): Port | undefined {
   const tripDay = b["portHopDay"] as number | undefined;
   const tripTarget = b["portHopTarget"] as Port["id"] | undefined;
   if (tripDay !== day || !tripTarget) return undefined;
   return PORTS.find((p) => p.id === tripTarget);
 }
 
-function resolveTarget(farmer: GameEntity, day: number, fx: number, fy: number): Port["id"] {
-  const b = farmer.beliefs!.data;
+function resolveTarget(b: Beliefs["data"], day: number, fx: number, fy: number): Port["id"] {
   const tripDay = b["portHopDay"] as number | undefined;
   const tripTarget = b["portHopTarget"] as Port["id"] | undefined;
   if (tripDay === day && tripTarget) return tripTarget;
@@ -85,7 +84,7 @@ function resolveTarget(farmer: GameEntity, day: number, fx: number, fy: number):
   return t;
 }
 
-function clearTrip(farmer: GameEntity): void {
-  delete farmer.beliefs!.data["portHopDay"];
-  delete farmer.beliefs!.data["portHopTarget"];
+function clearTrip(b: Beliefs["data"]): void {
+  delete b["portHopDay"];
+  delete b["portHopTarget"];
 }

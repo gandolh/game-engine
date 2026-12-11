@@ -16,14 +16,14 @@ export const WEATHER_MULTIPLIER: Record<WeatherCondition, number> = {
 
 export type Season = "spring" | "summer" | "autumn" | "winter";
 
-export const SEASON_ORDER: ReadonlyArray<Season> = ["spring", "summer", "autumn", "winter"];
+export const SEASON_ORDER: readonly [Season, ...Season[]] = ["spring", "summer", "autumn", "winter"];
 
 export const SEASON_LENGTH = 25;
 
 export function seasonForDay(day: number): Season {
   const d = Math.max(0, Math.floor(day) - 1);
   const idx = Math.floor(d / SEASON_LENGTH) % SEASON_ORDER.length;
-  return SEASON_ORDER[idx]!;
+  return SEASON_ORDER[idx] ?? SEASON_ORDER[0];
 }
 
 export interface WeatherNowBody {

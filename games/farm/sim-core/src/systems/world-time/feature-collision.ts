@@ -29,7 +29,7 @@ export class FeatureCollisionSystem implements System {
     this.stampedRevision = revision;
 
     const { cells, width, height } = this.grid;
-    for (const i of this.blocked) cells[i] = this.base[i]!;
+    for (const i of this.blocked) cells[i] = this.base[i] ?? 0;
     this.blocked.length = 0;
 
     for (const e of this.world.query("tileFeature")) {

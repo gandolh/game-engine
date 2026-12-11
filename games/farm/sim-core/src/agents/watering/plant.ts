@@ -19,8 +19,8 @@ export function deliberatePlantNearby(
   const transform = farmer.transform;
   const inReach = emptyPlots.filter((p) => isWithinReach(transform, p.tileX, p.tileY));
 
-  if (inReach.length > 0) {
-    const target = inReach[0]!;
+  const target = inReach[0];
+  if (target !== undefined) {
     farmer.intentions.queue.push({
       kind: "plant",
       data: { crop, tileX: target.tileX, tileY: target.tileY },
@@ -143,7 +143,8 @@ export function deliberateGreenhousePlant(
   if (!farmer.intentions || !farmer.inventory) return;
   const empty =
     (farmer.beliefs?.data["greenhouseEmptyPlots"] as Array<{ tileX: number; tileY: number }> | undefined) ?? [];
-  if (empty.length === 0) return;
+  const target = empty[0];
+  if (target === undefined) return;
 
   const haveSeed = farmer.inventory.seeds[crop] >= 1;
   if (!haveSeed) {
@@ -155,7 +156,6 @@ export function deliberateGreenhousePlant(
     return;
   }
 
-  const target = empty[0]!;
   if (isWithinReach(farmer.transform, target.tileX, target.tileY)) {
     if (
       !farmer.intentions.queue.some(
