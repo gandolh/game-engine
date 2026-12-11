@@ -4,6 +4,72 @@ house-style's versions, newest first. Each section is the upgrade note for a
 repo moving to that version: what changed, and what to fix before syncing it.
 Tags are `house-style-v<version>`.
 
+## 1.7.0 (2026-12-11)
+
+No rule, pin, `houseStyle()` default or `tsconfig.base.json` flag changed. A dependency's install script now runs only
+when the repo approves it. The house's `.npmrc` gains `strict-allow-scripts=true`, and a repo adds the same line to its
+own: npm 11.19.1 then fails `npm ci` with `ESTRICTALLOWSCRIPTS` on any dependency with an install script that the root
+`package.json`'s `allowScripts` doesn't name, and skips the scripts of those it names `false`. The repo's own scripts
+(`prepare`, `pretest`, a root `postinstall`) still run. On Linux, three of the estate's packages need their script:
+`better-sqlite3` up to 12.x, `node-pty` and `electron`. The library's corpus page `wiki/install-scripts-2026-12.md`
+has the count and the reasons.
+
+To move a repo from 1.6.0:
+
+1. `npm run house-style:sync -- house-style-v1.7.0`.
+2. Add `strict-allow-scripts=true` to the `.npmrc` beside each `package-lock.json`: npm reads it from the folder of
+   the nearest `package.json` only, so a subfolder project needs its own line.
+3. `npm ci --ignore-scripts`, then `npm install-scripts ls`: the packages with an install script.
+4. `npm install-scripts approve <name>` for each one that needs its script (the house-style skill's adoption reference
+   lists them), then `npm install-scripts deny --all`. Both write `allowScripts` in the root `package.json`.
+5. `npm ci`, then `npm run check`. Commit `.npmrc` and `package.json` together.
+
+An approval is pinned to the version (`better-sqlite3@12.11.1`), so a bump fails the next `npm ci` until it is
+reviewed: install the new version with `--ignore-scripts`, run `npm install-scripts approve <name>`, then `npm ci`.
+
+## 1.6.0 (2026-12-01)
+
+No rule, pin, `houseStyle()` default or `tsconfig.base.json` flag changed. The shipped files lose their comments under
+the house style's new rule 24 (no comments, from pstack's no-comments rule): `eslint.config.js` no longer carries each
+rule's reason (the skill's rule table does), and the checkers in `bin/` and the dependency-cruiser and Prettier configs
+lose their narration. A lowered rule or a tsconfig flag left off now gets a corpus todo instead of a dated comment.
+
+To move a repo from 1.5.0:
+
+1. `npm run house-style:sync -- house-style-v1.6.0`.
+2. `npm run check`. Nothing should change; the copy only loses comments.
+
+## 1.5.0 (2026-11-25)
+
+One new error, from the owner's report that picking Dark in one app turned the others dark. Apps served under a path of
+the shared domain share one `localStorage`, and seven of them kept the colour mode under the same bare key, `theme`,
+copied from the base-ui skill's `theme.md`: brief-board, Mercatus (comercial-website), Gazette, Lantern, ro-housing,
+Wicket and Solstice (3D-sandbox). Satchel and Ward are on their own hosts, so nothing collides there, but Satchel keeps
+the bare key and Ward may; the rule is one for every app, so both rename. No pin, `houseStyle()` default,
+`tsconfig.base.json` flag or preset rule changed.
+
+- **`check-base-ui` rule 14, as an error.** A bare `"theme"` storage key in source: `localStorage.getItem` or
+  `setItem` called with the literal `"theme"` (single, double or backtick quotes), or a constant whose name ends in
+  `KEY` set to it. The message is `rule 14: a bare "theme" storage key is shared by every app on the domain; use
+  "<app>.theme"`. Test files are skipped, as for the other rules.
+- **The legacy read passes.** The literal is allowed inside a function or constant whose name contains `legacy`
+  (`readLegacyTheme`, `LEGACY_THEME_KEY`, `LEGACY_KEY`), which is the one-time carry-over from the bare key. A read
+  through a constant (`getItem(LEGACY_KEY)`) never carries the literal. The check reads only code files (`.ts`, `.tsx`, `.js`,
+  `.jsx` and the module variants) under the web roots, so the boot script in `index.html` is not scanned.
+- **The base-ui skill's rule 14 and `references/theme.md`** now say the key is `<app>.theme`, with the carry-over in the
+  boot script and the store.
+
+To move a repo from 1.4.0:
+
+1. `npm run house-style:sync -- house-style-v1.5.0`.
+2. `npm run check:conventions`. A repo with a rule 14 error renames its key in the same change: `<app>.theme`, where
+   `<app>` is the app's path name on the shared domain (the app's name on its own host), with the carry-over from the
+   bare key shown in `skills/base-ui/references/theme.md`.
+3. A repo that keeps a bare key on purpose lists it as a `conventions.json` exception with its reason.
+
+An app does not need 1.5.0 to do its own rename: the rename passes the check on 1.4.0 and on 1.5.0. Syncing first only
+makes the error appear, so an unrenamed app that syncs first fails `check:conventions` until it renames.
+
 ## 1.4.0 (2026-11-25)
 
 Ships the one-pass gate runner and the two cache flags that 24 repos already run from their own copies, so the next
