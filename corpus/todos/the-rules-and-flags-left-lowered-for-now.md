@@ -1,11 +1,22 @@
 ---
 title: The rules and flags left lowered for now
 created: 2026-12-01
-status: open
+status: promoted
 tags: [house-style]
 ---
 
 # The rules and flags left lowered for now
+
+Promoted 2026-12-11: the owner chose to fix both ("Both, split by area"). Briefs
+[52](../briefs/todo/52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md) and
+[53](../briefs/todo/53-farms-sim-loses-its-non-null-assertions.md) (Farm),
+[54](../briefs/todo/54-citadel-loses-its-import-cycles-and-its-source-assertions.md) (Citadel),
+[55](../briefs/todo/55-hollow-loses-its-import-cycles-and-its-source-assertions.md) (Hollow),
+[56](../briefs/todo/56-mathquest-loses-its-import-cycles-and-its-source-assertions.md) (MateQuest) and
+[57](../briefs/todo/57-the-engine-the-tools-and-the-portal-lose-their-source-assertions.md) (engine, tools, portal) take the
+source assertions and the cycles, and
+[58](../briefs/todo/58-no-circular-and-no-non-null-assertion-are-errors-again.md) turns both rules back to error. The counts
+on 2026-12-11 were 39 cycles and 549 source assertions (3,004 more in tests, which brief 58 sets the rule off for).
 
 Until 2026-12-01 each of these sat in its config as a dated comment. The no-comments pass (house style rule 24) took
 the comments out, and a lowered rule or a flag left off now keeps its "what turns it back" here. Close an item when the
