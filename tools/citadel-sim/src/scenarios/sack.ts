@@ -34,10 +34,8 @@ export function buildSackScenario(terrain: TerrainGrid): SackPlan {
     for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) footprint.add((y + dy) * terrain.width + (x + dx));
   };
 
-  for (let row = 0; row < SACK_LATTICE.length; row++) {
-    const slots = SACK_LATTICE[row]!;
-    for (let col = 0; col < slots.length; col++) {
-      const type = slots[col]!;
+  for (const [row, slots] of SACK_LATTICE.entries()) {
+    for (const [col, type] of slots.entries()) {
       const x = X + col * SACK_COL_PITCH;
       const y = Y + row * SACK_ROW_PITCH;
       cmds.push({ type: "placeBuilding", payload: { buildingType: type, x, y } });

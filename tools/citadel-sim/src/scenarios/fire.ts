@@ -23,12 +23,12 @@ export function buildFireCommands(terrain: TerrainGrid, withWell: boolean): Cita
   const cmds: CitadelCommand[] = [];
   const clusterPositions: Array<{ x: number; y: number }> = [];
 
-  for (let i = 0; i < clusterTypes.length; i++) {
+  for (const [i, buildingType] of clusterTypes.entries()) {
     const row = Math.floor(i / 4);
     const col = i % 4;
     const pos = findClear(terrain, 2, 2, cx + col * 3, cy + row * 3);
     clusterPositions.push(pos);
-    cmds.push({ type: "placeBuilding", payload: { buildingType: clusterTypes[i]!, x: pos.x, y: pos.y } });
+    cmds.push({ type: "placeBuilding", payload: { buildingType, x: pos.x, y: pos.y } });
   }
 
   const econY = cy + 12;

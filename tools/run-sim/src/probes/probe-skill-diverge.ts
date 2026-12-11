@@ -50,7 +50,7 @@ async function runSeed(seed: number): Promise<void> {
       dominantLineCounts[topNon] = (dominantLineCounts[topNon] ?? 0) + 1;
       if (rank <= 5) wealthDominanceTop5[topNon] = (wealthDominanceTop5[topNon] ?? 0) + 1;
     }
-    const skStr = SKILL_KINDS.map((a) => `${a[0]!.toUpperCase()}${a[1]}${levels[a]}`).join(" ");
+    const skStr = SKILL_KINDS.map((a) => `${a.charAt(0).toUpperCase()}${a.charAt(1)}${levels[a]}`).join(" ");
     console.log(
       `  #${String(rank).padStart(2)} ${row.name.padEnd(10)} ${row.personality.padEnd(12)} tot=${String(Math.round(row.totalValue)).padStart(5)}  ${skStr}${leansNonFarm ? "  <=NONFARM(" + topNon + ")" : ""}`,
     );

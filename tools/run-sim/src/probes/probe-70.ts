@@ -55,11 +55,10 @@ async function runSeed(seed: number): Promise<SeedResult> {
       for (const m of msgs) {
         if (!m) continue;
         const day = dayClock.day;
-        const bandIdx = BANDS.findIndex((b) => day >= b.from && day <= b.to);
-        if (bandIdx < 0) {
+        const band = bands[BANDS.findIndex((b) => day >= b.from && day <= b.to)];
+        if (band === undefined) {
           return origPush(...msgs);
         }
-        const band = bands[bandIdx]!;
 
         if (m.ontology === ONT_ENCOUNTER.OFFER_CROP) {
           band.offers++;
@@ -141,13 +140,14 @@ async function main(): Promise<void> {
   }
 
   console.log("\n--- SUMMARY ---");
-  const coffeeResult = results.find((r) => r.seed === 0xc0ffee)!;
+  const coffeeResult = results.find((r) => r.seed === 0xc0ffee);
+  if (coffeeResult === undefined) throw new Error("probe-70: no result for seed 0xc0ffee");
   const earlyCloses = coffeeResult.bands
-    .filter((b) => BANDS.find((bb) => bb.label === b.label)!.to <= 14)
+    .filter((b) => BANDS.some((bb) => bb.label === b.label && bb.to <= 14))
     .reduce((s, b) => s + b.closes, 0);
   console.log(`  0xc0ffee early-game (d00-14) closes: ${earlyCloses}`);
   const earlyBreachDeclines = coffeeResult.bands
-    .filter((b) => BANDS.find((bb) => bb.label === b.label)!.to <= 14)
+    .filter((b) => BANDS.some((bb) => bb.label === b.label && bb.to <= 14))
     .reduce((s, b) => s + (b.declines.get("would-breach-reserve") ?? 0), 0);
   console.log(`  0xc0ffee early-game (d00-14) would-breach-reserve declines: ${earlyBreachDeclines}`);
   for (const r of results) {

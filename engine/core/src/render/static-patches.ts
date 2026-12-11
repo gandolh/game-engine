@@ -227,7 +227,8 @@ export function validatePatchManifest(m: unknown): PatchManifest {
     fail(`${o.patches.length} patches, but a ${width}×${height} image at ${patchSize} px has ${expected.length}`);
   }
   const patches = o.patches.map((p: unknown, i: number): PatchManifestEntry => {
-    const e = expected[i]!;
+    const e = expected[i];
+    if (e === undefined) return fail(`patch ${i} has no place in a ${width}×${height} image`);
     const q = (p ?? {}) as Record<string, unknown>;
     if (typeof q.file !== "string" || q.file === "") return fail(`patch ${i} has no file`);
     if (q.x !== e.x || q.y !== e.y || q.w !== e.w || q.h !== e.h) {

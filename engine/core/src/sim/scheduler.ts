@@ -50,9 +50,9 @@ export class Scheduler {
   tick(ctx: SimContext): void {
     if (this.auditBus !== null) {
       const bus = this.auditBus;
-      for (let i = 0; i < this.systems.length; i++) {
+      for (const [i, sys] of this.systems.entries()) {
         bus.setStage(this.stageMap[i] ?? "");
-        this.systems[i]!.run(ctx);
+        sys.run(ctx);
       }
       bus.endTickAudit();
     } else {

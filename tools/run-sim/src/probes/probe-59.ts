@@ -82,9 +82,8 @@ async function runSeed(seed: number): Promise<SeedResult> {
     if (dayClock.day !== lastDay) {
       lastDay = dayClock.day;
       const board = leaderboard(world).filter((r) => !isPlayer(world, r.id));
-      if (board.length > 0) {
-        leaderByDay.push({ day: dayClock.day, name: board[0]!.name });
-      }
+      const [leader] = board;
+      if (leader !== undefined) leaderByDay.push({ day: dayClock.day, name: leader.name });
     }
   }
 
@@ -106,14 +105,8 @@ async function runSeed(seed: number): Promise<SeedResult> {
   const secondTotal = finalBoard[1]?.total ?? 0;
   const lastTotal = finalBoard[finalBoard.length - 1]?.total ?? 0;
 
-  let crossingAfterDay20 = false;
   const tail20 = leaderByDay.filter((d) => d.day >= 20);
-  for (let i = 1; i < tail20.length; i++) {
-    if (tail20[i]!.name !== tail20[i - 1]!.name) {
-      crossingAfterDay20 = true;
-      break;
-    }
-  }
+  const crossingAfterDay20 = tail20.slice(1).some((d, i) => d.name !== tail20[i]?.name);
 
   return {
     seed,

@@ -70,8 +70,7 @@ async function runSeed(seed: number): Promise<void> {
   for (const f of world.query("farmer", "personality")) {
     if (f.personality?.kind === "hoarder" && f.id !== undefined) hoarderIds.push(f.id);
   }
-  const hoarderTrajectory: Record<number, number[]> = {};
-  for (const id of hoarderIds) hoarderTrajectory[id] = [];
+  const hoarderTrajectory = new Map<number, number[]>(hoarderIds.map((id) => [id, []]));
   let lastSampledDay = -1;
 
   const totalTicks = MAX_DAYS * TICKS_PER_DAY;
@@ -81,10 +80,7 @@ async function runSeed(seed: number): Promise<void> {
     const day = Math.floor(tick / TICKS_PER_DAY);
     if (day !== lastSampledDay && day % 10 === 0) {
       lastSampledDay = day;
-      for (const id of hoarderIds) {
-        const f = byId.get(id);
-        hoarderTrajectory[id]!.push(f?.inventory?.gold ?? 0);
-      }
+      for (const [id, gold] of hoarderTrajectory) gold.push(byId.get(id)?.inventory?.gold ?? 0);
     }
   }
 
@@ -113,7 +109,7 @@ async function runSeed(seed: number): Promise<void> {
   console.log(`  --- hoarder gold trajectory (sampled every 10 days):`);
   for (const id of hoarderIds) {
     const row = board.find((r) => r.id === id);
-    console.log(`      ${row?.name ?? id}: [${hoarderTrajectory[id]!.join(", ")}] final gold=${row?.gold}`);
+    console.log(`      ${row?.name ?? id}: [${(hoarderTrajectory.get(id) ?? []).join(", ")}] final gold=${row?.gold}`);
   }
 }
 

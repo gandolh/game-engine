@@ -110,10 +110,8 @@ export class ParticleSystem {
       p.life -= dt;
       if (p.life <= 0) {
         const last = this.particles.length - 1;
-        if (i !== last) {
-          this.particles[i] = this.particles[last]!;
-        }
-        this.particles.pop();
+        const tail = this.particles.pop();
+        if (i !== last && tail !== undefined) this.particles[i] = tail;
         continue;
       }
       p.x += p.vx * dt;

@@ -23,9 +23,7 @@ export function createNeedsDecaySystem<E extends EngineEntity>(
       for (const agent of world.query(component)) {
         const needs = needsOf(agent);
         if (!needs) continue;
-        for (const kind of Object.keys(needs.byKind)) {
-          decayNeed(needs.byKind[kind]!);
-        }
+        for (const need of Object.values(needs.byKind)) decayNeed(need);
       }
     },
   };

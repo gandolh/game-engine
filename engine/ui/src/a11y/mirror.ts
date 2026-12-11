@@ -172,7 +172,7 @@ export function createA11yMirror(mount: HTMLElement, opts: A11yMirrorOptions = {
       input.type = "checkbox";
       wrapper.appendChild(input);
       const entry: Entry = { el: wrapper, control: input };
-      bindCheckbox(entry, node);
+      bindCheckbox(entry, node, input);
       return entry;
     }
     if (node.kind === "label") {
@@ -258,12 +258,12 @@ export function createA11yMirror(mount: HTMLElement, opts: A11yMirrorOptions = {
     if (input.getAttribute("aria-valuenow") !== value) input.setAttribute("aria-valuenow", value);
   }
 
-  function bindCheckbox(entry: Entry, node: CheckboxNode): void {
+  function bindCheckbox(entry: Entry, node: CheckboxNode, input: HTMLInputElement): void {
     if (entry.node === node && entry.listener) return;
     detachListener(entry);
     const onChange = (): void => {
       if (node.state === "disabled") return;
-      const next = entry.control!.checked;
+      const next = input.checked;
       if (next !== node.checked) {
         node.checked = next;
         node.onChange?.(next);
@@ -274,8 +274,9 @@ export function createA11yMirror(mount: HTMLElement, opts: A11yMirrorOptions = {
   }
 
   function patchCheckbox(entry: Entry, node: CheckboxNode): void {
-    bindCheckbox(entry, node);
-    const input = entry.control!;
+    const input = entry.control;
+    if (input === undefined) throw new Error(`a11y mirror: checkbox ${node.id} has no <input>`);
+    bindCheckbox(entry, node, input);
     const caption = node.label;
     let textNode: Text | null = null;
     for (const child of entry.el.childNodes) {

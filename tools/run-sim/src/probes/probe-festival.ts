@@ -34,10 +34,15 @@ async function runSeed(seed: number): Promise<void> {
     const day = Math.floor(tick / TICKS_PER_DAY);
 
     if (festivalForDay(day) !== null && tick % SAMPLE_EVERY === 0) {
-      const start = festivalStartDayForDay(day)!;
-      if (!cumVisited.has(start)) {
-        cumVisited.set(start, new Set());
-        cumReached.set(start, new Set());
+      const start = festivalStartDayForDay(day);
+      if (start === null) throw new Error(`probe-festival: festival day ${day} has no start day`);
+      let visited = cumVisited.get(start);
+      let reached = cumReached.get(start);
+      if (visited === undefined || reached === undefined) {
+        visited = new Set();
+        reached = new Set();
+        cumVisited.set(start, visited);
+        cumReached.set(start, reached);
       }
       let simul = 0;
       for (const f of world.query("farmer", "personality")) {
@@ -45,9 +50,9 @@ async function runSeed(seed: number): Promise<void> {
         const inRegion = regionAt(Math.round(f.transform.x), Math.round(f.transform.y)) === FESTIVAL_REGION;
         if (inRegion) {
           simul++;
-          cumVisited.get(start)!.add(f.id);
+          visited.add(f.id);
         }
-        if (isWithinReach(f.transform, podium.x, podium.y)) cumReached.get(start)!.add(f.id);
+        if (isWithinReach(f.transform, podium.x, podium.y)) reached.add(f.id);
       }
       if (simul > (maxSimul.get(start) ?? 0)) maxSimul.set(start, simul);
     }
@@ -73,9 +78,9 @@ async function runSeed(seed: number): Promise<void> {
   console.log(`\n================= SEED 0x${seed.toString(16)} =================`);
   let majorityVisited = 0;
   for (const start of starts) {
-    const visited = cumVisited.get(start)!.size;
-    const reached = cumReached.get(start)!.size;
-    const simul = maxSimul.get(start)!;
+    const visited = cumVisited.get(start)?.size ?? 0;
+    const reached = cumReached.get(start)?.size ?? 0;
+    const simul = maxSimul.get(start) ?? 0;
     const isMajority = visited > 10;
     if (isMajority) majorityVisited++;
     console.log(
@@ -91,7 +96,8 @@ async function runSeed(seed: number): Promise<void> {
     const days = windowDays(start);
     const windowGains = days.map((d) => (dailyWealth.get(d) ?? 0) - (dailyWealth.get(d - 1) ?? 0));
     const avgWindow = windowGains.reduce((a, b) => a + b, 0) / windowGains.length;
-    const lastDay = days[days.length - 1]!;
+    const lastDay = days.at(-1);
+    if (lastDay === undefined) throw new Error(`probe-festival: the festival starting on day ${start} has no days`);
     const neighborDays = [start - 3, start - 2, start - 1, lastDay + 1, lastDay + 2, lastDay + 3].filter(
       (x) => x >= 1 && x <= MAX_DAYS - 1 && festivalForDay(x) === null,
     );

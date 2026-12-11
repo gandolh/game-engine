@@ -4,7 +4,7 @@ export interface Rng {
   nextFloat(): number;
   range(min: number, max: number): number;
   int(minInclusive: number, maxExclusive: number): number;
-  pick<T>(arr: readonly T[]): T;
+  pick<T extends NonNullable<unknown> | null>(arr: readonly T[]): T;
   fork(label: string): Rng;
   snapshot(): RngState;
 }
@@ -52,9 +52,11 @@ class Mulberry32 implements Rng {
     return minInclusive + Math.floor(this.nextFloat() * (maxExclusive - minInclusive));
   }
 
-  pick<T>(arr: readonly T[]): T {
+  pick<T extends NonNullable<unknown> | null>(arr: readonly T[]): T {
     if (arr.length === 0) throw new Error("Rng.pick: empty array");
-    return arr[this.int(0, arr.length)]!;
+    const item = arr[this.int(0, arr.length)];
+    if (item === undefined) throw new Error("Rng.pick: the array has a hole");
+    return item;
   }
 
   fork(label: string): Rng {

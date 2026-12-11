@@ -145,7 +145,10 @@ export function glyphRows(font: UiFont, char: string): GlyphRows {
         `Add the code point to EXTRA_CODEPOINTS and re-run tools/hex-to-glyphs.ts, or use a covered character.`,
     );
   }
-  return font.glyphs[FALLBACK_CHAR]!;
+  const fallback = font.glyphs[FALLBACK_CHAR];
+  if (fallback === undefined)
+    throw new Error(`@engine/ui: font "${font.id}" has no "${FALLBACK_CHAR}" glyph to fall back on`);
+  return fallback;
 }
 
 /** Every covered character in code-point order — drives the deterministic atlas layout.

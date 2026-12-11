@@ -58,8 +58,7 @@ function emitGlyphs(
   const advance = m.advance * scale;
   const atlasId = fontAtlasId(font);
 
-  for (let li = 0; li < layout.lines.length; li += 1) {
-    const line = layout.lines[li]!.text;
+  for (const [li, { text: line }] of layout.lines.entries()) {
     const lineY = y + li * layout.lineHeight;
     let penX = x;
     for (const ch of line) {

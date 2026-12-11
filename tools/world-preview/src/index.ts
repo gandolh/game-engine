@@ -93,21 +93,23 @@ function blitFrame(atlas: PNG, frame: Frame, dstX: number, dstY: number, rotatio
       if (a === 0) continue;
       const dstIdx = (dy * WORLD_W + dx) * 4;
       if (a === 255) {
-        out.data[dstIdx] = atlas.data[srcIdx]!;
-        out.data[dstIdx + 1] = atlas.data[srcIdx + 1]!;
-        out.data[dstIdx + 2] = atlas.data[srcIdx + 2]!;
+        out.data[dstIdx] = atlas.data.readUInt8(srcIdx);
+        out.data[dstIdx + 1] = atlas.data.readUInt8(srcIdx + 1);
+        out.data[dstIdx + 2] = atlas.data.readUInt8(srcIdx + 2);
         out.data[dstIdx + 3] = 255;
       } else {
         const sa = a / 255;
         const da = (out.data[dstIdx + 3] ?? 0) / 255;
         const outA = sa + da * (1 - sa);
         if (outA === 0) continue;
-        out.data[dstIdx] = Math.round((atlas.data[srcIdx]! * sa + (out.data[dstIdx] ?? 0) * da * (1 - sa)) / outA);
+        out.data[dstIdx] = Math.round(
+          (atlas.data.readUInt8(srcIdx) * sa + (out.data[dstIdx] ?? 0) * da * (1 - sa)) / outA,
+        );
         out.data[dstIdx + 1] = Math.round(
-          (atlas.data[srcIdx + 1]! * sa + (out.data[dstIdx + 1] ?? 0) * da * (1 - sa)) / outA,
+          (atlas.data.readUInt8(srcIdx + 1) * sa + (out.data[dstIdx + 1] ?? 0) * da * (1 - sa)) / outA,
         );
         out.data[dstIdx + 2] = Math.round(
-          (atlas.data[srcIdx + 2]! * sa + (out.data[dstIdx + 2] ?? 0) * da * (1 - sa)) / outA,
+          (atlas.data.readUInt8(srcIdx + 2) * sa + (out.data[dstIdx + 2] ?? 0) * da * (1 - sa)) / outA,
         );
         out.data[dstIdx + 3] = Math.round(outA * 255);
       }
@@ -208,10 +210,10 @@ function upscale(src: PNG, scale: number): PNG {
   for (let y = 0; y < src.height; y++) {
     for (let x = 0; x < src.width; x++) {
       const sIdx = (y * src.width + x) * 4;
-      const r = src.data[sIdx]!;
-      const g = src.data[sIdx + 1]!;
-      const b = src.data[sIdx + 2]!;
-      const a = src.data[sIdx + 3]!;
+      const r = src.data.readUInt8(sIdx);
+      const g = src.data.readUInt8(sIdx + 1);
+      const b = src.data.readUInt8(sIdx + 2);
+      const a = src.data.readUInt8(sIdx + 3);
       for (let dy = 0; dy < scale; dy++) {
         for (let dx = 0; dx < scale; dx++) {
           const di = ((y * scale + dy) * dst.width + (x * scale + dx)) * 4;

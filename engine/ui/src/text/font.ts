@@ -50,8 +50,7 @@ export function bakeFontAtlas(font: UiFont = DEFAULT_FONT): BakedFont {
   const [wr, wg, wb] = rgbOf(EDG.white);
 
   const frames: AtlasManifest["frames"] = {};
-  for (let i = 0; i < cols; i += 1) {
-    const char = chars[i]!;
+  for (const [i, char] of chars.entries()) {
     const rows = glyphRows(font, char);
     const cellX = i * glyphWidth;
     for (let ry = 0; ry < glyphHeight; ry += 1) {

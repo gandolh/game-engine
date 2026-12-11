@@ -43,7 +43,8 @@ export function hitTest(root: UINode, x: number, y: number): UINode | null {
 
   if (isContainer(root)) {
     for (let i = root.children.length - 1; i >= 0; i -= 1) {
-      const hit = hitTest(root.children[i]!, x, y);
+      const child = root.children[i];
+      const hit = child && hitTest(child, x, y);
       if (hit) return hit;
     }
   }

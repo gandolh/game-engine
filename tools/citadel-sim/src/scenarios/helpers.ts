@@ -38,7 +38,7 @@ export function findStone(terrain: TerrainGrid, sx: number, sy: number): { x: nu
         let blocked = false;
         for (let yy = 0; yy < 2; yy++)
           for (let xx = 0; xx < 2; xx++) {
-            const t = terrain.cells[(y + yy) * terrain.width + (x + xx)]!;
+            const t = terrain.cells[(y + yy) * terrain.width + (x + xx)];
             if (t === TerrainType.Stone) stone = true;
             if (t === TerrainType.Water || t === TerrainType.Rough) blocked = true;
           }
@@ -59,8 +59,7 @@ export function findConnectedStone(
   const visited = new Uint8Array(W * H);
   const queue: number[] = [anchorY * W + anchorX];
   visited[anchorY * W + anchorX] = 1;
-  for (let qi = 0; qi < queue.length; qi++) {
-    const idx = queue[qi]!;
+  for (const idx of queue) {
     const x = idx % W;
     const y = (idx - x) / W;
     for (const delta of [
@@ -90,7 +89,7 @@ export function findConnectedStone(
         let reachable = false;
         for (let yy = 0; yy < 2; yy++) {
           for (let xx = 0; xx < 2; xx++) {
-            const t = terrain.cells[(y + yy) * W + (x + xx)]!;
+            const t = terrain.cells[(y + yy) * W + (x + xx)];
             if (t === TerrainType.Stone) stone = true;
             if (t === TerrainType.Water || t === TerrainType.Rough) blocked = true;
             if (visited[(y + yy) * W + (x + xx)]) reachable = true;

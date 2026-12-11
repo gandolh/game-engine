@@ -16,11 +16,12 @@ export interface DeterminismJobResult {
   result: RunResult;
 }
 
-if (!parentPort) {
+const port = parentPort;
+if (!port) {
   throw new Error("determinism-worker must be run as a worker thread");
 }
 
-async function handleJob(job: DeterminismJob): Promise<void> {
+const handleJob = async (job: DeterminismJob): Promise<void> => {
   const result = runOnce({
     seed: job.seed,
     ticksPerDay: job.ticksPerDay,
@@ -29,9 +30,9 @@ async function handleJob(job: DeterminismJob): Promise<void> {
     ...(job.worldSeed !== undefined ? { worldSeed: job.worldSeed } : {}),
   });
   const out: DeterminismJobResult = { seed: job.seed, pass: job.pass, result };
-  parentPort!.postMessage(out);
-}
+  port.postMessage(out);
+};
 
-parentPort.on("message", (job: DeterminismJob) => {
+port.on("message", (job: DeterminismJob) => {
   void handleJob(job);
 });

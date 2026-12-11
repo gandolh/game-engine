@@ -96,10 +96,11 @@ export function runDiseaseComparison(terrain: TerrainGrid, report: boolean): Cit
   }
   console.log(`  RESULT: ${resultLine}`);
   if (!report) return null;
+  if (resultCrowded.eventLog === null) throw new Error("disease comparison: the reported run kept no event log");
   return buildCitadelComparisonRunReport(
     { scenario: SCENARIO, seed: SEED, ticksPerDay: TICKS_PER_DAY, daysSimulated: resultCrowded.finalSnapshot.day },
     resultCrowded.timeline,
-    resultCrowded.eventLog!,
+    resultCrowded.eventLog,
     {
       unmitigated: summarizeEndState(resultCrowded.finalSnapshot),
       mitigated: summarizeEndState(resultMitigated.finalSnapshot),
@@ -125,10 +126,11 @@ export function runFireComparison(terrain: TerrainGrid, report: boolean): Citade
   }
   console.log(`  RESULT: ${resultLine}`);
   if (!report) return null;
+  if (resultDense.eventLog === null) throw new Error("fire comparison: the reported run kept no event log");
   return buildCitadelComparisonRunReport(
     { scenario: SCENARIO, seed: SEED, ticksPerDay: TICKS_PER_DAY, daysSimulated: resultDense.finalSnapshot.day },
     resultDense.timeline,
-    resultDense.eventLog!,
+    resultDense.eventLog,
     {
       unmitigated: summarizeEndState(resultDense.finalSnapshot),
       mitigated: summarizeEndState(resultMitigated.finalSnapshot),

@@ -63,13 +63,12 @@ export function validateIconRecipe(recipe: IconRecipe): void {
   if (pixels.length !== height) {
     throw new Error(`icon recipe "${name}": expected ${height} rows, got ${pixels.length}`);
   }
-  for (let y = 0; y < height; y += 1) {
-    const row = pixels[y]!;
+  for (const [y, row] of pixels.entries()) {
     if (row.length !== width) {
       throw new Error(`icon recipe "${name}": row ${y} has ${row.length} chars, expected ${width}`);
     }
     for (let x = 0; x < width; x += 1) {
-      shadeIndexOf(recipe, row[x]!);
+      shadeIndexOf(recipe, row.charAt(x));
     }
   }
 }

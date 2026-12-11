@@ -49,22 +49,26 @@ function toPalette(png: PNG, palette: readonly string[]): PNG {
   const swatches = palette.map(hex);
   const memo = new Map<number, [number, number, number]>();
   for (let i = 0; i < png.data.length; i += 4) {
-    const key = (png.data[i]! << 16) | (png.data[i + 1]! << 8) | png.data[i + 2]!;
+    const r = png.data.readUInt8(i);
+    const g = png.data.readUInt8(i + 1);
+    const b = png.data.readUInt8(i + 2);
+    const key = (r << 16) | (g << 8) | b;
     let best = memo.get(key);
     if (!best) {
       let d = Infinity;
       for (const s of swatches) {
-        const e = (s[0] - png.data[i]!) ** 2 + (s[1] - png.data[i + 1]!) ** 2 + (s[2] - png.data[i + 2]!) ** 2;
+        const e = (s[0] - r) ** 2 + (s[1] - g) ** 2 + (s[2] - b) ** 2;
         if (e < d) {
           d = e;
           best = s;
         }
       }
-      memo.set(key, best!);
+      if (!best) throw new Error(`cards: no palette swatch is near #${key.toString(16).padStart(6, "0")}`);
+      memo.set(key, best);
     }
-    png.data[i] = best![0];
-    png.data[i + 1] = best![1];
-    png.data[i + 2] = best![2];
+    png.data[i] = best[0];
+    png.data[i + 1] = best[1];
+    png.data[i + 2] = best[2];
     png.data[i + 3] = 255;
   }
   return png;

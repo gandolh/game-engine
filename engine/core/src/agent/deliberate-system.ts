@@ -35,15 +35,20 @@ export function createDeliberateSystem<E extends EngineEntity, Ctx = Deliberatio
     run(ctx: SimContext): void {
       const agents = world.query("fsm", "personality", "intentions", "beliefs", "desires");
       for (const agent of agents) {
-        const fsm = agent.fsm!;
+        const { fsm, personality, intentions } = agent;
+        if (fsm === undefined || personality === undefined || intentions === undefined) {
+          throw new Error(
+            `${name}: agent ${String(agent.id)} matched the query without its fsm, personality or intentions`,
+          );
+        }
         if (fsm.current !== perceiveState) continue;
         if (shouldSkip?.(agent)) continue;
 
-        const fn = registry.get(agent.personality!.kind);
+        const fn = registry.get(personality.kind);
         if (fn) {
           fn(agent, makeContext(ctx));
         } else {
-          agent.intentions!.queue.length = 0;
+          intentions.queue.length = 0;
         }
         enterState(fsm, actState, ctx.tick);
       }

@@ -12,7 +12,12 @@ declare global {
 
 const TILE = 16;
 const FRAMES = ["grass", "meadow", "sand", "water"] as const;
-const FRAME_COLOURS = [EDG.greenMid, EDG.green, EDG.tan, EDG.skyBlue];
+const FRAME_COLOURS: Record<(typeof FRAMES)[number], string> = {
+  grass: EDG.greenMid,
+  meadow: EDG.green,
+  sand: EDG.tan,
+  water: EDG.skyBlue,
+};
 
 async function makeAtlas(): Promise<LoadedAtlasImage> {
   const canvas = new OffscreenCanvas(TILE * FRAMES.length, TILE);
@@ -20,7 +25,7 @@ async function makeAtlas(): Promise<LoadedAtlasImage> {
   if (!ctx) throw new Error("harness: no 2d context");
   const frames: Record<string, { x: number; y: number; w: number; h: number }> = {};
   FRAMES.forEach((name, i) => {
-    ctx.fillStyle = FRAME_COLOURS[i]!;
+    ctx.fillStyle = FRAME_COLOURS[name];
     ctx.fillRect(i * TILE, 0, TILE, TILE);
     ctx.fillStyle = EDG.greenDark;
     ctx.fillRect(i * TILE, 0, 1, 1);

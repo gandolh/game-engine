@@ -61,7 +61,7 @@ interface DrawGroup {
 function hexToRgbaFloats(hex: string, alpha = 1): [number, number, number, number] {
   let c = hex.trim();
   if (c.startsWith("#")) c = c.slice(1);
-  if (c.length === 3) c = c[0]! + c[0]! + c[1]! + c[1]! + c[2]! + c[2]!;
+  if (c.length === 3) c = c.charAt(0) + c.charAt(0) + c.charAt(1) + c.charAt(1) + c.charAt(2) + c.charAt(2);
   const n = parseInt(c, 16);
   return [((n >> 16) & 0xff) / 255, ((n >> 8) & 0xff) / 255, (n & 0xff) / 255, alpha];
 }
@@ -892,7 +892,9 @@ export class WebGl2Renderer implements RendererLike {
       overlayCtx.imageSmoothingEnabled = false;
       overlayCtx.globalCompositeOperation = "source-over";
       for (let ui = 0; ui < this._uiLen; ui += 1) {
-        drawUIQuad(overlayCtx, this._atlases, this._uiQueue[ui]!, uiDpr);
+        const quad = this._uiQueue[ui];
+        if (quad === undefined) throw new Error(`renderer: UI queue slot ${ui} of ${this._uiLen} is empty`);
+        drawUIQuad(overlayCtx, this._atlases, quad, uiDpr);
       }
       overlayCtx.globalAlpha = 1;
       if (this.profileUi) uiFlushMs += performance.now() - cpuT0;

@@ -86,8 +86,7 @@ export class RainField {
       Math.max(0, Math.round((vw / TILE) * (vh / TILE) * tune.density * this.intensity)),
     );
 
-    for (let i = 0; i < this.drops.length; i++) {
-      const d = this.drops[i]!;
+    for (const d of this.drops) {
       d.z -= d.vz * dtSec;
       d.gx += d.wind * dtSec;
       if (d.z <= 0) {

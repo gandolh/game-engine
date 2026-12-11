@@ -223,8 +223,8 @@ for (let tick = 0; tick < totalTicks; tick++) {
 
   if (lastDay === 1) carpet();
 
-  if (drip.length > 0) {
-    const next = drip[0]!;
+  const next = drip[0];
+  if (next !== undefined) {
     const [type, w, h] = next;
     if (p.stockpiles.wood >= (COSTS[type] ?? 8) + 2) {
       const pos = findClear(w, h, anchor.x, anchor.y, occ);

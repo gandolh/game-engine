@@ -29,7 +29,8 @@ for (let t = 0; t < TICKS_PER_DAY * DAYS; t++) {
   );
 }
 
-const s = snap!;
+if (snap === null) throw new Error("probe-snapshot-size: the run built no snapshot");
+const s = snap;
 const total = JSON.stringify(s).length;
 console.log(`day ${dayClock.day}, total snapshot JSON: ${(total / 1024).toFixed(1)} KB`);
 const sizes: Array<[string, number]> = Object.entries(s as unknown as Record<string, unknown>)

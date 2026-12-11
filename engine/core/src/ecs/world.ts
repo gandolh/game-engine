@@ -69,8 +69,10 @@ export class Query<E extends object, K extends keyof E = keyof E> implements Ite
     const n = src.length;
     const pool = this.bufferPool;
     const buf = pool.pop() ?? [];
-    buf.length = n;
-    for (let j = 0; j < n; j++) buf[j] = src[j]!;
+    for (let j = 0; j < n; j++) {
+      const entity = src[j];
+      if (entity !== undefined) buf.push(entity);
+    }
     let i = 0;
     let released = false;
     const release = (): void => {
@@ -81,9 +83,8 @@ export class Query<E extends object, K extends keyof E = keyof E> implements Ite
     };
     return {
       next() {
-        if (!released && i < n) {
-          return { value: buf[i++]!, done: false };
-        }
+        const value = released ? undefined : buf[i++];
+        if (value !== undefined) return { value, done: false };
         release();
         return { value: undefined, done: true };
       },

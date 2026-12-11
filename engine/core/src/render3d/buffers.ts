@@ -79,8 +79,7 @@ export function packMesh(
 ): { vertices: Float32Array; indices: Uint32Array; vertexCount: number; indexCount: number } {
   const vertexCount = mesh.positions.length;
   const vertices = new Float32Array(vertexCount * FLOATS_PER_VERTEX);
-  for (let i = 0; i < vertexCount; i++) {
-    const p = mesh.positions[i]!;
+  for (const [i, p] of mesh.positions.entries()) {
     const base = i * FLOATS_PER_VERTEX;
     vertices[base + 0] = p[0];
     vertices[base + 1] = p[1];

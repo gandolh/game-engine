@@ -318,16 +318,10 @@ export function createInputDispatcher(
     const root = getRoot();
     if (!root) return false;
     const list = focusables(root);
-    if (list.length === 0) return false;
-
+    const n = list.length;
     const idx = focusedNode ? list.indexOf(focusedNode) : -1;
-    let next: FocusableNode;
-    if (idx === -1) {
-      next = forward ? list[0]! : list[list.length - 1]!;
-    } else {
-      const n = list.length;
-      next = list[(idx + (forward ? 1 : -1) + n) % n]!;
-    }
+    const next = list[idx === -1 ? (forward ? 0 : n - 1) : (idx + (forward ? 1 : -1) + n) % n];
+    if (next === undefined) return false;
     focusedNode = next;
     return true;
   }

@@ -61,7 +61,12 @@ export class Pathfinder {
       const view = this.heap.i32(outPtr, length * 2);
       const out: PathPoint[] = new Array(length);
       for (let i = 0; i < length; i++) {
-        out[i] = { x: view[i * 2]!, y: view[i * 2 + 1]! };
+        const x = view[i * 2];
+        const y = view[i * 2 + 1];
+        if (x === undefined || y === undefined) {
+          throw new Error(`Pathfinder.findPath: waypoint ${i} lies past the ${view.length} returned coordinates`);
+        }
+        out[i] = { x, y };
       }
       return out;
     } finally {

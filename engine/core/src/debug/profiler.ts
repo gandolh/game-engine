@@ -69,17 +69,16 @@ export class Profiler {
     let sum = 0;
     let min = Infinity;
     let max = -Infinity;
-    for (let i = 0; i < n; i += 1) {
-      const v = ring.buf[i]!;
+    const slice = this.scratch.subarray(0, n);
+    slice.set(ring.buf.subarray(0, n));
+    for (const v of slice) {
       sum += v;
       if (v < min) min = v;
       if (v > max) max = v;
-      this.scratch[i] = v;
     }
-    const slice = this.scratch.subarray(0, n);
     slice.sort();
-    const p50 = slice[Math.min(n - 1, Math.floor(n * 0.5))]!;
-    const p95 = slice[Math.min(n - 1, Math.floor(n * 0.95))]!;
+    const p50 = slice[Math.min(n - 1, Math.floor(n * 0.5))] ?? 0;
+    const p95 = slice[Math.min(n - 1, Math.floor(n * 0.95))] ?? 0;
 
     return { count: ring.total, mean: sum / n, min, max, p50, p95, last: ring.last };
   }

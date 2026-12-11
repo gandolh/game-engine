@@ -59,12 +59,10 @@ for (const entry of eventFeed.recent()) {
 const maxOpenAtAny = Math.max(0, ...boardSnapshots.map((s) => s.openCount + s.committedCount));
 
 console.log("\n=== HARBOR BOARD LIFECYCLE ===");
-const significantSnapshots = boardSnapshots.filter(
-  (s, i) =>
-    i === 0 ||
-    s.openCount !== boardSnapshots[i - 1]!.openCount ||
-    s.committedCount !== boardSnapshots[i - 1]!.committedCount,
-);
+const significantSnapshots = boardSnapshots.filter((s, i) => {
+  const prev = boardSnapshots[i - 1];
+  return prev === undefined || s.openCount !== prev.openCount || s.committedCount !== prev.committedCount;
+});
 for (const s of significantSnapshots.slice(-20)) {
   console.log(`  Day ${String(s.day).padStart(3)}: open=${s.openCount}  committed=${s.committedCount}`);
 }

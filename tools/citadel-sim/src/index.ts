@@ -128,11 +128,11 @@ function main(): void {
     note = `pop ${final.population}, tier ${final.tier}`;
   }
 
-  if (REPORT) {
+  if (eventCollector !== null) {
     const report: CitadelRunReport = buildCitadelRunReport(
       { scenario: SCENARIO, seed: SEED, ticksPerDay: TICKS_PER_DAY, daysSimulated: final.day },
       timeline,
-      eventCollector!.finish(),
+      eventCollector.finish(),
       summarizeEndState(final),
       { gameOver: final.gameOver, note },
     );

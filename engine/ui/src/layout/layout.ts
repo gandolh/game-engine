@@ -130,6 +130,12 @@ function measureNode(node: UINode, theme: Theme, cache: Map<number, Intrinsic>):
   return size;
 }
 
+function measuredSize(cache: Map<number, Intrinsic>, node: UINode): Intrinsic {
+  const size = cache.get(node.id);
+  if (size === undefined) throw new Error(`layout: node ${node.id} is arranged before it was measured`);
+  return size;
+}
+
 function arrange(
   node: UINode,
   x: number,
@@ -161,7 +167,7 @@ function arrange(
   let totalGrow = 0;
   const n = flow.length;
   for (const child of flow) {
-    const ci = cache.get(child.id)!;
+    const ci = measuredSize(cache, child);
     usedMain += dir === "row" ? ci.width : ci.height;
     totalGrow += child.layout.grow ?? 0;
   }
@@ -169,9 +175,8 @@ function arrange(
   const leftover = Math.max(0, mainAvail - usedMain);
 
   let cursor = dir === "row" ? innerX : innerY;
-  for (let i = 0; i < n; i += 1) {
-    const child = flow[i]!;
-    const ci = cache.get(child.id)!;
+  for (const child of flow) {
+    const ci = measuredSize(cache, child);
     const grow = child.layout.grow ?? 0;
 
     let childMain = dir === "row" ? ci.width : ci.height;

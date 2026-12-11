@@ -75,10 +75,10 @@ function generate(opts: { hexFile: string; outFile: string; glyphWidth: number; 
 
   const heights = new Set<number>();
   for (const rowBytes of font.rows.values()) heights.add(rowBytes.length);
-  if (heights.size !== 1) {
+  const [glyphHeight, ...otherHeights] = heights;
+  if (glyphHeight === undefined || otherHeights.length > 0) {
     throw new Error(`${hexPath}: inconsistent glyph row counts across codepoints: ${[...heights].join(", ")}`);
   }
-  const glyphHeight = [...heights][0]!;
 
   const lines: string[] = [];
   lines.push("/**");
@@ -100,7 +100,8 @@ function generate(opts: { hexFile: string; outFile: string; glyphWidth: number; 
   lines.push("");
   lines.push(`export const ${opts.constPrefix}_GLYPHS: Record<string, GlyphRows> = {`);
   for (const cp of KEPT_CODEPOINTS) {
-    const rowBytes = font.rows.get(cp)!;
+    const rowBytes = font.rows.get(cp);
+    if (rowBytes === undefined) throw new Error(`${hexPath}: missing codepoint 0x${cp.toString(16)}`);
     const key = JSON.stringify(String.fromCharCode(cp));
     lines.push(`  ${key}: ${rowsLiteral(rowBytes)},`);
   }

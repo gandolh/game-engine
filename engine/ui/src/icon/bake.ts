@@ -73,15 +73,15 @@ export function bakeIconAtlas(icons: Readonly<Record<string, IconRecipe>> = ICON
   const frames: AtlasManifest["frames"] = {};
   let col = 0;
   for (const name of names) {
-    const recipe = icons[name]!;
+    const recipe = icons[name];
+    if (recipe === undefined) throw new Error(`icon "${name}" has no recipe`);
     validateIconRecipe(recipe);
     for (const shade of PAINTED_SHADES) {
       const cellX = (col % perRow) * ICON_SIZE;
       const cellY = Math.floor(col / perRow) * ICON_SIZE;
-      for (let y = 0; y < recipe.height; y += 1) {
-        const row = recipe.pixels[y]!;
+      for (const [y, row] of recipe.pixels.entries()) {
         for (let x = 0; x < recipe.width; x += 1) {
-          if (shadeIndexOf(recipe, row[x]!) !== shade) continue;
+          if (shadeIndexOf(recipe, row.charAt(x)) !== shade) continue;
           const px = cellX + x;
           const o = ((cellY + y) * width + px) * 4;
           rgba[o] = wr;

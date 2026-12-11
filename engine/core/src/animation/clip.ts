@@ -24,6 +24,8 @@ export class AnimationClip {
   readonly loop: boolean;
   readonly totalDurationMs: number;
   readonly events: ReadonlyArray<AnimationEvent>;
+  private readonly firstFrame: AnimationFrame;
+  private readonly lastFrame: AnimationFrame;
 
   constructor(params: {
     name: string;
@@ -31,9 +33,13 @@ export class AnimationClip {
     loop: boolean;
     events?: ReadonlyArray<AnimationEvent>;
   }) {
-    if (params.frames.length === 0) {
+    const [firstFrame] = params.frames;
+    const lastFrame = params.frames.at(-1);
+    if (firstFrame === undefined || lastFrame === undefined) {
       throw new Error(`AnimationClip "${params.name}": frames must not be empty`);
     }
+    this.firstFrame = firstFrame;
+    this.lastFrame = lastFrame;
     let total = 0;
     for (const f of params.frames) {
       if (!(f.durationMs > 0) || !Number.isFinite(f.durationMs)) {
@@ -80,11 +86,8 @@ export class AnimationClip {
   }
 
   sampleAt(elapsedMs: number): SampledFrame {
-    const first = this.frames[0]!;
-    const last = this.frames[this.frames.length - 1]!;
-
     if (elapsedMs <= 0) {
-      return { frameName: first.frame, loopsCompleted: 0, finished: false };
+      return { frameName: this.firstFrame.frame, loopsCompleted: 0, finished: false };
     }
 
     if (elapsedMs >= this.totalDurationMs) {
@@ -97,7 +100,7 @@ export class AnimationClip {
           finished: false,
         };
       }
-      return { frameName: last.frame, loopsCompleted: 0, finished: true };
+      return { frameName: this.lastFrame.frame, loopsCompleted: 0, finished: true };
     }
 
     return { frameName: this.frameAtLocal(elapsedMs), loopsCompleted: 0, finished: false };
@@ -110,6 +113,6 @@ export class AnimationClip {
       if (localMs < acc) return f.frame;
     }
 
-    return this.frames[this.frames.length - 1]!.frame;
+    return this.lastFrame.frame;
   }
 }
