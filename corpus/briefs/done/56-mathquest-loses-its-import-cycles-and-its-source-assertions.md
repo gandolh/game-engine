@@ -1,6 +1,6 @@
 # Task 56: MateQuest loses its import cycles and its source assertions
 
-**Depends on:** Nothing. Build in number order: the cap number is shared. [Brief 59](../todo/59-the-block-number-reads-against-the-sky.md) edits one client file this brief may touch (`ui/combat-fx.ts`); either order works.
+**Depends on:** Nothing. Build in number order: the cap number is shared. [Brief 59](59-the-block-number-reads-against-the-sky.md) edits one client file this brief may touch (`ui/combat-fx.ts`); either order works.
 
 **Builder:** Sonnet. Three small cycles and 53 mechanical edits.
 

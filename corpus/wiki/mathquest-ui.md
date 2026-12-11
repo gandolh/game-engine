@@ -1,6 +1,6 @@
 ---
 summary: Whether MateQuest's screens should be immediate-mode (IMGUI) instead of @engine/ui's retained trees — what retained mode costs today, what an IMGUI must keep, the three places it could live, and the measured ?imgui combat prototype. Verdict: keep retained; the layer moved into @engine/ui as an option (2026-11-03). Also: the combat sprites drawn from an atlas since 2026-11-22, redrawn as 32 px pixel art on 2026-11-28; hits that land (lunge, recoil, shake, numbers, the 700 ms hold) since 2026-12-04.
-updated: 2026-12-04
+updated: 2026-12-11
 ---
 
 # MateQuest — retained or immediate-mode UI
@@ -129,8 +129,11 @@ A correct answer used to change a cue and an HP bar while the scene stood still.
 - **The bodies.** On a landed Atacă the hero lunges 10 px. The struck sprite steps 6 px back, holds 90 ms tinted
   `MATE_PAL.salmon`, and eases back.
 - **The shake.** A hit of 8 or more shakes the scene at Farm's numbers: trauma squared, 3 px at most, over 250 ms.
-- **The numbers.** They rise 24 px in yellow (damage to the creature), red (to the hero), green (healing) and sky blue
-  (block), each with an ink outline. Numbers that start together share a line.
+- **The numbers.** They rise 24 px in yellow (damage to the creature), red (to the hero), green (healing) and white
+  (block, `BLOCK_NUMBER_COLOR` in `combat-fx.ts`), each with an ink outline. Numbers that start together share a line.
+  The block number was sky blue, the sky's own fill, until 2026-12-11 (brief 59): it read only by its outline. Black
+  scored best against the sky (5.16) but the ink outline filled the holes of a black `8` or `6`; the edge that shows is
+  the outline, and white against it is 11.6 to 1. The owner picked white with the outline.
 - **Reduced motion.** Under `prefers-reduced-motion` nothing moves; the tint and the numbers, fading in place, stay.
 
 The command that ends a fight also closes it, so the snapshot keeps the killing blow in `run.lastFight`, and `main.ts`

@@ -1,6 +1,6 @@
 # Task 59: The block number reads against the sky
 
-**Depends on:** Nothing. It edits `combat-fx.ts`, which [brief 56](../done/56-mathquest-loses-its-import-cycles-and-its-source-assertions.md) may touch for assertions; either order works.
+**Depends on:** Nothing. It edits `combat-fx.ts`, which [brief 56](56-mathquest-loses-its-import-cycles-and-its-source-assertions.md) may touch for assertions; either order works.
 
 **Builder:** Sonnet. A colour constant and its tests.
 
@@ -8,7 +8,7 @@
 
 ## Why
 
-The board question on [brief 39](../done/39-mathquest-hits-that-land.md): the block number (`◆ N`, the Scut's
+The board question on [brief 39](39-mathquest-hits-that-land.md): the block number (`◆ N`, the Scut's
 stopped damage and a raised guard) is drawn in `MATE_PAL.skyBlue`, which is the sky's own fill
 (`games/mathquest/client/src/ui/combat-screen.ts:548-549`), so it reads only by its ink outline. The owner, 2026-12-11:
 give it "the MATE_PAL colour with the best contrast against the sky".
@@ -85,3 +85,14 @@ outline, where white is 11.6 and black 1.3. Ranking the fills against the sky me
 
 **For the owner:** `white` with the outline (recommended), `black` without it, or leave it as it is. With an answer this is
 one constant in `combat-fx.ts` and its tests; `black` without the outline also needs a condition in `combat-screen.ts`.
+
+## Outcome (2026-12-11)
+
+Built in c6f8b478 with the owner's pick. The first try (black, as written above) was held back: see "Tried and held back". Asked in the session on 2026-12-11 with the four-way comparison, the owner picked **white with the ink outline** (the recommendation).
+
+- `combat-fx.ts` has `BLOCK_NUMBER_COLOR = MATE_PAL.white`; the four block popups use it. No other `skyBlue` use changed (the panel's block labels, the guard and subtraction tells, the sky).
+- `combat-fx.test.ts` asserts the constant in its five places, pins it to `MATE_PAL.white`, and its three test titles say white instead of sky blue. `combat-screen.test.ts` passes unchanged; the palette guard passes.
+- **Look:** the white variant was rendered in the dev server during the first try (1280x800, a fight with a Scut and a creature that hits; shots in a scratch folder outside the repo). The `◆ 6` reads clearly over the sky, outlined like the yellow `-N` and the red `-N`, and still reads as a block number beside them; an older `◆ 8` fading out turns grey as it goes. Not looked at again after the commit: the change is the same constant.
+- `wiki/mathquest-ui.md` says the block number is white and why black lost.
+
+**Checks run:** `npm run check` (exit 0: typecheck, lint, format, conventions, tests), `bash corpus/lint.sh`. **Checks skipped:** none. **Owner steps:** none; it rides along with the next deploy of each game.

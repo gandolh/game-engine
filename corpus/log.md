@@ -4720,7 +4720,7 @@ e9ab6752. house-style 1.7.0: `npm ci` fails on an install script `package.json` 
 
 ## [2026-12-11] hold | Task 59: the block number reads against the sky
 
-Built as written, looked at, and not kept: the ink outline fills the holes of a black digit, so the number reads worse than today's. The choice goes back to the owner. See [the brief](briefs/todo/59-the-block-number-reads-against-the-sky.md).
+Built as written, looked at, and not kept: the ink outline fills the holes of a black digit, so the number reads worse than today's. The choice goes back to the owner. See [the brief](briefs/done/59-the-block-number-reads-against-the-sky.md).
 
 ## [2026-12-11] done | Task 52: Farm loses its cycles and its client and server assertions
 
@@ -4749,3 +4749,7 @@ d43d0c8a. 19 import cycles and 65 source assertions gone, the lint cap down from
 ## [2026-12-11] done | Task 58: no-circular and no-non-null-assertion are errors again
 
 989bad20. Both rules are back to the house defaults (errors), the assertion rule is off for tests, and `npm run lint` allows no warning; a probe proved each rule fails the gate. See [the brief](briefs/done/58-no-circular-and-no-non-null-assertion-are-errors-again.md).
+
+## [2026-12-11] done | Task 59: The block number reads against the sky
+
+c6f8b478. The block number is white with its ink outline, from `BLOCK_NUMBER_COLOR` in `combat-fx.ts`. Black (the best contrast against the sky) was tried first and held back because the outline filled the holes of an 8 or 6; the owner picked white. See [the brief](briefs/done/59-the-block-number-reads-against-the-sky.md).
