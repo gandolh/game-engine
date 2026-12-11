@@ -1,5 +1,5 @@
 import type { MathTopic } from "../combat/types";
-import type { Item } from "./loot";
+import type { Item } from "./item";
 
 export interface TopicMastery {
   readonly correct: number;

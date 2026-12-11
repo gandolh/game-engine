@@ -42,11 +42,10 @@ export function createLevelUpScreen(actions: LevelUpScreenActions, strings: Stri
 
   function refresh(offers: readonly UpgradeOffer[]): boolean {
     changed = false;
-    for (let i = 0; i < OFFER_SLOTS; i++) {
+    for (const [i, c] of cards.entries()) {
       const offer = offers[i];
       const nextLabel = offer?.label ?? "";
       const nextDesc = offer?.desc ?? "";
-      const c = cards[i]!;
       if (c.btn.label !== nextLabel) {
         c.btn.label = nextLabel;
         changed = true;

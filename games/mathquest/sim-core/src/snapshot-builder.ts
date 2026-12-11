@@ -3,7 +3,8 @@ import type { CombatSnapshot, Grade, MathTopic } from "./combat/types";
 import type { ClassRecord } from "./run/classes";
 import type { Locale } from "./i18n";
 import type { RunMap } from "./run/map";
-import { toItemView, type Item } from "./run/loot";
+import { toItemView } from "./run/loot";
+import type { Item } from "./run/item";
 import type { LifelineCharges } from "./run/lifelines";
 import {
   BLUEPRINTS,
@@ -14,7 +15,7 @@ import {
   type MasteryStore,
 } from "./run/mastery";
 import { describeUpgrade, xpToNext, type StatBonuses, type UpgradeKind } from "./run/progression";
-import type { GameSnapshot, RunMode, RunView } from "./sim-bootstrap";
+import type { GameSnapshot, RunMode, RunView } from "./game-snapshot";
 
 export interface SnapshotInputs {
   readonly mode: RunMode;
@@ -94,13 +95,16 @@ export function buildGameSnapshot(i: SnapshotInputs): GameSnapshot {
   const run = buildRunView(i);
   switch (i.mode) {
     case "combat":
-      return { mode: "combat", run, combat: i.combat!.snapshot() };
+      if (i.combat === null) throw new Error("snapshot: combat mode without a fight");
+      return { mode: "combat", run, combat: i.combat.snapshot() };
     case "level_up":
-      return { mode: "level_up", run, offers: i.levelUpOffers!.map((k) => describeUpgrade(k, i.locale)) };
+      if (i.levelUpOffers === null) throw new Error("snapshot: level_up mode without offers");
+      return { mode: "level_up", run, offers: i.levelUpOffers.map((k) => describeUpgrade(k, i.locale)) };
     case "rest":
       return { mode: "rest", run, heal: i.restHeal };
     case "loot":
-      return { mode: "loot", run, offers: i.lootOffers!.map((it) => toItemView(it, i.locale)) };
+      if (i.lootOffers === null) throw new Error("snapshot: loot mode without offers");
+      return { mode: "loot", run, offers: i.lootOffers.map((it) => toItemView(it, i.locale)) };
     case "choose_class":
       return { mode: "choose_class", run };
     case "map":

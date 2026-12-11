@@ -21,12 +21,12 @@ export function createRunOverScreen(actions: RunOverScreenActions, strings: Stri
   const lootLbl = label("", { color: MATE_PAL.gold });
   const eliteLbl = label("", { color: MATE_PAL.gold });
   const nextLbl = label("", { color: MATE_PAL.cream });
-  const masteryLbls = TOPICS.map(() => label("", { color: MATE_PAL.steel }));
+  const masteryLbls = new Map(TOPICS.map((topic) => [topic, label("", { color: MATE_PAL.steel })]));
   const newRunBtn = button(strings.newRun, { onActivate: () => actions.newRun() });
   const root = panel({ direction: "column", gap: 16, align: "center", padding: 24 }, [
     bannerLbl,
     summaryLbl,
-    ...masteryLbls,
+    ...masteryLbls.values(),
     newRunBtn,
   ]);
 
@@ -66,20 +66,19 @@ export function createRunOverScreen(actions: RunOverScreenActions, strings: Stri
       }
     }
     const shown = lines.filter(([, text]) => text !== "").map(([lbl]) => lbl);
-    const nextChildren = [bannerLbl, summaryLbl, ...shown, ...masteryLbls, newRunBtn];
+    const nextChildren = [bannerLbl, summaryLbl, ...shown, ...masteryLbls.values(), newRunBtn];
     if (root.children.length !== nextChildren.length || root.children.some((c, i) => c !== nextChildren[i])) {
       root.children = nextChildren;
       changed = true;
     }
 
-    TOPICS.forEach((topic, i) => {
-      const lbl = masteryLbls[i]!;
+    for (const [topic, lbl] of masteryLbls) {
       const next = strings.masteryLine(topic, run.mastery.topics[topic]);
       if (lbl.text !== next) {
         lbl.text = next;
         changed = true;
       }
-    });
+    }
 
     const result = changed || firstRefresh;
     firstRefresh = false;

@@ -23,8 +23,9 @@ export {
   type UpgradeOffer,
 } from "./run/progression";
 
-export { rollLoot, toItemView, foldItemBonus, type Item, type ItemView, type LootTier } from "./run/loot";
-export { CHARM_ITEMS, FOURTH_DOUBLE_EVERY, type CharmId } from "./run/charms";
+export { rollLoot, toItemView, foldItemBonus, type ItemView } from "./run/loot";
+export type { CharmId, Item, LootTier } from "./run/item";
+export { CHARM_ITEMS, FOURTH_DOUBLE_EVERY } from "./run/charms";
 export {
   ALL_CLASSES,
   CLASS_RECORD_STORAGE_KEY,
@@ -67,9 +68,9 @@ export {
 
 export { generateMap, zoneForRow, type NodeType, type MapNode, type RunMap, type Zone } from "./run/map";
 
-export { ENEMY_ARCHETYPES, BOSS_GRADE, enemyFor, type EnemyArchetype, type EnemyKind } from "./run/enemies";
+export { ENEMY_ARCHETYPES, enemyFor, type EnemyArchetype, type EnemyKind } from "./run/enemies";
 
-export { REST_HEAL } from "./run/constants";
+export { BOSS_GRADE, REST_HEAL } from "./run/constants";
 
 export {
   LIFELINE_KINDS,

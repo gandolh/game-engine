@@ -68,12 +68,16 @@ interface ZoneTheme {
   readonly gLight: string;
   readonly fleck: string;
 }
-const ZONE_THEMES: readonly ZoneTheme[] = [
+const ZONE_THEMES: readonly [ZoneTheme, ...ZoneTheme[]] = [
   { kind: "forest", gBase: MATE_PAL.greenMid, gDark: MATE_PAL.greenDark, gLight: MATE_PAL.green, fleck: MATE_PAL.teal },
   { kind: "village", gBase: MATE_PAL.green, gDark: MATE_PAL.greenMid, gLight: MATE_PAL.green, fleck: MATE_PAL.clay },
   { kind: "mountains", gBase: MATE_PAL.slate, gDark: MATE_PAL.navy, gLight: MATE_PAL.steel, fleck: MATE_PAL.white },
   { kind: "lair", gBase: MATE_PAL.bark, gDark: MATE_PAL.black, gLight: MATE_PAL.plum, fleck: MATE_PAL.red },
 ];
+
+function zoneTheme(index: number): ZoneTheme {
+  return ZONE_THEMES[index] ?? ZONE_THEMES[0];
+}
 
 interface NodeRect {
   readonly cx: number;
@@ -157,9 +161,6 @@ function computeMapLayout(map: RunMap, viewW: number, viewH: number): MapLayout 
   const colIndexOf = new Map(rowNumbers.map((r, i) => [r, i]));
   const bossRow = map.nodes.find((n) => n.id === map.bossId)?.row ?? rowNumbers[colCount - 1] ?? 0;
 
-  const rowSizeOf = new Map<number, number>();
-  for (const n of map.nodes) rowSizeOf.set(n.row, (rowSizeOf.get(n.row) ?? 0) + 1);
-
   const columnX = (i: number): number => MARGIN_X + i * COLUMN_SPACING;
   const worldW = Math.max(viewW, MARGIN_X * 2 + (colCount - 1) * COLUMN_SPACING);
   const worldH = viewH;
@@ -167,14 +168,15 @@ function computeMapLayout(map: RunMap, viewW: number, viewH: number): MapLayout 
   const playBottom = worldH - LEGEND_H - 22;
 
   const nodes = new Map<number, NodeRect>();
-  for (const n of map.nodes) {
-    const i = colIndexOf.get(n.row)!;
-    const size = rowSizeOf.get(n.row)!;
-    const isBoss = n.id === map.bossId;
+  for (const [i, row] of rowNumbers.entries()) {
+    const inRow = map.nodes.filter((n) => n.row === row);
     const cx = columnX(i);
-    const t = size <= 1 ? 0.5 : (n.col + 0.5) / size;
-    const cy = playTop + 30 + t * (playBottom - playTop - 60) + Math.sin(i * 0.9) * COL_WAVE;
-    nodes.set(n.id, { cx, cy, w: isBoss ? BOSS_W : NODE_W, h: isBoss ? BOSS_H : NODE_H });
+    for (const n of inRow) {
+      const isBoss = n.id === map.bossId;
+      const t = inRow.length <= 1 ? 0.5 : (n.col + 0.5) / inRow.length;
+      const cy = playTop + 30 + t * (playBottom - playTop - 60) + Math.sin(i * 0.9) * COL_WAVE;
+      nodes.set(n.id, { cx, cy, w: isBoss ? BOSS_W : NODE_W, h: isBoss ? BOSS_H : NODE_H });
+    }
   }
 
   const bossColIndex = colIndexOf.get(bossRow) ?? colCount - 1;
@@ -183,23 +185,22 @@ function computeMapLayout(map: RunMap, viewW: number, viewH: number): MapLayout 
   const bands: ZoneBand[] = [];
   for (const z of [...new Set(rowNumbers.map((_, i) => zoneOfCol(i)))].sort((a, b) => a - b)) {
     const cols = rowNumbers.map((_, i) => i).filter((i) => zoneOfCol(i) === z);
-    const firstI = cols[0]!;
-    const lastI = cols[cols.length - 1]!;
+    const firstI = cols[0];
+    const lastI = cols.at(-1);
+    if (firstI === undefined || lastI === undefined) continue;
     const startX = firstI === 0 ? 0 : (columnX(firstI - 1) + columnX(firstI)) / 2;
     const endX = lastI >= colCount - 1 ? worldW : (columnX(lastI) + columnX(lastI + 1)) / 2;
     bands.push({ index: z, startX, endX });
   }
 
-  const startRects = map.startIds.map((id) => nodes.get(id)!).filter(Boolean);
+  const startRects = map.startIds.flatMap((id) => nodes.get(id) ?? []);
   const anchorCy =
     startRects.length > 0 ? startRects.reduce((s, r) => s + r.cy, 0) / startRects.length : (playTop + playBottom) / 2;
   return { nodes, zones: bands, worldW, worldH, playTop, playBottom, anchor: { cx: MARGIN_X - 46, cy: anchorCy } };
 }
 
 function currentNodeId(run: RunView): number | null {
-  if (run.currentId !== null) return run.currentId;
-  const v = run.visitedIds;
-  return v.length > 0 ? v[v.length - 1]! : null;
+  return run.currentId ?? run.visitedIds.at(-1) ?? null;
 }
 
 interface Painter {
@@ -232,7 +233,7 @@ function drawGroundShadow(P: Painter, cx: number, baseY: number, halfW: number):
 }
 
 function drawPine(P: Painter, x: number, baseY: number, s: number): void {
-  const th = ZONE_THEMES[0]!;
+  const th = ZONE_THEMES[0];
   drawGroundShadow(P, x, baseY, 8 * s);
   P.rect(x - 2 * s, baseY - 6 * s, 4 * s, 6 * s, MATE_PAL.woodDark, 1);
   drawTriangle(P, x, baseY - 4 * s, 9 * s, 12 * s, th.gDark, 1);
@@ -310,7 +311,9 @@ function drawFlower(P: Painter, x: number, baseY: number, seed: number): void {
 
 function zoneAtX(bands: readonly ZoneBand[], x: number): ZoneBand {
   for (const b of bands) if (x >= b.startX && x < b.endX) return b;
-  return bands[bands.length - 1] ?? bands[0]!;
+  const last = bands.at(-1);
+  if (last === undefined) throw new Error("map screen: the map has no zones");
+  return last;
 }
 
 interface GroundQuad {
@@ -340,7 +343,7 @@ function buildGroundQuads(L: MapLayout): GroundQuad[] {
       const dEnd = band.endX - sampleX;
       if (zi > 0 && dStart < SEAM && rand01(gx, gy) < 0.5 * (1 - dStart / SEAM)) zi -= 1;
       else if (zi < ZONE_THEMES.length - 1 && dEnd < SEAM && rand01(gx, gy) < 0.5 * (1 - dEnd / SEAM)) zi += 1;
-      const theme = ZONE_THEMES[zi]!;
+      const theme = zoneTheme(zi);
       const seed = (zi + 1) * 1013;
       const shade = terrainShade(gx, gy, seed) + (moistureAt(gx, gy, seed) - 0.5) * MOIST_WEIGHT;
       const baseTone = shade < -BAND_T ? theme.gDark : shade > BAND_T ? theme.gLight : theme.gBase;
@@ -381,7 +384,7 @@ function collectProps(L: MapLayout): Prop[] {
       const px = cx + 12 + rand01(ci + 1, cj) * (PROP_CELL - 24);
       const py = cy + 12 + rand01(ci, cj + 1) * (PROP_CELL - 24);
       const band = zoneAtX(L.zones, px);
-      const kind = ZONE_THEMES[band.index]!.kind;
+      const kind = zoneTheme(band.index).kind;
       const s = 0.7 + rand01(Math.round(px), Math.round(py)) * 0.7;
       props.push({ x: px, baseY: py, kind, s });
     }
@@ -497,7 +500,7 @@ function drawRoad(
     const x = from.cx + dx * t;
     const y = from.cy + dy * t;
     const w = ROAD_CORE + (rand01(seed, i >> 1) - 0.5) * 2.5;
-    const kind = ZONE_THEMES[zoneAtX(zones, x).index]!.kind;
+    const kind = zoneTheme(zoneAtX(zones, x).index).kind;
     switch (kind) {
       case "forest":
         stampDirt(P, x, y, w, i);
@@ -743,13 +746,11 @@ export function createMapScreen(): MapScreen {
   }
 
   function reachableOrder(run: RunView): number[] {
-    const byId = new Map(run.map.nodes.map((n) => [n.id, n] as const));
-    return [...run.reachableIds].sort((a, b) => {
-      const na = byId.get(a)!;
-      const nb = byId.get(b)!;
-      if (na.row !== nb.row) return na.row - nb.row;
-      return na.col - nb.col;
-    });
+    const reachable = new Set(run.reachableIds);
+    return run.map.nodes
+      .filter((n) => reachable.has(n.id))
+      .sort((a, b) => a.row - b.row || a.col - b.col)
+      .map((n) => n.id);
   }
 
   return { render, nodeAtScreen, panBy, reachableOrder, localeToggleRect: computeLocaleToggleRect };

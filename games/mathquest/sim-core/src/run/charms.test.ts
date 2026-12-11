@@ -11,10 +11,10 @@ import {
   FOURTH_DOUBLE_EVERY,
   MEND_ON_SOLVE_HP,
   SHIELD_MENDS_HP,
-  type CharmId,
   type CharmState,
 } from "./charms";
 import { ENEMY_ARCHETYPES } from "./enemies";
+import type { CharmId } from "./item";
 
 const BIG = 999;
 

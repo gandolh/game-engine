@@ -1,18 +1,9 @@
 import type { Rng } from "@engine/core";
 import { DEFAULT_LOCALE, type Locale } from "../i18n";
-import { CHARM_CHANCE, CHARM_ITEMS, type CharmId } from "./charms";
+import { CHARM_CHANCE, CHARM_ITEMS } from "./charms";
+import type { CharmId, Item, LootTier } from "./item";
 import type { LifelineKind } from "./lifelines";
 import type { StatBonuses } from "./progression";
-
-export interface Item {
-  readonly id: string;
-  readonly name: string;
-  readonly nameEn: string;
-  readonly bonus: Partial<StatBonuses>;
-  readonly lifeline?: { readonly kind: LifelineKind; readonly charges: number };
-  /** A charm fires on solving instead of adding a stat; a charm item's `bonus` is empty. */
-  readonly charm?: CharmId;
-}
 
 export interface ItemView {
   readonly id: string;
@@ -31,8 +22,6 @@ export function toItemView(item: Item, locale: Locale = DEFAULT_LOCALE): ItemVie
     ...(item.charm !== undefined ? { charm: item.charm } : {}),
   };
 }
-
-export type LootTier = "combat" | "elite" | "boss";
 
 const COMMON_POOL: readonly Item[] = [
   { id: "sabie-ascutita", name: "Sabie ascuțită", nameEn: "Sharp Sword", bonus: { atk: 2 } },

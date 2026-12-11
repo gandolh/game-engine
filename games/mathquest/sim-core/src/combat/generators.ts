@@ -1,4 +1,5 @@
 import type { Rng } from "@engine/core";
+import { shuffled } from "../shuffle";
 import {
   ADD_SUB_RANGE,
   MULT_G2_MAX,
@@ -127,26 +128,14 @@ function generateMultiplication(rng: Rng, grade: Grade, locale: Locale = DEFAULT
 
 const RELATIONS = ["<", ">", "="] as const;
 
-function shuffledIndices(length: number, rng: Rng): number[] {
-  const idx = Array.from({ length }, (_, i) => i);
-  for (let i = idx.length - 1; i > 0; i--) {
-    const j = rng.int(0, i + 1);
-    const tmp = idx[i]!;
-    idx[i] = idx[j]!;
-    idx[j] = tmp;
-  }
-  return idx;
-}
-
 function generateComparison(rng: Rng, grade: Grade, locale: Locale = DEFAULT_LOCALE): Problem {
   const range = ADD_SUB_RANGE[grade];
   const a = rng.int(range.min, range.max + 1);
   const b = rng.int(range.min, range.max + 1);
   const relation: "<" | ">" | "=" = a < b ? "<" : a > b ? ">" : "=";
 
-  const order = shuffledIndices(RELATIONS.length, rng.fork("shuffle"));
-  const choices = order.map((i) => RELATIONS[i]!);
-  const answerIndex = order.indexOf(RELATIONS.indexOf(relation));
+  const choices = shuffled(RELATIONS, rng.fork("shuffle"));
+  const answerIndex = choices.indexOf(relation);
 
   const prompt = locale === "en" ? `Compare: ${a} and ${b}` : `Compară: ${a} și ${b}`;
   return {

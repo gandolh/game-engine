@@ -1,10 +1,4 @@
-import type { Item, LootTier } from "./loot";
-
-/**
- * Charms last the run and fire on a solving event: a right answer, the first right answer of a fight, a right answer
- * after a miss. A lifeline skip is not a solve and fires none of them.
- */
-export type CharmId = "fourth-double" | "first-strong" | "mend-on-solve" | "shield-mends" | "comeback";
+import type { CharmId, Item, LootTier } from "./item";
 
 /** Every `FOURTH_DOUBLE_EVERY`-th right answer of the run doubles its action. */
 export const FOURTH_DOUBLE_EVERY = 4;

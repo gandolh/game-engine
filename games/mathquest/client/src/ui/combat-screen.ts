@@ -54,7 +54,7 @@ const TOPIC_ACCENT: Record<MathTopic, string> = {
   multiplication: MATE_PAL.gold,
   comparison: MATE_PAL.hotPink,
 };
-export const TILE_COLORS: readonly string[] = [MATE_PAL.hotPink, MATE_PAL.gold, MATE_PAL.green];
+export const TILE_COLORS: readonly [string, ...string[]] = [MATE_PAL.hotPink, MATE_PAL.gold, MATE_PAL.green];
 
 export interface CombatScreenActions {
   chooseAction(action: CombatAction): void;
@@ -190,12 +190,14 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
   }
   const backspaceBtn = button(strings.backspace, { onActivate: () => actions.backspace(), scale: 2 });
   const enterBtn = button(strings.submit, { onActivate: () => actions.submit(), scale: 2 });
-  const digitBtns = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(digitBtn);
+  function digitRow(digits: readonly number[]): ContainerNode {
+    return box({ direction: "row", gap: 6 }, digits.map(digitBtn));
+  }
   const keypad = box({ direction: "column", gap: 6, align: "center" }, [
-    box({ direction: "row", gap: 6 }, [digitBtns[0]!, digitBtns[1]!, digitBtns[2]!]),
-    box({ direction: "row", gap: 6 }, [digitBtns[3]!, digitBtns[4]!, digitBtns[5]!]),
-    box({ direction: "row", gap: 6 }, [digitBtns[6]!, digitBtns[7]!, digitBtns[8]!]),
-    box({ direction: "row", gap: 6 }, [backspaceBtn, digitBtns[9]!, enterBtn]),
+    digitRow([1, 2, 3]),
+    digitRow([4, 5, 6]),
+    digitRow([7, 8, 9]),
+    box({ direction: "row", gap: 6 }, [backspaceBtn, digitBtn(0), enterBtn]),
   ]);
   const typedGroup = box({ direction: "column", gap: 10, align: "center" }, [answerDisplay, keypad]);
 
@@ -323,14 +325,14 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
           inputArea.children = [choiceRow];
           changed = true;
         }
-        for (let i = 0; i < CHOICE_SLOTS; i++) {
+        for (const [i, btn] of choiceBtns.entries()) {
           const nextLabel = problem.choices[i] ?? "";
-          if (choiceBtns[i]!.label !== nextLabel) {
-            choiceBtns[i]!.label = nextLabel;
+          if (btn.label !== nextLabel) {
+            btn.label = nextLabel;
             changed = true;
           }
           const nextState: ButtonState = problem.disabledChoices.includes(i) ? "disabled" : "normal";
-          if (setState(choiceBtns[i]!, nextState)) changed = true;
+          if (setState(btn, nextState)) changed = true;
         }
       }
 
@@ -464,14 +466,13 @@ export function createCombatScreen(actions: CombatScreenActions, strings: String
     const br = promptBanner.rect;
     if (br.width > 0) surface.rect(br.x + 1, br.y + 1, br.width - 2, 5, accent);
     if (problem.kind === "choice") {
-      for (let i = 0; i < CHOICE_SLOTS; i++) {
-        const btn = choiceBtns[i]!;
+      for (const [i, btn] of choiceBtns.entries()) {
         if (btn.label.length === 0 || btn.rect.width === 0) continue;
         const eliminated = problem.disabledChoices.includes(i);
         drawTileFrame(
           surface,
           btn.rect,
-          eliminated ? MATE_PAL.crimson : TILE_COLORS[i % TILE_COLORS.length]!,
+          eliminated ? MATE_PAL.crimson : (TILE_COLORS[i % TILE_COLORS.length] ?? TILE_COLORS[0]),
           eliminated,
         );
       }

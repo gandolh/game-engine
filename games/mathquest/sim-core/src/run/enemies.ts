@@ -1,4 +1,4 @@
-import type { EnemySprite, Grade, IntentKind } from "../combat/types";
+import type { EnemySprite, IntentKind } from "../combat/types";
 import { DEFAULT_LOCALE, type Locale } from "../i18n";
 import type { Zone } from "./map";
 
@@ -46,7 +46,6 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
 } as const;
 
 /** The boss's class on the fixed ladder, and the run's top class when no class is picked. */
-export const BOSS_GRADE: Grade = 4;
 
 const ROSTER: {
   readonly combat: Readonly<Record<Zone, readonly [name: string, title: string, titleEn: string, sprite: EnemySprite]>>;

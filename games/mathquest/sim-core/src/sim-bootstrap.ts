@@ -1,21 +1,15 @@
 import { World, Scheduler, createRng, type Rng, type System, type SimContext } from "@engine/core";
 import { createCombat, type Combat } from "./combat/combat";
 import { WARRIOR_MAX_HP } from "./combat/constants";
-import type {
-  AnswerResponse,
-  CombatAction,
-  CombatSnapshot,
-  EnemyResult,
-  Grade,
-  MathTopic,
-  PlayerResult,
-} from "./combat/types";
+import type { AnswerResponse, CombatAction, Grade } from "./combat/types";
 import { DEFAULT_LOCALE, type Locale } from "./i18n";
 import { buildGameSnapshot } from "./snapshot-builder";
-import { BOSS_GRADE, enemyFor } from "./run/enemies";
+import { enemyFor } from "./run/enemies";
 import { EMPTY_MAP, generateMap, type MapNode, type NodeType, type RunMap } from "./run/map";
-import { REST_HEAL } from "./run/constants";
-import { rollLoot, foldItemBonus, type Item, type ItemView, type LootTier } from "./run/loot";
+import { BOSS_GRADE, REST_HEAL } from "./run/constants";
+import { rollLoot, foldItemBonus } from "./run/loot";
+import type { Item, LootTier } from "./run/item";
+import type { GameSnapshot, RunMode, RunView } from "./game-snapshot";
 import { STARTING_LIFELINES, type LifelineCharges, type LifelineKind } from "./run/lifelines";
 import { charmsIn, FRESH_CHARM_STATE, type CharmState } from "./run/charms";
 import { isClass, markClassWon, type ClassRecord } from "./run/classes";
@@ -27,15 +21,7 @@ import {
   EMPTY_MASTERY_STORE,
   type MasteryStore,
 } from "./run/mastery";
-import {
-  offerUpgrades,
-  xpToNext,
-  UPGRADES,
-  ZERO_STATS,
-  type StatBonuses,
-  type UpgradeKind,
-  type UpgradeOffer,
-} from "./run/progression";
+import { offerUpgrades, xpToNext, UPGRADES, ZERO_STATS, type StatBonuses, type UpgradeKind } from "./run/progression";
 
 export type {
   AnswerResponse,
@@ -57,7 +43,9 @@ export type {
 } from "./combat/types";
 export type { EnemyArchetype, EnemyKind } from "./run/enemies";
 export type { MapNode, NodeType, RunMap, Zone } from "./run/map";
-export type { Item, ItemView, LootTier } from "./run/loot";
+export type { GameSnapshot, RunMode, RunView } from "./game-snapshot";
+export type { ItemView } from "./run/loot";
+export type { Item, LootTier } from "./run/item";
 export type { LifelineCharges, LifelineKind } from "./run/lifelines";
 export type { MasteryStore, TopicMastery } from "./run/mastery";
 export { MASTERY_STORAGE_KEY, parseMasteryStore, EMPTY_MASTERY_STORE } from "./run/mastery";
@@ -82,40 +70,7 @@ export interface MathquestSimOptions {
   classes?: ClassRecord;
 }
 
-export type RunMode = "choose_class" | "map" | "combat" | "level_up" | "rest" | "loot" | "run_won" | "run_lost";
-
 export type RestOption = "heal" | "train";
-
-export interface RunView {
-  readonly map: RunMap;
-  readonly currentId: number | null;
-  readonly reachableIds: readonly number[];
-  readonly visitedIds: readonly number[];
-  readonly warriorHp: number;
-  readonly warriorMaxHp: number;
-  readonly level: number;
-  readonly xp: number;
-  readonly xpToNext: number;
-  readonly stats: StatBonuses;
-  readonly inventory: readonly ItemView[];
-  readonly lifelines: LifelineCharges;
-  readonly mastery: MasteryStore;
-  readonly lastFight: { readonly lastPlayer: PlayerResult; readonly lastEnemy: EnemyResult } | null;
-  readonly unlocks: { readonly blueprints: readonly ItemView[]; readonly elites: boolean };
-  readonly nextUnlock: { readonly topic: MathTopic; readonly correctLeft: number; readonly item: ItemView } | null;
-  /** The class record, or null when the sim runs the fixed ladder without one. */
-  readonly classes: ClassRecord | null;
-}
-
-export type GameSnapshot =
-  | { readonly mode: "choose_class"; readonly run: RunView }
-  | { readonly mode: "map"; readonly run: RunView }
-  | { readonly mode: "combat"; readonly run: RunView; readonly combat: CombatSnapshot }
-  | { readonly mode: "level_up"; readonly run: RunView; readonly offers: readonly UpgradeOffer[] }
-  | { readonly mode: "rest"; readonly run: RunView; readonly heal: number }
-  | { readonly mode: "loot"; readonly run: RunView; readonly offers: readonly ItemView[] }
-  | { readonly mode: "run_won"; readonly run: RunView }
-  | { readonly mode: "run_lost"; readonly run: RunView };
 
 export interface BootedMathquestSim {
   world: World<MathquestEntity>;

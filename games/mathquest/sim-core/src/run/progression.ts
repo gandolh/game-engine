@@ -1,6 +1,7 @@
 import type { Rng } from "@engine/core";
 import type { Grade } from "../combat/types";
 import { DEFAULT_LOCALE, type Locale } from "../i18n";
+import { shuffled } from "../shuffle";
 
 export interface StatBonuses {
   readonly atk: number;
@@ -60,12 +61,5 @@ export function describeUpgrade(kind: UpgradeKind, locale: Locale = DEFAULT_LOCA
 }
 
 export function offerUpgrades(rng: Rng, count = 2): UpgradeKind[] {
-  const idx = [...ALL_UPGRADE_KINDS];
-  for (let i = idx.length - 1; i > 0; i--) {
-    const j = rng.int(0, i + 1);
-    const tmp = idx[i]!;
-    idx[i] = idx[j]!;
-    idx[j] = tmp;
-  }
-  return idx.slice(0, Math.min(count, idx.length));
+  return shuffled(ALL_UPGRADE_KINDS, rng).slice(0, count);
 }

@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { createRng } from "@engine/core";
-import { foldItemBonus, rollLoot, toItemView, type Item, type LootTier } from "./loot";
-import { CHARM_CHANCE, CHARM_ITEMS, type CharmId } from "./charms";
+import { foldItemBonus, rollLoot, toItemView } from "./loot";
+import { CHARM_CHANCE, CHARM_ITEMS } from "./charms";
+import type { CharmId, Item, LootTier } from "./item";
 import { ZERO_STATS } from "./progression";
 
 const TIERS: readonly LootTier[] = ["combat", "elite", "boss"];

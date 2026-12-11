@@ -22,10 +22,10 @@ import {
   FRESH_CHARM_STATE,
   MEND_ON_SOLVE_HP,
   SHIELD_MENDS_HP,
-  type CharmId,
   type CharmState,
 } from "../run/charms";
 import type { EnemyArchetype } from "../run/enemies";
+import type { CharmId } from "../run/item";
 import type { LifelineKind } from "../run/lifelines";
 import type { TopicMastery } from "../run/mastery";
 import { xpForSolve, ZERO_STATS, type StatBonuses } from "../run/progression";
