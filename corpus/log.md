@@ -4745,3 +4745,7 @@ d43d0c8a. 19 import cycles and 65 source assertions gone, the lint cap down from
 ## [2026-12-11] done | Task 57: The engine, the tools and the portal lose their source assertions
 
 55635ac5. 107 source assertions gone from the engine, the tools and the portal, the lint cap down from 3106 to 2999, and all four games' runs byte-identical before and after. See [the brief](briefs/done/57-the-engine-the-tools-and-the-portal-lose-their-source-assertions.md).
+
+## [2026-12-11] done | Task 58: no-circular and no-non-null-assertion are errors again
+
+989bad20. Both rules are back to the house defaults (errors), the assertion rule is off for tests, and `npm run lint` allows no warning; a probe proved each rule fails the gate. See [the brief](briefs/done/58-no-circular-and-no-non-null-assertion-are-errors-again.md).

@@ -600,10 +600,14 @@ seeds' `EXPORT=json` hashes and the Citadel and Hollow summaries match.
   no `.js` suffixes, no `^`/`~`), `layering.test.ts` and `palette.test.ts` already run in `npm run test`,
   and they scan by path with allow-lists a lint rule would have to copy. The lint config does not
   repeat them.
-- **`!` is a warning with a ceiling, not an error.** About 550 in source and 3,000 in tests, each one an
-  index read that `noUncheckedIndexedAccess` makes the compiler ask for. Removing them by hand from a
-  deterministic sim is a job of its own, so `npm run lint` is `eslint . --max-warnings <n>` and the
-  number only goes down. The house default (an error in source) comes back when it reaches zero.
+- **`!` is an error in source and off in tests** (since 2026-12-11). From 2026-11-11 it was a warning
+  with a ceiling: about 550 in source and 3,000 in tests, each one an index read that
+  `noUncheckedIndexedAccess` makes the compiler ask for. Briefs 52 to 57 took the source ones out with
+  guards, defaults, `entries()` and named throws, every game's seeded runs byte-identical before and after,
+  and brief 58 let the house default (an error in source) back. The `game-engine/tests-non-null` block in
+  `eslint.config.js`, after the house blocks, sets it off for tests: a fixture indexes a known array and a
+  wrong index fails the test at the line that broke, while the house default for tests (a warning) would
+  keep about 3,000 warnings and a ceiling forever. `npm run lint` is `eslint . --max-warnings 0`.
 - **Three tsconfig flags came on** with their fixes: `erasableSyntaxOnly` (168 parameter properties are
   declared fields, placed first in the class, which is where TypeScript already emitted them, so every
   instance keeps its key order; `TerrainType` is an `as const` object with the same five values),
@@ -614,10 +618,11 @@ seeds' `EXPORT=json` hashes and the Citadel and Hollow summaries match.
 - **`docs/` is out of Prettier and ESLint.** It is the Docusaurus site, with React, default exports and
   its own build. AssemblyScript (`engine/wasm-modules/`, whose drift test hashes the sources) and the
   generated glyph tables are out too.
-- **dependency-cruiser runs, with `no-circular` a warning.** 37 cycles between two files, mostly a client
-  panel or system and the module that builds it. knip and the two house checkers are not wired in: the
-  checkers have no web or server roots here, and knip's 38 unused files (hand-run probes and tools)
-  need entries decided first.
+- **dependency-cruiser's `no-circular` is an error** (the house default, again since 2026-12-11). It was a
+  warning from 2026-11-11; briefs 52 to 57 untangled the 39 cycles without a behaviour change, most by
+  moving a type or constant both files needed into a module that imports neither. `.dependency-cruiser.cjs`
+  is the house preset alone, and `npm run check:conventions` runs knip, dependency-cruiser and the two
+  house checkers.
 
 ## Source-of-truth for gameplay
 

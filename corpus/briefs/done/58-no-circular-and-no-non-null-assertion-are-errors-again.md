@@ -1,6 +1,6 @@
 # Task 58: `no-circular` and `no-non-null-assertion` are errors again
 
-**Depends on:** [Briefs 52 to 57](../done/52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md), all built (check the tally in step 1).
+**Depends on:** [Briefs 52 to 57](52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md), all built (check the tally in step 1).
 
 **Builder:** Sonnet. A config change that goes red unless the six briefs finished their work.
 
@@ -52,3 +52,27 @@ default for tests is a warning, `vendor/house-style/eslint.config.js:292`, and t
 ## Owner steps
 
 None. Nothing changes in the games' behaviour, so these ride along with the next deploy of each game.
+
+## Outcome (2026-12-11)
+
+Built in 989bad20. No behaviour changed, so it rides along with the next deploy of each game.
+
+- **The tally first** (step 1): `npx eslint . -f json` had no `no-non-null-assertion` on a non-test file (2,999 on tests,
+  the only warnings left), and `npx depcruise` over the engine, the games, the tools and the portal found no violation.
+- **`eslint.config.js`.** The `game-engine/non-null-warns` block is gone, so the house preset makes the rule an error for
+  source. A `game-engine/tests-non-null` block straight after the `houseStyle(...)` spread sets it `off` for
+  `**/*.test.*`, `**/*.spec.*`, `**/*-spec.*` (ts, tsx, mts, cts) and the test, tests, __tests__, testing and e2e folders.
+- **`.dependency-cruiser.cjs`** is the `extends` line alone; the house `no-circular` is an error.
+- **`npm run lint`** is `eslint . --max-warnings 0` and passes with no warning.
+- **Both rules bite** (step 5). `const probe = [1][0]!;` in a scratch source file in `engine/core/src` failed `npm run lint`
+  ("Forbidden non-null assertion", an error). Two scratch files importing each other failed `npm run check:conventions`:
+  knip stopped it first on the two unused files, so I exported both from `engine/core/src/index.ts` and ran it again, and
+  dependency-cruiser failed it with `error no-circular: engine/core/src/probe-a.ts → probe-b.ts → probe-a.ts`. The scratch
+  files are deleted and `index.ts` restored from git; the tree held only this brief's three config files afterwards.
+- **Corpus.** The todo is closed (`status: done`, its two bullets now one closing paragraph linking here). `decisions.md` →
+  "The house style, formatted and checked": the `!` bullet says error in source, off in tests, with the tests block and
+  its reason; the dependency-cruiser bullet says `no-circular` is an error and briefs 52 to 57 untangled the 39 cycles. That
+  bullet also said knip and the house checkers were not wired in, which `check:conventions` has run for a while, so it says
+  they run now. `status.md`'s gate line named the old ceiling ("about 3,570 warnings"); it now names `--max-warnings 0`
+  and both rules as errors.
+- `npm run check` passed (typecheck, lint, format:check, check:conventions, test).

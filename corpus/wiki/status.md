@@ -77,8 +77,8 @@ edit the matching line below.
     `tools/hollow-sim` reads a different env var for run length (`tools/hollow-sim/src/env.ts`), and
     passing `MAX_DAYS` silently no-ops into a full-length run.
 - **`npm run check` is the agents' gate** (typecheck, lint, format:check, check:conventions, test) and
-  `npm run check:fast` its changed-file subset. Lint is `eslint . --max-warnings <ceiling>`: about 3,570
-  warnings, nearly all `!`, and the number only goes down. See [decisions.md](decisions.md) → The house
+  `npm run check:fast` its changed-file subset. Lint is `eslint . --max-warnings 0`: `!` is an error in
+  source and off in tests, and dependency-cruiser's `no-circular` is an error (both since 2026-12-11). See [decisions.md](decisions.md) → The house
   style, formatted and checked.
 - **Node `>=24`** is pinned in the root `package.json` `engines` field. It matches
   `infrastructure/Dockerfile`'s `node:24.22.1-alpine` (exact since brief 30) — the one pin backed by a real deploy constraint —
