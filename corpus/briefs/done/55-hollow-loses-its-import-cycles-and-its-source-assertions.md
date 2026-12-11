@@ -12,7 +12,7 @@ The two rules are warnings since 2026-11-11 ([the todo](../../todos/the-rules-an
 `@typescript-eslint/no-non-null-assertion` (`eslint.config.js`, the `game-engine/non-null-warns` block) and dependency-cruiser's
 `no-circular` (`.dependency-cruiser.cjs`). The controller proposed leaving both. the owner, 2026-12-11 chose "Both, split by area": one
 brief per game, plus one for the engine, the tools and the portal, and a last one that turns the rules back to error
-([brief 58](58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
+([brief 58](../todo/58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
 (`--max-warnings 3553` today), so the number can only go down; each brief lowers it by what it removed.
 
 This brief is Hollow's: its 11 cycles and its 81 source assertions.
@@ -108,3 +108,37 @@ script to the warning count it prints. Briefs 52 to 57 run in number order, so r
 ## Owner steps
 
 None. Nothing changes in the games' behaviour, so these ride along with the next deploy of each game.
+
+## Outcome (2026-12-11)
+
+Built in 2c1a5020. No behaviour changed, so it rides along with Hollow's next deploy.
+
+| Folder | Assertions removed |
+|---|---|
+| `client/src` (top level) | 17 |
+| `client/src/render3d` | 3 |
+| `sim-core/src/community` | 21 |
+| `sim-core/src/agents` | 11 |
+| `sim-core/src/mortality` | 9 |
+| `sim-core/src/sim-bootstrap.ts` | 9 |
+| `sim-core/src/rationalize` | 4 |
+| `sim-core/src/family`, `shock` | 2 each |
+| `sim-core/src/jobs`, `observe`, `world` | 1 each |
+| **All** | **81** |
+
+All 11 cycles are gone (`npx depcruise` for Hollow: no violation). `--max-warnings` went from 3240 to 3159.
+
+- **The rationalizer knot.** `agents/deliberation-types.ts` holds the shared types and imports nothing from `rationalize/`. The
+  deliberation context named the seam's class, which alone kept the loop closed, so its field is now typed by the one method a
+  villager calls: `SocialRationalizer`, with `consider(input)`. `RationalizerSeam` implements it; its methods, options and
+  decision log are as they were, and both barrels export what they did.
+- **Bootstrap and snapshot.** The snapshot interfaces are in `snapshot-types.ts`; `sim-bootstrap.ts` still exports them.
+- **Determinism, before and after, all identical.** `check-determinism`: passed. `npm run sim:hollow` for three seeds with the
+  rationalizer off, stubbed and contrarian, 10 years each: the printed report and the four exported files. A hash script over six
+  seeds and four setups with a famine, a plague, a boom and a disaster, 1,500 ticks each: snapshots every fifth tick, community
+  and treatment events, rationalizer decisions. The client's names, chart scales, colours and house layout hash the same.
+- **No `Rng` draw moved, and no line kept an old behaviour inside a check.** Four places throw by name where a missing value used
+  to pass on as `undefined`: a decision with no candidates, an accepted choice outside the candidates, a validated choice
+  outside the offer, and a founder row the form does not have.
+- **In the browser** (dev server): a founder's genes change, lock, randomize around the lock and keep the picked skin tone; the
+  town starts with the 41 founders set in the form; the 3D scene, the chronicle and the metrics panel draw. No console error.

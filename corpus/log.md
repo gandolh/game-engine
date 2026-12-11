@@ -4733,3 +4733,7 @@ d43d0c8a. 19 import cycles and 65 source assertions gone, the lint cap down from
 ## [2026-12-11] done | Task 54: Citadel loses its import cycles and its source assertions
 
 380d1050, d484efc9. 6 import cycles and 84 source assertions gone, the lint cap down from 3324 to 3240, and the sim output byte-identical over six scenarios and three seeds. See [the brief](briefs/done/54-citadel-loses-its-import-cycles-and-its-source-assertions.md).
+
+## [2026-12-11] done | Task 55: Hollow loses its import cycles and its source assertions
+
+2c1a5020. 11 import cycles and 81 source assertions gone, the lint cap down from 3240 to 3159, and the research runs byte-identical in three rationalizer modes. See [the brief](briefs/done/55-hollow-loses-its-import-cycles-and-its-source-assertions.md).
