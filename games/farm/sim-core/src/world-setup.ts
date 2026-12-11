@@ -3,9 +3,9 @@ import type { GameEntity, CropKind, Tool, Inventory } from "./components";
 import { zeroFish, HEALTH_MAX } from "./components";
 import { defaultItemSlots } from "./systems/player-control/items";
 import { setupRegions } from "./world/region-setup";
-import type { RegionId } from "./world/regions";
 import { bakeBdiJitter } from "./agents/bdi-jitter";
 import { bankHarvest, CROP_SELL_PRICE } from "./economy";
+import type { FarmerSpec } from "./farmer-spec";
 
 const ZERO_CROPS: Record<CropKind, number> = {
   radish: 0,
@@ -32,21 +32,6 @@ function seedStartingCropSurplus(inv: Inventory, spec: FarmerSpec, seed: number)
   const crop = rng.pick(SELLABLE_CROPS);
   const qty = rng.int(1, 3);
   bankHarvest(inv, crop, qty, "normal");
-}
-
-export interface FarmerSpec {
-  name: string;
-  personality: "conservative" | "aggressive" | "hoarder" | "opportunist" | "pip";
-
-  homeRegion: RegionId;
-  homeX: number;
-  homeY: number;
-  startGold: number;
-  riskProfile: "low" | "medium" | "high";
-  minGoldReserve: number;
-  startSeeds: Partial<Record<CropKind, number>>;
-
-  player?: boolean;
 }
 
 export function setupFarmer(world: World<GameEntity>, spec: FarmerSpec, seed: number): GameEntity {

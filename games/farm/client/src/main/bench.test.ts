@@ -13,7 +13,8 @@ import {
   type BenchScene,
 } from "./bench";
 import { DEFAULT_ZOOM } from "./config";
-import { panelPrefsConfig, type PanelId } from "./panels";
+import type { PanelId } from "./panel-id";
+import { panelPrefsConfig } from "./panels";
 
 const PANEL_IDS: readonly PanelId[] = ["observer", "slate", "events", "relations", "wealth", "column"];
 

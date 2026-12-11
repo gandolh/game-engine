@@ -10,7 +10,7 @@ import type { EventFeed, EventFeedRow } from "./event-feed";
 import type { RelationshipMatrix, RelationshipMatrixData } from "./relationship-matrix";
 import type { WealthGraph, WealthToggle } from "./wealth-graph";
 import type { PanelPrefs } from "@engine/ui";
-import type { PanelId } from "../../main/panels";
+import type { PanelId } from "../../main/panel-id";
 
 export type RightColumnSectionId = "observer" | "slate" | "events";
 

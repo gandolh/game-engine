@@ -8,7 +8,8 @@ export interface PathfinderLike {
   ): { x: number; y: number }[];
 }
 import type { GameEntity } from "./components";
-import { setupFarmer, setupWorldRegions, type FarmerSpec } from "./world-setup";
+import type { FarmerSpec } from "./farmer-spec";
+import { setupFarmer, setupWorldRegions } from "./world-setup";
 import { EXTRA_FARM_COUNT, setActiveWorld, generateWorld, WORLD_GEN_SEED, type RegionId } from "./world/regions";
 import { buildWalkableGrid } from "./world/walkable-grid";
 import { buildBoatGrid } from "./world/coral";

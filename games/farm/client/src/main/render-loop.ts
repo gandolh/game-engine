@@ -396,10 +396,11 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     const SWELL_DRIFT = TILE * 0.4;
     renderer.setWaterSwell(swellAlpha, Math.cos(t * 0.19) * SWELL_DRIFT, Math.sin(t * 0.13) * SWELL_DRIFT);
 
-    const viewLeft = _camera!.centerX - _camera!.worldUnitsX / 2 - TILE;
-    const viewRight = _camera!.centerX + _camera!.worldUnitsX / 2 + TILE;
-    const viewTop = _camera!.centerY - _camera!.worldUnitsY / 2 - TILE;
-    const viewBottom = _camera!.centerY + _camera!.worldUnitsY / 2 + TILE;
+    if (_camera === null) throw new Error("render loop: a frame ran before the camera was set");
+    const viewLeft = _camera.centerX - _camera.worldUnitsX / 2 - TILE;
+    const viewRight = _camera.centerX + _camera.worldUnitsX / 2 + TILE;
+    const viewTop = _camera.centerY - _camera.worldUnitsY / 2 - TILE;
+    const viewBottom = _camera.centerY + _camera.worldUnitsY / 2 + TILE;
 
     pushWorldDecor(renderer, particles, nowMs, { left: viewLeft, right: viewRight, top: viewTop, bottom: viewBottom });
 

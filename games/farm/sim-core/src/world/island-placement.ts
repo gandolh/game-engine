@@ -1,7 +1,7 @@
 import type { Rng } from "@engine/core";
 import { createRng } from "@engine/core";
 import { WORLD_WIDTH, WORLD_HEIGHT } from "./world-dims";
-import type { RegionId, RegionKind } from "./regions";
+import type { RegionId, RegionKind, RegionSpec } from "./region-types";
 
 export const GAP = 2;
 
@@ -12,14 +12,6 @@ export const COVERAGE_TARGET = 0.6;
 const MIN_LEAF = 16;
 
 export type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
-
-export interface RegionSpec {
-  id: RegionId;
-  kind: RegionKind;
-  area: number;
-  minSide: number;
-  maxAspect?: number;
-}
 
 export interface PlacedIsland {
   id: RegionId;

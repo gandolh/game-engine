@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { bakeBdiJitter } from "./bdi-jitter";
-import type { FarmerSpec } from "../world-setup";
+import type { FarmerSpec } from "../farmer-spec";
 
 const SEED = 0x5eed_face;
 

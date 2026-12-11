@@ -11,7 +11,7 @@ interface View {
 }
 
 const rand = (min: number, max: number): number => min + Math.random() * (max - min);
-const pick = <T>(arr: readonly T[]): T | null => (arr.length ? arr[(Math.random() * arr.length) | 0]! : null);
+const pick = <T>(arr: readonly T[]): T | null => arr[(Math.random() * arr.length) | 0] ?? null;
 
 const UNDERWATER_TINT = 0xb4ccea_ff;
 const BASE_ALPHA = 0.72;
@@ -60,8 +60,7 @@ function getReefs(): Reef[] {
         maxTx = -Infinity,
         minTy = Infinity,
         maxTy = -Infinity;
-      while (stack.length) {
-        const k = stack.pop()!;
+      for (let k = stack.pop(); k !== undefined; k = stack.pop()) {
         const tx = k % WORLD_WIDTH;
         const ty = (k - tx) / WORLD_WIDTH;
         sumX += tx;
@@ -139,7 +138,8 @@ export function pushFishSchools(renderer: Pick<RendererLike, "push">, nowMs: num
   }
 
   for (let si = schools.length - 1; si >= 0; si--) {
-    const s = schools[si]!;
+    const s = schools[si];
+    if (s === undefined) continue;
     s.age += dt;
     if (s.age >= s.life) {
       schools.splice(si, 1);
@@ -154,10 +154,10 @@ export function pushFishSchools(renderer: Pick<RendererLike, "push">, nowMs: num
     s.prevX = cx;
 
     const fade = Math.min(1, s.age / FADE, (s.life - s.age) / FADE);
-    const kind = FISH_KINDS[s.kind]!;
+    const kind = FISH_KINDS[s.kind];
+    if (kind === undefined) throw new Error(`fish school: no fish kind ${s.kind}`);
 
-    for (let i = 0; i < FORMATION.length; i++) {
-      const f = FORMATION[i]!;
+    for (const [i, f] of FORMATION.entries()) {
       const fx = cx + (facingLeft ? -f.x : f.x);
       const fy = cy + f.y + Math.sin(nowMs * 0.004 + s.phase + i * 0.9) * 2.5;
 

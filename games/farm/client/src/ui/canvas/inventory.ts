@@ -124,8 +124,8 @@ export function createInventory(opts: InventoryOptions): Inventory {
 
   function slotIndexAt(x: number, y: number): number | null {
     if (!open) return null;
-    for (let i = 0; i < slots.length; i++) {
-      const { x: rx, y: ry, width, height } = slots[i]!.root.rect;
+    for (const [i, slot] of slots.entries()) {
+      const { x: rx, y: ry, width, height } = slot.root.rect;
       if (x >= rx && x < rx + width && y >= ry && y < ry + height) return i;
     }
     return null;
@@ -244,7 +244,7 @@ export function createInventory(opts: InventoryOptions): Inventory {
     }
     if (!isOwner()) return;
     const idx = slotIndexAt(x, y);
-    if (idx === null || !slots[idx]!.filled) return;
+    if (idx === null || !slots[idx]?.filled) return;
     dragFrom = idx;
     dragActive = false;
     pressX = x;

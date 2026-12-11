@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { World } from "@engine/core";
 import type { GameEntity, CropKind, Inventory } from "./components";
-import { setupFarmer, type FarmerSpec } from "./world-setup";
+import type { FarmerSpec } from "./farmer-spec";
+import { setupFarmer } from "./world-setup";
 import { CROP_SELL_PRICE } from "./economy";
 
 function inv(farmer: GameEntity): Inventory {

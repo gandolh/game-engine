@@ -122,7 +122,7 @@ export function createEventFeed(): EventFeed {
 
     const shown = rows.slice(-EVENT_FEED_CAP).reverse();
 
-    shown.forEach((row, i) => {
+    const nextChildren = shown.map((row, i) => {
       const lbl = poolLabel(i);
       const text = lineText(row);
       if (lbl.text !== text) {
@@ -130,9 +130,9 @@ export function createEventFeed(): EventFeed {
         changed = true;
       }
       lbl.color = lineColor(row);
+      return lbl;
     });
 
-    const nextChildren = shown.map((_, i) => pool[i]!);
     if (vp.children.length !== nextChildren.length || vp.children.some((c, i) => c !== nextChildren[i])) {
       vp.children = nextChildren;
       changed = true;

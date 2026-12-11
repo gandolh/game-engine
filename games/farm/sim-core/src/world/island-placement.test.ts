@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { placeIslands, bspLeaves, gapOk, GAP, COVERAGE_MIN, COVERAGE_MAX, type RegionSpec } from "./island-placement";
+import { placeIslands, bspLeaves, gapOk, GAP, COVERAGE_MIN, COVERAGE_MAX } from "./island-placement";
+import type { RegionSpec } from "./region-types";
 import { createRng } from "@engine/core";
 import { WORLD_WIDTH, WORLD_HEIGHT, type RegionId } from "./regions";
 

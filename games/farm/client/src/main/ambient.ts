@@ -251,10 +251,9 @@ export class AmbientLayer {
       const viewH = view.bottom - view.top;
 
       for (let i = 0; i < count; i++) {
-        const slot = this._findFreeSlot(this.birds);
-        if (slot === -1) break;
+        const bird = this._findFree(this.birds);
+        if (bird === undefined) break;
 
-        const bird = this.birds[slot]!;
         bird.active = true;
         const speed = this.rng.range(CONSTANTS.BIRD_SPEED_MIN, CONSTANTS.BIRD_SPEED_MAX);
         bird.speedX = goRight ? speed : -speed;
@@ -300,11 +299,11 @@ export class AmbientLayer {
       );
       if (near.length === 0) return;
 
-      const slot = this._findFreeSlot(this.leaves);
-      if (slot === -1) return;
+      const leaf = this._findFree(this.leaves);
+      if (leaf === undefined) return;
 
-      const anchor = near[this.rng.int(0, near.length)]!;
-      const leaf = this.leaves[slot]!;
+      const anchor = near[this.rng.int(0, near.length)];
+      if (anchor === undefined) return;
       leaf.active = true;
       leaf.x = anchor.x + this.rng.range(-4, 4);
       leaf.y = anchor.y + CONSTANTS.LEAF_SPAWN_Y_OFFSET;
@@ -334,10 +333,9 @@ export class AmbientLayer {
           this.rng.range(CONSTANTS.SMOKE_SPAWN_INTERVAL_MIN_S, CONSTANTS.SMOKE_SPAWN_INTERVAL_MAX_S) / nightSuppression;
         anchor.countdown = interval;
 
-        const slot = this._findFreeSlot(this.smoke);
-        if (slot === -1) continue;
+        const wisp = this._findFree(this.smoke);
+        if (wisp === undefined) continue;
 
-        const wisp = this.smoke[slot]!;
         wisp.active = true;
         wisp.x = anchor.x + this.rng.range(-2, 2);
         wisp.y = anchor.y;
@@ -357,10 +355,10 @@ export class AmbientLayer {
     let birdSpriteIdx = 0;
     for (const bird of this.birds) {
       if (!bird.active) continue;
-      if (birdSpriteIdx >= this.birdSprites.length) break;
+      const sprite = this.birdSprites[birdSpriteIdx++];
+      if (sprite === undefined) break;
       const elapsed = nowMs - bird.spawnMs;
       const frame = sampleCycle(BIRD_FLAP_CLIP, elapsed);
-      const sprite = this.birdSprites[birdSpriteIdx++]!;
       sprite.x = bird.x;
       sprite.y = bird.y;
       sprite.width = px;
@@ -377,11 +375,11 @@ export class AmbientLayer {
     let leafSpriteIdx = 0;
     for (const leaf of this.leaves) {
       if (!leaf.active) continue;
-      if (leafSpriteIdx >= this.leafSprites.length) break;
+      const sprite = this.leafSprites[leafSpriteIdx++];
+      if (sprite === undefined) break;
       const lifeRemaining = CONSTANTS.LEAF_LIFE_S - leaf.life;
       const fadeFrac = CONSTANTS.LEAF_FADE_FRAC * CONSTANTS.LEAF_LIFE_S;
       const alpha = lifeRemaining < fadeFrac ? lifeRemaining / fadeFrac : 1;
-      const sprite = this.leafSprites[leafSpriteIdx++]!;
       sprite.x = leaf.x;
       sprite.y = leaf.y;
       sprite.width = px;
@@ -397,11 +395,11 @@ export class AmbientLayer {
     let smokeSpriteIdx = 0;
     for (const wisp of this.smoke) {
       if (!wisp.active) continue;
-      if (smokeSpriteIdx >= this.smokeSprites.length) break;
+      const sprite = this.smokeSprites[smokeSpriteIdx++];
+      if (sprite === undefined) break;
       const t = wisp.life / CONSTANTS.SMOKE_LIFE_S;
       const alpha = CONSTANTS.SMOKE_ALPHA_MAX * (1 - t);
       const frame = sampleCycle(FORGE_SMOKE_CLIP, nowMs - wisp.spawnMs);
-      const sprite = this.smokeSprites[smokeSpriteIdx++]!;
       sprite.x = wisp.x;
       sprite.y = wisp.y;
       sprite.width = px;
@@ -415,10 +413,7 @@ export class AmbientLayer {
     }
   }
 
-  private _findFreeSlot(pool: ReadonlyArray<{ active: boolean }>): number {
-    for (let i = 0; i < pool.length; i++) {
-      if (!pool[i]!.active) return i;
-    }
-    return -1;
+  private _findFree<T extends { active: boolean }>(pool: readonly T[]): T | undefined {
+    return pool.find((item) => !item.active);
   }
 }

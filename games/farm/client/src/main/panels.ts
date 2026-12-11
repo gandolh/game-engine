@@ -26,8 +26,8 @@ import type { InspectPanel } from "../ui/canvas/inspect-panel";
 import { createNoticeBoard, createStandingsPost } from "../ui/canvas/diegetic-hud";
 import type { NoticeBoard, StandingsPost } from "../ui/canvas/diegetic-hud";
 import type { UIHost, UIRootHandle } from "../ui/canvas/ui-host";
+import type { PanelId } from "./panel-id";
 
-export type PanelId = "observer" | "slate" | "events" | "relations" | "wealth" | "column";
 const PANEL_IDS: readonly PanelId[] = ["observer", "slate", "events", "relations", "wealth", "column"];
 const PANEL_STORAGE_KEY = "farm.ui.panels.v1";
 

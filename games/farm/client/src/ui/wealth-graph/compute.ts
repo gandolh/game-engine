@@ -47,12 +47,9 @@ export interface WealthCrossing {
 
 export function detectCrossings(series: SnapshotWealthSeries[]): WealthCrossing[] {
   const crossings: WealthCrossing[] = [];
-  const n = series.length;
 
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 1; j < n; j++) {
-      const a = series[i]!;
-      const b = series[j]!;
+  for (const [i, a] of series.entries()) {
+    for (const b of series.slice(i + 1)) {
       const aByDay = new Map<number, number>();
       const bByDay = new Map<number, number>();
       for (const row of a.rows) aByDay.set(row.day, row.gold);
@@ -60,9 +57,9 @@ export function detectCrossings(series: SnapshotWealthSeries[]): WealthCrossing[
 
       const days = [...new Set([...aByDay.keys(), ...bByDay.keys()])].sort((x, y) => x - y);
 
-      for (let k = 0; k + 1 < days.length; k++) {
-        const d0 = days[k]!;
-        const d1 = days[k + 1]!;
+      for (const [k, d0] of days.entries()) {
+        const d1 = days[k + 1];
+        if (d1 === undefined) break;
         const ag0 = aByDay.get(d0);
         const bg0 = bByDay.get(d0);
         const ag1 = aByDay.get(d1);

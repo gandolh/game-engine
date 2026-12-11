@@ -8,7 +8,7 @@ import { personalityColor } from "../colors";
 import { computePoints, detectCrossings } from "../wealth-graph/compute";
 import type { ChartBounds } from "../wealth-graph/compute";
 import type { PanelPrefs } from "@engine/ui";
-import type { PanelId } from "../../main/panels";
+import type { PanelId } from "../../main/panel-id";
 
 const PAD_LEFT = 44;
 const PAD_RIGHT = 6;
@@ -77,20 +77,20 @@ export function createWealthGraph(): WealthGraph {
     });
 
     const allPoints = computePoints(series, bounds);
-    for (let i = 0; i < series.length; i++) {
-      const s = series[i]!;
-      const pts = allPoints[i]!;
-      if (pts.length === 0) continue;
+    for (const [i, s] of series.entries()) {
+      const pts = allPoints[i] ?? [];
+      const last = pts.at(-1);
+      if (last === undefined) continue;
 
       const color = personalityColor(s.personality);
-      for (let k = 0; k + 1 < pts.length; k++) {
-        drawLineDots(surface, pts[k]!.x, pts[k]!.y, pts[k + 1]!.x, pts[k + 1]!.y, color);
+      for (const [k, to] of pts.entries()) {
+        const from = pts[k - 1];
+        if (from !== undefined) drawLineDots(surface, from.x, from.y, to.x, to.y, color);
       }
       if (pts.length === 1) {
-        surface.rect(pts[0]!.x - DOT_SIZE / 2, pts[0]!.y - DOT_SIZE / 2, DOT_SIZE, DOT_SIZE, color);
+        surface.rect(last.x - DOT_SIZE / 2, last.y - DOT_SIZE / 2, DOT_SIZE, DOT_SIZE, color);
       }
 
-      const last = pts[pts.length - 1]!;
       const initial = s.name.charAt(0).toUpperCase();
       drawText(surface, initial, last.x + 2, last.y - 3, { color });
     }

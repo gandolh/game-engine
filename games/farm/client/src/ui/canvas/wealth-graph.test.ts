@@ -6,7 +6,7 @@ import type { ButtonNode, UINode } from "@engine/ui";
 import type { SnapshotWealthSeries } from "@farm/sim-core/snapshot";
 import { createWealthGraph, createWealthToggle } from "./wealth-graph";
 import type { PanelPrefs } from "@engine/ui";
-import type { PanelId } from "../../main/panels";
+import type { PanelId } from "../../main/panel-id";
 
 function drawGraph(
   graph: ReturnType<typeof createWealthGraph>,

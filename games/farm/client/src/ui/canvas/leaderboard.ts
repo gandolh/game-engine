@@ -98,7 +98,7 @@ export function createLeaderboard(): Leaderboard {
       }
     }
 
-    rows.forEach((row, index) => {
+    const nextChildren = rows.map((row, index) => {
       let nodes = rowCache.get(row.id);
       if (nodes === undefined) {
         nodes = buildRow();
@@ -136,9 +136,10 @@ export function createLeaderboard(): Leaderboard {
       if (rowsBox.children[index] !== nodes.root) {
         changed = true;
       }
+      return nodes.root;
     });
 
-    rowsBox.children = rows.map((row) => rowCache.get(row.id)!.root);
+    rowsBox.children = nextChildren;
 
     const result = changed || firstRefresh;
     firstRefresh = false;

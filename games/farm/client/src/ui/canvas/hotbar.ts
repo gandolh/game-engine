@@ -114,8 +114,7 @@ export function createHotbar(actions: HotbarActions): Hotbar {
       return result;
     }
 
-    for (let i = 0; i < slots.length; i++) {
-      const s = slots[i]!;
+    for (const [i, s] of slots.entries()) {
       if (s.root.opacity !== 1) changed = true;
       s.root.opacity = 1;
 
@@ -187,8 +186,7 @@ export function createHotbar(actions: HotbarActions): Hotbar {
   }
 
   function slotIndexAt(x: number, y: number): number | null {
-    for (let i = 0; i < slots.length; i++) {
-      const s = slots[i]!;
+    for (const [i, s] of slots.entries()) {
       if (s.root.opacity === 0) continue;
       const { x: rx, y: ry, width, height } = s.root.rect;
       if (x >= rx && x < rx + width && y >= ry && y < ry + height) return i;
@@ -214,8 +212,8 @@ export function createHotbar(actions: HotbarActions): Hotbar {
     const { x, y } = eventToCssPx(e);
     const idx = slotIndexAt(x, y);
     if (idx === null) return;
-    const s = slots[idx]!;
-    if (s.iconFrame === "" && s.glyph.text === "") return;
+    const s = slots[idx];
+    if (s === undefined || (s.iconFrame === "" && s.glyph.text === "")) return;
     dragFrom = idx;
     dragActive = false;
     pressX = x;

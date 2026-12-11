@@ -289,7 +289,8 @@ export class SimClient {
     const out = this.interpOut;
 
     for (let i = 0; i < src.length; i += 1) {
-      const s = src[i]!;
+      const s = src[i];
+      if (s === undefined) continue;
       let dst = out[i];
       if (dst === undefined) {
         dst = { ...s };

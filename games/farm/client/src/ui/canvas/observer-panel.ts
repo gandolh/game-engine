@@ -175,7 +175,7 @@ export function createObserverPanel(actions: ObserverPanelActions): ObserverPane
       }
     }
 
-    for (const farmer of sorted) {
+    const nextChildren = sorted.map((farmer) => {
       let row = rowCache.get(farmer.id);
       if (row === undefined) {
         row = button("", { onActivate: () => selectFarmer(farmer.id) });
@@ -190,9 +190,9 @@ export function createObserverPanel(actions: ObserverPanelActions): ObserverPane
         changed = true;
       }
       row.state = isFocused ? "active" : "normal";
-    }
+      return row;
+    });
 
-    const nextChildren = sorted.map((f) => rowCache.get(f.id)!);
     if (vp.children.length !== nextChildren.length || vp.children.some((c, i) => c !== nextChildren[i])) {
       vp.children = nextChildren;
       changed = true;

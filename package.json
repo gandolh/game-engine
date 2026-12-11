@@ -26,7 +26,7 @@
     "build": "npm run build -w @farm/client",
     "test": "turbo run test --continue=always --concurrency=1",
     "typecheck": "turbo run typecheck --continue=always",
-    "lint": "eslint . --max-warnings 3553",
+    "lint": "eslint . --max-warnings 3488",
     "gates": "node scripts/gates.mjs",
     "bench": "node scripts/bench.ts",
     "check": "node vendor/house-style/bin/check.mjs typecheck lint format:check check:conventions test",

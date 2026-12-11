@@ -32,8 +32,8 @@ export function makeShoreDescentDecorator(
       const ox = s.tx * tilePx;
       const oy = s.ty * tilePx;
       const { dx, dy } = oceanDir(s.rotation);
-      for (let b = 0; b < BAND_ALPHA.length; b++) {
-        ctx.globalAlpha = BAND_ALPHA[b]!;
+      for (const [b, alpha] of BAND_ALPHA.entries()) {
+        ctx.globalAlpha = alpha;
         const off = b * bt;
         if (dy === -1) ctx.fillRect(ox, oy + off, tilePx, bt);
         else if (dy === 1) ctx.fillRect(ox, oy + tilePx - off - bt, tilePx, bt);

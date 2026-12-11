@@ -1,5 +1,4 @@
-import type { RegionId, RegionKind, RegionTheme } from "./regions";
-import type { RegionSpec } from "./island-placement";
+import type { RegionId, RegionKind, RegionSpec, RegionTheme } from "./region-types";
 
 export const EXTRA_FARM_COUNT = 16;
 

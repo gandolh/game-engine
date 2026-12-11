@@ -42,13 +42,13 @@ export function createNoticeBoard(): NoticeBoard {
   function refresh(state: NoticeBoardState): boolean {
     changed = false;
     const recent = state.events.slice(-NOTICE_LINES).reverse();
-    for (let i = 0; i < NOTICE_LINES; i++) {
+    for (const [i, line] of lines.entries()) {
       const row = recent[i];
       const text = row !== undefined ? `Day ${row.day}: ${row.text}` : "";
       const high = row !== undefined && (row.drama ?? 0) >= 0.7;
-      if (setText(lines[i]!, text)) changed = true;
+      if (setText(line, text)) changed = true;
       const wantColor = high ? EDG.gold : EDG.cream;
-      if (lines[i]!.color !== wantColor) lines[i]!.color = wantColor;
+      if (line.color !== wantColor) line.color = wantColor;
     }
     const result = changed || firstRefresh;
     firstRefresh = false;
@@ -76,12 +76,12 @@ export function createStandingsPost(): StandingsPost {
   function refresh(state: StandingsPostState): boolean {
     changed = false;
     if (setText(header, `Day ${state.day}  ${state.timeLabel}`)) changed = true;
-    for (let i = 0; i < STANDINGS_LINES; i++) {
+    for (const [i, line] of rows.entries()) {
       const row = state.rows[i];
       const text = row !== undefined ? `${i + 1}. ${row.name}  ${row.totalValue}g` : "";
-      if (setText(rows[i]!, text)) changed = true;
+      if (setText(line, text)) changed = true;
       const wantColor = RANK_COLOR[i] ?? EDG.cream;
-      if (rows[i]!.color !== wantColor) rows[i]!.color = wantColor;
+      if (line.color !== wantColor) line.color = wantColor;
     }
     const result = changed || firstRefresh;
     firstRefresh = false;

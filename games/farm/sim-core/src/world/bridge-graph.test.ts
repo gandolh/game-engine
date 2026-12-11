@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { buildBridgeGraph, isConnected, BRIDGE_WIDTH, type RoadRect } from "./bridge-graph";
-import { placeIslands, type RegionSpec, type PlacedIsland } from "./island-placement";
+import { placeIslands, type PlacedIsland } from "./island-placement";
+import type { RegionSpec } from "./region-types";
 import { createRng } from "@engine/core";
 import type { RegionId } from "./regions";
 

@@ -153,7 +153,7 @@ export function createSlateBillboard(): SlateBillboard {
       }
     }
 
-    for (const offer of offers) {
+    const nextChildren = offers.map((offer) => {
       let row = rowCache.get(offer.offerId);
       if (row === undefined) {
         row = buildOfferRow();
@@ -174,9 +174,9 @@ export function createSlateBillboard(): SlateBillboard {
         changed = true;
       }
       barFillColors.set(row.barFill.id, barColor(pct));
-    }
+      return row.root;
+    });
 
-    const nextChildren = offers.map((o) => rowCache.get(o.offerId)!.root);
     if (vp.children.length !== nextChildren.length || vp.children.some((c, i) => c !== nextChildren[i])) {
       vp.children = nextChildren;
       changed = true;

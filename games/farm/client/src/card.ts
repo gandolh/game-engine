@@ -53,8 +53,10 @@ export async function runCard(canvas: HTMLCanvasElement): Promise<void> {
   }
   const crops = ["crop/wheat/mature", "crop/pumpkin/mature", "crop/corn/mature", "crop/radish/mature"];
   for (let ty = 6; ty <= 7; ty++) {
-    for (let tx = 2; tx <= 6; tx++)
-      put("crops", crops[(ty + tx) % crops.length]!, tx * TILE + TILE / 2, ty * TILE + TILE - 1, 1);
+    for (let tx = 2; tx <= 6; tx++) {
+      const crop = crops[(ty + tx) % crops.length];
+      if (crop !== undefined) put("crops", crop, tx * TILE + TILE / 2, ty * TILE + TILE - 1, 1);
+    }
   }
   put("buildings", "structure/home", 9.5 * TILE, 4 * TILE, 2);
   put("buildings", "structure/tree", 2.5 * TILE, 3.6 * TILE, 2);

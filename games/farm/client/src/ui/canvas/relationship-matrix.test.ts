@@ -3,7 +3,7 @@ import { EDG } from "@engine/core";
 import type { LabelNode, ButtonNode, UINode } from "@engine/ui";
 import { createRelationshipMatrix, type RelationshipMatrixData } from "./relationship-matrix";
 import type { PanelPrefs } from "@engine/ui";
-import type { PanelId } from "../../main/panels";
+import type { PanelId } from "../../main/panel-id";
 
 function walk(node: UINode, out: UINode[] = []): UINode[] {
   out.push(node);

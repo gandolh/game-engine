@@ -6,7 +6,7 @@ import { createWealthGraph, createWealthToggle } from "./wealth-graph";
 import type { ObserverSnapshot } from "@farm/sim-core/snapshot";
 import type { ButtonNode, UINode } from "@engine/ui";
 import type { PanelPrefs } from "@engine/ui";
-import type { PanelId } from "../../main/panels";
+import type { PanelId } from "../../main/panel-id";
 
 function makeSnapshot(): ObserverSnapshot {
   return {

@@ -1,4 +1,4 @@
-import type { CropKind, CropQuality } from "../components";
+import type { CropKind, CropQuality } from "../components/crops";
 
 export const ONT_HARBOR = {
   CONTRACT_POSTED: "harbor/contract-posted",

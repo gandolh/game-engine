@@ -1,11 +1,11 @@
 import type { Rng } from "@engine/core";
-import type { CropKind } from "../components";
+import type { CropKind } from "../components/crops";
 
 export interface ShopOffer {
   offerId: string;
 
   kind: "sell";
-  crop: import("../components").CropKind;
+  crop: CropKind;
   unitPrice: number;
   quantity: number;
   remaining: number;

@@ -72,21 +72,18 @@ export function isMisfortuneEvent(t: string): boolean {
 function classifyEvent(ev: SnapshotEvent): PopupSpec | null {
   const t = ev.text;
 
-  const tradePriceMatch = t.match(GOLD_TRADE_RE);
-  const contractMatch = t.match(/\+(\d+)g/);
-  const auctionMatch = t.match(/at (\d+)g/);
+  const tradePrice = t.match(GOLD_TRADE_RE)?.[1];
+  const contractPrice = t.match(/\+(\d+)g/)?.[1];
+  const auctionPrice = t.match(/at (\d+)g/)?.[1];
 
-  if (tradePriceMatch !== null) {
-    const amount = tradePriceMatch[1]!;
-    return { kind: "gold", label: `+${amount}g` };
+  if (tradePrice !== undefined) {
+    return { kind: "gold", label: `+${tradePrice}g` };
   }
-  if (contractMatch !== null && t.includes("harbor contract")) {
-    const amount = contractMatch[1]!;
-    return { kind: "gold", label: `+${amount}g` };
+  if (contractPrice !== undefined && t.includes("harbor contract")) {
+    return { kind: "gold", label: `+${contractPrice}g` };
   }
-  if (auctionMatch !== null && t.includes("golden bean")) {
-    const amount = auctionMatch[1]!;
-    return { kind: "gold", label: `${amount}g` };
+  if (auctionPrice !== undefined && t.includes("golden bean")) {
+    return { kind: "gold", label: `${auctionPrice}g` };
   }
 
   if (t.includes("wins with a")) {

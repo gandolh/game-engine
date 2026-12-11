@@ -76,10 +76,7 @@ export function makeGroundNoiseDecorator(
     for (let ty = ty0; ty < ty1; ty++) {
       for (let tx = tx0; tx < tx1; tx++) {
         const idx = ty * cols + tx;
-        const b =
-          wasmBrightness && idx < wasmBrightness.length
-            ? wasmBrightness[idx]!
-            : tileBrightness(tx, ty, seed, amplitude);
+        const b = wasmBrightness?.[idx] ?? tileBrightness(tx, ty, seed, amplitude);
         if (b === 1) continue;
         const strength = Math.abs(b - 1) / amplitude;
         ctx.globalAlpha = strength * amplitude;

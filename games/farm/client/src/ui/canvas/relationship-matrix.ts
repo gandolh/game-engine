@@ -3,7 +3,7 @@ import { box, button, label, panel } from "@engine/ui";
 import type { ContainerNode, LabelNode } from "@engine/ui";
 import { personalityColor } from "../colors";
 import type { PanelPrefs } from "@engine/ui";
-import type { PanelId } from "../../main/panels";
+import type { PanelId } from "../../main/panel-id";
 
 export interface RelationshipMatrixData {
   farmers: Array<{ id: number; name: string; personality: string }>;

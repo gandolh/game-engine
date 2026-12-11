@@ -180,9 +180,10 @@ export class SimHost {
         const slots = e.player.itemSlots;
         if (!slots) break;
         if (!isValidSwapIndex(a, slots.length) || !isValidSwapIndex(b, slots.length)) break;
-        const tmp = slots[a]!;
-        slots[a] = slots[b]!;
-        slots[b] = tmp;
+        const [slotA, slotB] = [slots[a], slots[b]];
+        if (slotA === undefined || slotB === undefined) break;
+        slots[a] = slotB;
+        slots[b] = slotA;
         break;
       }
     };

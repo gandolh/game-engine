@@ -1,5 +1,5 @@
 import { createRng } from "@engine/core";
-import type { FarmerSpec } from "../world-setup";
+import type { FarmerSpec } from "../farmer-spec";
 
 export interface BdiJitter {
   minGoldReserve: number;

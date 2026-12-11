@@ -1,4 +1,4 @@
-import type { RegionDef } from "../regions";
+import type { RegionDef } from "../region-types";
 
 export const PLOT_OFFSETS = [-2, 1] as const;
 

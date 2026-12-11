@@ -44,7 +44,7 @@ function getDeepRows(): number[] {
 }
 
 const rand = (min: number, max: number): number => min + Math.random() * (max - min);
-const pick = <T>(arr: T[]): T | null => (arr.length ? arr[(Math.random() * arr.length) | 0]! : null);
+const pick = <T>(arr: T[]): T | null => arr[(Math.random() * arr.length) | 0] ?? null;
 
 type DuckPhase = "in" | "stay" | "out";
 interface DuckFlock {
@@ -122,8 +122,7 @@ function updateDucks(renderer: Pick<RendererLike, "push">, nowMs: number, dt: nu
   const frame = flying ? flap : paddle;
   const atlasId = "props";
   const drift = flock.phase === "stay" ? nowMs * 0.0011 : 0;
-  for (let i = 0; i < DUCK_FORMATION.length; i++) {
-    const f = DUCK_FORMATION[i]!;
+  for (const [i, f] of DUCK_FORMATION.entries()) {
     const x = baseX + f.x + (drift ? Math.cos(drift + i) * 2 : 0);
     const y = baseY + f.y + (drift ? Math.sin(drift * 0.8 + i) * 1.5 : 0);
     if (x < view.left - TILE || x > view.right + TILE || y < view.top - TILE || y > view.bottom + TILE) continue;
@@ -267,9 +266,9 @@ function getKelp(): Kelp[] {
       while (kelpBeds.length < want && guard < want * 30) {
         guard++;
         const i = rng.int(0, water.length);
-        if (used.has(i)) continue;
+        const spot = water[i];
+        if (spot === undefined || used.has(i)) continue;
         used.add(i);
-        const spot = water[i]!;
         kelpBeds.push({ x: spot.x, y: spot.y, phase: rng.nextFloat() * Math.PI * 2, flip: rng.nextFloat() < 0.5 });
       }
     }
@@ -318,9 +317,9 @@ function getVents(): Vent[] {
     while (vents.length < want && guard < want * 30) {
       guard++;
       const i = rng.int(0, water.length);
-      if (used.has(i)) continue;
+      const spot = water[i];
+      if (spot === undefined || used.has(i)) continue;
       used.add(i);
-      const spot = water[i]!;
       vents.push({ x: spot.x, y: spot.y, cd: rand(1, 5) });
     }
   }
@@ -376,7 +375,8 @@ function updateJellies(renderer: Pick<RendererLike, "push">, nowMs: number, dt: 
     }
   }
   for (let i = jellies.length - 1; i >= 0; i--) {
-    const j = jellies[i]!;
+    const j = jellies[i];
+    if (j === undefined) continue;
     j.t += dt;
     if (j.t >= j.life) {
       jellies.splice(i, 1);
