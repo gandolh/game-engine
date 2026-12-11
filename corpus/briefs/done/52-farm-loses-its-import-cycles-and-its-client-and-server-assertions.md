@@ -12,7 +12,7 @@ The two rules are warnings since 2026-11-11 ([the todo](../../todos/the-rules-an
 `@typescript-eslint/no-non-null-assertion` (`eslint.config.js`, the `game-engine/non-null-warns` block) and dependency-cruiser's
 `no-circular` (`.dependency-cruiser.cjs`). The controller proposed leaving both. the owner, 2026-12-11 chose "Both, split by area": one
 brief per game, plus one for the engine, the tools and the portal, and a last one that turns the rules back to error
-([brief 58](58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
+([brief 58](../todo/58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
 (`--max-warnings 3553` today), so the number can only go down; each brief lowers it by what it removed.
 
 This is the first of two Farm briefs. It takes all 19 Farm cycles (they change where types live, which the second brief's
@@ -131,3 +131,27 @@ after means a guard changed a code path: find it.
 ## Owner steps
 
 None. Nothing changes in the games' behaviour, so these ride along with the next deploy of each game.
+
+## Outcome (2026-12-11)
+
+Built in d43d0c8a. No behaviour changed, so it rides along with Farm's next deploy.
+
+| | Before | After |
+|---|---|---|
+| Farm import cycles (`npx depcruise`) | 19 | 0 |
+| Assertions in `games/farm/client` source | 63 | 0 |
+| Assertions in `games/farm/server` source | 2 | 0 |
+| `--max-warnings` | 3553 | 3488 |
+
+- **Cycles.** Three leaf modules hold the shared types: `client/src/main/panel-id.ts`, `sim-core/src/farmer-spec.ts` and
+  `sim-core/src/world/region-types.ts` (the region ids, kinds, themes, `RegionDef` and `RegionSpec`). `regions.ts` still
+  exports the types it had. `harbor.ts` and `shop-slate.ts` import from `components/crops.ts`, `run-recap` from
+  `snapshot/panels.ts`.
+- **Determinism, before and after.** `npm run check-determinism`: MATCH, 100 days, 21 farmers, both times.
+  `snapshot-builder`: 51 passed, both times. `SEED=7 MAX_DAYS=10 npm run sim`: the output is byte-identical.
+- **No line kept an old behaviour inside a check.** One thing moves outside the sim: `pick` in `fish-decor.ts` and
+  `water-decor.ts` now calls `Math.random` for an empty list too; that source is unseeded and only places decoration.
+- **Panels, in the dev server at 1280x800.** Farmers, Shop, Activity, Relations, Wealth and the whole column each opened
+  and closed, with no console error. Standings and the inventory opened as well.
+- **Seen, not changed.** In Relations the header letters are narrower than the `50` cells under them, so the columns do
+  not line up; that layout is older than this task.

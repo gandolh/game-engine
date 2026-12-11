@@ -1,6 +1,6 @@
 # Task 53: Farm's sim loses its non-null assertions
 
-**Depends on:** [Brief 52](52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md) (same package, and it moves types in files this brief edits).
+**Depends on:** [Brief 52](../done/52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md) (same package, and it moves types in files this brief edits).
 
 **Builder:** Sonnet. 159 edits in a deterministic sim, guarded by the determinism checks; no design in them.
 

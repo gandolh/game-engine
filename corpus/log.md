@@ -4721,3 +4721,7 @@ e9ab6752. house-style 1.7.0: `npm ci` fails on an install script `package.json` 
 ## [2026-12-11] hold | Task 59: the block number reads against the sky
 
 Built as written, looked at, and not kept: the ink outline fills the holes of a black digit, so the number reads worse than today's. The choice goes back to the owner. See [the brief](briefs/todo/59-the-block-number-reads-against-the-sky.md).
+
+## [2026-12-11] done | Task 52: Farm loses its cycles and its client and server assertions
+
+d43d0c8a. 19 import cycles and 65 source assertions gone, the lint cap down from 3553 to 3488, and the sim output byte-identical. See [the brief](briefs/done/52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md).

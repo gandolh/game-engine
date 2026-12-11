@@ -1,6 +1,6 @@
 # Task 58: `no-circular` and `no-non-null-assertion` are errors again
 
-**Depends on:** [Briefs 52 to 57](52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md), all built (check the tally in step 1).
+**Depends on:** [Briefs 52 to 57](../done/52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md), all built (check the tally in step 1).
 
 **Builder:** Sonnet. A config change that goes red unless the six briefs finished their work.
 
