@@ -12,7 +12,7 @@ The two rules are warnings since 2026-11-11 ([the todo](../../todos/the-rules-an
 `@typescript-eslint/no-non-null-assertion` (`eslint.config.js`, the `game-engine/non-null-warns` block) and dependency-cruiser's
 `no-circular` (`.dependency-cruiser.cjs`). The controller proposed leaving both. the owner, 2026-12-11 chose "Both, split by area": one
 brief per game, plus one for the engine, the tools and the portal, and a last one that turns the rules back to error
-([brief 58](58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
+([brief 58](../todo/58-no-circular-and-no-non-null-assertion-are-errors-again.md)). `npm run lint` caps the warnings
 (`--max-warnings 3553` today), so the number can only go down; each brief lowers it by what it removed.
 
 This brief is Citadel's: its 6 cycles and its 84 source assertions.
@@ -116,3 +116,35 @@ hashes the new test's snapshot sequences for the three seeds, run before and aft
 ## Owner steps
 
 None. Nothing changes in the games' behaviour, so these ride along with the next deploy of each game.
+
+## Outcome (2026-12-11)
+
+Built in d484efc9, after the determinism test (380d1050). No behaviour changed, so it rides along with Citadel's next deploy.
+
+| Folder | Assertions removed |
+|---|---|
+| `client/src/main` | 4 |
+| `client/src/render` (top level) | 16 |
+| `client/src/render/sprites` | 14 |
+| `client/src/ui` | 11 |
+| `server/src` | 3 |
+| `sim-core/src/systems` | 16 |
+| `sim-core/src/world` | 20 |
+| **All** | **84** |
+
+All 6 cycles are gone (`npx depcruise` for Citadel: no violation). `--max-warnings` went from 3324 to 3240.
+
+- **New small modules.** `client/src/main/follow.ts` holds the followed villager and its panel, `main/panel-id.ts` the panel
+  id, `server/src/peer.ts` the peer types, `sim-core/src/settlement-tier.ts` and `barter-offer.ts` one type each. The bot takes
+  a `BotHost` (what it calls) instead of the host class. `sim-core/src/index.ts` exports what it did.
+- **Determinism, before and after, all identical.** `npm run sim:citadel` for the six scenarios (grow, starve, siege, sack,
+  fire, disease) at three seeds, 90 days at most; a hash script over eight seeds and three setups, 60 days each: terrain cells, walkable
+  grid, building count and every day-end snapshot. The client's 80 sprite rasters, the atlas packing, the crowd over 400
+  frames and the road-drag trail hash the same too.
+- **No `Rng` draw moved, and no line kept an old behaviour inside a check.** Two places throw by name where a missing value
+  used to be a bare `TypeError`: a page element missing from `index.html` and a mesh triangle pointing past its vertices.
+- **In the browser** (dev server, Cozy game): the status panel closes and opens, a house is placed and its inspect panel
+  opens, a road follows the drag, following a villager shows its panel and choosing a building releases it, Settings
+  opens. No console error.
+- **Found, not fixed:** the follow camera moves to a top-down position on an isometric map, so it leaves the villager. It is
+  older than this task: [the todo](../../todos/2026-12-11-citadel-follow-camera-leaves-the-villager.md).

@@ -10,7 +10,7 @@ tags: [house-style]
 Promoted 2026-12-11: the owner chose to fix both ("Both, split by area"). Briefs
 [52](../briefs/done/52-farm-loses-its-import-cycles-and-its-client-and-server-assertions.md) and
 [53](../briefs/done/53-farms-sim-loses-its-non-null-assertions.md) (Farm),
-[54](../briefs/todo/54-citadel-loses-its-import-cycles-and-its-source-assertions.md) (Citadel),
+[54](../briefs/done/54-citadel-loses-its-import-cycles-and-its-source-assertions.md) (Citadel),
 [55](../briefs/todo/55-hollow-loses-its-import-cycles-and-its-source-assertions.md) (Hollow),
 [56](../briefs/todo/56-mathquest-loses-its-import-cycles-and-its-source-assertions.md) (MateQuest) and
 [57](../briefs/todo/57-the-engine-the-tools-and-the-portal-lose-their-source-assertions.md) (engine, tools, portal) take the
