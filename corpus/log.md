@@ -4753,3 +4753,7 @@ d43d0c8a. 19 import cycles and 65 source assertions gone, the lint cap down from
 ## [2026-12-11] done | Task 59: The block number reads against the sky
 
 c6f8b478. The block number is white with its ink outline, from `BLOCK_NUMBER_COLOR` in `combat-fx.ts`. Black (the best contrast against the sky) was tried first and held back because the outline filled the holes of an 8 or 6; the owner picked white. See [the brief](briefs/done/59-the-block-number-reads-against-the-sky.md).
+
+## [2026-12-12] todo | Tasks 60 and 61 filed: Citadel's follow camera, Farm's ground
+
+[60](briefs/todo/60-citadels-camera-follows-the-villager.md) sends the follow camera through the projection. [61](briefs/todo/61-farms-ground-drawn-as-tile-chunks-if-the-laptop-agrees.md) takes the one laptop reading the tile-chunk spike waited for, and switches Farm's ground to chunks if it holds 60 fps; that also removes the 0.6 s bake.

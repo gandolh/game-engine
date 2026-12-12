@@ -1,9 +1,11 @@
 # Farm's static-layer bake takes over 200 ms
 
-status: open
+status: promoted
 created: 2026-11-30
 context: [brief 34](../briefs/done/34-farms-ground-arrives-as-a-tile-grid.md) asked for this todo if the bake alone
 still took over 200 ms once the static layer travelled as a tile grid. It does.
+
+**Promoted on 2026-12-12 to [brief 61](../briefs/todo/61-farms-ground-drawn-as-tile-chunks-if-the-laptop-agrees.md).**
 
 ## The number
 

@@ -1,9 +1,11 @@
 # Citadel's follow camera leaves the villager it follows
 
-status: open
+status: promoted
 created: 2026-12-11
 context: seen in the browser while checking [brief 54](../briefs/done/54-citadel-loses-its-import-cycles-and-its-source-assertions.md).
 Older than that brief, which allowed no behaviour change.
+
+**Promoted on 2026-12-12 to [brief 60](../briefs/todo/60-citadels-camera-follows-the-villager.md).**
 
 ## What happens
 
