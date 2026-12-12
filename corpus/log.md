@@ -4757,3 +4757,7 @@ c6f8b478. The block number is white with its ink outline, from `BLOCK_NUMBER_COL
 ## [2026-12-12] todo | Tasks 60 and 61 filed: Citadel's follow camera, Farm's ground
 
 [60](briefs/todo/60-citadels-camera-follows-the-villager.md) sends the follow camera through the projection. [61](briefs/todo/61-farms-ground-drawn-as-tile-chunks-if-the-laptop-agrees.md) takes the one laptop reading the tile-chunk spike waited for, and switches Farm's ground to chunks if it holds 60 fps; that also removes the 0.6 s bake.
+
+## [2026-12-12] todo | Task 62 filed: security updates: the game servers' connection, Node 24.24.0 and the docs build
+
+The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. Farm Valley and Citadel keep a WebSocket open for each player, and the `ws` version they run lets one client use up the server's memory. [Task 62](briefs/todo/62-security-updates-the-game-servers-connection-node-24-24-0-and-the-docs-build.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
