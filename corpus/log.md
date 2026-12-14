@@ -4760,7 +4760,7 @@ c6f8b478. The block number is white with its ink outline, from `BLOCK_NUMBER_COL
 
 ## [2026-12-12] todo | Task 62 filed: security updates: the game servers' connection, Node 24.24.0 and the docs build
 
-The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. Farm Valley and Citadel keep a WebSocket open for each player, and the `ws` version they run lets one client use up the server's memory. [Task 62](briefs/todo/62-security-updates-the-game-servers-connection-node-24-24-0-and-the-docs-build.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
+The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. Farm Valley and Citadel keep a WebSocket open for each player, and the `ws` version they run lets one client use up the server's memory. [Task 62](briefs/done/62-security-updates-the-game-servers-connection-node-24-24-0-and-the-docs-build.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
 
 ## [2026-12-12] todo | Task 63 filed: Node 26.15.0 and npm 11.21.3
 
@@ -4774,3 +4774,7 @@ The follow camera was sent to the Citadel villager's flat-map position while the
 
 Seen while walking Task 60: a click on a Citadel villager who stands on a building opens the building's inspect panel
 first. Filed as [todos/2026-12-14-citadel-villager-on-a-building-cannot-be-followed.md](todos/2026-12-14-citadel-villager-on-a-building-cannot-be-followed.md).
+
+## [2026-12-14] done | Task 62: ws 8.23.2, the docs build's overrides and Node 24.24.0
+
+`npm audit` went from 50 findings to 0 with `ws` 8.23.2 in both game servers, five overrides for the docs build and `npm audit fix` (no `--force`). House-style 1.9.0 came first, with eslint 10.17.0 and typescript-eslint 8.75.0. The image's Node is 24.24.0 in the Dockerfile and the two documents that named it. The full check passes (456 test files, 4868 tests), the docs build has no broken link, and a two-client session worked in Farm (an owner and an attached viewer, which left and came back) and in Citadel's `?mp`. The image build is the controller's. See [the brief](briefs/done/62-security-updates-the-game-servers-connection-node-24-24-0-and-the-docs-build.md).

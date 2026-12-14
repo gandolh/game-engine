@@ -96,3 +96,44 @@ All settled. None is open.
 - The controller's image build passes, its container answers its health check, and `node --version` in it says v24.24.0.
 - The outcome names the owner step: deploy `farm-valley` and `citadel` and its docs.
 - `bash corpus/lint.sh` is clean.
+
+## Outcome (2026-12-14)
+
+Built as written; nothing left at an old version. Commits: house-style 1.9.0 with eslint 10.17.0 and typescript-eslint 8.75.0 (the newer lint found nothing, and check-base-ui has no web root here); `ws` 8.23.2 in both servers plus the five overrides, then `npm install`, the `npm update` of the named packages and `npm audit fix` (no `--force`); the image's Node 24.24.0 in `infrastructure/Dockerfile`, `infrastructure/README.md`, `docs/getting-started.md` and the status page's line. No app source changed.
+
+- `npm audit` at the root: 0 (was 50). `npm ci --ignore-scripts`: exit 0. `npm ls ws`: 8.23.2 in both servers and under webpack-dev-server; the only older copy is 7.5.15 under webpack-bundle-analyzer, the docs' build tool.
+- `npm run check`: exit 0 (typecheck, lint, format:check, check:conventions, test). The docs build (`npm run docs` in `docs`): exit 0, no broken link.
+- **Tests the full check ran** (test files, tests; `@engine/wasm-modules` runs its sha256 drift script, not Vitest, and `@mathquest/sim-core` has 1 skipped test):
+
+| Workspace | Files | Tests |
+|---|---|---|
+| `@citadel/client` | 42 | 612 |
+| `@citadel/server` | 6 | 38 |
+| `@citadel/sim-core` | 42 | 332 |
+| `@engine/core` | 74 | 817 |
+| `@engine/ui` | 16 | 232 |
+| `@farm/atlas-recipes` | 2 | 8 |
+| `@farm/client` | 40 | 301 |
+| `@farm/server` | 6 | 123 |
+| `@farm/sim-core` | 92 | 937 |
+| `@game-engine/portal` | 1 | 12 |
+| `@hollow/client` | 41 | 375 |
+| `@hollow/sim-core` | 48 | 342 |
+| `@mathquest/atlas-recipes` | 1 | 2 |
+| `@mathquest/client` | 16 | 191 |
+| `@mathquest/sim-core` | 13 | 389 |
+| `@tool/atlas-builder` | 4 | 30 |
+| `@tool/citadel-sim` | 1 | 8 |
+| `@tool/hollow-sim` | 5 | 68 |
+| `@tool/image-patches` | 1 | 3 |
+| `@tool/recipe-export` | 1 | 2 |
+| `@tool/recipe-import` | 2 | 19 |
+| `@tool/run-sim` | 2 | 27 |
+| Total | 456 | 4868 |
+
+- **Two-client sessions** (dev servers and headless Chromium, software rendering, so about 1 to 8 frames a second; the browsers were scripted to share one client id, because Farm's client makes a fresh id per page and so never shares a run by itself).
+  - Farm: client A started the run and got `attach owner:true`; client B joined the same run and got `owner:false`. Both received the snapshot stream (A 333 snapshots in the first stretch, B 98 after joining at tick 213). A's `D` key sent input and Pip's x moved 2120 to 2280 on both clients. B's own key presses sent no input (a non-owner sends none). B closed its page, opened a new one and reattached to the same run at tick 714 with Pip still at x 2280, `owner:false`, and the world kept moving for A.
+  - Citadel (`?mp`, server on 8788): A got `isHost:true`, player 0; B joined mid-run (tick 173) as player 1; both got a snapshot and a roster every tick. B closed and reopened and joined as player 2 at tick 468; A kept receiving. No failure, so no recorded breakage in citadel-mp-deprecated.md came up. Not tried: placing a building from either client (the server's own tests cover the socket).
+- **Not run here:** the image build, its health check and `node --version` in it (the controller's step).
+
+**Owner steps:** from the vps-deploy checkout, `node cli.ts farm-valley server` (the sim server's `ws` and the image's Node; `all` only if the Farm client's built output changed, and nothing in it changed here) and `node cli.ts game-engine-docs deploy`. Citadel's server is not deployed, so `citadel` needs nothing for this brief. Task 63 follows and names its own steps once for both.
