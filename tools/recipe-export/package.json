@@ -14,7 +14,7 @@
     "pngjs": "7.0.0"
   },
   "devDependencies": {
-    "@types/node": "25.9.1",
+    "@types/node": "26.6.12",
     "@types/pngjs": "6.0.5",
     "tsx": "4.22.3",
     "vitest": "4.1.12"

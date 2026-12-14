@@ -4,7 +4,7 @@
   "description": "In-canvas UI toolkit for @engine/core — a retained widget tree, flex layout, bitmap-font text, shade-mask icons, screen-space input dispatch, and a DOM a11y mirror. Renders through the same WebGL2 renderer as the game scene, fully themeable, game-agnostic.",
   "license": "MIT",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "type": "module",
   "sideEffects": false,

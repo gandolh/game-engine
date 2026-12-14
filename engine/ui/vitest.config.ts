@@ -4,5 +4,6 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     exclude: ["**/node_modules/**"],
+    execArgv: ["--no-experimental-webstorage"],
   },
 });

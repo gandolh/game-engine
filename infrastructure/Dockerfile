@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.20.0
 
-FROM node:24.24.0-alpine AS deps
+FROM node:26.15.0-alpine AS deps
 RUN apk add --no-cache python3 make g++
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -16,7 +16,7 @@ COPY engine ./engine
 COPY games ./games
 RUN npm run build -w @farm/server
 
-FROM node:24.24.0-alpine AS prod
+FROM node:26.15.0-alpine AS prod
 LABEL org.opencontainers.image.title="Farm Valley sim server"
 WORKDIR /app
 COPY --from=build /app/games/farm/server/dist ./games/farm/server/dist

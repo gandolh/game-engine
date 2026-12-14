@@ -17,7 +17,7 @@
     "@engine/ui": "0.1.0"
   },
   "devDependencies": {
-    "@types/node": "25.9.1",
+    "@types/node": "26.6.12",
     "@types/pngjs": "6.0.5",
     "pngjs": "7.0.0",
     "tsx": "4.22.3"
