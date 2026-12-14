@@ -4769,3 +4769,8 @@ The owner asked to move every repo to Node 26, and npm with it. [Task 63](briefs
 ## [2026-12-14] done | Task 60: Citadel's camera follows the villager it was told to follow
 
 The follow camera was sent to the Citadel villager's flat-map position while the world is drawn isometric. `followTarget` in `follow.ts` now goes through `iso.tileCenterToIso` (and the map clamp), and a test pins it to the sprite's drawn point within a pixel. Walked in the browser at 1x and 4x: the villager stays at the centre of the screen to within one tile. The map-edge walk was skipped (no Citadel villager came near an edge). See [the brief](briefs/done/60-citadels-camera-follows-the-villager.md).
+
+## [2026-12-14] todo | A Citadel villager standing on a building can't be followed
+
+Seen while walking Task 60: a click on a Citadel villager who stands on a building opens the building's inspect panel
+first. Filed as [todos/2026-12-14-citadel-villager-on-a-building-cannot-be-followed.md](todos/2026-12-14-citadel-villager-on-a-building-cannot-be-followed.md).
