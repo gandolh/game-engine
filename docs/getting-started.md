@@ -4,7 +4,7 @@ Everything the main README shortens: prerequisites, running each game and the po
 
 ## Prerequisites
 
-- Node 24 or later. The root `package.json` pins it in `engines`, and it matches the `node:24-alpine` image the Farm Valley sim server ships in.
+- Node 24 or later. The root `package.json` pins it in `engines`, and it matches the `node:24.24.0-alpine` image the Farm Valley sim server ships in. The image names the exact version, so the Dockerfile is the place to change it.
 - npm (the repo declares `npm@11.19.1`).
 - Docker only if you want to build the sim server image in [infrastructure/](../infrastructure/README.md).
 

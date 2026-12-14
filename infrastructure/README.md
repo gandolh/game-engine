@@ -51,7 +51,7 @@ downstream can re-derive them:
   proxy HTTP. This is the detail most likely to be got wrong and it fails at runtime, not at build.
 - **Loopback binding.** Compose publishes to `127.0.0.1` on purpose. The container is not meant to be
   reachable from outside the host except through the proxy.
-- **Node `>=24`**, pinned in the root `package.json` `engines` field and matching `node:24-alpine`
+- **Node `>=24`**, pinned in the root `package.json` `engines` field and matching `node:24.24.0-alpine`
   here. This is the pin backed by a real constraint; the others follow it.
 - **Start command: `node games/farm/server/dist/index.mjs`**, no npm and no tsx (since 2026-11-04,
   the owner's call that the apps on the box run built JavaScript; before that the image ran the
