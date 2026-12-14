@@ -78,3 +78,15 @@ All settled. None is open.
 - The controller's image build passes, the container answers its health check, and `node --version` in it says v26.15.0.
 - The outcome names the owner step: deploy `farm-valley` and `citadel`, once for this and Task 62 together.
 - `bash corpus/lint.sh` is clean.
+
+## Outcome (2026-12-14)
+
+Built as written, on Node 26.15.0 and npm 11.21.3 (`nvm exec 26.15.0`). `.nvmrc` says 26.15.0 and `nvm exec npm --version` at the root prints "Running node v26.15.0 (npm v11.21.3)". The image names `node:26.15.0-alpine` in both stages. `engines` says `node >=26` in the root and the three engine packages, and `npm >=11.21.3` in the root; `packageManager` is `npm@11.21.3`; `@types/node` is 26.6.12 in the 12 files that had 25.9.1. No app source changed.
+
+- **The localStorage cure was needed.** On Node 26 without it, `engine/ui/src/state/storage.test.ts` failed (`typeof storage.getItem` was `undefined`); with `execArgv: ["--no-experimental-webstorage"]` under `test` in `engine/ui/vitest.config.ts` it passes. That is the only config change, and no test changed.
+- `npm ci --ignore-scripts` on Node 26: exit 0, lockfile unchanged by it. `npm audit`: 0. `npm run check` on Node 26: exit 0, and the count matches Task 62's: 456 test files, 4868 tests in the same 22 Vitest workspaces (table in Task 62's outcome; the diff of the two per-workspace tables is empty). The docs build on Node 26: exit 0, no broken link, one Node warning that Docusaurus's build touches `localStorage` (`--localstorage-file was not provided`); the build is not affected.
+- `npm run build` on the laptop's default Node 24.22.1, without reinstalling, at the final commit: exit 0. npm warns about `engines` (`EBADENGINE`, required node >=26 and npm >=11.21.3) on an install there, not on a build. The owner's laptop needs Node 26 before the next install.
+- `docs/package.json` still says `engines.node >=20.0` (Docusaurus's own range, outside the brief's table) and `vendor/house-style` keeps its own range; both were left.
+- **Not run here:** the image build, its health check and `node --version` in it (the controller's step).
+
+**Owner steps** (once for Task 62 and this one together), from the vps-deploy checkout: `node cli.ts farm-valley server` (the sim server's `ws` and the image's Node; `all` only if the Farm client's built output changed, and nothing in it changed here), `node cli.ts game-engine-docs deploy` (its build dependencies changed). `citadel` needs nothing: its client's built output is unchanged and its multiplayer server is not deployed. The laptop needs Node 26.15.0 (`nvm install 26.15.0`, then `nvm use` in the repo) before the next install.

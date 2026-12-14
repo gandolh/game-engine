@@ -4764,7 +4764,7 @@ The owner asked for an audit of every dependency, not only npm's, with upgrades 
 
 ## [2026-12-12] todo | Task 63 filed: Node 26.15.0 and npm 11.21.3
 
-The owner asked to move every repo to Node 26, and npm with it. [Task 63](briefs/todo/63-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 62. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. In a trial run in a container, 1 web test failed over Node's own `localStorage`; the brief has the cure. No code or version changed here.
+The owner asked to move every repo to Node 26, and npm with it. [Task 63](briefs/done/63-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 62. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. In a trial run in a container, 1 web test failed over Node's own `localStorage`; the brief has the cure. No code or version changed here.
 
 ## [2026-12-14] done | Task 60: Citadel's camera follows the villager it was told to follow
 
@@ -4778,3 +4778,7 @@ first. Filed as [todos/2026-12-14-citadel-villager-on-a-building-cannot-be-follo
 ## [2026-12-14] done | Task 62: ws 8.23.2, the docs build's overrides and Node 24.24.0
 
 `npm audit` went from 50 findings to 0 with `ws` 8.23.2 in both game servers, five overrides for the docs build and `npm audit fix` (no `--force`). House-style 1.9.0 came first, with eslint 10.17.0 and typescript-eslint 8.75.0. The image's Node is 24.24.0 in the Dockerfile and the two documents that named it. The full check passes (456 test files, 4868 tests), the docs build has no broken link, and a two-client session worked in Farm (an owner and an attached viewer, which left and came back) and in Citadel's `?mp`. The image build is the controller's. See [the brief](briefs/done/62-security-updates-the-game-servers-connection-node-24-24-0-and-the-docs-build.md).
+
+## [2026-12-14] done | Task 63: Node 26.15.0 and npm 11.21.3
+
+`.nvmrc` (26.15.0), the image (`node:26.15.0-alpine`), `engines` (node >=26, npm >=11.21.3 at the root), `packageManager` (npm@11.21.3) and `@types/node` 26.6.12 moved together. On Node 26 `engine/ui/src/state/storage.test.ts` failed until `engine/ui/vitest.config.ts` turned Node's own `localStorage` off with `execArgv: ["--no-experimental-webstorage"]`. The full check, `npm ci` and the docs build pass on Node 26 with the same test count as Task 62 (456 files, 4868 tests), and the build still passes on Node 24. The README, getting-started, the infrastructure README and the status page name the new versions. The image build is the controller's. See [the brief](briefs/done/63-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md).
