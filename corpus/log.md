@@ -4756,7 +4756,7 @@ c6f8b478. The block number is white with its ink outline, from `BLOCK_NUMBER_COL
 
 ## [2026-12-12] todo | Tasks 60 and 61 filed: Citadel's follow camera, Farm's ground
 
-[60](briefs/todo/60-citadels-camera-follows-the-villager.md) sends the follow camera through the projection. [61](briefs/todo/61-farms-ground-drawn-as-tile-chunks-if-the-laptop-agrees.md) takes the one laptop reading the tile-chunk spike waited for, and switches Farm's ground to chunks if it holds 60 fps; that also removes the 0.6 s bake.
+[60](briefs/done/60-citadels-camera-follows-the-villager.md) sends the follow camera through the projection. [61](briefs/todo/61-farms-ground-drawn-as-tile-chunks-if-the-laptop-agrees.md) takes the one laptop reading the tile-chunk spike waited for, and switches Farm's ground to chunks if it holds 60 fps; that also removes the 0.6 s bake.
 
 ## [2026-12-12] todo | Task 62 filed: security updates: the game servers' connection, Node 24.24.0 and the docs build
 
@@ -4765,3 +4765,7 @@ The owner asked for an audit of every dependency, not only npm's, with upgrades 
 ## [2026-12-12] todo | Task 63 filed: Node 26.15.0 and npm 11.21.3
 
 The owner asked to move every repo to Node 26, and npm with it. [Task 63](briefs/todo/63-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 62. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. In a trial run in a container, 1 web test failed over Node's own `localStorage`; the brief has the cure. No code or version changed here.
+
+## [2026-12-14] done | Task 60: Citadel's camera follows the villager it was told to follow
+
+The follow camera was sent to the Citadel villager's flat-map position while the world is drawn isometric. `followTarget` in `follow.ts` now goes through `iso.tileCenterToIso` (and the map clamp), and a test pins it to the sprite's drawn point within a pixel. Walked in the browser at 1x and 4x: the villager stays at the centre of the screen to within one tile. The map-edge walk was skipped (no Citadel villager came near an edge). See [the brief](briefs/done/60-citadels-camera-follows-the-villager.md).

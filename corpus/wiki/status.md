@@ -25,7 +25,8 @@ edit the matching line below.
 - **Farm Valley** — shipped, in maintenance. 21 farmers over 100 in-game days, sim in a Node
   WebSocket server. [overview.md](overview.md) · [player-and-interaction.md](player-and-interaction.md)
 - **Citadel** — shipped. Settlement sim; the 2026-06-28 **cozy pivot** is the design of record, and
-  **multiplayer is deprecated** (decision #21). Challenge mode is built.
+  **multiplayer is deprecated** (decision #21). Challenge mode is built. The follow camera goes
+  through the isometric projection (`followTarget`, brief 60, 2026-12-14).
   [citadel-overview.md](citadel-overview.md) · [citadel-decisions.md](citadel-decisions.md) ·
   [citadel-mp-deprecated.md](citadel-mp-deprecated.md)
 - **Hollow** — M1–M5 shipped (headless sim, 3D layer, research surfaces, governance/antagonism, Daily
