@@ -51,7 +51,7 @@ More on the docs site: [the engine](docs/docs/architecture.mdx) and [patterns an
 
 ## Run it locally
 
-Requires Node 24 or later and npm.
+Requires Node 26 or later and npm 11.21.3 or later (`.nvmrc` names 26.15.0).
 
 ```bash
 npm install
