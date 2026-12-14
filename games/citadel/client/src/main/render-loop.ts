@@ -1,4 +1,3 @@
-import { TILE_SIZE } from "@citadel/sim-core";
 import type { SettlementTier, BuildingSnapshot } from "@citadel/sim-core";
 import { FrameProfile, expSmooth } from "@engine/core";
 import { computeLayout, renderTree, label } from "@engine/ui";
@@ -92,7 +91,7 @@ import { debugOverlay } from "./debug-overlay-wiring";
 import { hud, uiSurface, a11yMirror, siegeHud, siegeMirror } from "./hud-panels";
 import { inspectPanel, inspectSelection, inspectMirror, closeInspect } from "./inspect";
 import { buildBar, buildBarDispatcher, buildBarMirror, modeLabelText } from "./build-controls";
-import { villagerPanel, villagerMirror, followId } from "./follow";
+import { villagerPanel, villagerMirror, followId, followTarget } from "./follow";
 import { settingsModal, settingsMirror } from "./settings";
 import { newGameModal, newGameMirror } from "./new-game";
 import { minimap } from "./minimap-wiring";
@@ -176,9 +175,8 @@ export function loop(): void {
     const fv = villagerById(currentVillagers, followId);
     if (fv !== null) {
       const fp = villagerInterp.positionOf(followId, interpPhase, fv.x, fv.y);
-      const targetX = fp.x * TILE_SIZE + TILE_SIZE / 2;
-      const targetY = fp.y * TILE_SIZE + TILE_SIZE / 2;
-      camera.setCenter(expSmooth(camera.centerX, targetX, 6, dt), expSmooth(camera.centerY, targetY, 6, dt));
+      const target = followTarget(iso, fp.x, fp.y);
+      camera.setCenter(expSmooth(camera.centerX, target.x, 6, dt), expSmooth(camera.centerY, target.y, 6, dt));
     }
   }
 
