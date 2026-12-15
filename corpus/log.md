@@ -4802,8 +4802,12 @@ Promoted from the todo of 2026-12-14. Asked which wins when a click lands on a C
 
 ## [2026-12-15] todo | Task 69 filed: a building's panel follows the Citadel villagers working inside
 
-Task 68's click reaches only drawn Citadel villagers, and the one in the todo was at work inside a farm, where nobody is drawn. Asked whether following them once they walk out was enough, the owner chose a Follow in the building's panel. The inspect panel lists the Citadel villagers at work inside (`fsm` `work`, standing on the workplace's centre tile, so the snapshot already says who) under `Inside now:`, one `Follow villager #N` button each; Follow closes the building's panel and starts the follow. Task 68's decision now points to it. See [the brief](briefs/todo/69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md).
+Task 68's click reaches only drawn Citadel villagers, and the one in the todo was at work inside a farm, where nobody is drawn. Asked whether following them once they walk out was enough, the owner chose a Follow in the building's panel. The inspect panel lists the Citadel villagers at work inside (`fsm` `work`, standing on the workplace's centre tile, so the snapshot already says who) under `Inside now:`, one `Follow villager #N` button each; Follow closes the building's panel and starts the follow. Task 68's decision now points to it. See [the brief](briefs/done/69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md).
 
 ## [2026-12-15] brief | Task 68 done: a click inside a drawn Citadel villager's sprite follows them
 
 `villagerDrawBox` is the one place the drawn box is computed; the renderer and the click's `drawnVillagerAt` both call it, so a click inside a drawn villager's sprite follows them even over a building, and a click elsewhere on the tile opens the building. Walked in the browser. The shared gate's `format:check` fails on five Farm first-load scripts from another change. See [the brief](briefs/done/68-a-click-on-a-drawn-citadel-villager-follows-them.md).
+
+## [2026-12-15] brief | Task 69 done: a building's panel follows the Citadel villagers working inside
+
+The Citadel inspect panel lists the villagers at work inside the selected building under `Inside now:`, one `Follow villager #N` button each (`villagersInside` in `ui/selection.ts`, a pool as large as the biggest `workerSlots`). Follow closes the panel and starts the follow; the camera stays on them when they walk out. Walked on the todo's first farm. See [the brief](briefs/done/69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md).

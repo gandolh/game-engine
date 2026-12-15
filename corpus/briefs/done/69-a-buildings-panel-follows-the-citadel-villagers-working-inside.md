@@ -1,7 +1,7 @@
 # Task 69: A building's panel follows the Citadel villagers working inside
 
 **Origin:** the todo [2026-12-14-citadel-villager-on-a-building-cannot-be-followed](../../todos/2026-12-14-citadel-villager-on-a-building-cannot-be-followed.md),
-the half that [Task 68](../done/68-a-click-on-a-drawn-citadel-villager-follows-them.md) leaves open. Filed 2026-12-15 after the
+the half that [Task 68](68-a-click-on-a-drawn-citadel-villager-follows-them.md) leaves open. Filed 2026-12-15 after the
 owner's call that day.
 
 **Builder:** Sonnet ([routing.md](../../routing.md)).
@@ -110,7 +110,7 @@ Built as written, on Node 26.15.0 (commit 2e6bc456).
 
 - `villagersInside(building, villagers)` sits in `ui/selection.ts` (`fsm === "work"`, inside the footprint, id order). The panel gets `villagersInside: readonly number[]` in its state and `follow(id)` in its actions: a muted `Inside now:` then `Follow villager #N` buttons, in a box right under the details box and above the trade box, hidden with nobody inside. The pool is `maxWorkerSlots()` (new in `ui/building-info.ts`, the largest `workerSlots` in `PRODUCTION_DEFS`, 4 today). Each button reads the current id list at press time, like the trade buttons. `main/inspect.ts` wires `follow` to `closeInspect()`, `setFollowId(id)`, `villagerPanel?.markOpened()`; `render-loop.ts` passes the ids.
 - **Tests (10 more, all in `inspect-panel.test.ts`, which already held the selection tests):** `villagersInside` in id order, a walker out, a worker in another building out; the panel's buttons in order, the section's place, hidden when empty, a press follows that id, a press after the list shrank follows the current entry, `changed` on every list change and not on a repeat, the pool covers the table's largest slot count. The `follow` wiring in `inspect.ts` has no unit test; the walk covers it.
-- **Gate:** the one shared run described in [Task 68](../done/68-a-click-on-a-drawn-citadel-villager-follows-them.md): 4886 tests in 22 workspaces (4868 before), `format:check` failing on 5 Farm-first-load scripts I did not touch.
+- **Gate:** the one shared run described in [Task 68](68-a-click-on-a-drawn-citadel-villager-follows-them.md): 4886 tests in 22 workspaces (4868 before), `format:check` failing on 5 Farm-first-load scripts I did not touch.
 - **Walk (headless Chromium, dev client, `?cozy`, fresh game, the todo's first farm).** Villager #1 was at work at (91,94) in the farm at (90,93). The farm's panel showed `Workers: 1/1`, then `Inside now:` and `Follow villager #1` (screenshot read). Pressing it closed the building's panel, opened the villager panel and kept the camera on them: sampled every 200 ms, the camera centre went from 3008,1504 to 3033,1527 while they hauled to the storehouse and walked back, and returned to 3008,1504 when they resumed work. A house, with nobody inside, showed no `Inside now:` section (screenshot read).
 - **Not run here:** the deploy.
 

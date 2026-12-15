@@ -12,7 +12,7 @@ Design intent for the diegetic-feedback direction lives in the **cozy pivot** ba
 
 > **2026-12-15:** the inspect panel lists the Citadel villagers at work inside the selected building
 > (`fsm` `work`, on its footprint) under `Inside now:`, one `Follow villager #N` button each; Follow closes the
-> panel and starts the follow ([Task 69](../briefs/todo/69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md)).
+> panel and starts the follow ([Task 69](../briefs/done/69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md)).
 >
 > **2026-06-30 update:** the **top HUD bar** (settlement readout: tier/day/pop/happiness,
 > a **goods strip** with one colour-coded chip per good — grain/flour/bread/wood/planks/
