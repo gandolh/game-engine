@@ -6,6 +6,7 @@ import { buildingAtTile } from "../ui/selection";
 import type { BuildingSelection } from "../ui/selection";
 import { inspectA11yMount } from "./dom";
 import { currentBuildings, client } from "./sim-client";
+import { setFollowId, villagerPanel } from "./follow";
 
 export let inspectPanel: InspectPanel | undefined;
 export let inspectDispatcher: InputDispatcher | undefined;
@@ -41,6 +42,11 @@ export function initInspectPanel(): void {
     },
     trade: (offer) => {
       client.sendCommand({ type: "trade", payload: offer });
+    },
+    follow: (id) => {
+      closeInspect();
+      setFollowId(id);
+      villagerPanel?.markOpened();
     },
   });
   inspectDispatcher = createInputDispatcher(() => (inspectOpen() ? (inspectPanel?.root ?? null) : null));

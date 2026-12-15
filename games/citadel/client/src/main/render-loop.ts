@@ -31,7 +31,7 @@ import {
 } from "../render/citadel-fx";
 import { computeWash, dayFractionOf, nightFactorOf, emittersOf, lightPoolQuads } from "../render/atmosphere";
 import { serviceTint, serviceCatchment, coverageByNeed, uncoveredHouseTiles } from "../render/coverage";
-import { findSelected } from "../ui/selection";
+import { findSelected, villagersInside } from "../ui/selection";
 import { MINIMAP_FACE } from "../ui/minimap";
 import { CITADEL_THEME } from "../ui/citadel-theme";
 import { VISUAL_DAY_TICKS } from "./constants";
@@ -326,6 +326,7 @@ export function loop(): void {
           peakTier: peakTier as SettlementTier,
           traderPresent,
           traderOffers: traderOffersList,
+          villagersInside: villagersInside(b, currentVillagers).map((v) => v.id),
         });
         if (changed) {
           computeLayout(inspectPanel.root, 8, Math.round(siegeHudBottom + 8));

@@ -11,6 +11,7 @@ import {
   getWorkerSlots,
   isProductionThrottled,
   isServiceBuilding,
+  maxWorkerSlots,
   productionRatePerDay,
 } from "./building-info";
 
@@ -28,12 +29,14 @@ export interface InspectPanelState {
   peakTier: SettlementTier;
   traderPresent: boolean;
   traderOffers: readonly BarterOffer[];
+  villagersInside: readonly number[];
 }
 
 export interface InspectPanelActions {
   close(): void;
   upgrade(): void;
   trade(offer: BarterOffer): void;
+  follow(villagerId: number): void;
 }
 
 export interface InspectPanel {
@@ -59,6 +62,18 @@ export function createInspectPanel(actions: InspectPanelActions): InspectPanel {
   const connectedLbl = label("");
   const details = box({ direction: "column", gap: 3 }, [scopeLbl, flowLbl, workersLbl, levelLbl, connectedLbl]);
 
+  const insideHeadingLbl = label("Inside now:", { muted: true });
+  let liveInside: readonly number[] = [];
+  const insideBtns: ButtonNode[] = Array.from({ length: maxWorkerSlots() }, (_, i) =>
+    button("", {
+      onActivate: () => {
+        const id = liveInside[i];
+        if (id !== undefined) actions.follow(id);
+      },
+    }),
+  );
+  const insideBox = box({ direction: "column", gap: 3 });
+
   const tradeHeadingLbl = label("Trade:", { muted: true });
   const MAX_TRADE_OFFERS = 3;
   let liveOffers: readonly BarterOffer[] = [];
@@ -82,6 +97,7 @@ export function createInspectPanel(actions: InspectPanelActions): InspectPanel {
     rateLbl,
     throttleLbl,
     details,
+    insideBox,
     tradeBox,
     footer,
   ]);
@@ -144,6 +160,30 @@ export function createInspectPanel(actions: InspectPanelActions): InspectPanel {
     setDisabled(!affordable);
   }
 
+  function refreshInside(ids: readonly number[]): void {
+    liveInside = ids;
+    const nextChildren: (LabelNode | ButtonNode)[] = [];
+    if (ids.length > 0) {
+      nextChildren.push(insideHeadingLbl);
+      insideBtns.forEach((btn, i) => {
+        const id = ids[i];
+        if (id === undefined) return;
+        const text = `Follow villager #${id}`;
+        if (btn.label !== text) {
+          btn.label = text;
+          changed = true;
+        }
+        nextChildren.push(btn);
+      });
+    }
+    const before = insideBox.children;
+    const same = before.length === nextChildren.length && before.every((n, i) => n === nextChildren[i]);
+    if (!same) {
+      insideBox.children = nextChildren;
+      changed = true;
+    }
+  }
+
   function refreshTradeOffers(type: string, traderPresent: boolean, offers: readonly BarterOffer[]): void {
     const show = type === "tradingpost" && traderPresent;
     liveOffers = offers;
@@ -183,6 +223,7 @@ export function createInspectPanel(actions: InspectPanelActions): InspectPanel {
       peakTier,
       traderPresent,
       traderOffers,
+      villagersInside,
     } = state;
 
     setText(titleLbl, titleCase(type));
@@ -200,6 +241,7 @@ export function createInspectPanel(actions: InspectPanelActions): InspectPanel {
     setText(levelLbl, `Level ${level}`);
     setText(connectedLbl, `Connected: ${connected ? "yes" : "no"}`);
 
+    refreshInside(villagersInside);
     refreshTradeOffers(type, traderPresent, traderOffers);
 
     refreshFooter(type, level, stockpiles, peakTier);

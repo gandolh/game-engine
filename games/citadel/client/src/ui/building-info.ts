@@ -110,6 +110,10 @@ export function getWorkerSlots(type: string): number {
   return PRODUCTION_DEFS[type]?.workerSlots ?? 0;
 }
 
+export function maxWorkerSlots(): number {
+  return Math.max(0, ...Object.values(PRODUCTION_DEFS).map((def) => def.workerSlots));
+}
+
 export function isProductionThrottled(
   type: string,
   level: number,

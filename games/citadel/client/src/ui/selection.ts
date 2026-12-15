@@ -1,4 +1,4 @@
-import type { BuildingSnapshot } from "@citadel/sim-core";
+import type { BuildingSnapshot, VillagerSnapshot } from "@citadel/sim-core";
 
 export interface BuildingSelection {
   readonly x: number;
@@ -24,4 +24,20 @@ export function findSelected(
     if (b.x === selection.x && b.y === selection.y) return b;
   }
   return null;
+}
+
+export function villagersInside(
+  building: BuildingSnapshot,
+  villagers: readonly VillagerSnapshot[],
+): readonly VillagerSnapshot[] {
+  return villagers
+    .filter(
+      (v) =>
+        v.fsm === "work" &&
+        v.x >= building.x &&
+        v.x < building.x + building.w &&
+        v.y >= building.y &&
+        v.y < building.y + building.h,
+    )
+    .sort((a, b) => a.id - b.id);
 }

@@ -16,7 +16,8 @@ world handlers. The panels themselves are described in
 - **Left** acts. In a build tool it places, drags a road or wall run, demolishes or upgrades. With no
   tool a click inside a drawn villager's sprite follows them, even over a building (the one drawn on
   top wins); else it inspects the building under the cursor, else follows the nearest villager, else
-  closes the inspect panel or releases the follow.
+  closes the inspect panel or releases the follow. A villager at work isn't drawn: follow them from
+  their building's panel (`Inside now:`).
 - **Right-drag** pans the camera and keeps the current tool. The browser menu is suppressed.
 - **A still right-click** leaves the build tool. "Still" means the pointer never got past the click
   slop from the press (5 CSS px, 10 for a finger: `clickSlopPx` in `@engine/ui`), so a pan that wanders
