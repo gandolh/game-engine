@@ -4795,3 +4795,7 @@ The download is small (395 KB) and the server never sleeps. Filed: [64](briefs/t
 walkability lookups from a grid), [66](briefs/todo/66-a-frame-forces-at-most-one-page-layout.md) (one layout a frame;
 the mirror stops moving nodes) and [67](briefs/todo/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) (cull
 before preparing a snapshot sprite). Brief 61 still waits for the owner's laptop reading. No code changed.
+
+## [2026-12-15] todo | Task 68 filed: a click on a drawn Citadel villager follows them, even over a building
+
+Promoted from the todo of 2026-12-14. Asked which wins when a click lands on a Citadel villager drawn over a building, the owner chose the villager (rejected: the building always wins, a small menu). The click tests the box the renderer draws, from one function both share; a Citadel villager at work isn't drawn, so their building still opens. See [the brief](briefs/todo/68-a-click-on-a-drawn-citadel-villager-follows-them.md).

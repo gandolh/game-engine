@@ -1,7 +1,8 @@
 # A Citadel villager standing on a building can't be followed
 
-status: open
+status: promoted
 created: 2026-12-14
+promoted: 2026-12-15 to [Task 68](../briefs/todo/68-a-click-on-a-drawn-citadel-villager-follows-them.md); the owner chose the Citadel villager drawn on top.
 context: seen in the browser while walking [brief 60](../briefs/done/60-citadels-camera-follows-the-villager.md).
 
 ## What happens
