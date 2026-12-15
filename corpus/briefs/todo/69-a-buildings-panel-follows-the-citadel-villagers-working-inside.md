@@ -53,6 +53,11 @@ All settled. None is open.
 - **The list is rebuilt on every refresh** from the latest snapshot, so a villager who walks out drops off it. A
   button pressed for a villager who has just left still follows them; one who no longer exists is released by
   `followReleaseId` on the next snapshot, as today.
+- **A settlement with no store blinks, and that is accepted.** With no storage building, `assign` sets the store to
+  the workplace, so the haul and the walk back are one-tick legs on the same tile: the row drops out for two ticks of
+  every work cycle (300 ticks of `work` at the client's 1,200 ticks a day) and comes back. A press in that gap does
+  nothing; press again. A fresh game seeds a storehouse beside the first farm (`seededLayout` in
+  `sim-core/src/sim-bootstrap.ts`), so the haul there is a real walk and the worker is drawn while out.
 
 ## Files you OWN
 
@@ -61,6 +66,8 @@ All settled. None is open.
 - `games/citadel/client/src/ui/inspect-panel.ts` and `inspect-panel.test.ts` (the state field, the section, a
   `follow(id)` action)
 - `games/citadel/client/src/main/inspect.ts` (wire `follow`)
+- `games/citadel/client/src/ui/building-info.ts` and its test, only if the largest `workerSlots` gets a helper beside
+  `getWorkerSlots` (`PRODUCTION_DEFS` comes from `@citadel/sim-core`)
 - `games/citadel/client/src/main/render-loop.ts`, only to pass the villagers inside into `inspectPanel.refresh`
 - `corpus/wiki/citadel-controls.md` (the Mouse bullet: a villager at work can be followed from their building's
   panel), `corpus/wiki/citadel-hud-and-overlays.md` (the inspect panel's description, one line), `corpus/log.md`
@@ -80,10 +87,11 @@ All settled. None is open.
    the layout is recomputed).
 2. Add `villagersInside`, the panel's state field (the ids, or the snapshots, of the villagers inside), the section
    and the `follow` action, then wire it in `inspect.ts` and pass the list from `render-loop.ts`.
-3. Walk it in the browser (`npm run citadel`, `?cozy`, the dev hook `window.__citadel`): wait for a farm or another
-   workplace with a Citadel villager at work, open its panel, check `Inside now:` lists them, press their Follow and
-   check the building's panel closes, the villager panel opens and the camera stays on them when they walk out. Open
-   a building nobody is inside and check the section is gone.
+3. Walk it in the browser (`npm run citadel`, `?cozy`, the dev hook `window.__citadel`), the todo's own case: a
+   fresh Cozy game and its first farm. Wait for the first Citadel villager to be at work there, open the farm's
+   panel, check `Inside now:` lists them, press their Follow and check the building's panel closes, the villager panel
+   opens and the camera stays on them when they walk out. Open a building nobody is inside and check the section is
+   gone.
 
 ## Acceptance
 
