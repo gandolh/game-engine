@@ -4782,3 +4782,16 @@ first. Filed as [todos/2026-12-14-citadel-villager-on-a-building-cannot-be-follo
 ## [2026-12-14] done | Task 63: Node 26.15.0 and npm 11.21.3
 
 `.nvmrc` (26.15.0), the image (`node:26.15.0-alpine`), `engines` (node >=26, npm >=11.21.3 at the root), `packageManager` (npm@11.21.3) and `@types/node` 26.6.12 moved together. On Node 26 `engine/ui/src/state/storage.test.ts` failed until `engine/ui/vitest.config.ts` turned Node's own `localStorage` off with `execArgv: ["--no-experimental-webstorage"]`. The full check, `npm ci` and the docs build pass on Node 26 with the same test count as Task 62 (456 files, 4868 tests), and the build still passes on Node 24. The README, getting-started, the infrastructure README and the status page name the new versions. The image build is the controller's. See [the brief](briefs/done/63-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md).
+
+## [2026-12-15] research | Farm's first load on a weak machine; Tasks 64-67 filed
+
+The owner found Farm slow and heavy to load the first time on a lower-spec laptop. Cold loads in headless Chromium
+at 4× CPU ([verify/2026-12-15-farm-first-load/](verify/2026-12-15-farm-first-load/README.md), synthesis on
+[first-load.md](wiki/first-load.md)) put the time in five places. Importing the world takes a 2-2.6 s task before the
+home screen. The ground bake takes 2.5 s, which is brief 61's. The first frame's open-water scan takes 1.3-1.6 s. The
+first tool cursor blocks for 5-8 s, and 9-16 s unthrottled. Steady play forces about four page layouts a frame.
+The download is small (395 KB) and the server never sleeps. Filed: [64](briefs/todo/64-farms-tool-cursors-are-cooked-files.md)
+(cursors as cooked files), [65](briefs/todo/65-farm-looks-up-regions-and-walkability-in-a-grid.md) (region and
+walkability lookups from a grid), [66](briefs/todo/66-a-frame-forces-at-most-one-page-layout.md) (one layout a frame;
+the mirror stops moving nodes) and [67](briefs/todo/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) (cull
+before preparing a snapshot sprite). Brief 61 still waits for the owner's laptop reading. No code changed.

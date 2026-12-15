@@ -1,0 +1,10 @@
+--- a/games/farm/client/src/main/render-loop.ts
++++ b/games/farm/client/src/main/render-loop.ts
+@@ -318,6 +318,7 @@
+   let lastCursorKey = "";
+ 
+   function applyToolCursor(): void {
++    if (new URLSearchParams(location.search).has("nocursor")) return;
+     const snap = client.playerHotbar;
+     const slot = snap ? snap.slots[snap.selected] : undefined;
+     const frame = slot?.frame;

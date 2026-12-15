@@ -1,0 +1,320 @@
+{
+  "url": "http://localhost:4184/?nocursor",
+  "throttle": 1,
+  "runs": [
+    {
+      "run": "warm-up",
+      "throttle": 1,
+      "boot": {
+        "responseEnd": 17,
+        "dcl": 1248,
+        "load": 1249,
+        "homeReadyMs": 1739,
+        "bytesTransferred": 700472,
+        "longTasksBeforeStart": [
+          {
+            "atMs": 76,
+            "ms": 1172
+          },
+          {
+            "atMs": 1440,
+            "ms": 88
+          },
+          {
+            "atMs": 1648,
+            "ms": 74
+          }
+        ],
+        "scriptSecToHome": 1.202,
+        "taskSecToHome": 1.62
+      },
+      "start": {
+        "attachMs": 96,
+        "staticArriveMs": 1297,
+        "staticHandlerMs": 2780,
+        "firstBakedFrameMs": 4601,
+        "firstSnapshotMs": 4629,
+        "staticKiB": 251.9,
+        "longTasksAfterStart": [
+          {
+            "atMs": 1294,
+            "ms": 2782
+          },
+          {
+            "atMs": 4077,
+            "ms": 532
+          },
+          {
+            "atMs": 4677,
+            "ms": 85
+          },
+          {
+            "atMs": 4995,
+            "ms": 55
+          },
+          {
+            "atMs": 5299,
+            "ms": 74
+          },
+          {
+            "atMs": 5437,
+            "ms": 66
+          },
+          {
+            "atMs": 5524,
+            "ms": 82
+          },
+          {
+            "atMs": 7289,
+            "ms": 58
+          },
+          {
+            "atMs": 7395,
+            "ms": 82
+          },
+          {
+            "atMs": 7668,
+            "ms": 118
+          }
+        ]
+      },
+      "gl": {
+        "programLinks": 9,
+        "linksAfterStart": [
+          {
+            "atMs": 1726,
+            "ms": 14.6
+          },
+          {
+            "atMs": 4046,
+            "ms": 2.2
+          }
+        ],
+        "linkMsTotal": 27.9,
+        "texBytesBeforeStart": 2127108,
+        "texBytesAfterStart": 59222016,
+        "bigTextures": [
+          {
+            "atMs": 3308,
+            "ms": 13,
+            "w": 3840,
+            "h": 3840
+          }
+        ]
+      },
+      "canvases2d": [
+        {
+          "atMs": 1745,
+          "w": 3840,
+          "h": 3840
+        },
+        {
+          "atMs": 3321,
+          "w": 48,
+          "h": 48
+        }
+      ],
+      "memory": {
+        "jsHeapMb": 11,
+        "chromiumRssMb": {
+          "atStart": 426,
+          "home": 625,
+          "peak": 816,
+          "playing": 820
+        }
+      },
+      "mainThreadSec": {
+        "script": 5.549,
+        "task": 7.556
+      }
+    },
+    {
+      "run": 1,
+      "throttle": 1,
+      "boot": {
+        "responseEnd": 7,
+        "dcl": 750,
+        "load": 750,
+        "homeReadyMs": 958,
+        "bytesTransferred": 700472,
+        "longTasksBeforeStart": [
+          {
+            "atMs": 50,
+            "ms": 700
+          }
+        ],
+        "scriptSecToHome": 0.737,
+        "taskSecToHome": 0.894
+      },
+      "start": {
+        "attachMs": 39,
+        "staticArriveMs": 696,
+        "staticHandlerMs": 1527,
+        "firstBakedFrameMs": 2757,
+        "firstSnapshotMs": 2782,
+        "staticKiB": 251.9,
+        "longTasksAfterStart": [
+          {
+            "atMs": 693,
+            "ms": 1529
+          },
+          {
+            "atMs": 2239,
+            "ms": 524
+          }
+        ]
+      },
+      "gl": {
+        "programLinks": 9,
+        "linksAfterStart": [
+          {
+            "atMs": 757,
+            "ms": 2.7
+          },
+          {
+            "atMs": 2178,
+            "ms": 2.6
+          }
+        ],
+        "linkMsTotal": 9.1,
+        "texBytesBeforeStart": 2127108,
+        "texBytesAfterStart": 59222016,
+        "bigTextures": [
+          {
+            "atMs": 1571,
+            "ms": 5,
+            "w": 3840,
+            "h": 3840
+          }
+        ]
+      },
+      "canvases2d": [
+        {
+          "atMs": 773,
+          "w": 3840,
+          "h": 3840
+        },
+        {
+          "atMs": 1576,
+          "w": 48,
+          "h": 48
+        }
+      ],
+      "memory": {
+        "jsHeapMb": 23,
+        "chromiumRssMb": {
+          "atStart": 565,
+          "home": 658,
+          "peak": 814,
+          "playing": 812
+        }
+      },
+      "mainThreadSec": {
+        "script": 3.479,
+        "task": 4.738
+      }
+    },
+    {
+      "run": 2,
+      "throttle": 1,
+      "boot": {
+        "responseEnd": 7,
+        "dcl": 782,
+        "load": 782,
+        "homeReadyMs": 1045,
+        "bytesTransferred": 700472,
+        "longTasksBeforeStart": [
+          {
+            "atMs": 49,
+            "ms": 733
+          },
+          {
+            "atMs": 980,
+            "ms": 52
+          }
+        ],
+        "scriptSecToHome": 0.775,
+        "taskSecToHome": 0.972
+      },
+      "start": {
+        "attachMs": 805,
+        "staticArriveMs": 821,
+        "staticHandlerMs": 1816,
+        "firstBakedFrameMs": 3071,
+        "firstSnapshotMs": 3085,
+        "staticKiB": 251.9,
+        "longTasksAfterStart": [
+          {
+            "atMs": 816,
+            "ms": 1821
+          },
+          {
+            "atMs": 2644,
+            "ms": 430
+          },
+          {
+            "atMs": 3112,
+            "ms": 56
+          }
+        ]
+      },
+      "gl": {
+        "programLinks": 9,
+        "linksAfterStart": [
+          {
+            "atMs": 913,
+            "ms": 3.4
+          },
+          {
+            "atMs": 2593,
+            "ms": 12.2
+          }
+        ],
+        "linkMsTotal": 19.3,
+        "texBytesBeforeStart": 2127108,
+        "texBytesAfterStart": 59222016,
+        "bigTextures": [
+          {
+            "atMs": 2044,
+            "ms": 4,
+            "w": 3840,
+            "h": 3840
+          }
+        ]
+      },
+      "canvases2d": [
+        {
+          "atMs": 923,
+          "w": 3840,
+          "h": 3840
+        },
+        {
+          "atMs": 2048,
+          "w": 48,
+          "h": 48
+        }
+      ],
+      "memory": {
+        "jsHeapMb": 24,
+        "chromiumRssMb": {
+          "atStart": 567,
+          "home": 647,
+          "peak": 810,
+          "playing": 809
+        }
+      },
+      "mainThreadSec": {
+        "script": 3.744,
+        "task": 4.969
+      }
+    }
+  ],
+  "median": {
+    "homeReadyMs": 1001.5,
+    "staticArriveMs": 758.5,
+    "staticHandlerMs": 1671.5,
+    "firstBakedFrameMs": 2914,
+    "rssPeakMb": 812,
+    "rssHomeMb": 652.5
+  }
+}
