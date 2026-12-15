@@ -5,7 +5,15 @@ const require = createRequire(process.env.PW_FROM ?? import.meta.url);
 const { chromium } = require("playwright");
 const [url, out] = process.argv.slice(2);
 const RATE = Number(process.env.THROTTLE ?? 4);
-const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"] });
+const browser = await chromium.launch({
+  args: [
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--enable-precise-memory-info",
+  ],
+});
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);

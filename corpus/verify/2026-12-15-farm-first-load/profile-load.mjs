@@ -36,7 +36,9 @@ const INIT = `(() => {
 })();`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({
+  args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+});
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);
@@ -47,10 +49,13 @@ await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
 await cdp.send("Profiler.start");
 const wallStart = Date.now();
 await page.goto(url, { waitUntil: "load", timeout: 180000 });
-const startButton = () => [...document.querySelectorAll("button")].find((b) => /^Start$/i.test((b.textContent ?? "").trim()));
+const startButton = () =>
+  [...document.querySelectorAll("button")].find((b) => /^Start$/i.test((b.textContent ?? "").trim()));
 await page.waitForFunction(`(${startButton.toString()})() !== undefined`, null, { timeout: 180000, polling: 20 });
 await sleep(1500);
-const tStart = await page.evaluate(`(() => { const b = (${startButton.toString()})(); const t = performance.now(); window.__m.startAt = t; b.click(); return t; })()`);
+const tStart = await page.evaluate(
+  `(() => { const b = (${startButton.toString()})(); const t = performance.now(); window.__m.startAt = t; b.click(); return t; })()`,
+);
 const deadline = Date.now() + 120000;
 let frameAt = null;
 while (Date.now() < deadline) {
@@ -73,21 +78,32 @@ const parent = new Map();
 for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
 const times = [];
 let t = profile.startTime;
-for (let k = 0; k < profile.samples.length; k++) { t += profile.timeDeltas[k] ?? 0; times.push(t); }
+for (let k = 0; k < profile.samples.length; k++) {
+  t += profile.timeDeltas[k] ?? 0;
+  times.push(t);
+}
 // The page's timeOrigin is navigation start; the profiler started a few ms earlier. Estimate the offset from the
 // first sample that is inside a JS frame of the page's own bundle.
-const label = (n) => { const cf = n.callFrame; const file = (cf.url || "").split("/").pop(); return `${cf.functionName || "(anon)"} ${file}:${cf.lineNumber + 1}`; };
+const label = (n) => {
+  const cf = n.callFrame;
+  const file = (cf.url || "").split("/").pop();
+  return `${cf.functionName || "(anon)"} ${file}:${cf.lineNumber + 1}`;
+};
 let offsetUs = null;
 for (let k = 0; k < profile.samples.length; k++) {
   const n = byId.get(profile.samples[k]);
-  if ((n.callFrame.url || "").includes("/assets/index-")) { offsetUs = times[k]; break; }
+  if ((n.callFrame.url || "").includes("/assets/index-")) {
+    offsetUs = times[k];
+    break;
+  }
 }
 const firstLong = m.longTasks[0];
 const toPage = (us) => (us - offsetUs) / 1000 + (firstLong ? firstLong.start : 0);
 const windows = m.longTasks.filter((lt) => lt.ms >= 200);
 const report = [];
 for (const w of windows) {
-  const incl = new Map(), self = new Map();
+  const incl = new Map(),
+    self = new Map();
   let total = 0;
   for (let k = 0; k < profile.samples.length; k++) {
     const pt = toPage(times[k]);
@@ -104,13 +120,32 @@ for (const w of windows) {
       incl.set(l, (incl.get(l) ?? 0) + dt);
     }
   }
-  const top = (mp, n) => [...mp.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${v.toFixed(0).padStart(6)} ms  ${k}`);
-  report.push({ atMs: Math.round(w.start), sinceStartMs: Math.round(w.start - tStart), ms: Math.round(w.ms), sampledMs: Math.round(total), inclusive: top(incl, 40), self: top(self, 20) });
+  const top = (mp, n) =>
+    [...mp.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, n)
+      .map(([k, v]) => `${v.toFixed(0).padStart(6)} ms  ${k}`);
+  report.push({
+    atMs: Math.round(w.start),
+    sinceStartMs: Math.round(w.start - tStart),
+    ms: Math.round(w.ms),
+    sampledMs: Math.round(total),
+    inclusive: top(incl, 40),
+    self: top(self, 20),
+  });
 }
-console.log('rAF gaps > 100 ms (page time):', JSON.stringify(m.gaps.filter(g => g.at > tStart).map(g => ({sinceStart: Math.round(g.at - tStart), ms: g.ms}))));
-writeFileSync(`${prefix}.report.json`, JSON.stringify({ tStart, staticArrive: m.staticArrive, frame: m.frame, report }, null, 2));
+console.log(
+  "rAF gaps > 100 ms (page time):",
+  JSON.stringify(m.gaps.filter((g) => g.at > tStart).map((g) => ({ sinceStart: Math.round(g.at - tStart), ms: g.ms }))),
+);
+writeFileSync(
+  `${prefix}.report.json`,
+  JSON.stringify({ tStart, staticArrive: m.staticArrive, frame: m.frame, report }, null, 2),
+);
 for (const r of report) {
   console.log(`\n=== long task at ${r.atMs} ms (since Start ${r.sinceStartMs}), ${r.ms} ms, sampled ${r.sampledMs} ms`);
-  console.log("-- inclusive"); for (const l of r.inclusive) console.log(l);
-  console.log("-- self"); for (const l of r.self) console.log(l);
+  console.log("-- inclusive");
+  for (const l of r.inclusive) console.log(l);
+  console.log("-- self");
+  for (const l of r.self) console.log(l);
 }

@@ -48,15 +48,31 @@ const INIT = `(() => {
 })();`;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const median = (xs) => { const s = xs.filter((x) => x !== null).sort((a, b) => a - b); const k = Math.floor(s.length / 2); return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+const median = (xs) => {
+  const s = xs.filter((x) => x !== null).sort((a, b) => a - b);
+  const k = Math.floor(s.length / 2);
+  return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2;
+};
 const rssMb = () => {
   try {
-    const outp = execSync("ps -eo rss,args | grep ms-playwright | grep -v grep | awk '{s+=$1} END {print s}'").toString().trim();
+    const outp = execSync("ps -eo rss,args | grep ms-playwright | grep -v grep | awk '{s+=$1} END {print s}'")
+      .toString()
+      .trim();
     return Math.round(Number(outp) / 1024);
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 };
 
-const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"] });
+const browser = await chromium.launch({
+  args: [
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--enable-precise-memory-info",
+  ],
+});
 const results = [];
 try {
   for (let i = 0; i < RUNS + 1; i++) {
@@ -68,18 +84,33 @@ try {
     await page.addInitScript(INIT);
     const rssBase = rssMb();
     let rssPeak = rssBase;
-    const sampler = setInterval(() => { const r = rssMb(); if (r !== null && r > rssPeak) rssPeak = r; }, 150);
+    const sampler = setInterval(() => {
+      const r = rssMb();
+      if (r !== null && r > rssPeak) rssPeak = r;
+    }, 150);
     let bytes = 0;
-    page.on("response", async (res) => { try { const b = await res.body(); bytes += b.length; } catch {} });
+    page.on("response", async (res) => {
+      try {
+        const b = await res.body();
+        bytes += b.length;
+      } catch {}
+    });
     await page.goto(url, { waitUntil: "load", timeout: 180000 });
-    const startButton = () => [...document.querySelectorAll("button")].find((b) => /^Start$/i.test((b.textContent ?? "").trim()));
+    const startButton = () =>
+      [...document.querySelectorAll("button")].find((b) => /^Start$/i.test((b.textContent ?? "").trim()));
     await page.waitForFunction(`(${startButton.toString()})() !== undefined`, null, { timeout: 180000, polling: 20 });
     const homeAt = await page.evaluate("performance.now()");
-    const nav = await page.evaluate(`(() => { const n = performance.getEntriesByType("navigation")[0]; return { responseEnd: n.responseEnd, dcl: n.domContentLoadedEventEnd, load: n.loadEventEnd }; })()`);
-    const metricsHome = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]));
+    const nav = await page.evaluate(
+      `(() => { const n = performance.getEntriesByType("navigation")[0]; return { responseEnd: n.responseEnd, dcl: n.domContentLoadedEventEnd, load: n.loadEventEnd }; })()`,
+    );
+    const metricsHome = Object.fromEntries(
+      (await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]),
+    );
     await sleep(1500);
     const rssHome = rssMb();
-    const tStart = await page.evaluate(`(() => { const b = (${startButton.toString()})(); const t = performance.now(); window.__m.startAt = t; b.click(); return t; })()`);
+    const tStart = await page.evaluate(
+      `(() => { const b = (${startButton.toString()})(); const t = performance.now(); window.__m.startAt = t; b.click(); return t; })()`,
+    );
     const deadline = Date.now() + 120000;
     let frameAt = null;
     while (Date.now() < deadline) {
@@ -88,7 +119,9 @@ try {
       if (frameAt !== null && Date.now() - frameAt > 3000) break;
       await sleep(50);
     }
-    const metricsEnd = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]));
+    const metricsEnd = Object.fromEntries(
+      (await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]),
+    );
     clearInterval(sampler);
     const rssPlay = rssMb();
     const m = await page.evaluate(`(() => {
@@ -96,23 +129,51 @@ try {
       return { s: m.static[0], attach: m.attach, firstSnapshot: m.firstSnapshot, longTasks: m.longTasks, links: m.links, tex: m.tex, canvases: m.canvases, heap };
     })()`);
     const rel = (t) => (t === null || t === undefined ? null : Math.round(t - tStart));
-    const texBefore = m.tex.filter((t) => t.at < tStart), texAfter = m.tex.filter((t) => t.at >= tStart);
-    const big = m.tex.filter((t) => t.w * t.h >= 1024 * 1024).map((t) => ({ atMs: rel(t.at), ms: Math.round(t.ms), w: t.w, h: t.h }));
+    const texBefore = m.tex.filter((t) => t.at < tStart),
+      texAfter = m.tex.filter((t) => t.at >= tStart);
+    const big = m.tex
+      .filter((t) => t.w * t.h >= 1024 * 1024)
+      .map((t) => ({ atMs: rel(t.at), ms: Math.round(t.ms), w: t.w, h: t.h }));
     const r = {
       run: i === 0 ? "warm-up" : i,
       throttle: RATE,
-      boot: { responseEnd: Math.round(nav.responseEnd), dcl: Math.round(nav.dcl), load: Math.round(nav.load), homeReadyMs: Math.round(homeAt), bytesTransferred: bytes,
-        longTasksBeforeStart: m.longTasks.filter((t) => t.start < tStart).map((t) => ({ atMs: Math.round(t.start), ms: Math.round(t.ms) })),
-        scriptSecToHome: +metricsHome.ScriptDuration.toFixed(3), taskSecToHome: +metricsHome.TaskDuration.toFixed(3) },
-      start: { attachMs: rel(m.attach), staticArriveMs: rel(m.s?.arrive), staticHandlerMs: m.s ? Math.round(m.s.handled - m.s.arrive) : null,
-        firstBakedFrameMs: rel(m.s?.frame), firstSnapshotMs: rel(m.firstSnapshot), staticKiB: m.s ? +(m.s.chars / 1024).toFixed(1) : null,
-        longTasksAfterStart: m.longTasks.filter((t) => t.start >= tStart).map((t) => ({ atMs: Math.round(t.start - tStart), ms: Math.round(t.ms) })) },
-      gl: { programLinks: m.links.length, linksAfterStart: m.links.filter((l) => l.at >= tStart).map((l) => ({ atMs: rel(l.at), ms: +l.ms.toFixed(1) })),
+      boot: {
+        responseEnd: Math.round(nav.responseEnd),
+        dcl: Math.round(nav.dcl),
+        load: Math.round(nav.load),
+        homeReadyMs: Math.round(homeAt),
+        bytesTransferred: bytes,
+        longTasksBeforeStart: m.longTasks
+          .filter((t) => t.start < tStart)
+          .map((t) => ({ atMs: Math.round(t.start), ms: Math.round(t.ms) })),
+        scriptSecToHome: +metricsHome.ScriptDuration.toFixed(3),
+        taskSecToHome: +metricsHome.TaskDuration.toFixed(3),
+      },
+      start: {
+        attachMs: rel(m.attach),
+        staticArriveMs: rel(m.s?.arrive),
+        staticHandlerMs: m.s ? Math.round(m.s.handled - m.s.arrive) : null,
+        firstBakedFrameMs: rel(m.s?.frame),
+        firstSnapshotMs: rel(m.firstSnapshot),
+        staticKiB: m.s ? +(m.s.chars / 1024).toFixed(1) : null,
+        longTasksAfterStart: m.longTasks
+          .filter((t) => t.start >= tStart)
+          .map((t) => ({ atMs: Math.round(t.start - tStart), ms: Math.round(t.ms) })),
+      },
+      gl: {
+        programLinks: m.links.length,
+        linksAfterStart: m.links.filter((l) => l.at >= tStart).map((l) => ({ atMs: rel(l.at), ms: +l.ms.toFixed(1) })),
         linkMsTotal: +m.links.reduce((a, l) => a + l.ms, 0).toFixed(1),
-        texBytesBeforeStart: texBefore.reduce((a, t) => a + t.w * t.h * 4, 0), texBytesAfterStart: texAfter.reduce((a, t) => a + t.w * t.h * 4, 0), bigTextures: big },
+        texBytesBeforeStart: texBefore.reduce((a, t) => a + t.w * t.h * 4, 0),
+        texBytesAfterStart: texAfter.reduce((a, t) => a + t.w * t.h * 4, 0),
+        bigTextures: big,
+      },
       canvases2d: m.canvases.map((c) => ({ atMs: rel(c.at), w: c.w, h: c.h })),
-      memory: { jsHeapMb: m.heap === null ? null : Math.round(m.heap / 1048576), chromiumRssMb: { atStart: rssBase, home: rssHome, peak: rssPeak, playing: rssPlay } },
-      mainThreadSec: { script: +(metricsEnd.ScriptDuration).toFixed(3), task: +(metricsEnd.TaskDuration).toFixed(3) },
+      memory: {
+        jsHeapMb: m.heap === null ? null : Math.round(m.heap / 1048576),
+        chromiumRssMb: { atStart: rssBase, home: rssHome, peak: rssPeak, playing: rssPlay },
+      },
+      mainThreadSec: { script: +metricsEnd.ScriptDuration.toFixed(3), task: +metricsEnd.TaskDuration.toFixed(3) },
     };
     console.log(JSON.stringify(r));
     results.push(r);
@@ -122,13 +183,18 @@ try {
   await browser.close();
 }
 const timed = results.filter((r) => r.run !== "warm-up");
-const summary = { url, throttle: RATE, runs: results, median: {
-  homeReadyMs: median(timed.map((r) => r.boot.homeReadyMs)),
-  staticArriveMs: median(timed.map((r) => r.start.staticArriveMs)),
-  staticHandlerMs: median(timed.map((r) => r.start.staticHandlerMs)),
-  firstBakedFrameMs: median(timed.map((r) => r.start.firstBakedFrameMs)),
-  rssPeakMb: median(timed.map((r) => r.memory.chromiumRssMb.peak)),
-  rssHomeMb: median(timed.map((r) => r.memory.chromiumRssMb.home)),
-} };
+const summary = {
+  url,
+  throttle: RATE,
+  runs: results,
+  median: {
+    homeReadyMs: median(timed.map((r) => r.boot.homeReadyMs)),
+    staticArriveMs: median(timed.map((r) => r.start.staticArriveMs)),
+    staticHandlerMs: median(timed.map((r) => r.start.staticHandlerMs)),
+    firstBakedFrameMs: median(timed.map((r) => r.start.firstBakedFrameMs)),
+    rssPeakMb: median(timed.map((r) => r.memory.chromiumRssMb.peak)),
+    rssHomeMb: median(timed.map((r) => r.memory.chromiumRssMb.home)),
+  },
+};
 writeFileSync(out, JSON.stringify(summary, null, 2) + "\n");
 console.log("median", JSON.stringify(summary.median));

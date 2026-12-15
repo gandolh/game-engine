@@ -7,8 +7,11 @@ const byId = new Map(p.nodes.map((n) => [n.id, n]));
 const parent = new Map();
 for (const n of p.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
 const label = (n) => `${n.callFrame.functionName || "(anon)"}:${n.callFrame.lineNumber + 1}`;
-let t = p.startTime, first = null, total = 0;
-const incl = new Map(), self = new Map();
+let t = p.startTime,
+  first = null,
+  total = 0;
+const incl = new Map(),
+  self = new Map();
 for (let k = 0; k < p.samples.length; k++) {
   t += p.timeDeltas[k] ?? 0;
   const chain = [];
