@@ -34,7 +34,8 @@ All settled. None is open.
   renderer and the click both call, so the two can't drift. The heading tracker's squash and lean are left out of the
   hit box; they change its size by a few per cent.
 - **Only drawn villagers can be hit.** A Citadel villager at work isn't drawn, so a click on their building opens the
-  building. They can be followed once they walk out.
+  building. They can be followed from that building's panel ([Task 69](69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md))
+  or once they walk out.
 - **Two Citadel villagers under one click:** the one drawn last (on top) wins.
 - **On open ground nothing changes:** with no drawn villager under the click and no building on the tile,
   `nearestVillager` picks as today, and a click on empty ground closes the panel or ends the follow as today.

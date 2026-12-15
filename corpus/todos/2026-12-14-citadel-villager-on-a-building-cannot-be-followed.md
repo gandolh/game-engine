@@ -2,7 +2,7 @@
 
 status: promoted
 created: 2026-12-14
-promoted: 2026-12-15 to [Task 68](../briefs/todo/68-a-click-on-a-drawn-citadel-villager-follows-them.md); the owner chose the Citadel villager drawn on top.
+promoted: 2026-12-15 to [Task 68](../briefs/todo/68-a-click-on-a-drawn-citadel-villager-follows-them.md); the owner chose the Citadel villager drawn on top. A Citadel villager at work inside went to [Task 69](../briefs/todo/69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md): the building's panel lists them with a Follow button (owner, same day).
 context: seen in the browser while walking [brief 60](../briefs/done/60-citadels-camera-follows-the-villager.md).
 
 ## What happens
