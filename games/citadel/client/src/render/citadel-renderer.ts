@@ -20,7 +20,7 @@ import {
   ghostQuad,
 } from "./quads";
 import { ISO_TILE_W, ISO_TILE_H, makeIso } from "./iso";
-import type { IsoProjection } from "./iso";
+import type { IsoBox, IsoProjection } from "./iso";
 import { isoNetworkTiles } from "./autotile";
 import type { IsoNetworkTile } from "./autotile";
 import { FRAME_DIAMOND, FRAME_ROAD, FRAME_BRIDGE, flameFrameAt } from "./sprites/recipes";
@@ -358,6 +358,42 @@ class VillagerHeadingTracker {
 
 const villagerHeading = new VillagerHeadingTracker();
 
+export function villagerDrawBox(
+  iso: IsoProjection,
+  v: VillagerSnapshot,
+  fx?: Pick<SceneFx, "villagerYOffset" | "villagerPos">,
+  clockMs?: number,
+): { box: IsoBox; lift: number } {
+  const base = villagerQuad(v, clockMs);
+  const dy = fx?.villagerYOffset !== undefined ? fx.villagerYOffset(v) : 0;
+  const p = fx?.villagerPos !== undefined ? fx.villagerPos(v) : { x: v.x, y: v.y };
+  const box = iso.isoPointBox(p.x + 0.5, p.y + 0.5, base.width);
+  return { box, lift: dy + villagerSlumpOffset(v.mood) };
+}
+
+export function drawnVillagerAt(
+  iso: IsoProjection,
+  villagers: readonly VillagerSnapshot[],
+  worldX: number,
+  worldY: number,
+  fx?: Pick<SceneFx, "villagerYOffset" | "villagerPos">,
+  clockMs?: number,
+): number | null {
+  let hitId: number | null = null;
+  let hitDepth = -Infinity;
+  for (const v of villagers) {
+    if (!isTravellingFsm(v.fsm)) continue;
+    const { box, lift } = villagerDrawBox(iso, v, fx, clockMs);
+    const top = box.y + lift;
+    if (worldX < box.x || worldX > box.x + box.width || worldY < top || worldY > top + box.height) continue;
+    if (box.depth >= hitDepth) {
+      hitDepth = box.depth;
+      hitId = v.id;
+    }
+  }
+  return hitId;
+}
+
 export function pushScene(
   renderer: RendererLike,
   iso: IsoProjection,
@@ -413,18 +449,15 @@ export function pushScene(
   }
   for (const v of scene.villagers) {
     if (!isTravellingFsm(v.fsm)) continue;
-    const base = villagerQuad(v, clockMs);
-    const dy = fx?.villagerYOffset !== undefined ? fx.villagerYOffset(v) : 0;
-    const p = fx?.villagerPos !== undefined ? fx.villagerPos(v) : { x: v.x, y: v.y };
-    const box = iso.isoPointBox(p.x + 0.5, p.y + 0.5, base.width);
+    const { box, lift } = villagerDrawBox(iso, v, fx, clockMs);
     const o = villagerHeading.sample(v.id, box.x, box.y);
     const moodAlpha = villagerAlphaForMood(v.mood);
-    const slump = villagerSlumpOffset(v.mood);
+    const base = villagerQuad(v, clockMs);
     renderer.push({
       atlasId: QUAD_ATLAS_ID,
       frame: base.frame ?? QUAD_FRAME,
       x: box.x + box.width / 2,
-      y: box.y + dy + slump + box.height / 2,
+      y: box.y + lift + box.height / 2,
       width: box.width * o.sx,
       height: box.height * o.sy,
       rotation: o.lean,

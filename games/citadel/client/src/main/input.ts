@@ -8,6 +8,7 @@ import {
   screenToWorld,
   transformOf,
   screenToTile,
+  drawnVillagerAt,
 } from "../render/citadel-renderer";
 import { nearestVillager } from "../render/citadel-fx";
 import { COVERAGE_SERVICE, serviceRadius, housesInRadius } from "../render/coverage";
@@ -22,6 +23,7 @@ import {
   newGameA11yMount,
 } from "./dom";
 import { camera, iso, inputReady } from "./renderer-state";
+import { villagerDrawContext } from "./fx";
 import { placementState } from "./placement-wiring";
 import { terrain } from "./terrain";
 import { toasts } from "./hud-wiring";
@@ -356,6 +358,13 @@ function worldClick(e: PointerEvent): void {
   if (placementState.mode !== "none") return;
 
   const { tx, ty } = eventTile(e);
+  const [wx, wy] = eventWorld(e);
+  const drawn = drawnVillagerAt(iso, currentVillagers, wx, wy, villagerDrawContext.fx, villagerDrawContext.nowMs);
+  if (drawn !== null) {
+    setFollowId(drawn);
+    villagerPanel?.markOpened();
+    return;
+  }
   if (openInspectAtTile(tx, ty)) return;
   const picked = nearestVillager(currentVillagers, tx, ty);
   if (picked !== null) {
@@ -450,6 +459,13 @@ let lastMouseX = 0;
 let lastMouseY = 0;
 
 export let coverageOverlay = false;
+
+function eventWorld(e: MouseEvent): [number, number] {
+  const { sx, sy } = eventToDevicePx(e, canvas);
+  fitCameraToCanvas(camera, canvas.width, canvas.height, iso);
+  const { worldX, worldY } = screenToWorld(transformOf(camera, canvas.width, canvas.height), sx, sy);
+  return [worldX, worldY];
+}
 
 function eventTile(e: MouseEvent): { tx: number; ty: number } {
   const { sx, sy } = eventToDevicePx(e, canvas);

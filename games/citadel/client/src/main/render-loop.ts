@@ -1,4 +1,4 @@
-import type { SettlementTier, BuildingSnapshot } from "@citadel/sim-core";
+import type { SettlementTier, BuildingSnapshot, VillagerSnapshot } from "@citadel/sim-core";
 import { FrameProfile, expSmooth } from "@engine/core";
 import { computeLayout, renderTree, label } from "@engine/ui";
 import type { LabelNode } from "@engine/ui";
@@ -48,6 +48,7 @@ import {
   appearAt,
   burningSince,
   villagerInterp,
+  villagerDrawContext,
   raiderInterp,
   weather,
   ambientCrowd,
@@ -196,6 +197,13 @@ export function loop(): void {
     WINDOW_PAD,
   );
 
+  const villagerFx = {
+    villagerYOffset: (v: VillagerSnapshot) => gaitOffset(timeSec, v.id, villagerInterp.isMoving(v.id)),
+    villagerPos: (v: VillagerSnapshot) => villagerInterp.positionOf(v.id, interpPhase, v.x, v.y),
+  };
+  villagerDrawContext.nowMs = nowMs;
+  villagerDrawContext.fx = villagerFx;
+
   pushScene(
     renderer,
     iso,
@@ -212,8 +220,8 @@ export function loop(): void {
         const fx = placementScale(nowMs - born);
         return { quad: easeQuad(quad, fx), alpha: fx.alpha };
       },
-      villagerYOffset: (v) => gaitOffset(timeSec, v.id, villagerInterp.isMoving(v.id)),
-      villagerPos: (v) => villagerInterp.positionOf(v.id, interpPhase, v.x, v.y),
+      villagerYOffset: villagerFx.villagerYOffset,
+      villagerPos: villagerFx.villagerPos,
       raiderPos: (r) => raiderInterp.positionOf(r.id, interpPhase, r.x, r.y),
     },
     nowMs,

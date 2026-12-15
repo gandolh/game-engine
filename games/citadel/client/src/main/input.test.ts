@@ -123,7 +123,10 @@ vi.mock("../render/citadel-renderer", () => ({
   screenToWorld: vi.fn(() => ({ worldX: 0, worldY: 0 })),
   transformOf: vi.fn(),
   screenToTile: vi.fn(() => ({ tx: 0, ty: 0 })),
+  drawnVillagerAt: vi.fn((): number | null => null),
 }));
+
+vi.mock("./fx", () => ({ villagerDrawContext: { nowMs: 0, fx: {} } }));
 
 vi.mock("../render/citadel-fx", () => ({
   nearestVillager: vi.fn(() => null),
@@ -893,5 +896,78 @@ describe("input.ts — a click on the canvas acts, and acts at once (brief 35)",
     canvas.dispatchEvent(pointer("pointermove", 340, 300, 0, BIT[2]));
     expect(fakes.camera.setCenter).toHaveBeenCalled();
     canvas.dispatchEvent(pointer("pointerup", 340, 300, 2));
+  });
+});
+
+describe("input.ts — a plain click picks a drawn villager before a building (brief 68)", () => {
+  let canvas: HTMLCanvasElement;
+
+  beforeEach(async () => {
+    const dom = await import("./dom");
+    canvas = dom.canvas;
+    canvas.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 800,
+      height: 600,
+      right: 800,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON() {},
+    });
+    refs.inputReady = true;
+    fakes.placement.mode = "none";
+    refs.inspectOpen = false;
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    refs.inputReady = false;
+    refs.inspectOpen = false;
+    window.dispatchEvent(pointer("pointerup", 900, 700));
+  });
+
+  function click(): void {
+    canvas.dispatchEvent(pointer("pointerdown", 400, 300));
+    canvas.dispatchEvent(pointer("pointerup", 400, 300));
+  }
+
+  it("a drawn villager under the click is followed, though a building stands on the tile", async () => {
+    const { drawnVillagerAt } = await import("../render/citadel-renderer");
+    const { setFollowId } = await import("./follow");
+    vi.mocked(drawnVillagerAt).mockReturnValueOnce(12);
+    fakes.openInspectAtTile.mockReturnValue(true);
+    click();
+    expect(setFollowId).toHaveBeenCalledWith(12);
+    expect(fakes.openInspectAtTile).not.toHaveBeenCalled();
+  });
+
+  it("with no drawn villager under the click, the building on the tile opens and nobody is followed", async () => {
+    const { setFollowId } = await import("./follow");
+    const { nearestVillager } = await import("../render/citadel-fx");
+    vi.mocked(nearestVillager).mockReturnValue(7);
+    fakes.openInspectAtTile.mockReturnValue(true);
+    click();
+    expect(fakes.openInspectAtTile).toHaveBeenCalledWith(0, 0);
+    expect(setFollowId).not.toHaveBeenCalled();
+    vi.mocked(nearestVillager).mockReturnValue(null);
+  });
+
+  it("on open ground the nearest villager is followed, as before", async () => {
+    const { setFollowId } = await import("./follow");
+    const { nearestVillager } = await import("../render/citadel-fx");
+    vi.mocked(nearestVillager).mockReturnValue(7);
+    fakes.openInspectAtTile.mockReturnValue(false);
+    click();
+    expect(setFollowId).toHaveBeenCalledWith(7);
+    vi.mocked(nearestVillager).mockReturnValue(null);
+  });
+
+  it("on empty ground an open inspect panel closes", () => {
+    fakes.openInspectAtTile.mockReturnValue(false);
+    refs.inspectOpen = true;
+    click();
+    expect(fakes.closeInspect).toHaveBeenCalledTimes(1);
   });
 });

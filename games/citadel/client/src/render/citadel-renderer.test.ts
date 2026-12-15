@@ -45,6 +45,7 @@ import {
   clusterBorderQuads,
   type SceneInput,
   pushScene,
+  drawnVillagerAt,
   pushNetworks,
   LAYER_NETWORK,
   pushAmbientCrowd,
@@ -1122,5 +1123,66 @@ describe("visibleTileWindow / buildingInWindow integration sanity (audit-13)", (
     expect(w.maxTx).toBeGreaterThanOrEqual(50);
     expect(w.minTy).toBeLessThanOrEqual(50);
     expect(w.maxTy).toBeGreaterThanOrEqual(50);
+  });
+});
+
+describe("drawnVillagerAt: the click hits the box the renderer draws", () => {
+  const vil = (id: number, x: number, y: number, fsm = "walkToWork"): VillagerSnapshot => ({
+    id,
+    x,
+    y,
+    fsm,
+    carryGood: null,
+    job: "farmer",
+    mood: 80,
+  });
+  const drawnCentre = (v: VillagerSnapshot): { x: number; y: number } => {
+    const pushed: Sprite[] = [];
+    const fakeRenderer = { push: (sprite: Sprite) => pushed.push(sprite) } as unknown as RendererLike;
+    pushScene(fakeRenderer, iso, { buildings: [], villagers: [v], raiders: [] });
+    const sprite = pushed.find((p) => p.frame?.startsWith("vil/"));
+    return { x: sprite!.x, y: sprite!.y };
+  };
+  const half = (TILE_SIZE * 1.1) / 2;
+
+  it("hits inside the drawn sprite and misses just outside it", () => {
+    const v = vil(1, 20, 30);
+    const c = drawnCentre(v);
+    expect(drawnVillagerAt(iso, [v], c.x, c.y)).toBe(1);
+    expect(drawnVillagerAt(iso, [v], c.x + half * 0.8, c.y - half * 0.8)).toBe(1);
+    expect(drawnVillagerAt(iso, [v], c.x + half * 1.2, c.y)).toBeNull();
+    expect(drawnVillagerAt(iso, [v], c.x, c.y + half * 1.2)).toBeNull();
+    expect(drawnVillagerAt(iso, [v], c.x, c.y - half * 1.2)).toBeNull();
+  });
+
+  it("follows the fx position and lift the renderer uses", () => {
+    const v = vil(1, 20, 30);
+    const fx = { villagerPos: () => ({ x: 23, y: 30 }), villagerYOffset: () => -3 };
+    const pushed: Sprite[] = [];
+    const fakeRenderer = { push: (sprite: Sprite) => pushed.push(sprite) } as unknown as RendererLike;
+    pushScene(fakeRenderer, iso, { buildings: [], villagers: [v], raiders: [] }, fx);
+    const c = pushed.find((p) => p.frame?.startsWith("vil/"))!;
+    expect(drawnVillagerAt(iso, [v], c.x, c.y, fx)).toBe(1);
+    const unmoved = drawnCentre(v);
+    expect(drawnVillagerAt(iso, [v], unmoved.x, unmoved.y, fx)).toBeNull();
+  });
+
+  it("never hits a villager at work, who is not drawn", () => {
+    const v = vil(1, 20, 30, "work");
+    const c = drawnCentre(vil(1, 20, 30));
+    expect(drawnVillagerAt(iso, [v], c.x, c.y)).toBeNull();
+  });
+
+  it("two overlapping villagers: the one drawn in front wins, whatever the list order", () => {
+    const back = vil(1, 20, 30);
+    const front = vil(2, 21, 30);
+    const a = drawnCentre(back);
+    const b = drawnCentre(front);
+    expect(b.x - a.x).toBe(16);
+    const px = a.x + 8;
+    const py = a.y + 4;
+    expect(drawnVillagerAt(iso, [back, front], px, py)).toBe(2);
+    expect(drawnVillagerAt(iso, [front, back], px, py)).toBe(2);
+    expect(drawnVillagerAt(iso, [back, front], a.x - 6, a.y)).toBe(1);
   });
 });

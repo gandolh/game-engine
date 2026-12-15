@@ -1,6 +1,6 @@
 ---
 summary: Citadel's mouse and keyboard bindings and the precedence between them — the three ways out of a build tool (Cancel, Escape, a still right-click), what one Escape press closes, right-click vs right-drag, and why Space pauses even with a widget focused.
-updated: 2026-12-01
+updated: 2026-12-15
 ---
 
 # Citadel — controls
@@ -14,8 +14,9 @@ world handlers. The panels themselves are described in
 ## Mouse
 
 - **Left** acts. In a build tool it places, drags a road or wall run, demolishes or upgrades. With no
-  tool it inspects the building under the cursor, else follows the villager there, else closes the
-  inspect panel or releases the follow.
+  tool a click inside a drawn villager's sprite follows them, even over a building (the one drawn on
+  top wins); else it inspects the building under the cursor, else follows the nearest villager, else
+  closes the inspect panel or releases the follow.
 - **Right-drag** pans the camera and keeps the current tool. The browser menu is suppressed.
 - **A still right-click** leaves the build tool. "Still" means the pointer never got past the click
   slop from the press (5 CSS px, 10 for a finger: `clickSlopPx` in `@engine/ui`), so a pan that wanders
