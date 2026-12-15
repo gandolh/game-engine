@@ -4798,8 +4798,12 @@ before preparing a snapshot sprite). Brief 61 still waits for the owner's laptop
 
 ## [2026-12-15] todo | Task 68 filed: a click on a drawn Citadel villager follows them, even over a building
 
-Promoted from the todo of 2026-12-14. Asked which wins when a click lands on a Citadel villager drawn over a building, the owner chose the villager (rejected: the building always wins, a small menu). The click tests the box the renderer draws, from one function both share; a Citadel villager at work isn't drawn, so their building still opens. See [the brief](briefs/todo/68-a-click-on-a-drawn-citadel-villager-follows-them.md).
+Promoted from the todo of 2026-12-14. Asked which wins when a click lands on a Citadel villager drawn over a building, the owner chose the villager (rejected: the building always wins, a small menu). The click tests the box the renderer draws, from one function both share; a Citadel villager at work isn't drawn, so their building still opens. See [the brief](briefs/done/68-a-click-on-a-drawn-citadel-villager-follows-them.md).
 
 ## [2026-12-15] todo | Task 69 filed: a building's panel follows the Citadel villagers working inside
 
 Task 68's click reaches only drawn Citadel villagers, and the one in the todo was at work inside a farm, where nobody is drawn. Asked whether following them once they walk out was enough, the owner chose a Follow in the building's panel. The inspect panel lists the Citadel villagers at work inside (`fsm` `work`, standing on the workplace's centre tile, so the snapshot already says who) under `Inside now:`, one `Follow villager #N` button each; Follow closes the building's panel and starts the follow. Task 68's decision now points to it. See [the brief](briefs/todo/69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md).
+
+## [2026-12-15] brief | Task 68 done: a click inside a drawn Citadel villager's sprite follows them
+
+`villagerDrawBox` is the one place the drawn box is computed; the renderer and the click's `drawnVillagerAt` both call it, so a click inside a drawn villager's sprite follows them even over a building, and a click elsewhere on the tile opens the building. Walked in the browser. The shared gate's `format:check` fails on five Farm first-load scripts from another change. See [the brief](briefs/done/68-a-click-on-a-drawn-citadel-villager-follows-them.md).
