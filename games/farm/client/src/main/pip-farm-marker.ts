@@ -4,6 +4,7 @@ import { custom, drawText, measureText, type CustomNode, type UISurface } from "
 import { getRegion } from "@farm/sim-core/world/regions";
 import { TILE } from "./config";
 import { worldToCanvasCss } from "./screen-to-tile";
+import type { CanvasCssSize } from "./frame-view";
 
 export const PIP_FARM_MARKER_ZOOM_THRESHOLD = 1.2;
 
@@ -49,20 +50,20 @@ function drawDiamond(
 export function drawPipFarmMarker(
   surface: UISurface,
   camera: Camera2D,
-  canvas: HTMLCanvasElement,
+  view: CanvasCssSize,
   zoom: number,
   nowMs: number,
 ): void {
   if (!shouldShowPipFarmMarker(zoom)) return;
 
   const anchor = pipFarmWorldAnchor();
-  const screen = worldToCanvasCss(camera, canvas, anchor.wx, anchor.wy);
+  const screen = worldToCanvasCss(camera, view, anchor.wx, anchor.wy);
 
   if (
     screen.x < -OFFSCREEN_MARGIN ||
-    screen.x > canvas.clientWidth + OFFSCREEN_MARGIN ||
+    screen.x > view.clientWidth + OFFSCREEN_MARGIN ||
     screen.y < -OFFSCREEN_MARGIN ||
-    screen.y > canvas.clientHeight + OFFSCREEN_MARGIN
+    screen.y > view.clientHeight + OFFSCREEN_MARGIN
   ) {
     return;
   }
@@ -87,20 +88,20 @@ export function drawPipFarmMarker(
 
 export interface PipFarmMarker {
   readonly root: CustomNode;
-  setFrame(camera: Camera2D, canvas: HTMLCanvasElement, zoom: number, nowMs: number): void;
+  setFrame(camera: Camera2D, view: CanvasCssSize, zoom: number, nowMs: number): void;
 }
 
 export function createPipFarmMarker(): PipFarmMarker {
-  let frame: { camera: Camera2D; canvas: HTMLCanvasElement; zoom: number; nowMs: number } | null = null;
+  let frame: { camera: Camera2D; view: CanvasCssSize; zoom: number; nowMs: number } | null = null;
   const root = custom((surface) => {
     if (frame !== null) {
-      drawPipFarmMarker(surface, frame.camera, frame.canvas, frame.zoom, frame.nowMs);
+      drawPipFarmMarker(surface, frame.camera, frame.view, frame.zoom, frame.nowMs);
     }
   });
   return {
     root,
-    setFrame(camera, canvas, zoom, nowMs): void {
-      frame = { camera, canvas, zoom, nowMs };
+    setFrame(camera, view, zoom, nowMs): void {
+      frame = { camera, view, zoom, nowMs };
     },
   };
 }

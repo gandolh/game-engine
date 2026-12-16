@@ -43,7 +43,9 @@ import { isContainer } from "../widget/node";
  * existing DOM against the tree, keyed by each node's stable `id` — creating, removing, and
  * **reordering** elements in **tree (pre-order) order** so DOM tab order == visual order, and
  * patching only the attributes that changed (label text, `disabled`, `aria-pressed`). It does not
- * tear the subtree down and rebuild it.
+ * tear the subtree down and rebuild it, and it moves an element only when it is not already its
+ * parent's child at its place, so an unchanged tree causes no DOM mutation (a moved element would
+ * dirty the page's layout every frame).
  *
  * ## Focus bridge
  *
@@ -225,8 +227,8 @@ export function createA11yMirror(mount: HTMLElement, opts: A11yMirrorOptions = {
     if (btn.textContent !== node.label) btn.textContent = node.label;
     const disabled = node.state === "disabled";
     if (btn.disabled !== disabled) btn.disabled = disabled;
-    if (node.state === "active") btn.setAttribute("aria-pressed", "true");
-    else btn.removeAttribute("aria-pressed");
+    if (node.state !== "active") btn.removeAttribute("aria-pressed");
+    else if (btn.getAttribute("aria-pressed") !== "true") btn.setAttribute("aria-pressed", "true");
   }
 
   function bindSlider(entry: Entry, node: SliderNode): void {
@@ -334,7 +336,7 @@ export function createA11yMirror(mount: HTMLElement, opts: A11yMirrorOptions = {
 
   function update(root: UINode | null): void {
     const seen = new Set<number>();
-    if (root) reconcile(root, rootEl, seen);
+    if (root) reconcile(root, rootEl, 0, seen);
 
     for (const [id, entry] of entries) {
       if (seen.has(id)) continue;
@@ -344,7 +346,7 @@ export function createA11yMirror(mount: HTMLElement, opts: A11yMirrorOptions = {
     }
   }
 
-  function reconcile(node: UINode, parentEl: HTMLElement, seen: Set<number>): void {
+  function reconcile(node: UINode, parentEl: HTMLElement, index: number, seen: Set<number>): void {
     let entry = entries.get(node.id);
     if (!entry) {
       entry = makeElement(node);
@@ -361,13 +363,16 @@ export function createA11yMirror(mount: HTMLElement, opts: A11yMirrorOptions = {
       /* decorative — nothing to patch, see makeElement */
     } else patchRegion(entry, node);
 
-    parentEl.appendChild(entry.el);
+    const atIndex = parentEl.children.item(index);
+    if (atIndex !== entry.el) parentEl.insertBefore(entry.el, atIndex);
 
     if (isContainer(node)) {
       const head = leadingLabel(node);
+      let childIndex = 0;
       for (const child of node.children) {
         if (child === head) continue;
-        reconcile(child, entry.el, seen);
+        reconcile(child, entry.el, childIndex, seen);
+        childIndex++;
       }
     }
   }

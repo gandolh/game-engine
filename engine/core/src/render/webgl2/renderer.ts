@@ -135,6 +135,9 @@ export class WebGl2Renderer implements RendererLike {
 
   private _queue: Sprite[] = [];
   private _queueLen = 0;
+  /** The canvas's CSS size, read once in `beginFrame`. */
+  private _clientW = 0;
+  private _clientH = 0;
   private readonly _sorter = new SpriteSorter();
 
   private _shadowQueue: ShadowRecord[] = [];
@@ -499,7 +502,11 @@ export class WebGl2Renderer implements RendererLike {
   }
 
   beginFrame(): void {
-    this._glCtx.resize(this._canvas.clientWidth, this._canvas.clientHeight);
+    // The frame's one read of the canvas's CSS size; `endFrame` hands it to the 2D overlay
+    // rather than reading it again after the UI has written to the page.
+    this._clientW = this._canvas.clientWidth;
+    this._clientH = this._canvas.clientHeight;
+    this._glCtx.resize(this._clientW, this._clientH);
 
     this._queueLen = 0;
     this._shadowLen = 0;
@@ -873,7 +880,7 @@ export class WebGl2Renderer implements RendererLike {
       if (this.profileUi) uiFlushMs += performance.now() - drawT0;
     }
 
-    this._overlay.beginFrame();
+    this._overlay.beginFrame(this._clientW, this._clientH);
     const overlayCtx = this._overlay.ctx;
 
     if (!this.useGpuEffects || (weather && !(weather instanceof RainField) && weather.count > 0)) {

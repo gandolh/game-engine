@@ -2,6 +2,7 @@ import type { Camera2D } from "@engine/core";
 import { TILE } from "./config";
 import { mousePos } from "./camera";
 import { screenToWorld } from "./screen-to-tile";
+import type { CanvasCssSize } from "./frame-view";
 import type { SnapshotSprite } from "@farm/sim-core/snapshot";
 
 export interface HoveredSprite {
@@ -10,13 +11,13 @@ export interface HoveredSprite {
 }
 
 export function hoveredSprite(
-  canvas: HTMLCanvasElement,
+  view: CanvasCssSize,
   sprites: SnapshotSprite[],
   camera: Camera2D | null,
 ): HoveredSprite | null {
   if (camera === null || mousePos.x < 0) return null;
 
-  const { wx, wy } = screenToWorld(camera, canvas, mousePos.x, mousePos.y);
+  const { wx, wy } = screenToWorld(camera, view, mousePos.x, mousePos.y);
 
   const HALF_TILE = TILE / 2;
   let bestLabel: string | null = null;
