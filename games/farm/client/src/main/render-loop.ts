@@ -429,6 +429,7 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
         nowMs,
         seasonForDay(client.day),
         playerFarmerId,
+        { left: viewLeft, right: viewRight, top: viewTop, bottom: viewBottom },
       );
 
       pushOccluderSprites(renderer);

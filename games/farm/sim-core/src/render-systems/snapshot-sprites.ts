@@ -24,6 +24,37 @@ function foliageSway(frame: string, wx: number, wy: number): { swayAmp: number; 
   return undefined;
 }
 
+/** A rectangle in world pixels: the frame's view, as `render-loop.ts` computes it for the decor and the weather. */
+export interface WorldRect {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/**
+ * How far everything one snapshot sprite draws reaches from its position: the sprite (half a tile, 1.1 tiles wide at
+ * an action's pop, moved by the idle bob of 1.3 px and a sway of at most 1 px), the bubble (up to 1.5 tiles above),
+ * the health bar (up to 0.84 tiles above) and the shadow (0.35 tiles below). Two tiles covers them all with room.
+ */
+const SPRITE_REACH = 2 * TILE;
+
+/** The renderer's own margin around the camera box (`CULL_MARGIN` in engine/core's webgl2/renderer.ts). */
+export const RENDERER_CULL_MARGIN = 32;
+
+/**
+ * A snapshot sprite whose position lies further than this outside the view is skipped before any work: nothing it
+ * draws can reach the renderer's cull box. A sprite's z lift is added to it on the side it lifts toward.
+ */
+export const SNAPSHOT_CULL_MARGIN = SPRITE_REACH + RENDERER_CULL_MARGIN;
+
+/**
+ * Pushes the snapshot's sprites (and each one's shadow, bubble and health bar) and the meet markers.
+ *
+ * With `view`, a sprite whose position lies more than `SNAPSHOT_CULL_MARGIN` outside it is skipped before its frame
+ * is resolved (brief 67): the renderer would cull everything it draws anyway. The renderer still culls what is
+ * pushed, so the survivors are exactly those of a call without `view`, in the same order.
+ */
 export function pushSnapshotSprites(
   renderer: RendererLike,
   sprites: import("../snapshot").SnapshotSprite[],
@@ -32,10 +63,20 @@ export function pushSnapshotSprites(
   nowMs: number = 0,
   season: Season = "spring",
   playerId: number | null = null,
+  view?: WorldRect,
 ): void {
   const meetFarmerIds = new Set<number>(meets.map((m) => m.farmerId));
 
+  const left = view ? view.left - SNAPSHOT_CULL_MARGIN : -Infinity;
+  const right = view ? view.right + SNAPSHOT_CULL_MARGIN : Infinity;
+  const top = view ? view.top - SNAPSHOT_CULL_MARGIN : -Infinity;
+  const bottom = view ? view.bottom + SNAPSHOT_CULL_MARGIN : Infinity;
+
   for (const s of sprites) {
+    if (s.x < left || s.x > right || s.y < top) continue;
+    // A lifted sprite is drawn higher than its position, so it may reach the view from further below.
+    if (s.y > bottom && (s.z === undefined || s.z <= 0 || s.y - s.z * TILE > bottom)) continue;
+
     const { frame, bobY, scale } = resolveFrameAndBob(s, nowMs, season);
     const size = scale ? TILE * scale : TILE;
 
