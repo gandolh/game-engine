@@ -1,8 +1,9 @@
 # Farm's first load: briefs 64-67, before and after
 
 Evidence for briefs [64](../../briefs/done/64-farms-tool-cursors-are-cooked-files.md),
-[65](../../briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md) and
-[66](../../briefs/done/66-a-frame-forces-at-most-one-page-layout.md), and for the update to
+[65](../../briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md),
+[66](../../briefs/done/66-a-frame-forces-at-most-one-page-layout.md) and
+[67](../../briefs/done/67-farm-culls-a-snapshot-sprite-before-preparing-it.md), and for the update to
 [first-load.md](../../wiki/first-load.md). The scripts are the ones in
 [2026-12-15-farm-first-load/](../2026-12-15-farm-first-load/README.md), run the same way, with the changes listed below.
 
@@ -113,4 +114,31 @@ in both builds, and 9 of its 10 buttons take focus; the tenth is the disabled St
 **Tab.** The brief's walk says "Tab still reaches the mirror's buttons". It never did: Farm cancels the browser's Tab
 (`SCROLL_KEYS` in `games/farm/client/src/main.ts`) and uses Tab to open and close the leaderboard, so in both builds
 pressing Tab leaves focus where it is. Focusing each mirror button directly is the check above.
+
+## Brief 67: cull a snapshot sprite before preparing it
+
+**Before** is the brief-66 build, **after** the brief-67 build, both on brief 65's server bundle, run back to back,
+the bench at 4× twice each ([67-bench-4x.txt](67-bench-4x.txt), profiles in
+[67-bench-4x-before.json](67-bench-4x-before.json) and [67-bench-4x-after.json](67-bench-4x-after.json)). The bench
+spends 12 s of its 30 at the default zoom (3), 12 s at the widest (0.5) and the rest back at the default.
+
+| | Before | After | Bar |
+|---|---|---|---|
+| `pushSprites` mean at 4× | 3.00 / 2.99 ms | 2.12 / 2.08 ms (29% and 31% below 2.99) | at least 20% below the lower "before" |
+| `pushSprites` p95 at 4× | 4.8 / 4.6 ms | 4.1 / 4.3 ms | |
+| `frame` mean at 4× | 14.3 / 14.4 ms | 13.8 / 13.2 ms | |
+| Sprites drawn a frame (mean, p95) | 2,255 / 2,263, 4,627 / 4,628 | 2,251 / 2,292, 4,621 / 4,629 | the same scene |
+
+On the 2026-12-15 machine `pushSprites` was 14.5 ms of a 74 ms frame; here it is about 3 ms of 14, so the gain is
+read only against this machine's own "before". The p95 falls less than the mean: it comes from the widest zoom,
+where the view holds most of the world and little is culled.
+
+**The same draws.** [snapshot-sprites.test.ts](../../../games/farm/sim-core/src/render-systems/snapshot-sprites.test.ts)
+pushes sprites of every kind (decor, trees, crops, a fishing spot, farmers idle, walking, mid-swing and lifted,
+bubbles, health bars, meets) spread over the world and in 1 px bands across each edge of the renderer's cull box,
+through a fake renderer that applies the renderer's own box and point tests. At zoom 3, 1 and 0.5, at the centre,
+a corner and an edge, and with juice's shake (up to 3 units) between the renderer's cull camera and the view, what
+survives is identical, in the same order, with and without the early test. Shrinking the margin's sprite reach to 0
+or half a tile fails ten of its twelve cases; at one tile (less than a bubble's 1.5) the case that measures the reach
+fails. A screenshot after a camera drag matches the brief-66 build's.
 

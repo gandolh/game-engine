@@ -1,5 +1,5 @@
 ---
-summary: Farm's first load on a weak machine (2026-12-15, cold, 4× CPU, headless) step by step, where the time and memory go, which costs brief 61 already covers, the game-industry patterns weighed against each, and the four briefs (64-67) filed from it.
+summary: Farm's first load on a weak machine (2026-12-15, cold, 4× CPU, headless) step by step, where the time and memory go, which costs brief 61 already covers, the game-industry patterns weighed against each, and the four briefs (64-67) filed from it, all done 2026-12-16 with their before and after.
 updated: 2026-12-16
 ---
 
@@ -99,8 +99,17 @@ The renderer culls in `push()`, against the camera box with a 32 px margin
 ([performance.md](performance.md), Tier 2). `pushSnapshotSprites` does its per-sprite work first: the frame and bob,
 the foliage sway test, the atlas lookup, a shadow and a new sprite object. Only then does `push()` throw most of it
 away. At the default zoom a 1280×800 view shows about 27×17 of the 240×240 tiles. That per-sprite work is 20% of
-the frame at 4×. [Brief 67](../briefs/todo/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) tests the camera
+the frame at 4×. [Brief 67](../briefs/done/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) tests the camera
 rect first. The kelp, fish and other water decor already cull first.
+
+**Done 2026-12-16.** `pushSnapshotSprites` takes the frame's view rect and skips a sprite whose position lies more than
+`SNAPSHOT_CULL_MARGIN` (two tiles of reach plus the renderer's 32 px) outside it; a test over every sprite kind and
+nine views shows the renderer's survivors unchanged, in order. The bench's `pushSprites` mean at 4× fell from 3.00 and
+2.99 ms to 2.12 and 2.08 on the 2026-12-16 machine. **The next lead** is the other three pushes in the same timer,
+which still prepare before the renderer culls: `pushBridgeSprites` moves and pushes three pooled sprites for each of
+1,074 bridge tiles (3,222 pushes a frame, each tile's sway and sag computed first), `pushBuildingSprites` builds a new
+sprite and a shadow for each of 39 big structures (a seasonal frame and an atlas lookup each), and
+`pushOccluderSprites` pushes 863 cached sprites, which costs only the renderer's test.
 
 ## Weighed and not filed
 

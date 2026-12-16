@@ -4793,7 +4793,7 @@ first tool cursor blocks for 5-8 s, and 9-16 s unthrottled. Steady play forces a
 The download is small (395 KB) and the server never sleeps. Filed: [64](briefs/done/64-farms-tool-cursors-are-cooked-files.md)
 (cursors as cooked files), [65](briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md) (region and
 walkability lookups from a grid), [66](briefs/done/66-a-frame-forces-at-most-one-page-layout.md) (one layout a frame;
-the mirror stops moving nodes) and [67](briefs/todo/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) (cull
+the mirror stops moving nodes) and [67](briefs/done/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) (cull
 before preparing a snapshot sprite). Brief 61 still waits for the owner's laptop reading. No code changed.
 
 ## [2026-12-15] todo | Task 68 filed: a click on a drawn Citadel villager follows them, even over a building
@@ -4846,3 +4846,12 @@ renderer's `beginFrame` ran after juice positioned its popups (it now runs befor
 Tab never moved through the mirror (Farm cancels it and binds it to the leaderboard), before or after. Synthesis on
 [first-load.md](wiki/first-load.md) and [engine-ui.md](wiki/engine-ui.md); see
 [the brief](briefs/done/66-a-frame-forces-at-most-one-page-layout.md).
+
+## [2026-12-16] brief | Task 67 done: Farm culls a snapshot sprite before preparing it
+
+`pushSnapshotSprites` takes the frame's view rect and skips a sprite before resolving its frame when its position lies
+more than two tiles plus the renderer's 32 px outside it. A test over every sprite kind, 1 px bands across each cull
+edge and nine views (with juice's shake) shows the renderer's survivors unchanged, in order. The bench's `pushSprites`
+mean at 4× fell from 3.0 to 2.1 ms. The bridges (3,222 pushes a frame), the big structures and the occluders still
+prepare before the renderer culls: the lead for a later brief. Synthesis on [first-load.md](wiki/first-load.md); see
+[the brief](briefs/done/67-farm-culls-a-snapshot-sprite-before-preparing-it.md).
