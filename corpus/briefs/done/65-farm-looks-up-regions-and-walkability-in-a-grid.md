@@ -102,3 +102,37 @@ All settled. None is open.
 
 - Deploy Farm from the vps-deploy checkout: `node cli.ts farm-valley all` (the sim code runs on the server and in the
   client).
+
+## Outcome (2026-12-16)
+
+Built as written (commit `fe57465`). Both bars are met; the numbers are in
+[verify/2026-12-16-farm-first-load-fixes/](../../verify/2026-12-16-farm-first-load-fixes/README.md).
+
+- **The grid.** `games/farm/sim-core/src/world/region-grid.ts`: `buildRegionGrid(regions, roads)` fills a
+  `Uint16Array` (region index plus one, the first region in order wins) and a `Uint8Array` (walkable), clipped to
+  the 240×240 world. `setActiveWorld` builds it, so the module's own first `activeWorld()` and every `bootstrapSim`
+  do too. `regionAt` and `isWalkable` read one cell when `gridCell(x, y)` finds a whole-number tile inside the world,
+  and keep the old scan for anything else (outside, fractional, `NaN`). `inBounds` and `regionMaskAt` moved into the
+  grid module so it imports nothing from `regions.ts` (no import cycle); `regions.ts` re-exports `regionMaskAt`, so
+  `build.ts` and the tests import it as before. No caller changed.
+- **Nothing goes stale.** The grep for writes after `setActiveWorld` (array mutators on `REGIONS`/`ROADS`, assignments
+  to `.bounds`, `.mask` or a road's edges, any write into a mask) found only the two mask fills during generation
+  (`carveCorners` in `regions.ts`, and `organic-mask.ts`, which nothing outside its test imports), both on fresh
+  arrays before a world is set. Nothing rebuilds the grid but `setActiveWorld`.
+- **Tests.** `region-grid.test.ts` keeps the old scan as its reference and compares `regionAt` and `isWalkable` on
+  every tile of the default world and of world seeds 1 and 2, plus a two-tile ring outside and five odd inputs
+  (fractional, `NaN`, `-0`, `Infinity`); it restores the default world afterwards. Unit cases cover first-region-wins
+  on a shared tile, a masked-out tile falling to the next region, roads clipped at the edge, and `gridCell`. Leaving
+  one road out of the grid made the equality test fail, naming the road's tiles.
+- **Behaviour.** The three `EXPORT=json` runs (seeds 0xc0ffee, 1, 2; 20 ticks a day, 10 days) and the world preview
+  are byte-identical before and after.
+- **At 4×, three cold runs each, back to back:** the long task before the home screen went from 1,679-1,794 ms to
+  390-472 ms (bar: under 900), the first game frame's long task from 638-645 ms to 280-294 ms (bar: under 500). The
+  home screen came at 806-924 ms instead of 2,080-2,194.
+- **The server** (no bar): world import 91-94 → 76-97 ms, the rest of `sim-bootstrap` 127-129 → 98-134 ms,
+  `bootstrapSim` 47-51 / 32 / 28-29 → 42-52 / 27-33 / 25-28 ms for seeds 0xc0ffee, 1, 2. On this machine the world
+  import is far below the 464 ms of 2026-12-15, which was another machine under load.
+- **Gate.** `check:fast` and the world tests passed here; the full `npm run check` ran once after brief 67.
+
+**Owner steps:** from the vps-deploy checkout, `node cli.ts farm-valley all` (the sim code runs on the server and in the
+client).

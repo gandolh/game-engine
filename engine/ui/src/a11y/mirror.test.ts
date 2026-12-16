@@ -162,6 +162,50 @@ describe("a11y mirror — reconciliation", () => {
     mirror.destroy();
   });
 
+  it("leaves the DOM untouched when updated again with an unchanged tree", () => {
+    const tree: UINode = panel({}, [
+      label("Settings"),
+      button("Plant", { state: "active" }),
+      box({}, [button("Nested"), label("note"), slider({ min: 0, max: 10, value: 3 })]),
+      checkbox({ label: "Sound", checked: true }),
+      button("Off", { state: "disabled" }),
+    ]);
+    const host = mount();
+    const mirror = createA11yMirror(host);
+    mirror.update(tree);
+
+    const observer = new MutationObserver(() => {});
+    observer.observe(host, { subtree: true, childList: true, attributes: true, characterData: true });
+    mirror.update(tree);
+    mirror.update(tree);
+    expect(observer.takeRecords()).toEqual([]);
+    observer.disconnect();
+    mirror.destroy();
+  });
+
+  it("ends in the new tree order after a reorder, a move between parents, an insert and a removal at once", () => {
+    const a = button("A");
+    const b = button("B");
+    const c = button("C");
+    const d = button("D");
+    const inner = box({}, [c]);
+    const tree = box({}, [a, b, inner]);
+    const host = mount();
+    const mirror = createA11yMirror(host);
+    mirror.update(tree);
+    const elementOf = (name: string) => buttons(host).find((x) => x.textContent === name);
+    const bEl = elementOf("B");
+
+    tree.children = [inner, b, d];
+    inner.children = [c, a];
+    mirror.update(tree);
+    expect(buttons(host).map((x) => x.textContent)).toEqual(["C", "A", "B", "D"]);
+    expect(elementOf("B")).toBe(bEl);
+    const outer = root(host).firstElementChild as HTMLElement;
+    expect(Array.from(outer.children).map((x) => x.textContent)).toEqual(["CA", "B", "D"]);
+    mirror.destroy();
+  });
+
   it("clears the mirror when updated with null", () => {
     const tree = panel({}, [button("X")]);
     const host = mount();

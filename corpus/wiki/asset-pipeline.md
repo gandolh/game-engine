@@ -76,7 +76,8 @@ nothing), but the reason changed from ergonomics-only to ergonomics **plus** bat
 ## The cook today (2026-11-21)
 
 One cook serves every game's recipes through a per-game config (brief 09), and packs each game's sheets
-into one runtime page (brief 10): [atlas-cook.md](atlas-cook.md), with how to add a game.
+into one runtime page (brief 10): [atlas-cook.md](atlas-cook.md), with how to add a game. Since 2026-12-16 it also
+writes Farm's tool cursors, one 2× PNG per hotbar item frame in `games/farm/client/public/cursors/` (brief 64).
 
 ## Recipe checks (2026-11-21, brief 11)
 

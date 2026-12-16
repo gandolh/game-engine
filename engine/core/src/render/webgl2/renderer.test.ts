@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const rec = vi.hoisted(() => ({
   order: [] as string[],
   life: [] as string[],
+  overlaySize: [] as Array<[number, number]>,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the mocked GL context's shape is private to this file
   contexts: [] as any[],
   maxTexture: 8192,
@@ -240,8 +241,9 @@ vi.mock("../overlay-2d", () => ({
       globalAlpha: 1,
       globalCompositeOperation: "source-over",
     };
-    beginFrame(): void {
+    beginFrame(clientW: number, clientH: number): void {
       rec.order.push("overlay.beginFrame");
+      rec.overlaySize.push([clientW, clientH]);
     }
     applyWorldTransform(): void {
       rec.order.push("overlay.worldTransform");
@@ -368,6 +370,42 @@ const particles = {
 beforeEach(() => {
   rec.order.length = 0;
   rec.life.length = 0;
+  rec.overlaySize.length = 0;
+});
+
+describe("WebGl2Renderer canvas size reads", () => {
+  it("reads the canvas's CSS size once, in beginFrame, and hands that reading to the overlay", () => {
+    let reads = 0;
+    let width = 640;
+    const canvas = {
+      width: 640,
+      height: 480,
+      get clientWidth(): number {
+        reads++;
+        return width;
+      },
+      get clientHeight(): number {
+        reads++;
+        return 480;
+      },
+      style: {} as Record<string, string>,
+      parentElement: null,
+    } as unknown as HTMLCanvasElement;
+    const camera = new Camera2D({ worldUnitsX: 640, worldUnitsY: 480, centerX: 0, centerY: 0 });
+    const r = WebGl2Renderer.create(canvas, camera);
+    r.addAtlas(stubAtlas());
+
+    r.beginFrame();
+    const readsAtBegin = reads;
+    // A size change after beginFrame (the page laid out again mid-frame) must not reach this frame.
+    width = 800;
+    r.push(makeSprite());
+    r.endFrame(undefined, particles);
+
+    expect(readsAtBegin).toBe(2);
+    expect(reads, "endFrame must not read the canvas size").toBe(2);
+    expect(rec.overlaySize).toEqual([[640, 480]]);
+  });
 });
 
 describe("WebGl2Renderer draw order", () => {

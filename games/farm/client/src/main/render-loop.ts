@@ -42,7 +42,8 @@ import { screenToTile } from "./screen-to-tile";
 import { createPipFarmMarker } from "./pip-farm-marker";
 import { pushWaterDecor } from "../render/water-decor";
 import { pushFishSchools } from "../render/fish-decor";
-import { frameDataUrl } from "./sprite-icon";
+import { toolCursor } from "./tool-cursor";
+import { readFrameView } from "./frame-view";
 import type { Panels } from "./panels";
 import type { ParticleDirector } from "./particles";
 import type { SimClient } from "../net/sim-client";
@@ -324,15 +325,11 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     const key = frame ?? "default";
     if (key === lastCursorKey) return;
     lastCursorKey = key;
-    if (!frame) {
-      canvas.style.cursor = "default";
-      return;
-    }
-    const url = frameDataUrl(renderer, frame, 2);
-    canvas.style.cursor = url ? `url(${url}) 16 16, crosshair` : "crosshair";
+    canvas.style.cursor = toolCursor(frame, import.meta.env.BASE_URL);
   }
 
   function renderFrame(nowMs: number): void {
+    const frameView = readFrameView(canvas);
     if (!staleInputDrained) {
       staleInputDrained = true;
       keyboard.endFrame();
@@ -371,8 +368,13 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
       }
     }
 
+    // Before juice: juice writes its popups into the page, and the renderer reads the canvas size
+    // here, so this order keeps the frame to one layout (brief 66). The cull box therefore leaves
+    // out juice's shake, at most MAX_SHAKE_PX = 3 world units against the renderer's 32 of margin.
+    renderer.beginFrame();
+
     if (_camera !== null) {
-      juice.update(client.events, farmerPositions, _camera, canvas, dt);
+      juice.update(client.events, farmerPositions, _camera, frameView, dt);
       const hitstopN = juice.consumeHitstopFrames();
       if (hitstopN > 0) client.freezeInterp(hitstopN);
 
@@ -381,8 +383,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
         _camera.setCenter(_camera.centerX + shk.x, _camera.centerY + shk.y);
       }
     }
-
-    renderer.beginFrame();
 
     const t = nowMs / 1000;
     const WATER_DRIFT = TILE * 0.6;
@@ -429,6 +429,7 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
         nowMs,
         seasonForDay(client.day),
         playerFarmerId,
+        { left: viewLeft, right: viewRight, top: viewTop, bottom: viewBottom },
       );
 
       pushOccluderSprites(renderer);
@@ -626,7 +627,7 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     frameProfiler.time("panels", () => {
       renderUiPanels(panels, {
         surface: uiHost.surface,
-        canvas,
+        view: frameView,
         camera: _camera,
         zoom,
         nowMs,

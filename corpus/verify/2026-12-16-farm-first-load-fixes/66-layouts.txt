@@ -1,0 +1,15 @@
+# steady play: WAIT=25000 node ../2026-12-15-farm-first-load/layouts.mjs <url>
+## before (brief-65 build)
+{"frames":131,"layouts":444,"scriptMs":237,"taskMs":4948,"layoutsPerFrame":3.39,"styleRecalcsPerFrame":3.39,"layoutMsPerFrame":0.29,"styleMsPerFrame":0.09,"scriptMsPerFrame":1.81,"nodes":369}
+{"frames":127,"layouts":438,"scriptMs":256,"taskMs":4970,"layoutsPerFrame":3.45,"styleRecalcsPerFrame":3.45,"layoutMsPerFrame":0.34,"styleMsPerFrame":0.11,"scriptMsPerFrame":2.02,"nodes":352}
+## after
+{"frames":131,"layouts":131,"scriptMs":228,"taskMs":4961,"layoutsPerFrame":1,"styleRecalcsPerFrame":1,"layoutMsPerFrame":0.17,"styleMsPerFrame":0.03,"scriptMsPerFrame":1.74,"nodes":276}
+{"frames":136,"layouts":136,"scriptMs":216,"taskMs":4965,"layoutsPerFrame":1,"styleRecalcsPerFrame":1,"layoutMsPerFrame":0.14,"styleMsPerFrame":0.02,"scriptMsPerFrame":1.58,"nodes":308}
+
+# juice popups live: node popup-layouts.mjs <url>
+## before (brief-65 build)
+{"frames":132,"popupFrames":34,"layouts":419,"layoutsPerFrame":3.17,"styleRecalcsPerFrame":3.17}
+{"frames":139,"popupFrames":34,"layouts":437,"layoutsPerFrame":3.14,"styleRecalcsPerFrame":3.14}
+## after
+{"frames":132,"popupFrames":35,"layouts":132,"layoutsPerFrame":1,"styleRecalcsPerFrame":1}
+{"frames":129,"popupFrames":32,"layouts":129,"layoutsPerFrame":1,"styleRecalcsPerFrame":1}

@@ -12,10 +12,11 @@ import type { NoticeBoard, StandingsPost } from "../ui/canvas/diegetic-hud";
 import type { UIRootHandle } from "../ui/canvas/ui-host";
 import type { PipFarmMarker } from "./pip-farm-marker";
 import type { SimClient } from "../net/sim-client";
+import type { CanvasCssSize } from "./frame-view";
 
 export interface WorldAnchoredCardsParams {
   surface: UISurface;
-  canvas: HTMLCanvasElement;
+  view: CanvasCssSize;
   camera: Camera2D | null;
   zoom: number;
   nowMs: number;
@@ -37,7 +38,7 @@ export interface WorldAnchoredCardsParams {
 function renderInspectCard(p: WorldAnchoredCardsParams): void {
   const {
     surface,
-    canvas,
+    view,
     camera,
     zoom,
     focusedFarmerId,
@@ -66,7 +67,7 @@ function renderInspectCard(p: WorldAnchoredCardsParams): void {
     const k = Math.max(0.6, Math.min(1.2, 0.85 * (zoom / DEFAULT_ZOOM)));
     inspectPanel.setScale(k);
     computeLayout(inspectPanel.root, 0, 0);
-    const headAnchor = worldToCanvasCss(camera, canvas, followed.x, followed.y - TILE * 1.3);
+    const headAnchor = worldToCanvasCss(camera, view, followed.x, followed.y - TILE * 1.3);
     const ax = headAnchor.x - inspectPanel.root.rect.width / 2;
     const ay = headAnchor.y - inspectPanel.root.rect.height;
     computeLayout(inspectPanel.root, ax, ay);
@@ -80,7 +81,7 @@ function renderInspectCard(p: WorldAnchoredCardsParams): void {
 function renderDiegeticHud(p: WorldAnchoredCardsParams): void {
   const {
     surface,
-    canvas,
+    view,
     camera,
     ticksPerDay,
     hudSummoned,
@@ -102,17 +103,17 @@ function renderDiegeticHud(p: WorldAnchoredCardsParams): void {
     computeLayout(noticeBoard.root, 0, 0);
     computeLayout(standingsPost.root, 0, 0);
     const totalH = noticeBoard.root.rect.height + standingsPost.root.rect.height + 8;
-    const topY = Math.max(0, (canvas.clientHeight - totalH) / 2);
-    const nx = Math.max(0, (canvas.clientWidth - noticeBoard.root.rect.width) / 2);
+    const topY = Math.max(0, (view.clientHeight - totalH) / 2);
+    const nx = Math.max(0, (view.clientWidth - noticeBoard.root.rect.width) / 2);
     computeLayout(noticeBoard.root, nx, topY);
-    const sx = Math.max(0, (canvas.clientWidth - standingsPost.root.rect.width) / 2);
+    const sx = Math.max(0, (view.clientWidth - standingsPost.root.rect.width) / 2);
     computeLayout(standingsPost.root, sx, topY + noticeBoard.root.rect.height + 8);
   } else if (camera !== null) {
     computeLayout(noticeBoard.root, 0, 0);
-    const nb = worldToCanvasCss(camera, canvas, NOTICE_BOARD_TILE.x * TILE + TILE / 2, NOTICE_BOARD_TILE.y * TILE);
+    const nb = worldToCanvasCss(camera, view, NOTICE_BOARD_TILE.x * TILE + TILE / 2, NOTICE_BOARD_TILE.y * TILE);
     computeLayout(noticeBoard.root, nb.x - noticeBoard.root.rect.width / 2, nb.y - noticeBoard.root.rect.height - TILE);
     computeLayout(standingsPost.root, 0, 0);
-    const sp = worldToCanvasCss(camera, canvas, AUCTION_PODIUM_TILE.x * TILE + TILE / 2, AUCTION_PODIUM_TILE.y * TILE);
+    const sp = worldToCanvasCss(camera, view, AUCTION_PODIUM_TILE.x * TILE + TILE / 2, AUCTION_PODIUM_TILE.y * TILE);
     computeLayout(
       standingsPost.root,
       sp.x - standingsPost.root.rect.width / 2,
@@ -126,9 +127,9 @@ function renderDiegeticHud(p: WorldAnchoredCardsParams): void {
 }
 
 function renderPipFarmMarker(p: WorldAnchoredCardsParams): void {
-  const { surface, canvas, camera, zoom, nowMs, pipMarker } = p;
+  const { surface, view, camera, zoom, nowMs, pipMarker } = p;
   if (camera !== null) {
-    pipMarker.setFrame(camera, canvas, zoom, nowMs);
+    pipMarker.setFrame(camera, view, zoom, nowMs);
     computeLayout(pipMarker.root, 0, 0);
     renderTree(surface, pipMarker.root);
   }

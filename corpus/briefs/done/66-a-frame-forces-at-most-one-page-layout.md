@@ -92,3 +92,52 @@ All settled. None is open.
 
 - Deploy the four games from the vps-deploy checkout: `node cli.ts farm-valley deploy`, `node cli.ts citadel deploy`,
   `node cli.ts mathquest deploy`, `node cli.ts hollow deploy`.
+
+## Outcome (2026-12-16)
+
+Built (commit `ffa3fb1`), with two reads outside the brief's list moved as well; see the deviations below. Both bars
+are met; the numbers are in
+[verify/2026-12-16-farm-first-load-fixes/](../../verify/2026-12-16-farm-first-load-fixes/README.md).
+
+- **The mirror.** `reconcile` takes the node's index among its parent's mirrored children (the leading label is not
+  one) and calls `insertBefore(el, parent.children.item(index))` only when that child is not already the element.
+  `patchButton` sets `aria-pressed` only when it does not already read `true`. Two new tests in
+  `mirror.test.ts`: a second `update` with an unchanged tree (a checkbox, a button, a nested group) leaves a
+  `MutationObserver` with no records, and it fails against the old mirror; a reorder, a move between parents, an insert
+  and a removal in one update end in the new tree order.
+- **One read a frame.** `games/farm/client/src/main/frame-view.ts` holds `readFrameView(canvas)`: the canvas's CSS
+  width and height and its rect's left and top. `renderFrame` calls it first; `juice.update`, the Pip farm marker,
+  the world-anchored cards, `renderUiPanels`, `screenToTile`'s helpers and the tooltip's `hoveredSprite` take that
+  view (a `CanvasCssSize`) instead of the canvas. The home and loading loops in `main.ts` read it once too, before
+  `renderer.beginFrame()`, and the seed input writes its `left` and `top` only when they change. Pointer and keyboard
+  handlers (`camera.ts`, the wheel and right-button handlers in `render-loop.ts`, `ui-host.ts`, the hotbar, the
+  inventory) keep their reads.
+- **Deviation 1: the 2D overlay.** With the two changes above steady play was at 1.77 layouts a frame.
+  `Overlay2D.beginFrame` read the canvas size again inside `renderer.endFrame`, after the panels had written the
+  mirror. It now takes the size as arguments, and `WebGl2Renderer` passes the size it read in `beginFrame`
+  (`engine/core/src/render/overlay-2d.ts` and `webgl2/renderer.ts`, outside the brief's file list; no pass changed).
+  A new test in `renderer.test.ts` checks that `endFrame` reads no size and that the overlay gets the frame's first
+  reading; it fails against the old code. That made steady play 1.00. Citadel and MateQuest draw through the same
+  renderer, so their frames lose this read too.
+- **Deviation 2: the renderer's `beginFrame` comes before juice.** The brief assumed the renderer's read came before
+  any write in the frame. In Farm, `juice.update` positioned its popups first, so every frame with a popup on screen
+  forced a second layout (1.26 a frame in a run where 33 of 131 frames had one). `renderFrame` now calls
+  `renderer.beginFrame()` after the camera's focus and pan and before juice. The renderer's cull box is therefore taken
+  without juice's screen shake, which is at most 3 world units against the box's 32 of margin, so nothing on screen
+  can be culled. Popups are still placed with the camera before the shake, as before.
+- **Layouts a frame**, steady play, two runs: 3.39 / 3.45 before, 1.00 / 1.00 after (bar: at most 1.1). With juice
+  popups on screen (`popup-layouts.mjs`, new): 3.17 / 3.14 before, 1.00 / 1.00 after.
+- **The bench at 4×**, two runs: `panels` 6.84 / 6.88 ms before, 2.99 / 3.51 after; the frame 18.4 / 18.6 ms before,
+  13.6 / 14.8 after. This machine's frame is about five times shorter than the 2026-12-15 reading's.
+- **Nothing looks different.** Screenshots of a fresh game and after a camera drag match the brief-65 build's, and the
+  seed input sits at the same place before and after a resize. The mirror's shape is identical in both builds.
+- **Tab.** Farm cancels the browser's Tab (`SCROLL_KEYS` in `main.ts`) and binds it to the leaderboard, so Tab has
+  never moved focus through the mirror, before or after this brief. The walk focused each mirror button instead:
+  9 of 10 take focus in both builds, the tenth being the disabled Step button.
+- **Other games.** Citadel's (630), MateQuest's (191) and Hollow's (375) client tests pass unchanged, as do
+  `@engine/core` (818) and `@engine/ui` (234).
+- **Gate.** `check:fast` and the touched tests passed here; the full `npm run check` ran once after brief 67.
+
+**Owner steps:** from the vps-deploy checkout, `node cli.ts farm-valley deploy`, `node cli.ts citadel deploy`,
+`node cli.ts mathquest deploy` and `node cli.ts hollow deploy` (the mirror is in all four, the renderer change in
+all but Hollow).

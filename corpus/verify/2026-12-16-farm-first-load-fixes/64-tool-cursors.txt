@@ -1,0 +1,8 @@
+slot 1: url("http://localhost:5198/cursors/tool-can.png") 16 16, crosshair  ->  200
+slot 2: url("http://localhost:5198/cursors/tool-hoe.png") 16 16, crosshair  ->  200
+slot 3: url("http://localhost:5198/cursors/tool-axe.png") 16 16, crosshair  ->  200
+slot 4: url("http://localhost:5198/cursors/tool-pickaxe.png") 16 16, crosshair  ->  200
+slot 5: url("http://localhost:5198/cursors/tool-fishing-rod.png") 16 16, crosshair  ->  200
+slot 6: url("http://localhost:5198/cursors/crop-radish-seed.png") 16 16, crosshair  ->  200
+slot 7: url("http://localhost:5198/cursors/crop-wheat-seed.png") 16 16, crosshair  ->  200
+slot 8: url("http://localhost:5198/cursors/crop-pumpkin-seed.png") 16 16, crosshair  ->  200

@@ -1,6 +1,6 @@
 ---
 summary: The shared in-canvas UI toolkit (@engine/ui) — the UNSCII text stack, the palette-agnostic icon pipeline, the widget vocabulary, the custom-draw escape hatch, pointer input and the click slop, the optional immediate-mode layer, and the layout traps that bite when text metrics change.
-updated: 2026-12-09
+updated: 2026-12-16
 ---
 
 # @engine/ui — the in-canvas UI toolkit
@@ -157,6 +157,11 @@ The games' pans and drags use the same slop; a slider still follows the pointer 
 An icon-only button still passes its **text label** as the accessible name — the a11y mirror
 ([src/a11y/mirror.ts](../../engine/ui/src/a11y/mirror.ts)) always mirrors text, never icons. Do not
 "optimise away" a button's label because the icon replaced it visually.
+
+`update` leaves a mirror element where it is when it already sits at its place, so an unchanged tree causes no
+DOM mutation. Moving every element on every update, as it did until 2026-12-16, dirtied the page's layout each
+frame, and every later size read in the frame forced a layout
+([brief 66](../briefs/done/66-a-frame-forces-at-most-one-page-layout.md)).
 
 ## Custom-draw escape hatch (all raw-draw folded into the tree)
 

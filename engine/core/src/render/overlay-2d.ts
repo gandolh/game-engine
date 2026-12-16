@@ -10,7 +10,6 @@ export class Overlay2D {
   readonly ctx: Ctx2D;
 
   private readonly overlayCanvas: HTMLCanvasElement;
-  private readonly baseCanvas: HTMLCanvasElement;
 
   /**
    * Creates and CSS-positions a new `<canvas>` as a sibling of `baseCanvas`.
@@ -26,8 +25,6 @@ export class Overlay2D {
    * created and fully usable; it simply isn't inserted into the DOM.
    */
   constructor(baseCanvas: HTMLCanvasElement) {
-    this.baseCanvas = baseCanvas;
-
     const overlay = document.createElement("canvas");
 
     const baseStyle = baseCanvas.style;
@@ -60,20 +57,23 @@ export class Overlay2D {
    * also used by `GlContext.resize` / `WebGl2Renderer.beginFrame`):
    *
    *   dpr = effectiveDpr()
-   *   canvas.width  = floor(baseCanvas.clientWidth  * dpr)
-   *   canvas.height = floor(baseCanvas.clientHeight * dpr)
+   *   canvas.width  = floor(clientW * dpr)
+   *   canvas.height = floor(clientH * dpr)
    *
    * The overlay CSS width/height is also kept in sync every frame so window resize and
    * DPR changes (e.g. moving the window to a high-DPI display) are handled automatically.
    *
    * Clears to **transparent** (NOT a solid colour — the GPU canvas provides the
    * background).  The caller must not rely on the previous frame's content surviving.
+   *
+   * `clientW` / `clientH` are the base canvas's CSS size as the caller read it at the start of
+   * the frame. The overlay does not read them itself: it is drawn at the end of the frame, after
+   * the UI may have written the accessibility mirror, and a size read there forces the browser to
+   * lay the page out a second time (brief 66).
    */
-  beginFrame(): void {
+  beginFrame(clientW: number, clientH: number): void {
     const dpr = effectiveDpr();
 
-    const clientW = this.baseCanvas.clientWidth;
-    const clientH = this.baseCanvas.clientHeight;
     const desiredW = Math.max(1, Math.floor(clientW * dpr));
     const desiredH = Math.max(1, Math.floor(clientH * dpr));
 

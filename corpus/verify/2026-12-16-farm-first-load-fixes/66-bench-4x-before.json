@@ -1,0 +1,626 @@
+[
+  {
+    "schema": "game-engine-profile/1",
+    "game": "farm",
+    "build": "production",
+    "url": "http://localhost:5199/?bench&profile",
+    "seed": 12648430,
+    "collectedAt": "2026-12-16T10:02:27.237Z",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "device": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "dpr": 1,
+      "devicePixelRatio": 1,
+      "canvas": {
+        "width": 1280,
+        "height": 800,
+        "clientWidth": 1280,
+        "clientHeight": 800
+      }
+    },
+    "frames": {
+      "durationMs": 29848.800000000003,
+      "displayTicks": 348,
+      "interval": {
+        "samples": 347,
+        "mean": 86.01959654178675,
+        "p50": 83.30000000000291,
+        "p95": 100.10000000000036,
+        "p99": 116.69999999999891,
+        "over16_7": 1,
+        "over33_3": 1,
+        "fps": 11.625257966819435
+      },
+      "drawn": {
+        "frames": 348,
+        "meanMs": 18.415804597701015,
+        "p95Ms": 29.800000000046566,
+        "fps": 11.661768500490897
+      }
+    },
+    "gpu": "unavailable",
+    "heap": {
+      "samples": [
+        {
+          "tMs": 97.80000000004657,
+          "usedBytes": 20513309
+        },
+        {
+          "tMs": 1118.6999999999534,
+          "usedBytes": 28662508
+        },
+        {
+          "tMs": 2165.8000000000466,
+          "usedBytes": 36969925
+        },
+        {
+          "tMs": 3171,
+          "usedBytes": 27086923
+        },
+        {
+          "tMs": 4188.100000000093,
+          "usedBytes": 27210333
+        },
+        {
+          "tMs": 5286.899999999907,
+          "usedBytes": 27592232
+        },
+        {
+          "tMs": 6361.300000000047,
+          "usedBytes": 23962451
+        },
+        {
+          "tMs": 7433.399999999907,
+          "usedBytes": 23581866
+        },
+        {
+          "tMs": 8517.100000000093,
+          "usedBytes": 23328414
+        },
+        {
+          "tMs": 9554.100000000093,
+          "usedBytes": 23153376
+        },
+        {
+          "tMs": 10606,
+          "usedBytes": 25927237
+        },
+        {
+          "tMs": 11690.100000000093,
+          "usedBytes": 23620097
+        },
+        {
+          "tMs": 12790.199999999953,
+          "usedBytes": 30627139
+        },
+        {
+          "tMs": 13872.800000000047,
+          "usedBytes": 17893090
+        },
+        {
+          "tMs": 14886.600000000093,
+          "usedBytes": 23625438
+        },
+        {
+          "tMs": 15926.899999999907,
+          "usedBytes": 30625390
+        },
+        {
+          "tMs": 16983.399999999907,
+          "usedBytes": 25331615
+        },
+        {
+          "tMs": 18052,
+          "usedBytes": 32308122
+        },
+        {
+          "tMs": 19088.399999999907,
+          "usedBytes": 21463162
+        },
+        {
+          "tMs": 20180.600000000093,
+          "usedBytes": 28028604
+        },
+        {
+          "tMs": 21273.699999999953,
+          "usedBytes": 18154905
+        },
+        {
+          "tMs": 22302.800000000047,
+          "usedBytes": 25298321
+        },
+        {
+          "tMs": 23376.699999999953,
+          "usedBytes": 32229550
+        },
+        {
+          "tMs": 24429.899999999907,
+          "usedBytes": 19197449
+        },
+        {
+          "tMs": 25440.199999999953,
+          "usedBytes": 17630030
+        },
+        {
+          "tMs": 26468.899999999907,
+          "usedBytes": 32792721
+        },
+        {
+          "tMs": 27476.100000000093,
+          "usedBytes": 30253599
+        },
+        {
+          "tMs": 28480.199999999953,
+          "usedBytes": 28936755
+        },
+        {
+          "tMs": 29514.199999999953,
+          "usedBytes": 24314068
+        }
+      ],
+      "drops": 15
+    },
+    "timers": {
+      "interp": {
+        "count": 348,
+        "mean": 0.24224137931315484,
+        "p95": 0.9000000001396984
+      },
+      "weather": {
+        "count": 348,
+        "mean": 0.01954022988452223,
+        "p95": 0.09999999986030161
+      },
+      "particles.update": {
+        "count": 348,
+        "mean": 0.01925287355973931,
+        "p95": 0.09999999986030161
+      },
+      "pushSprites": {
+        "count": 348,
+        "mean": 3.0054597701186894,
+        "p95": 5.100000000093132
+      },
+      "ambient": {
+        "count": 348,
+        "mean": 0.053160919539560834,
+        "p95": 0.39999999990686774
+      },
+      "panels": {
+        "count": 348,
+        "mean": 6.838793103450016,
+        "p95": 17.300000000046566
+      },
+      "render.endFrame": {
+        "count": 348,
+        "mean": 7.571551724130304,
+        "p95": 12.599999999860302
+      },
+      "ui.flush": {
+        "count": 348,
+        "mean": 2.7658045976964662,
+        "p95": 4.899999999906868
+      },
+      "draw.ghostGroups": {
+        "count": 348,
+        "mean": 0,
+        "p95": 0
+      },
+      "draw.sprites": {
+        "count": 348,
+        "mean": 2286.537356321839,
+        "p95": 4634
+      },
+      "render.sort": {
+        "count": 348,
+        "mean": 0.585919540224265,
+        "p95": 1.5
+      },
+      "render.ghost": {
+        "count": 348,
+        "mean": 0.015229885056266967,
+        "p95": 0
+      },
+      "draw.atlases": {
+        "count": 348,
+        "mean": 1,
+        "p95": 1
+      },
+      "frame": {
+        "count": 348,
+        "mean": 18.415804597701015,
+        "p95": 29.800000000046566
+      }
+    },
+    "counters": {
+      "drawGroups": {
+        "mean": 1,
+        "p95": 1
+      },
+      "glDrawCalls": {
+        "mean": 135.2787356321839,
+        "p95": 137
+      },
+      "drawInstances": {
+        "mean": 4330.091954022989,
+        "p95": 6936
+      },
+      "uiQuads": {
+        "mean": 1827.9195402298851,
+        "p95": 1852
+      },
+      "textureBytesPerFrame": {
+        "mean": 0,
+        "p95": 0
+      },
+      "textureBytesTotal": 61176324,
+      "textureUploads": 6,
+      "texturesCreated": 6
+    },
+    "extra": {
+      "farm": {
+        "run": {
+          "seed": 12648430,
+          "maxDays": 100,
+          "ticksPerDay": 1200
+        },
+        "display": {
+          "fps": 11.47,
+          "frameMs": 85.37,
+          "tick": 381,
+          "entityCount": 714
+        },
+        "camera": {
+          "zoom": 3,
+          "worldUnitsX": 1280,
+          "worldUnitsY": 1280,
+          "centerX": 1920,
+          "centerY": 1920
+        },
+        "workerProfile": {
+          "tick": {
+            "count": 361,
+            "mean": 0.7325512583338423,
+            "min": 0.3915310000011232,
+            "max": 4.034369000000879,
+            "p50": 0.698084999981802,
+            "p95": 1.0199270000157412,
+            "last": 2.1047710000129882
+          },
+          "snapshot.build": {
+            "count": 361,
+            "mean": 0.24964860833303343,
+            "min": 0.1442700000188779,
+            "max": 0.45288799999980256,
+            "p50": 0.23545999999623746,
+            "p95": 0.37383100000442937,
+            "last": 0.2785260000091512
+          },
+          "snapshot.bytes": {
+            "count": 361,
+            "mean": 127752.65833333334,
+            "min": 124942,
+            "max": 129465,
+            "p50": 129171,
+            "p95": 129464,
+            "last": 124967
+          }
+        }
+      }
+    },
+    "scene": "farm-pan-default-wide-return"
+  },
+  {
+    "schema": "game-engine-profile/1",
+    "game": "farm",
+    "build": "production",
+    "url": "http://localhost:5199/?bench&profile",
+    "seed": 12648430,
+    "collectedAt": "2026-12-16T10:03:04.922Z",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "device": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "dpr": 1,
+      "devicePixelRatio": 1,
+      "canvas": {
+        "width": 1280,
+        "height": 800,
+        "clientWidth": 1280,
+        "clientHeight": 800
+      }
+    },
+    "frames": {
+      "durationMs": 29898.800000000003,
+      "displayTicks": 352,
+      "interval": {
+        "samples": 351,
+        "mean": 85.1817663817664,
+        "p50": 83.30000000000109,
+        "p95": 100.09999999999854,
+        "p99": 116.69999999999709,
+        "over16_7": 1,
+        "over33_3": 1,
+        "fps": 11.739601589361445
+      },
+      "drawn": {
+        "frames": 352,
+        "meanMs": 18.554829545461953,
+        "p95Ms": 29.399999999906868,
+        "fps": 11.774977503771618
+      }
+    },
+    "gpu": "unavailable",
+    "heap": {
+      "samples": [
+        {
+          "tMs": 73.89999999990687,
+          "usedBytes": 21606257
+        },
+        {
+          "tMs": 1129.8999999999069,
+          "usedBytes": 23585343
+        },
+        {
+          "tMs": 2158.5999999998603,
+          "usedBytes": 26500499
+        },
+        {
+          "tMs": 3249.6999999999534,
+          "usedBytes": 27661415
+        },
+        {
+          "tMs": 4260.899999999907,
+          "usedBytes": 18815864
+        },
+        {
+          "tMs": 5295.09999999986,
+          "usedBytes": 20402279
+        },
+        {
+          "tMs": 6300.899999999907,
+          "usedBytes": 19019296
+        },
+        {
+          "tMs": 7341,
+          "usedBytes": 34144345
+        },
+        {
+          "tMs": 8379.699999999953,
+          "usedBytes": 33067261
+        },
+        {
+          "tMs": 9382.09999999986,
+          "usedBytes": 32411795
+        },
+        {
+          "tMs": 10448.800000000047,
+          "usedBytes": 20474922
+        },
+        {
+          "tMs": 11480.699999999953,
+          "usedBytes": 19364265
+        },
+        {
+          "tMs": 12564.699999999953,
+          "usedBytes": 22049997
+        },
+        {
+          "tMs": 13640.199999999953,
+          "usedBytes": 23381016
+        },
+        {
+          "tMs": 14714.899999999907,
+          "usedBytes": 28956789
+        },
+        {
+          "tMs": 15747.199999999953,
+          "usedBytes": 19556283
+        },
+        {
+          "tMs": 16752,
+          "usedBytes": 26678149
+        },
+        {
+          "tMs": 17774.800000000047,
+          "usedBytes": 31403185
+        },
+        {
+          "tMs": 18817.199999999953,
+          "usedBytes": 19795453
+        },
+        {
+          "tMs": 19832,
+          "usedBytes": 25743342
+        },
+        {
+          "tMs": 20901.59999999986,
+          "usedBytes": 22155600
+        },
+        {
+          "tMs": 21948,
+          "usedBytes": 28450345
+        },
+        {
+          "tMs": 22974.300000000047,
+          "usedBytes": 34643715
+        },
+        {
+          "tMs": 23984.800000000047,
+          "usedBytes": 21335803
+        },
+        {
+          "tMs": 25008.5,
+          "usedBytes": 19695783
+        },
+        {
+          "tMs": 26023.399999999907,
+          "usedBytes": 33572632
+        },
+        {
+          "tMs": 27040.800000000047,
+          "usedBytes": 21598501
+        },
+        {
+          "tMs": 28096.09999999986,
+          "usedBytes": 20576649
+        },
+        {
+          "tMs": 29126,
+          "usedBytes": 20206457
+        }
+      ],
+      "drops": 14
+    },
+    "timers": {
+      "interp": {
+        "count": 352,
+        "mean": 0.2818181818253255,
+        "p95": 1
+      },
+      "weather": {
+        "count": 352,
+        "mean": 0.014488636363239493,
+        "p95": 0.09999999986030161
+      },
+      "particles.update": {
+        "count": 352,
+        "mean": 0.01562500000066145,
+        "p95": 0.10000000009313226
+      },
+      "pushSprites": {
+        "count": 352,
+        "mean": 3.0480113636281616,
+        "p95": 5
+      },
+      "ambient": {
+        "count": 352,
+        "mean": 0.04517045454717432,
+        "p95": 0.19999999995343387
+      },
+      "panels": {
+        "count": 352,
+        "mean": 6.87670454545018,
+        "p95": 17.800000000046566
+      },
+      "render.endFrame": {
+        "count": 352,
+        "mean": 7.743181818179437,
+        "p95": 13.199999999953434
+      },
+      "ui.flush": {
+        "count": 352,
+        "mean": 2.9585227272665096,
+        "p95": 5.199999999953434
+      },
+      "draw.ghostGroups": {
+        "count": 352,
+        "mean": 0,
+        "p95": 0
+      },
+      "draw.sprites": {
+        "count": 352,
+        "mean": 2269.5625,
+        "p95": 4630
+      },
+      "render.sort": {
+        "count": 352,
+        "mean": 0.5664772727263467,
+        "p95": 1.5
+      },
+      "render.ghost": {
+        "count": 352,
+        "mean": 0.0065340909092231995,
+        "p95": 0
+      },
+      "draw.atlases": {
+        "count": 352,
+        "mean": 1,
+        "p95": 1
+      },
+      "frame": {
+        "count": 352,
+        "mean": 18.554829545461953,
+        "p95": 29.399999999906868
+      }
+    },
+    "counters": {
+      "drawGroups": {
+        "mean": 1,
+        "p95": 1
+      },
+      "glDrawCalls": {
+        "mean": 135.26136363636363,
+        "p95": 137
+      },
+      "drawInstances": {
+        "mean": 4311.264204545455,
+        "p95": 6959
+      },
+      "uiQuads": {
+        "mean": 1827.7556818181818,
+        "p95": 1852
+      },
+      "textureBytesPerFrame": {
+        "mean": 0,
+        "p95": 0
+      },
+      "textureBytesTotal": 61176324,
+      "textureUploads": 6,
+      "texturesCreated": 6
+    },
+    "extra": {
+      "farm": {
+        "run": {
+          "seed": 12648430,
+          "maxDays": 100,
+          "ticksPerDay": 1200
+        },
+        "display": {
+          "fps": 13.15,
+          "frameMs": 77.53,
+          "tick": 384,
+          "entityCount": 714
+        },
+        "camera": {
+          "zoom": 3,
+          "worldUnitsX": 1280,
+          "worldUnitsY": 1280,
+          "centerX": 1920,
+          "centerY": 1920
+        },
+        "workerProfile": {
+          "tick": {
+            "count": 361,
+            "mean": 0.681990479168356,
+            "min": 0.33806799998274073,
+            "max": 2.2191619999939576,
+            "p50": 0.6421500000287779,
+            "p95": 1.0237239999696612,
+            "last": 1.6393750000279397
+          },
+          "snapshot.build": {
+            "count": 361,
+            "mean": 0.22648127083472597,
+            "min": 0.1376649999874644,
+            "max": 0.5544240000308491,
+            "p50": 0.2194179999642074,
+            "p95": 0.33845899999141693,
+            "last": 0.1761510000214912
+          },
+          "snapshot.bytes": {
+            "count": 361,
+            "mean": 127752.65833333334,
+            "min": 124942,
+            "max": 129465,
+            "p50": 129171,
+            "p95": 129464,
+            "last": 124967
+          }
+        }
+      }
+    },
+    "scene": "farm-pan-default-wide-return"
+  }
+]

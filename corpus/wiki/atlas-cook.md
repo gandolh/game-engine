@@ -1,6 +1,6 @@
 ---
-summary: The atlas cook as of 2026-11-21: one cook for every game's recipes through a per-game AtlasConfig (how to add a game, the palette check), and one runtime page per game (the packing rule, the page-aware loader, texture grouping, and the measured 49 → 1 draw groups).
-updated: 2026-11-26
+summary: The atlas cook as of 2026-11-21: one cook for every game's recipes through a per-game AtlasConfig (how to add a game, the palette check), one runtime page per game (the packing rule, the page-aware loader, texture grouping, and the measured 49 → 1 draw groups), and Farm's cooked tool cursors (2026-12-16).
+updated: 2026-12-16
 ---
 
 # The atlas cook
@@ -59,3 +59,14 @@ renders byte for byte the same, and `npm run preview` writes the same PNG.
 
 A recipe set may declare `animations` in its config: a name, frame names in order, `frameDurationMs` (one number or one per frame) and `mode` (`loop` or `once`). The type is `AnimationDeclaration` in `@engine/core/animation`; a recipe package writes plain data of the same shape and imports nothing. The cook (`checkAnimations`, `tools/atlas-builder/src/config.ts`) refuses a duplicate name, an empty list, a bad duration and a frame the set lacks, and refuses frames on more than one sheet because the animation goes into the manifest of its sheet, beside `frames`. A sheet with no animations gets no `animations` field at all, so its manifest is unchanged. The animations are not in the sheet's input hash, so the cook compares the manifest's `animations` with the declared ones and writes the sheet again when they differ (the PNG is deterministic, so its bytes stay). Farm declares eight in `games/farm/atlas-recipes/src/animations.ts` (brief 32): `foam` and `waterfall-fall` in `terrain.json`; `forge-fire`, `forge-smoke`, `campfire`, `weather-beacon` and `fishing-spot` in `buildings.json`; `bird-flap` in `props.json`.
 
+## Cooked cursors (brief 64, 2026-12-16)
+
+A config may name `cursors: { outDir, scale, include(frame) }`. Farm's picks the frames a hotbar slot can show
+(`tool/*`, `crop/*/seed`, `crop/*/mature`, `fish/*`, `product/*`, `fruit/*`, 30 today) and writes each at 2×,
+nearest-neighbour, to `games/farm/client/public/cursors/<frame with each / as ->.png`, committed like the atlas.
+Cooking a sheet writes its cursors; a missing cursor file makes its sheet stale; a file whose frame is no longer
+picked is removed. The sheet's hash doesn't cover the cursor settings, so after changing `scale`, cook with
+`--force`. The client sets `url(<BASE_URL>cursors/<name>.png) 16 16, crosshair` (`main/tool-cursor.ts`), and
+`tool-cursor.test.ts` fails if a frame `resolveItem` can return has no file. It replaced a canvas drawn and read
+back with `toDataURL` whenever the tool changed, which blocked the page for 5-16 s on the 2026-12-15 reading
+([first-load.md](first-load.md)).

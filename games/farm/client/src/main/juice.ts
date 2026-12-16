@@ -1,6 +1,7 @@
 import { EDG } from "@engine/core/render";
 import type { Camera2D } from "@engine/core";
 import type { SnapshotEvent } from "@farm/sim-core/snapshot";
+import type { CanvasCssSize } from "./frame-view";
 
 export function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
@@ -123,9 +124,9 @@ function shouldHitstop(ev: SnapshotEvent): boolean {
   return (t.includes("overtakes") && t.includes("for 1st")) || (t.includes("golden bean") && t.includes("won"));
 }
 
-function worldToCss(wx: number, wy: number, camera: Camera2D, canvas: HTMLCanvasElement): { cx: number; cy: number } {
-  const scaleX = camera.worldUnitsX / canvas.clientWidth;
-  const scaleY = camera.worldUnitsY / canvas.clientHeight;
+function worldToCss(wx: number, wy: number, camera: Camera2D, view: CanvasCssSize): { cx: number; cy: number } {
+  const scaleX = camera.worldUnitsX / view.clientWidth;
+  const scaleY = camera.worldUnitsY / view.clientHeight;
   const cx = (wx - (camera.centerX - camera.worldUnitsX / 2)) / scaleX;
   const cy = (wy - (camera.centerY - camera.worldUnitsY / 2)) / scaleY;
   return { cx, cy };
@@ -186,7 +187,7 @@ export class JuiceLayer {
     events: readonly SnapshotEvent[],
     farmerPositions: ReadonlyMap<number, { x: number; y: number }>,
     camera: Camera2D,
-    canvas: HTMLCanvasElement,
+    view: CanvasCssSize,
     dtSec: number,
   ): void {
     this.farmerPositions = farmerPositions;
@@ -225,7 +226,7 @@ export class JuiceLayer {
         continue;
       }
 
-      this._positionPopup(slot, camera, canvas);
+      this._positionPopup(slot, camera, view);
     }
 
     this.trauma = decayTrauma(this.trauma, dtSec);
@@ -318,7 +319,7 @@ export class JuiceLayer {
     slot.el.style.transform = "none";
   }
 
-  private _positionPopup(slot: PopupSlot, camera: Camera2D, canvas: HTMLCanvasElement): void {
+  private _positionPopup(slot: PopupSlot, camera: Camera2D, view: CanvasCssSize): void {
     const t = Math.min(slot.elapsed / slot.duration, 1);
 
     const rise = easeOutCubic(t) * POPUP_RISE_PX;
@@ -327,7 +328,7 @@ export class JuiceLayer {
     const fadeT = Math.max(0, (t - fadeFrac) / (1 - fadeFrac));
     const alpha = 1 - fadeT;
 
-    const { cx, cy } = worldToCss(slot.wx, slot.wy, camera, canvas);
+    const { cx, cy } = worldToCss(slot.wx, slot.wy, camera, view);
 
     slot.el.style.left = `${cx}px`;
     slot.el.style.top = `${cy - rise}px`;

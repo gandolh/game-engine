@@ -4790,10 +4790,10 @@ at 4× CPU ([verify/2026-12-15-farm-first-load/](verify/2026-12-15-farm-first-lo
 [first-load.md](wiki/first-load.md)) put the time in five places. Importing the world takes a 2-2.6 s task before the
 home screen. The ground bake takes 2.5 s, which is brief 61's. The first frame's open-water scan takes 1.3-1.6 s. The
 first tool cursor blocks for 5-8 s, and 9-16 s unthrottled. Steady play forces about four page layouts a frame.
-The download is small (395 KB) and the server never sleeps. Filed: [64](briefs/todo/64-farms-tool-cursors-are-cooked-files.md)
-(cursors as cooked files), [65](briefs/todo/65-farm-looks-up-regions-and-walkability-in-a-grid.md) (region and
-walkability lookups from a grid), [66](briefs/todo/66-a-frame-forces-at-most-one-page-layout.md) (one layout a frame;
-the mirror stops moving nodes) and [67](briefs/todo/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) (cull
+The download is small (395 KB) and the server never sleeps. Filed: [64](briefs/done/64-farms-tool-cursors-are-cooked-files.md)
+(cursors as cooked files), [65](briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md) (region and
+walkability lookups from a grid), [66](briefs/done/66-a-frame-forces-at-most-one-page-layout.md) (one layout a frame;
+the mirror stops moving nodes) and [67](briefs/done/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) (cull
 before preparing a snapshot sprite). Brief 61 still waits for the owner's laptop reading. No code changed.
 
 ## [2026-12-15] todo | Task 68 filed: a click on a drawn Citadel villager follows them, even over a building
@@ -4811,3 +4811,47 @@ Task 68's click reaches only drawn Citadel villagers, and the one in the todo wa
 ## [2026-12-15] brief | Task 69 done: a building's panel follows the Citadel villagers working inside
 
 The Citadel inspect panel lists the villagers at work inside the selected building under `Inside now:`, one `Follow villager #N` button each (`villagersInside` in `ui/selection.ts`, a pool as large as the biggest `workerSlots`). Follow closes the panel and starts the follow; the camera stays on them when they walk out. Walked on the todo's first farm. See [the brief](briefs/done/69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md).
+
+## [2026-12-16] brief | Task 64 done: Farm's tool cursors are cooked files
+
+The atlas cook writes one 2× PNG per hotbar item frame to `games/farm/client/public/cursors/` (30 files, an optional
+`cursors` entry in a game's `AtlasConfig`), and `applyToolCursor` points the CSS cursor at the file under the
+deployed base; `sprite-icon.ts` and its `toDataURL` are gone. The files match the atlas page pixel for pixel, the
+coverage test fails on any hotbar frame without a file, and every slot's cursor loads in the browser. The 5-16 s block
+of 2026-12-15 did not reproduce on this session's machine, with the old code either, so its removal and the memory
+it held are still unread there; [first-load.md](wiki/first-load.md) says how to read them. Seen in passing:
+MateQuest's committed atlas hashes are stale (`npm run atlas` rewrites them with no pixel change). Numbers in
+[verify/2026-12-16-farm-first-load-fixes/](verify/2026-12-16-farm-first-load-fixes/README.md); see
+[the brief](briefs/done/64-farms-tool-cursors-are-cooked-files.md).
+
+## [2026-12-16] brief | Task 65 done: Farm looks up regions and walkability in a grid
+
+`setActiveWorld` builds one grid per world (`world/region-grid.ts`): per tile, the first region whose mask holds it
+and whether it is walkable. `regionAt` and `isWalkable` read one cell inside the world and keep the old scan outside
+it, so every answer is the same (an equality test over three worlds and a ring outside them), and three sim exports
+and the world preview are byte-identical. At 4× CPU the long task before Farm's home screen fell from 1.7-1.8 s to
+0.39-0.47 s and the first game frame's from 0.64 s to 0.28-0.29 s; the home screen comes in under a second. The
+server gains little, since it never imported the render systems that scanned every tile. Synthesis on
+[world-generation.md](wiki/world-generation.md) and [first-load.md](wiki/first-load.md); see
+[the brief](briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md).
+
+## [2026-12-16] brief | Task 66 done: a frame forces at most one page layout
+
+The accessibility mirror (`@engine/ui`) now moves an element only when it is not already at its place, so an unchanged
+tree touches no DOM. Farm reads the canvas's size and position once at the top of each frame and of the home and
+loading loops, and passes that reading on. Two reads outside the brief's list had to change too: the 2D overlay
+read the size again at the end of the frame (the renderer now hands it the size from `beginFrame`), and the
+renderer's `beginFrame` ran after juice positioned its popups (it now runs before). Steady play went from 3.4 to
+1.00 layouts a frame, 1.00 with popups on screen too, and the bench's `panels` at 4× from 6.9 to 3.0-3.5 ms. Farm's
+Tab never moved through the mirror (Farm cancels it and binds it to the leaderboard), before or after. Synthesis on
+[first-load.md](wiki/first-load.md) and [engine-ui.md](wiki/engine-ui.md); see
+[the brief](briefs/done/66-a-frame-forces-at-most-one-page-layout.md).
+
+## [2026-12-16] brief | Task 67 done: Farm culls a snapshot sprite before preparing it
+
+`pushSnapshotSprites` takes the frame's view rect and skips a sprite before resolving its frame when its position lies
+more than two tiles plus the renderer's 32 px outside it. A test over every sprite kind, 1 px bands across each cull
+edge and nine views (with juice's shake) shows the renderer's survivors unchanged, in order. The bench's `pushSprites`
+mean at 4× fell from 3.0 to 2.1 ms. The bridges (3,222 pushes a frame), the big structures and the occluders still
+prepare before the renderer culls: the lead for a later brief. Synthesis on [first-load.md](wiki/first-load.md); see
+[the brief](briefs/done/67-farm-culls-a-snapshot-sprite-before-preparing-it.md).

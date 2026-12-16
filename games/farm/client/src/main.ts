@@ -37,6 +37,7 @@ import { createLoadingHandover } from "./main/loading-handover";
 import { AmbientLayer } from "./main/ambient";
 import { ParticleDirector } from "./main/particles";
 import { createRenderLoop } from "./main/render-loop";
+import { readFrameView, type FrameView } from "./main/frame-view";
 import { JuiceLayer } from "./main/juice";
 import { FarmAudio } from "./main/audio";
 import { showFatal } from "./main/fatal";
@@ -129,13 +130,14 @@ async function setupRuntime(canvas: HTMLCanvasElement): Promise<Runtime> {
 }
 
 function positionSeedInput(
-  canvas: HTMLCanvasElement,
+  view: FrameView,
   input: HTMLInputElement,
   slot: { rect: { x: number; y: number; width: number; height: number } },
 ): void {
-  const rect = canvas.getBoundingClientRect();
-  input.style.left = `${rect.left + slot.rect.x}px`;
-  input.style.top = `${rect.top + slot.rect.y}px`;
+  const left = `${view.left + slot.rect.x}px`;
+  const top = `${view.top + slot.rect.y}px`;
+  if (input.style.left !== left) input.style.left = left;
+  if (input.style.top !== top) input.style.top = top;
 }
 
 async function boot(): Promise<void> {
@@ -190,14 +192,15 @@ async function boot(): Promise<void> {
   });
 
   function renderHome(): void {
+    const view = readFrameView(canvas);
     renderer.beginFrame();
     home.refresh();
     computeLayout(home.root, 0, 0);
-    const hx = Math.max(0, (canvas.clientWidth - home.root.rect.width) / 2);
-    const hy = Math.max(0, (canvas.clientHeight - home.root.rect.height) / 2);
+    const hx = Math.max(0, (view.clientWidth - home.root.rect.width) / 2);
+    const hy = Math.max(0, (view.clientHeight - home.root.rect.height) / 2);
     computeLayout(home.root, hx, hy);
     homeRoot.mirror?.update(home.root);
-    positionSeedInput(canvas, home.seedInputEl, home.seedSlot);
+    positionSeedInput(view, home.seedInputEl, home.seedSlot);
     uiHost.surface.begin();
     renderTree(uiHost.surface, home.root);
     uiHost.surface.end();
@@ -227,11 +230,12 @@ async function startGame(
   let loadingRafId = 0;
   function renderLoading(): void {
     if (!loadingActive) return;
+    const view = readFrameView(canvas);
     renderer.beginFrame();
     if (loading.refresh({ seed, progress: loadingProgress })) {
       computeLayout(loading.root, 0, 0);
-      const lx = Math.max(0, (canvas.clientWidth - loading.root.rect.width) / 2);
-      const ly = Math.max(0, (canvas.clientHeight - loading.root.rect.height) / 2);
+      const lx = Math.max(0, (view.clientWidth - loading.root.rect.width) / 2);
+      const ly = Math.max(0, (view.clientHeight - loading.root.rect.height) / 2);
       computeLayout(loading.root, lx, ly);
       loadingRoot.mirror?.update(loading.root);
     }

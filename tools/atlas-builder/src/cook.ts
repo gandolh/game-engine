@@ -9,6 +9,7 @@ import {
   recipeWidth,
   type AtlasConfig,
   type AtlasRecipe,
+  type CursorConfig,
 } from "./config";
 import { BUILDER_VERSION, computeSheetHash, PACK_CONSTANTS, PNG_OPTIONS } from "./fingerprint";
 import { MAX_PAGE_SIDE, packPages } from "./pages";
@@ -89,6 +90,49 @@ function rasterize(packed: Packed, recipes: readonly AtlasRecipe[], config: Atla
   return png;
 }
 
+export function cursorFileName(frame: string): string {
+  return `${frame.replaceAll("/", "-")}.png`;
+}
+
+interface CursorTarget {
+  recipe: AtlasRecipe;
+  path: string;
+}
+
+function cursorTargets(cursors: CursorConfig | undefined, recipes: readonly AtlasRecipe[]): CursorTarget[] {
+  if (cursors === undefined) return [];
+  return recipes
+    .filter((r) => cursors.include(r.name))
+    .map((recipe) => ({ recipe, path: resolve(cursors.outDir, cursorFileName(recipe.name)) }));
+}
+
+function rasterizeCursor(recipe: AtlasRecipe, config: AtlasConfig, scale: number): PNG {
+  const w = recipeWidth(recipe);
+  const png = new PNG({ width: w * scale, height: recipeHeight(recipe) * scale });
+  png.data.fill(0);
+  recipe.pixels.forEach((row, py) => {
+    for (let px = 0; px < w; px++) {
+      const rgba = config.swatches[row.charAt(px)];
+      if (rgba === undefined) throw new Error(`Unknown swatch char: ${row.charAt(px)}`);
+      for (let dy = 0; dy < scale; dy++) {
+        for (let dx = 0; dx < scale; dx++) {
+          png.data.set(rgba, ((py * scale + dy) * png.width + px * scale + dx) * 4);
+        }
+      }
+    }
+  });
+  return png;
+}
+
+function pruneCursors(config: AtlasConfig): void {
+  const cursors = config.cursors;
+  if (cursors === undefined) return;
+  const keep = new Set(cursorTargets(cursors, config.recipes).map((t) => cursorFileName(t.recipe.name)));
+  for (const file of readdirSync(cursors.outDir)) {
+    if (file.endsWith(".png") && !keep.has(file)) rmSync(resolve(cursors.outDir, file));
+  }
+}
+
 export interface BuildResult {
   built: string[];
   cached: string[];
@@ -167,6 +211,8 @@ export function buildAtlas(config: AtlasConfig, opts: { force?: boolean } = {}):
   checkSwatches(config);
   checkAnimations(config);
   mkdirSync(config.outDir, { recursive: true });
+  if (config.cursors !== undefined) mkdirSync(config.cursors.outDir, { recursive: true });
+  const cursorScale = config.cursors?.scale ?? 1;
 
   const sheetRecipes = new Map<string, AtlasRecipe[]>();
   for (const recipe of config.recipes) {
@@ -213,8 +259,9 @@ export function buildAtlas(config: AtlasConfig, opts: { force?: boolean } = {}):
     const animationsJson = JSON.stringify(animations);
     sheetHashes.push([sheetId, inputsHash]);
     const manifestPath = resolve(config.outDir, `${sheetId}.json`);
+    const cursors = cursorTargets(config.cursors, recipes);
 
-    if (!force && existsSync(manifestPath)) {
+    if (!force && existsSync(manifestPath) && cursors.every((c) => existsSync(c.path))) {
       try {
         const existing = JSON.parse(readFileSync(manifestPath, "utf8")) as {
           inputsHash?: string;
@@ -249,10 +296,15 @@ export function buildAtlas(config: AtlasConfig, opts: { force?: boolean } = {}):
       inputsHash,
     };
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    for (const c of cursors) {
+      writeFileSync(c.path, PNG.sync.write(rasterizeCursor(c.recipe, config, cursorScale), { ...PNG_OPTIONS }));
+    }
     indexEntries.push(entry(sheetId));
     built.push(sheetId);
-    console.log(`${tag}: [${sheetId}] built: ${recipes.length} frames → ${packed.width}x${packed.height}`);
+    const cursorNote = cursors.length > 0 ? `, ${cursors.length} cursor(s)` : "";
+    console.log(`${tag}: [${sheetId}] built: ${recipes.length} frames → ${packed.width}x${packed.height}${cursorNote}`);
   }
+  pruneCursors(config);
 
   const indexPath = resolve(config.outDir, "index.json");
   const existingIndexJson = existsSync(indexPath) ? readFileSync(indexPath, "utf8") : null;

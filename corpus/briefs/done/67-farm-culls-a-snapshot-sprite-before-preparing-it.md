@@ -81,3 +81,39 @@ All settled. None is open.
 
 - Deploy Farm from the vps-deploy checkout: `node cli.ts farm-valley deploy` (the render systems run only in the
   client).
+
+## Outcome (2026-12-16)
+
+Built as written (commit `9fc0076`). The bar is met; the numbers are in
+[verify/2026-12-16-farm-first-load-fixes/](../../verify/2026-12-16-farm-first-load-fixes/README.md).
+
+- **The early test.** `pushSnapshotSprites` takes an optional `view` (a `WorldRect` in world pixels) as its last
+  argument, and `render-loop.ts` passes the rect it already builds for the decor and the weather (the camera box
+  widened by a tile). A sprite is skipped before `resolveFrameAndBob` when its position lies more than
+  `SNAPSHOT_CULL_MARGIN` outside the view. That margin is `SPRITE_REACH` (two tiles; the furthest thing a snapshot
+  sprite draws is its bubble, 1.5 tiles above it) plus `RENDERER_CULL_MARGIN` (32, the renderer's `CULL_MARGIN`). A
+  lifted sprite (`z > 0`) may also lie that much further below the view, since it is drawn higher. Without `view`
+  nothing changes, and the meet markers are not culled early.
+- **Brief 66's order.** Since brief 66 the renderer takes its cull box before juice adds its screen shake, and the
+  view is computed after. The shake is at most 3 units, well inside the margin, and the test includes it.
+- **Tests** (`snapshot-sprites.test.ts`, new). A fake renderer applies the renderer's own box test in `push()` and
+  point test in `pushShadow()` and records what survives. 6,000 sprites of every kind spread over the world plus 1 px
+  bands from 6 tiles outside to 2 inside each edge and corner of the cull box, at zoom 3, 1 and 0.5, at the centre, a
+  corner and an edge, each with no shake and with ±3 units of shake: the survivors are identical, in the same order,
+  with and without `view`. At zoom 3 the early test leaves fewer than a quarter of the world's pushes. A case shows
+  that sprites outside the cull box do still draw into it (so the reach is needed) and that the furthest is within
+  `SPRITE_REACH`. Another pins `RENDERER_CULL_MARGIN` to the renderer's source. Setting the reach to 0 or half a tile
+  fails ten of the twelve cases; one tile fails the reach case.
+- **The bench at 4×**, two runs each, back to back: `pushSprites` mean 3.00 / 2.99 ms before, 2.12 / 2.08 after,
+  29% and 31% below the lower "before" (bar: 20%). p95 4.8 / 4.6 → 4.1 / 4.3 ms: the widest zoom, where little is
+  culled, sets it. Sprites drawn a frame are the same (mean 2,251-2,292, p95 4,621-4,629, both sides).
+- **The other three pushes** in the `pushSprites` timer all still prepare before the renderer culls, a lead for a
+  later brief. `pushBridgeSprites` is the largest: for each of 1,074 bridge tiles it computes the sway and the rope's
+  sag and moves three pooled sprites, 3,222 pushes a frame. `pushBuildingSprites` allocates a sprite and pushes a
+  shadow for each of 39 big structures, with a seasonal frame and an atlas lookup each. `pushOccluderSprites` pushes 863
+  sprites built once and cached, so it costs only the renderer's test per sprite.
+- **Gate.** The full `npm run check` ran once here, after this brief, the last of 64-67, and passed (typecheck,
+  lint, format, conventions and every workspace's tests).
+
+**Owner steps:** from the vps-deploy checkout, `node cli.ts farm-valley deploy` (the render systems run only in the
+client).

@@ -19,6 +19,12 @@ export interface RecipeAllowance {
   reason: string;
 }
 
+export interface CursorConfig {
+  outDir: string;
+  scale: number;
+  include(frame: string): boolean;
+}
+
 export interface AtlasConfig {
   id: string;
   recipes: readonly AtlasRecipe[];
@@ -31,6 +37,7 @@ export interface AtlasConfig {
   urlBase: string;
   recipeCheckAllowlist?: readonly RecipeAllowance[];
   animations?: readonly AnimationDeclaration[];
+  cursors?: CursorConfig;
 }
 
 const ENGINE_PALETTES = { EDG32, RESURRECT64 } as const;

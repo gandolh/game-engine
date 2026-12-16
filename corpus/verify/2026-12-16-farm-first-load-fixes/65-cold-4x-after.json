@@ -1,0 +1,1058 @@
+{
+  "url": "http://localhost:5199/",
+  "throttle": 4,
+  "runs": [
+    {
+      "run": "warm-up",
+      "throttle": 4,
+      "boot": {
+        "responseEnd": 10,
+        "dcl": 461,
+        "load": 464,
+        "homeReadyMs": 884,
+        "bytesTransferred": 566587,
+        "longTasksBeforeStart": [
+          {
+            "atMs": 71,
+            "ms": 394
+          },
+          {
+            "atMs": 575,
+            "ms": 77
+          },
+          {
+            "atMs": 707,
+            "ms": 126
+          }
+        ],
+        "scriptSecToHome": 0.433,
+        "taskSecToHome": 0.908
+      },
+      "start": {
+        "attachMs": 313,
+        "staticArriveMs": 378,
+        "staticHandlerMs": 1933,
+        "firstBakedFrameMs": 2541,
+        "firstSnapshotMs": 2557,
+        "staticKiB": 251.9,
+        "longTasksAfterStart": [
+          {
+            "atMs": 378,
+            "ms": 1933
+          },
+          {
+            "atMs": 2318,
+            "ms": 231
+          },
+          {
+            "atMs": 2574,
+            "ms": 108
+          },
+          {
+            "atMs": 2694,
+            "ms": 68
+          },
+          {
+            "atMs": 2776,
+            "ms": 64
+          },
+          {
+            "atMs": 2851,
+            "ms": 62
+          },
+          {
+            "atMs": 2925,
+            "ms": 58
+          },
+          {
+            "atMs": 2995,
+            "ms": 61
+          },
+          {
+            "atMs": 3074,
+            "ms": 64
+          },
+          {
+            "atMs": 3150,
+            "ms": 64
+          },
+          {
+            "atMs": 3221,
+            "ms": 66
+          },
+          {
+            "atMs": 3299,
+            "ms": 69
+          },
+          {
+            "atMs": 3382,
+            "ms": 64
+          },
+          {
+            "atMs": 3456,
+            "ms": 61
+          },
+          {
+            "atMs": 3529,
+            "ms": 68
+          },
+          {
+            "atMs": 3609,
+            "ms": 64
+          },
+          {
+            "atMs": 3688,
+            "ms": 58
+          },
+          {
+            "atMs": 3758,
+            "ms": 59
+          },
+          {
+            "atMs": 3829,
+            "ms": 59
+          },
+          {
+            "atMs": 3900,
+            "ms": 56
+          },
+          {
+            "atMs": 3968,
+            "ms": 62
+          },
+          {
+            "atMs": 4046,
+            "ms": 69
+          },
+          {
+            "atMs": 4130,
+            "ms": 61
+          },
+          {
+            "atMs": 4205,
+            "ms": 61
+          },
+          {
+            "atMs": 4277,
+            "ms": 59
+          },
+          {
+            "atMs": 4350,
+            "ms": 63
+          },
+          {
+            "atMs": 4422,
+            "ms": 66
+          },
+          {
+            "atMs": 4501,
+            "ms": 61
+          },
+          {
+            "atMs": 4574,
+            "ms": 63
+          },
+          {
+            "atMs": 4652,
+            "ms": 55
+          },
+          {
+            "atMs": 4716,
+            "ms": 63
+          },
+          {
+            "atMs": 4791,
+            "ms": 64
+          },
+          {
+            "atMs": 4867,
+            "ms": 64
+          },
+          {
+            "atMs": 4942,
+            "ms": 61
+          },
+          {
+            "atMs": 5015,
+            "ms": 64
+          },
+          {
+            "atMs": 5090,
+            "ms": 61
+          },
+          {
+            "atMs": 5163,
+            "ms": 64
+          },
+          {
+            "atMs": 5239,
+            "ms": 62
+          },
+          {
+            "atMs": 5313,
+            "ms": 68
+          },
+          {
+            "atMs": 5393,
+            "ms": 61
+          },
+          {
+            "atMs": 5467,
+            "ms": 62
+          },
+          {
+            "atMs": 5541,
+            "ms": 66
+          },
+          {
+            "atMs": 5622,
+            "ms": 63
+          },
+          {
+            "atMs": 5695,
+            "ms": 59
+          }
+        ]
+      },
+      "gl": {
+        "programLinks": 9,
+        "linksAfterStart": [
+          {
+            "atMs": 422,
+            "ms": 0.9
+          },
+          {
+            "atMs": 2295,
+            "ms": 1
+          }
+        ],
+        "linkMsTotal": 9.8,
+        "texBytesBeforeStart": 2127108,
+        "texBytesAfterStart": 59222016,
+        "bigTextures": [
+          {
+            "atMs": 1888,
+            "ms": 374,
+            "w": 3840,
+            "h": 3840
+          }
+        ]
+      },
+      "canvases2d": [
+        {
+          "atMs": 430,
+          "w": 3840,
+          "h": 3840
+        },
+        {
+          "atMs": 2263,
+          "w": 48,
+          "h": 48
+        }
+      ],
+      "memory": {
+        "jsHeapMb": 25,
+        "chromiumRssMb": {
+          "atStart": 378,
+          "home": 604,
+          "peak": 913,
+          "playing": 894
+        }
+      },
+      "mainThreadSec": {
+        "script": 3.13,
+        "task": 7.907
+      }
+    },
+    {
+      "run": 1,
+      "throttle": 4,
+      "boot": {
+        "responseEnd": 4,
+        "dcl": 434,
+        "load": 434,
+        "homeReadyMs": 806,
+        "bytesTransferred": 566587,
+        "longTasksBeforeStart": [
+          {
+            "atMs": 43,
+            "ms": 390
+          },
+          {
+            "atMs": 525,
+            "ms": 52
+          },
+          {
+            "atMs": 602,
+            "ms": 110
+          }
+        ],
+        "scriptSecToHome": 0.439,
+        "taskSecToHome": 0.813
+      },
+      "start": {
+        "attachMs": 179,
+        "staticArriveMs": 195,
+        "staticHandlerMs": 1917,
+        "firstBakedFrameMs": 2393,
+        "firstSnapshotMs": 2414,
+        "staticKiB": 251.9,
+        "longTasksAfterStart": [
+          {
+            "atMs": 192,
+            "ms": 1919
+          },
+          {
+            "atMs": 2112,
+            "ms": 294
+          },
+          {
+            "atMs": 2425,
+            "ms": 97
+          },
+          {
+            "atMs": 2538,
+            "ms": 69
+          },
+          {
+            "atMs": 2621,
+            "ms": 69
+          },
+          {
+            "atMs": 2703,
+            "ms": 63
+          },
+          {
+            "atMs": 2779,
+            "ms": 64
+          },
+          {
+            "atMs": 2856,
+            "ms": 63
+          },
+          {
+            "atMs": 2931,
+            "ms": 61
+          },
+          {
+            "atMs": 3004,
+            "ms": 61
+          },
+          {
+            "atMs": 3077,
+            "ms": 70
+          },
+          {
+            "atMs": 3157,
+            "ms": 62
+          },
+          {
+            "atMs": 3235,
+            "ms": 57
+          },
+          {
+            "atMs": 3304,
+            "ms": 66
+          },
+          {
+            "atMs": 3383,
+            "ms": 63
+          },
+          {
+            "atMs": 3458,
+            "ms": 61
+          },
+          {
+            "atMs": 3529,
+            "ms": 61
+          },
+          {
+            "atMs": 3604,
+            "ms": 67
+          },
+          {
+            "atMs": 3682,
+            "ms": 63
+          },
+          {
+            "atMs": 3758,
+            "ms": 63
+          },
+          {
+            "atMs": 3835,
+            "ms": 62
+          },
+          {
+            "atMs": 3911,
+            "ms": 81
+          },
+          {
+            "atMs": 4008,
+            "ms": 60
+          },
+          {
+            "atMs": 4079,
+            "ms": 61
+          },
+          {
+            "atMs": 4152,
+            "ms": 60
+          },
+          {
+            "atMs": 4225,
+            "ms": 66
+          },
+          {
+            "atMs": 4302,
+            "ms": 65
+          },
+          {
+            "atMs": 4380,
+            "ms": 60
+          },
+          {
+            "atMs": 4453,
+            "ms": 67
+          },
+          {
+            "atMs": 4537,
+            "ms": 56
+          },
+          {
+            "atMs": 4605,
+            "ms": 63
+          },
+          {
+            "atMs": 4680,
+            "ms": 63
+          },
+          {
+            "atMs": 4756,
+            "ms": 70
+          },
+          {
+            "atMs": 4839,
+            "ms": 55
+          },
+          {
+            "atMs": 4905,
+            "ms": 59
+          },
+          {
+            "atMs": 4977,
+            "ms": 64
+          },
+          {
+            "atMs": 5055,
+            "ms": 61
+          },
+          {
+            "atMs": 5128,
+            "ms": 64
+          },
+          {
+            "atMs": 5204,
+            "ms": 63
+          },
+          {
+            "atMs": 5279,
+            "ms": 61
+          },
+          {
+            "atMs": 5354,
+            "ms": 65
+          },
+          {
+            "atMs": 5432,
+            "ms": 95
+          }
+        ]
+      },
+      "gl": {
+        "programLinks": 9,
+        "linksAfterStart": [
+          {
+            "atMs": 229,
+            "ms": 1.1
+          },
+          {
+            "atMs": 2093,
+            "ms": 0.6
+          }
+        ],
+        "linkMsTotal": 7.5,
+        "texBytesBeforeStart": 2127108,
+        "texBytesAfterStart": 59222016,
+        "bigTextures": [
+          {
+            "atMs": 1746,
+            "ms": 314,
+            "w": 3840,
+            "h": 3840
+          }
+        ]
+      },
+      "canvases2d": [
+        {
+          "atMs": 239,
+          "w": 3840,
+          "h": 3840
+        },
+        {
+          "atMs": 2062,
+          "w": 48,
+          "h": 48
+        }
+      ],
+      "memory": {
+        "jsHeapMb": 12,
+        "chromiumRssMb": {
+          "atStart": 492,
+          "home": 624,
+          "peak": 921,
+          "playing": 840
+        }
+      },
+      "mainThreadSec": {
+        "script": 3.112,
+        "task": 7.661
+      }
+    },
+    {
+      "run": 2,
+      "throttle": 4,
+      "boot": {
+        "responseEnd": 3,
+        "dcl": 480,
+        "load": 483,
+        "homeReadyMs": 812,
+        "bytesTransferred": 566587,
+        "longTasksBeforeStart": [
+          {
+            "atMs": 66,
+            "ms": 416
+          },
+          {
+            "atMs": 575,
+            "ms": 58
+          },
+          {
+            "atMs": 660,
+            "ms": 110
+          },
+          {
+            "atMs": 815,
+            "ms": 53
+          }
+        ],
+        "scriptSecToHome": 0.451,
+        "taskSecToHome": 0.845
+      },
+      "start": {
+        "attachMs": 168,
+        "staticArriveMs": 219,
+        "staticHandlerMs": 1979,
+        "firstBakedFrameMs": 2486,
+        "firstSnapshotMs": 2501,
+        "staticKiB": 251.9,
+        "longTasksAfterStart": [
+          {
+            "atMs": 218,
+            "ms": 1980
+          },
+          {
+            "atMs": 2204,
+            "ms": 290
+          },
+          {
+            "atMs": 2514,
+            "ms": 91
+          },
+          {
+            "atMs": 2624,
+            "ms": 74
+          },
+          {
+            "atMs": 2715,
+            "ms": 68
+          },
+          {
+            "atMs": 2798,
+            "ms": 69
+          },
+          {
+            "atMs": 2883,
+            "ms": 67
+          },
+          {
+            "atMs": 2963,
+            "ms": 71
+          },
+          {
+            "atMs": 3050,
+            "ms": 70
+          },
+          {
+            "atMs": 3136,
+            "ms": 70
+          },
+          {
+            "atMs": 3219,
+            "ms": 70
+          },
+          {
+            "atMs": 3302,
+            "ms": 61
+          },
+          {
+            "atMs": 3372,
+            "ms": 70
+          },
+          {
+            "atMs": 3452,
+            "ms": 70
+          },
+          {
+            "atMs": 3534,
+            "ms": 66
+          },
+          {
+            "atMs": 3613,
+            "ms": 69
+          },
+          {
+            "atMs": 3697,
+            "ms": 67
+          },
+          {
+            "atMs": 3778,
+            "ms": 65
+          },
+          {
+            "atMs": 3856,
+            "ms": 67
+          },
+          {
+            "atMs": 3936,
+            "ms": 76
+          },
+          {
+            "atMs": 4027,
+            "ms": 66
+          },
+          {
+            "atMs": 4110,
+            "ms": 67
+          },
+          {
+            "atMs": 4190,
+            "ms": 65
+          },
+          {
+            "atMs": 4269,
+            "ms": 70
+          },
+          {
+            "atMs": 4351,
+            "ms": 65
+          },
+          {
+            "atMs": 4427,
+            "ms": 70
+          },
+          {
+            "atMs": 4515,
+            "ms": 64
+          },
+          {
+            "atMs": 4591,
+            "ms": 66
+          },
+          {
+            "atMs": 4671,
+            "ms": 63
+          },
+          {
+            "atMs": 4750,
+            "ms": 62
+          },
+          {
+            "atMs": 4829,
+            "ms": 64
+          },
+          {
+            "atMs": 4904,
+            "ms": 69
+          },
+          {
+            "atMs": 4985,
+            "ms": 64
+          },
+          {
+            "atMs": 5061,
+            "ms": 61
+          },
+          {
+            "atMs": 5134,
+            "ms": 69
+          },
+          {
+            "atMs": 5218,
+            "ms": 82
+          },
+          {
+            "atMs": 5317,
+            "ms": 69
+          },
+          {
+            "atMs": 5393,
+            "ms": 69
+          },
+          {
+            "atMs": 5475,
+            "ms": 68
+          },
+          {
+            "atMs": 5555,
+            "ms": 58
+          },
+          {
+            "atMs": 5624,
+            "ms": 58
+          },
+          {
+            "atMs": 5686,
+            "ms": 62
+          }
+        ]
+      },
+      "gl": {
+        "programLinks": 9,
+        "linksAfterStart": [
+          {
+            "atMs": 249,
+            "ms": 0.9
+          },
+          {
+            "atMs": 2183,
+            "ms": 0.8
+          }
+        ],
+        "linkMsTotal": 7.6,
+        "texBytesBeforeStart": 2127108,
+        "texBytesAfterStart": 59222016,
+        "bigTextures": [
+          {
+            "atMs": 1747,
+            "ms": 384,
+            "w": 3840,
+            "h": 3840
+          }
+        ]
+      },
+      "canvases2d": [
+        {
+          "atMs": 257,
+          "w": 3840,
+          "h": 3840
+        },
+        {
+          "atMs": 2132,
+          "w": 48,
+          "h": 48
+        }
+      ],
+      "memory": {
+        "jsHeapMb": 23,
+        "chromiumRssMb": {
+          "atStart": 493,
+          "home": 624,
+          "peak": 920,
+          "playing": 888
+        }
+      },
+      "mainThreadSec": {
+        "script": 3.214,
+        "task": 7.808
+      }
+    },
+    {
+      "run": 3,
+      "throttle": 4,
+      "boot": {
+        "responseEnd": 7,
+        "dcl": 520,
+        "load": 523,
+        "homeReadyMs": 924,
+        "bytesTransferred": 566587,
+        "longTasksBeforeStart": [
+          {
+            "atMs": 52,
+            "ms": 472
+          },
+          {
+            "atMs": 638,
+            "ms": 54
+          },
+          {
+            "atMs": 720,
+            "ms": 116
+          }
+        ],
+        "scriptSecToHome": 0.512,
+        "taskSecToHome": 0.928
+      },
+      "start": {
+        "attachMs": 165,
+        "staticArriveMs": 170,
+        "staticHandlerMs": 1791,
+        "firstBakedFrameMs": 2237,
+        "firstSnapshotMs": 2252,
+        "staticKiB": 251.9,
+        "longTasksAfterStart": [
+          {
+            "atMs": 167,
+            "ms": 1794
+          },
+          {
+            "atMs": 1961,
+            "ms": 280
+          },
+          {
+            "atMs": 2263,
+            "ms": 94
+          },
+          {
+            "atMs": 2375,
+            "ms": 71
+          },
+          {
+            "atMs": 2461,
+            "ms": 59
+          },
+          {
+            "atMs": 2533,
+            "ms": 63
+          },
+          {
+            "atMs": 2605,
+            "ms": 65
+          },
+          {
+            "atMs": 2683,
+            "ms": 63
+          },
+          {
+            "atMs": 2759,
+            "ms": 58
+          },
+          {
+            "atMs": 2829,
+            "ms": 55
+          },
+          {
+            "atMs": 2895,
+            "ms": 64
+          },
+          {
+            "atMs": 2971,
+            "ms": 59
+          },
+          {
+            "atMs": 3041,
+            "ms": 55
+          },
+          {
+            "atMs": 3105,
+            "ms": 57
+          },
+          {
+            "atMs": 3166,
+            "ms": 59
+          },
+          {
+            "atMs": 3228,
+            "ms": 57
+          },
+          {
+            "atMs": 3286,
+            "ms": 54
+          },
+          {
+            "atMs": 3352,
+            "ms": 53
+          },
+          {
+            "atMs": 3415,
+            "ms": 60
+          },
+          {
+            "atMs": 3485,
+            "ms": 55
+          },
+          {
+            "atMs": 3553,
+            "ms": 51
+          },
+          {
+            "atMs": 3613,
+            "ms": 52
+          },
+          {
+            "atMs": 3676,
+            "ms": 56
+          },
+          {
+            "atMs": 3741,
+            "ms": 56
+          },
+          {
+            "atMs": 3807,
+            "ms": 52
+          },
+          {
+            "atMs": 3865,
+            "ms": 51
+          },
+          {
+            "atMs": 3924,
+            "ms": 50
+          },
+          {
+            "atMs": 3984,
+            "ms": 52
+          },
+          {
+            "atMs": 4046,
+            "ms": 52
+          },
+          {
+            "atMs": 4111,
+            "ms": 53
+          },
+          {
+            "atMs": 4174,
+            "ms": 54
+          },
+          {
+            "atMs": 4239,
+            "ms": 54
+          },
+          {
+            "atMs": 4303,
+            "ms": 51
+          },
+          {
+            "atMs": 4356,
+            "ms": 58
+          },
+          {
+            "atMs": 4480,
+            "ms": 54
+          },
+          {
+            "atMs": 4605,
+            "ms": 52
+          },
+          {
+            "atMs": 4663,
+            "ms": 62
+          },
+          {
+            "atMs": 4730,
+            "ms": 56
+          },
+          {
+            "atMs": 4796,
+            "ms": 54
+          },
+          {
+            "atMs": 4860,
+            "ms": 57
+          },
+          {
+            "atMs": 4926,
+            "ms": 57
+          },
+          {
+            "atMs": 4990,
+            "ms": 73
+          },
+          {
+            "atMs": 5077,
+            "ms": 58
+          },
+          {
+            "atMs": 5146,
+            "ms": 54
+          },
+          {
+            "atMs": 5218,
+            "ms": 64
+          },
+          {
+            "atMs": 5304,
+            "ms": 61
+          }
+        ]
+      },
+      "gl": {
+        "programLinks": 9,
+        "linksAfterStart": [
+          {
+            "atMs": 193,
+            "ms": 0.2
+          },
+          {
+            "atMs": 1946,
+            "ms": 0.8
+          }
+        ],
+        "linkMsTotal": 7.8,
+        "texBytesBeforeStart": 2127108,
+        "texBytesAfterStart": 59222016,
+        "bigTextures": [
+          {
+            "atMs": 1567,
+            "ms": 349,
+            "w": 3840,
+            "h": 3840
+          }
+        ]
+      },
+      "canvases2d": [
+        {
+          "atMs": 201,
+          "w": 3840,
+          "h": 3840
+        },
+        {
+          "atMs": 1918,
+          "w": 48,
+          "h": 48
+        }
+      ],
+      "memory": {
+        "jsHeapMb": 15,
+        "chromiumRssMb": {
+          "atStart": 493,
+          "home": 629,
+          "peak": 922,
+          "playing": 832
+        }
+      },
+      "mainThreadSec": {
+        "script": 3.022,
+        "task": 7.601
+      }
+    }
+  ],
+  "median": {
+    "homeReadyMs": 812,
+    "staticArriveMs": 195,
+    "staticHandlerMs": 1917,
+    "firstBakedFrameMs": 2393,
+    "rssPeakMb": 921,
+    "rssHomeMb": 624
+  }
+}
