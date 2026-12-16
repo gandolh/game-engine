@@ -1,6 +1,6 @@
 ---
-summary: The rect-based radial archipelago model (central cluster + two farm rings at 21-farmer scale), its deterministic generation pipeline, and the ranked menu of more-organic techniques.
-updated: 2026-07-09
+summary: The rect-based radial archipelago model (central cluster + two farm rings at 21-farmer scale), its deterministic generation pipeline, the per-world region grid behind regionAt and isWalkable (2026-12-16), and the ranked menu of more-organic techniques.
+updated: 2026-12-16
 ---
 
 # World generation
@@ -12,8 +12,9 @@ verify any constant here against it before acting.
 ## Current model — rectangles, partly generated
 
 Every region is an **axis-aligned `bounds` rect**; `ROADS` (bridges) are rects
-too. `regionAt`, `isWalkable`, and `buildWalkableGrid` all test point-in-rect —
-there is **no stored terrain map**; walkability is computed analytically. The
+too. Walkability is derived from them: `buildWalkableGrid` (the pathfinder's grid)
+and, since 2026-12-16, the region grid behind `regionAt` and `isWalkable` (below)
+are both built from these rects and masks, never stored or edited by hand. The
 renderer is fully derived from this: `computeShores` foams any walkable tile
 bordering ocean, `computeBridges` decks road-only tiles touching ocean,
 `computeIslandEdges` themes margins. **So any walkable shape automatically gets
@@ -75,6 +76,17 @@ side-overlap-filtered graph → MST + δ-loops**. Sources in log.md.
   seed (defaults to fixed `WORLD_GEN_SEED` → stable default map); run-sim honors a
   **`WORLD_SEED`** env var. `world-dims.ts` holds `WORLD_WIDTH/HEIGHT` so
   placement/bridge modules don't import regions.ts (breaks the init cycle).
+- **The region grid (brief 65, 2026-12-16).** `setActiveWorld` also builds one
+  grid per world ([region-grid.ts](../../games/farm/sim-core/src/world/region-grid.ts)):
+  per tile, the index (plus one) of the first region in `REGIONS` order whose mask
+  holds it, and whether it is walkable (a region, or inside a road). `regionAt` and
+  `isWalkable` read one cell for a whole-number tile inside the world and keep the
+  old scan for anything else, so every answer is unchanged (an equality test pins
+  it over three worlds). Nothing writes to `REGIONS`, `ROADS`, a `bounds` or a
+  `mask` after `setActiveWorld`; anything that ever does must rebuild the grid.
+  Before it, a tile's region was a scan of 68 regions and 78 roads, and the scans
+  under world generation, the import-time render systems and the first frame's
+  open-water pass cost 1.8 s of a 2.3 s task at 4× CPU ([first-load.md](first-load.md)).
 - **Live-binding hazard (fixed):** any consumer that snapshotted an anchor-tile
   const into its own module-load `const` froze it to the default world. Found +
   fixed in `watering/shared.ts` (now `tavernGatherTile()`/`festivalPodiumTile()`/

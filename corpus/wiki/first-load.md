@@ -66,7 +66,14 @@ tiny functions carry 1.83 s of self time before the home screen and 1.13 s in th
 240×240 tiles and fixed for every run (`WORLD_GEN_SEED`), so a 57,600-cell grid answers both questions in one read. This is
 the spatial-grid pattern that briefs [17](../briefs/done/17-the-ghost-check-on-a-grid.md) and
 [25](../briefs/done/25-farm-finds-tile-features-by-cell.md) already used, and the brief is
-[65](../briefs/todo/65-farm-looks-up-regions-and-walkability-in-a-grid.md).
+[65](../briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md).
+
+**Done 2026-12-16** ([world-generation.md](world-generation.md) → The region grid). Same machine, back to back,
+three cold runs at 4×: the long task before the home screen fell from 1,679-1,794 ms to 390-472 ms, the home screen
+came at 806-924 ms instead of 2,080-2,194, and the first game frame's long task fell from 638-645 ms to 280-294 ms.
+The answers are the same (an equality test over three worlds; three sim exports and the world preview
+byte-identical). What remains in the boot task and the first frame was not profiled; making world generation lazy
+or moving it off the main thread, which the brief left for later, has little left to win on this reading.
 
 ### Layout thrashing: a frame forces at most one layout (brief 66)
 

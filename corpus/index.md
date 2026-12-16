@@ -54,7 +54,7 @@ which is how a "WebGPU-only render path" line outlived the page that already sai
 - [wiki/economy.md](wiki/economy.md) — The single prices ↔ AP ↔ initial-gold model the economy constants derive from, the crop g/AP formula, the scoring table, and the re-tune procedure.
 - [wiki/player-and-interaction.md](wiki/player-and-interaction.md) — The playable farmer Pip, the in-canvas `@engine/ui` GUI, hotbar, inventory, fishing, forageables, hover tooltips, and feature collision.
 - [wiki/farm-world-dressing.md](wiki/farm-world-dressing.md) — World dressing and scenery: workshop buildings, island edge bands, coral zones, bridges, plot layout, and the 240×240 radial archipelago layout (**source of truth for tile geometry**).
-- [wiki/world-generation.md](wiki/world-generation.md) — The rect-based radial archipelago model, its deterministic generation pipeline, and the ranked menu of more-organic techniques.
+- [wiki/world-generation.md](wiki/world-generation.md) — The rect-based radial archipelago model, its deterministic generation pipeline, the per-world region grid behind `regionAt`/`isWalkable`, and the ranked menu of more-organic techniques.
 - [wiki/animation.md](wiki/animation.md) — How farmers, Pip, NPCs and scenery animate — the scattered ad-hoc state, the deleted brief-04 `Animator` ghost, and the render-side animation-engine direction.
 
 ### Citadel

@@ -1,0 +1,8 @@
+# before
+world import 91 ms, sim-bootstrap import 127 ms, bootstrapSim 47 / 32 / 28 ms (seeds 0xc0ffee, 1, 2)
+world import 92 ms, sim-bootstrap import 128 ms, bootstrapSim 47 / 32 / 28 ms (seeds 0xc0ffee, 1, 2)
+world import 94 ms, sim-bootstrap import 129 ms, bootstrapSim 51 / 32 / 29 ms (seeds 0xc0ffee, 1, 2)
+# after
+world import 76 ms, sim-bootstrap import 98 ms, bootstrapSim 42 / 27 / 25 ms (seeds 0xc0ffee, 1, 2)
+world import 76 ms, sim-bootstrap import 104 ms, bootstrapSim 49 / 28 / 26 ms (seeds 0xc0ffee, 1, 2)
+world import 97 ms, sim-bootstrap import 134 ms, bootstrapSim 52 / 33 / 28 ms (seeds 0xc0ffee, 1, 2)

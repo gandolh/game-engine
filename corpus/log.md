@@ -4791,7 +4791,7 @@ at 4× CPU ([verify/2026-12-15-farm-first-load/](verify/2026-12-15-farm-first-lo
 home screen. The ground bake takes 2.5 s, which is brief 61's. The first frame's open-water scan takes 1.3-1.6 s. The
 first tool cursor blocks for 5-8 s, and 9-16 s unthrottled. Steady play forces about four page layouts a frame.
 The download is small (395 KB) and the server never sleeps. Filed: [64](briefs/done/64-farms-tool-cursors-are-cooked-files.md)
-(cursors as cooked files), [65](briefs/todo/65-farm-looks-up-regions-and-walkability-in-a-grid.md) (region and
+(cursors as cooked files), [65](briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md) (region and
 walkability lookups from a grid), [66](briefs/todo/66-a-frame-forces-at-most-one-page-layout.md) (one layout a frame;
 the mirror stops moving nodes) and [67](briefs/todo/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) (cull
 before preparing a snapshot sprite). Brief 61 still waits for the owner's laptop reading. No code changed.
@@ -4823,3 +4823,14 @@ it held are still unread there; [first-load.md](wiki/first-load.md) says how to 
 MateQuest's committed atlas hashes are stale (`npm run atlas` rewrites them with no pixel change). Numbers in
 [verify/2026-12-16-farm-first-load-fixes/](verify/2026-12-16-farm-first-load-fixes/README.md); see
 [the brief](briefs/done/64-farms-tool-cursors-are-cooked-files.md).
+
+## [2026-12-16] brief | Task 65 done: Farm looks up regions and walkability in a grid
+
+`setActiveWorld` builds one grid per world (`world/region-grid.ts`): per tile, the first region whose mask holds it
+and whether it is walkable. `regionAt` and `isWalkable` read one cell inside the world and keep the old scan outside
+it, so every answer is the same (an equality test over three worlds and a ring outside them), and three sim exports
+and the world preview are byte-identical. At 4× CPU the long task before Farm's home screen fell from 1.7-1.8 s to
+0.39-0.47 s and the first game frame's from 0.64 s to 0.28-0.29 s; the home screen comes in under a second. The
+server gains little, since it never imported the render systems that scanned every tile. Synthesis on
+[world-generation.md](wiki/world-generation.md) and [first-load.md](wiki/first-load.md); see
+[the brief](briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md).

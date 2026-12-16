@@ -1,6 +1,7 @@
 # Farm's first load: briefs 64-67, before and after
 
-Evidence for brief [64](../../briefs/done/64-farms-tool-cursors-are-cooked-files.md), and for the update to
+Evidence for briefs [64](../../briefs/done/64-farms-tool-cursors-are-cooked-files.md) and
+[65](../../briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md), and for the update to
 [first-load.md](../../wiki/first-load.md). The scripts are the ones in
 [2026-12-15-farm-first-load/](../2026-12-15-farm-first-load/README.md), run the same way, with the changes listed below.
 
@@ -21,6 +22,7 @@ Evidence for brief [64](../../briefs/done/64-farms-tool-cursors-are-cooked-files
 |---|---|
 | [cold-load.mjs](cold-load.mjs) | The 2026-12-15 script, with one change: the RSS sampler matches Chromium under `pw-browsers` as well as `ms-playwright`, so it also reads where Playwright's browsers are installed elsewhere. |
 | [summarize.mjs](summarize.mjs) | `node summarize.mjs <cold-load.json>...`: one line per timed run with the long task before the home screen, the handler, the first game frame's long task (the second long task after Start), the longest task after the first baked frame, and RSS. |
+| [server-timing.mjs](server-timing.mjs) | `npx tsx <it>` from the repo root: times importing `@farm/sim-core/world/regions` (which generates the world), importing the rest of `sim-bootstrap`, and `bootstrapSim` for seeds 0xc0ffee, 1 and 2, in one cold process. |
 | [tool-cursors.mjs](tool-cursors.mjs) | `node tool-cursors.mjs <url>`: starts a game, presses 1-8, prints each slot's computed CSS cursor and the HTTP status of the file it names. |
 
 ## Brief 64: the tool cursor
@@ -46,3 +48,25 @@ block.
 file (`cursors/tool-can.png` … `cursors/crop-pumpkin-seed.png`), and each file returns 200 from `vite preview`.
 Each of the 30 files matches its frame on the atlas page pixel for pixel at 2× (alpha everywhere, colour where
 opaque), checked by a scratch script.
+
+## Brief 65: regions and walkability from a grid
+
+**Before** is the brief-64 build, **after** the brief-65 client and server bundle, run back to back, three cold runs
+at 4× each ([65-cold-4x-before.json](65-cold-4x-before.json), [65-cold-4x-after.json](65-cold-4x-after.json)).
+The first game frame is the second long task after Start: it begins as the static-layer handler ends and finishes
+just before the first baked frame, in every run.
+
+| | Before | After | Bar |
+|---|---|---|---|
+| Home screen ready | 2,159 / 2,080 / 2,194 ms | 806 / 812 / 924 ms | |
+| The long task before the home screen | 1,720 / 1,679 / 1,794 ms | 390 / 416 / 472 ms | under 900 |
+| The first game frame's long task | 644 / 645 / 638 ms | 294 / 290 / 280 ms | under 500 |
+| The static-layer handler (not this brief's) | 1,818 / 1,812 / 1,791 ms | 1,919 / 1,979 / 1,794 ms | |
+
+**The server**, three cold processes each ([65-server-timing.txt](65-server-timing.txt)): importing the world module
+76-97 ms after against 91-94 before, the rest of `sim-bootstrap` 98-134 against 127-129, and `bootstrapSim`
+42-52 / 27-33 / 25-28 ms against 47-51 / 32 / 28-29 for seeds 0xc0ffee, 1 and 2. The server barely gains: it imports
+the world but not the render systems that scanned every tile. `bootstrapSim` now builds the grid once per run too.
+
+**The same answers.** `SEED=<s> TICKS_PER_DAY=20 MAX_DAYS=10 EXPORT=json npm run sim` for 0xc0ffee, 1 and 2, and
+`npm run preview`, before and after: byte-identical ([65-determinism-sha256.txt](65-determinism-sha256.txt)).
