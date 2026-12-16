@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PNG } from "pngjs";
 import type { AtlasConfig } from "./config";
-import { buildAtlas } from "./cook";
+import { buildAtlas, cursorFileName } from "./cook";
 
 const dirs: string[] = [];
 
@@ -104,6 +104,58 @@ describe("buildAtlas with a game's config", () => {
     expect(read().animations).toEqual([blink]);
     expect(buildAtlas(config).cached).toEqual(["gem"]);
     expect(buildAtlas({ ...config, animations: [{ ...blink, mode: "once" }] }).built).toEqual(["gem"]);
+  });
+
+  it("cooks a cursor per chosen frame at the given scale, nearest-neighbour, beside the sheet", () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const base = fixtureGame();
+    const cursorDir = join(base.outDir, "..", "cursors");
+    const config: AtlasConfig = {
+      ...base,
+      cursors: { outDir: cursorDir, scale: 2, include: (frame) => frame === "gem/red" },
+    };
+    expect(buildAtlas(config).built).toEqual(["gem"]);
+    expect(readdirSync(cursorDir)).toEqual(["gem-red.png"]);
+    const png = PNG.sync.read(readFileSync(join(cursorDir, "gem-red.png")));
+    expect([png.width, png.height]).toEqual([4, 4]);
+    const at = (x: number, y: number) => [...png.data.subarray((y * png.width + x) * 4, (y * png.width + x) * 4 + 4)];
+    for (const [x, y] of [
+      [0, 0],
+      [3, 1],
+      [1, 3],
+    ] as const)
+      expect(at(x, y)).toEqual([255, 0, 0, 255]);
+    for (const [x, y] of [
+      [2, 2],
+      [3, 3],
+    ] as const)
+      expect(at(x, y)).toEqual([0, 0, 0, 0]);
+
+    expect(buildAtlas(config).cached).toEqual(["gem"]);
+    rmSync(join(cursorDir, "gem-red.png"));
+    expect(buildAtlas(config).built).toEqual(["gem"]);
+    expect(existsSync(join(cursorDir, "gem-red.png"))).toBe(true);
+  });
+
+  it("removes a cursor whose frame is no longer chosen, and leaves the sheet's files as they were", () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const base = fixtureGame();
+    const cursorDir = join(base.outDir, "..", "cursors");
+    const both: AtlasConfig = { ...base, cursors: { outDir: cursorDir, scale: 2, include: () => true } };
+    buildAtlas(both);
+    expect(readdirSync(cursorDir).sort()).toEqual(["gem-blue.png", "gem-red.png"]);
+    const sheet = readFileSync(join(base.outDir, "gem.png"));
+    const manifest = readFileSync(join(base.outDir, "gem.json"));
+
+    buildAtlas({ ...both, cursors: { outDir: cursorDir, scale: 2, include: (frame) => frame === "gem/blue" } });
+    expect(readdirSync(cursorDir)).toEqual(["gem-blue.png"]);
+    expect(readFileSync(join(base.outDir, "gem.png")).equals(sheet)).toBe(true);
+    expect(readFileSync(join(base.outDir, "gem.json")).equals(manifest)).toBe(true);
+  });
+
+  it("names a cursor file after its frame, each slash a dash", () => {
+    expect(cursorFileName("tool/hoe")).toBe("tool-hoe.png");
+    expect(cursorFileName("crop/winter-squash/seed")).toBe("crop-winter-squash-seed.png");
   });
 
   it("leaves the manifest without an animations field when the set declares none", () => {

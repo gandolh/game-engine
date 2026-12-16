@@ -13,6 +13,8 @@ const ASSETS_DIR = resolve(SRC_DIR, "assets");
 
 const SHEETS_WITH_GENERATED: ReadonlySet<string> = new Set(["characters", "buildings", "terrain", "items-ui"]);
 
+const HOTBAR_ITEM_FRAME = /^(tool\/[^/]+|crop\/[^/]+\/(seed|mature)|fish\/[^/]+|product\/[^/]+|fruit\/[^/]+)$/;
+
 function assetFileFor(name: string): string | null {
   const file = resolve(ASSETS_DIR, ...name.split("/")) + ".ts";
   return existsSync(file) ? file : null;
@@ -43,4 +45,9 @@ export const ATLAS_CONFIG = {
   urlBase: "/atlas/",
   recipeCheckAllowlist: RECIPE_CHECK_ALLOWLIST,
   animations: FARM_ANIMATIONS,
+  cursors: {
+    outDir: resolve(SRC_DIR, "..", "..", "client", "public", "cursors"),
+    scale: 2,
+    include: (frame: string) => HOTBAR_ITEM_FRAME.test(frame),
+  },
 };

@@ -42,7 +42,7 @@ import { screenToTile } from "./screen-to-tile";
 import { createPipFarmMarker } from "./pip-farm-marker";
 import { pushWaterDecor } from "../render/water-decor";
 import { pushFishSchools } from "../render/fish-decor";
-import { frameDataUrl } from "./sprite-icon";
+import { toolCursor } from "./tool-cursor";
 import type { Panels } from "./panels";
 import type { ParticleDirector } from "./particles";
 import type { SimClient } from "../net/sim-client";
@@ -324,12 +324,7 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     const key = frame ?? "default";
     if (key === lastCursorKey) return;
     lastCursorKey = key;
-    if (!frame) {
-      canvas.style.cursor = "default";
-      return;
-    }
-    const url = frameDataUrl(renderer, frame, 2);
-    canvas.style.cursor = url ? `url(${url}) 16 16, crosshair` : "crosshair";
+    canvas.style.cursor = toolCursor(frame, import.meta.env.BASE_URL);
   }
 
   function renderFrame(nowMs: number): void {
