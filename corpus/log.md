@@ -4792,7 +4792,7 @@ home screen. The ground bake takes 2.5 s, which is brief 61's. The first frame's
 first tool cursor blocks for 5-8 s, and 9-16 s unthrottled. Steady play forces about four page layouts a frame.
 The download is small (395 KB) and the server never sleeps. Filed: [64](briefs/done/64-farms-tool-cursors-are-cooked-files.md)
 (cursors as cooked files), [65](briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md) (region and
-walkability lookups from a grid), [66](briefs/todo/66-a-frame-forces-at-most-one-page-layout.md) (one layout a frame;
+walkability lookups from a grid), [66](briefs/done/66-a-frame-forces-at-most-one-page-layout.md) (one layout a frame;
 the mirror stops moving nodes) and [67](briefs/todo/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) (cull
 before preparing a snapshot sprite). Brief 61 still waits for the owner's laptop reading. No code changed.
 
@@ -4834,3 +4834,15 @@ and the world preview are byte-identical. At 4× CPU the long task before Farm's
 server gains little, since it never imported the render systems that scanned every tile. Synthesis on
 [world-generation.md](wiki/world-generation.md) and [first-load.md](wiki/first-load.md); see
 [the brief](briefs/done/65-farm-looks-up-regions-and-walkability-in-a-grid.md).
+
+## [2026-12-16] brief | Task 66 done: a frame forces at most one page layout
+
+The accessibility mirror (`@engine/ui`) now moves an element only when it is not already at its place, so an unchanged
+tree touches no DOM. Farm reads the canvas's size and position once at the top of each frame and of the home and
+loading loops, and passes that reading on. Two reads outside the brief's list had to change too: the 2D overlay
+read the size again at the end of the frame (the renderer now hands it the size from `beginFrame`), and the
+renderer's `beginFrame` ran after juice positioned its popups (it now runs before). Steady play went from 3.4 to
+1.00 layouts a frame, 1.00 with popups on screen too, and the bench's `panels` at 4× from 6.9 to 3.0-3.5 ms. Farm's
+Tab never moved through the mirror (Farm cancels it and binds it to the leaderboard), before or after. Synthesis on
+[first-load.md](wiki/first-load.md) and [engine-ui.md](wiki/engine-ui.md); see
+[the brief](briefs/done/66-a-frame-forces-at-most-one-page-layout.md).
