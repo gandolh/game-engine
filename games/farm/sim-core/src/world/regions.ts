@@ -4,6 +4,7 @@ import { forcedCoreTiles } from "./region-setup/anchors";
 import { placeIslands } from "./island-placement";
 import { buildBridgeGraph } from "./bridge-graph";
 import { buildInventory, type InventoryRow } from "./region-inventory";
+import { buildRegionGrid, gridCell, inBounds, regionMaskAt, type RegionGrid } from "./region-grid";
 import type { RegionDef, RegionId, RegionSpec, RegionTheme } from "./region-types";
 
 export type {
@@ -16,7 +17,7 @@ export type {
   RegionTheme,
 } from "./region-types";
 
-export { WORLD_WIDTH, WORLD_HEIGHT };
+export { WORLD_WIDTH, WORLD_HEIGHT, regionMaskAt };
 
 export const WORLD_GEN_SEED = 0x5eed_face;
 
@@ -352,11 +353,13 @@ export let HARBOR_BOARD_TILE = { x: 0, y: 0 };
 export let AUCTION_PODIUM_TILE = { x: 0, y: 0 };
 export let NOTICE_BOARD_TILE = { x: 0, y: 0 };
 export let TOWN_SQUARE = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+let REGION_GRID: RegionGrid | null = null;
 
 export function setActiveWorld(world: GeneratedWorld): void {
   ACTIVE_WORLD = world;
   REGIONS = world.regions;
   ROADS = world.roads;
+  REGION_GRID = buildRegionGrid(world.regions, world.roads);
   WORLD_FALLBACK_COUNT = world.fallbackCount;
   CAMPFIRE_TILE = world.campfireTile;
   WATERFALL_TILE = world.waterfallTile;
@@ -394,18 +397,6 @@ export function scaleAroundNearestIsland(t: { x: number; y: number }): { x: numb
 
 activeWorld();
 
-function inBounds(x: number, y: number, bounds: { minX: number; minY: number; maxX: number; maxY: number }): boolean {
-  return x >= bounds.minX && x <= bounds.maxX && y >= bounds.minY && y <= bounds.maxY;
-}
-
-export function regionMaskAt(region: RegionDef, x: number, y: number): boolean {
-  if (!inBounds(x, y, region.bounds)) return false;
-  if (region.mask === undefined) return true;
-  const { minX, minY, maxX } = region.bounds;
-  const w = maxX - minX + 1;
-  return region.mask[(y - minY) * w + (x - minX)] === 1;
-}
-
 export function forEachLandTile(region: RegionDef, fn: (x: number, y: number) => void): void {
   const { minX, minY, maxX, maxY } = region.bounds;
   for (let ty = minY; ty <= maxY; ty++) {
@@ -434,15 +425,24 @@ export function nearestLandTile(region: RegionDef, target: { x: number; y: numbe
   return best;
 }
 
-export function regionAt(x: number, y: number): RegionId | null {
+function scanRegionAt(x: number, y: number): RegionId | null {
   for (const region of REGIONS) {
     if (regionMaskAt(region, x, y)) return region.id;
   }
   return null;
 }
 
+export function regionAt(x: number, y: number): RegionId | null {
+  const cell = gridCell(x, y);
+  if (cell < 0 || REGION_GRID === null) return scanRegionAt(x, y);
+  const index = REGION_GRID.regionIndexPlusOne[cell] ?? 0;
+  return index === 0 ? null : (REGIONS[index - 1]?.id ?? null);
+}
+
 export function isWalkable(x: number, y: number): boolean {
-  if (regionAt(x, y) !== null) return true;
+  const cell = gridCell(x, y);
+  if (cell >= 0 && REGION_GRID !== null) return REGION_GRID.walkable[cell] === 1;
+  if (scanRegionAt(x, y) !== null) return true;
   for (const road of ROADS) {
     if (inBounds(x, y, road)) return true;
   }
