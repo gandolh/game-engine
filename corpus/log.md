@@ -4790,7 +4790,7 @@ at 4× CPU ([verify/2026-12-15-farm-first-load/](verify/2026-12-15-farm-first-lo
 [first-load.md](wiki/first-load.md)) put the time in five places. Importing the world takes a 2-2.6 s task before the
 home screen. The ground bake takes 2.5 s, which is brief 61's. The first frame's open-water scan takes 1.3-1.6 s. The
 first tool cursor blocks for 5-8 s, and 9-16 s unthrottled. Steady play forces about four page layouts a frame.
-The download is small (395 KB) and the server never sleeps. Filed: [64](briefs/todo/64-farms-tool-cursors-are-cooked-files.md)
+The download is small (395 KB) and the server never sleeps. Filed: [64](briefs/done/64-farms-tool-cursors-are-cooked-files.md)
 (cursors as cooked files), [65](briefs/todo/65-farm-looks-up-regions-and-walkability-in-a-grid.md) (region and
 walkability lookups from a grid), [66](briefs/todo/66-a-frame-forces-at-most-one-page-layout.md) (one layout a frame;
 the mirror stops moving nodes) and [67](briefs/todo/67-farm-culls-a-snapshot-sprite-before-preparing-it.md) (cull
@@ -4811,3 +4811,15 @@ Task 68's click reaches only drawn Citadel villagers, and the one in the todo wa
 ## [2026-12-15] brief | Task 69 done: a building's panel follows the Citadel villagers working inside
 
 The Citadel inspect panel lists the villagers at work inside the selected building under `Inside now:`, one `Follow villager #N` button each (`villagersInside` in `ui/selection.ts`, a pool as large as the biggest `workerSlots`). Follow closes the panel and starts the follow; the camera stays on them when they walk out. Walked on the todo's first farm. See [the brief](briefs/done/69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md).
+
+## [2026-12-16] brief | Task 64 done: Farm's tool cursors are cooked files
+
+The atlas cook writes one 2× PNG per hotbar item frame to `games/farm/client/public/cursors/` (30 files, an optional
+`cursors` entry in a game's `AtlasConfig`), and `applyToolCursor` points the CSS cursor at the file under the
+deployed base; `sprite-icon.ts` and its `toDataURL` are gone. The files match the atlas page pixel for pixel, the
+coverage test fails on any hotbar frame without a file, and every slot's cursor loads in the browser. The 5-16 s block
+of 2026-12-15 did not reproduce on this session's machine, with the old code either, so its removal and the memory
+it held are still unread there; [first-load.md](wiki/first-load.md) says how to read them. Seen in passing:
+MateQuest's committed atlas hashes are stale (`npm run atlas` rewrites them with no pixel change). Numbers in
+[verify/2026-12-16-farm-first-load-fixes/](verify/2026-12-16-farm-first-load-fixes/README.md); see
+[the brief](briefs/done/64-farms-tool-cursors-are-cooked-files.md).

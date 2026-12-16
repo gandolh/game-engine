@@ -49,7 +49,13 @@ on SwiftShader for a reason nobody found. Nothing filed here touches the ground 
 skipped (a scratch-only `?nocursor`), the block is gone and frames keep coming. The cause is not proven. The
 likeliest one is a synchronous readback of a GPU-held bitmap queued behind the GPU process's work, which at that
 moment includes the 3840×3840 ground. Games ship cursors as assets, so no cause needs proving:
-[brief 64](../briefs/todo/64-farms-tool-cursors-are-cooked-files.md) has the atlas cook write them as PNG files.
+[brief 64](../briefs/done/64-farms-tool-cursors-are-cooked-files.md) has the atlas cook write them as PNG files.
+
+**Done 2026-12-16** ([atlas-cook.md](atlas-cook.md) → Cooked cursors). The block did not reproduce on the machine
+that took the after reading ([verify/2026-12-16-farm-first-load-fixes/](../verify/2026-12-16-farm-first-load-fixes/README.md)):
+there `toDataURL` took 0-2 ms in the old code too, in the headless shell and in full Chromium, at 4× and 1×. So the
+fix is in, but its gain (no 5-16 s block, about 100 MB less at the peak) is still unread. Read it on a machine where
+the old code blocks: `cold-load.mjs` against a build from before commit `d1cde66` and one after.
 
 ### World lookups by scan: a grid built once per world (brief 65)
 

@@ -7,7 +7,7 @@ load the first time on a lower-spec laptop. A light optimization under the owner
 
 **Builder:** Sonnet ([routing.md](../../routing.md)).
 
-**Depends on:** none. Independent of [61](61-farms-ground-drawn-as-tile-chunks-if-the-laptop-agrees.md).
+**Depends on:** none. Independent of [61](../todo/61-farms-ground-drawn-as-tile-chunks-if-the-laptop-agrees.md).
 
 **Before you start:** run `brief-board guide`.
 
@@ -101,3 +101,47 @@ All settled. None is open.
 ## Owner steps
 
 - Deploy Farm from the vps-deploy checkout: `node cli.ts farm-valley deploy` (the client only; the server doesn't change).
+
+## Outcome (2026-12-16)
+
+Built as written (commit `d1cde66`). The bar on the block and on memory could not be shown here, because the block
+did not happen on this machine with the old code either.
+
+- **The cook.** `AtlasConfig` takes an optional `cursors: { outDir, scale, include(frame) }`
+  (`tools/atlas-builder/src/config.ts`). Cooking a sheet writes a cursor for each of its frames that `include`
+  picks, at `scale`, nearest-neighbour (`rasterizeCursor` in `cook.ts`, straight from the recipe's pixels). A sheet
+  whose manifest hash matches is still re-cooked when one of its cursor files is missing, and after the sheets the
+  cook removes any PNG in `outDir` whose frame is no longer picked. Farm's config picks `tool/*`, `crop/*/seed`,
+  `crop/*/mature`, `fish/*`, `product/*` and `fruit/*` at 2×: 30 files, `tool/can-held` among them because it
+  matches `tool/*`. `npm run atlas` then re-cooked `crops` and `items-ui` with byte-identical sheets and manifests;
+  `git status` showed only the 30 new files for Farm.
+- **The client.** `main/tool-cursor.ts` holds `cursorFile(frame)` and `toolCursor(frame, base)`; `applyToolCursor`
+  sets `toolCursor(frame, import.meta.env.BASE_URL)`. `sprite-icon.ts` is deleted; `grep -rn "frameDataUrl\|toDataURL"
+  games/farm/client/src` finds nothing.
+- **One deviation from the brief's text, none from today's look.** The brief says an item with no frame gets the plain
+  `crosshair` today. The code gave it `default`: `if (!frame)` caught the empty string. `toolCursor` keeps `default`
+  for an empty frame or no slot, so nothing a player sees changed. The `crosshair` only ever showed when a frame
+  could not be drawn, and it stays as the CSS fallback if a file fails to load.
+- **Tests.** `tool-cursor.test.ts` walks every tool, seed, crop, fish, resource, product, fruit and golden beans
+  through `resolveItem` and fails on a non-empty frame without a file (checked by moving `fish-bass.png` away: it
+  failed naming `fish/bass`); it also pins the URL under `/farm-valley/` and the `default` case. `cook.test.ts`
+  gains three: a cursor at 2× with the right pixels, a missing file re-cooks its sheet, an unpicked frame's file is
+  removed while the sheet's files stay byte-identical. A scratch script compared all 30 files with the atlas page at
+  2×: no pixel differs.
+- **The reading** ([verify/2026-12-16-farm-first-load-fixes/](../../verify/2026-12-16-farm-first-load-fixes/README.md)).
+  On this machine (a 4-core cloud container, Playwright 1.63.0's Chromium on SwiftShader) the old cursor was made
+  in 0-2 ms, in the headless shell and in full Chromium, at 4× and 1×. Before and after, three cold runs at 4× and
+  two at 1×: the longest task after the first baked frame was 120-130 ms at 4× and 52-76 ms at 1×, both sides under
+  the 1,000 ms bar; the RSS peak was 920-923 MB on both sides, so the 60 MB bar is not met here. No stall appeared
+  elsewhere. The 2026-12-15 block needs a machine where it happens to be read again; `first-load.md` says how.
+- **The browser.** With the cooked files, keys 1-8 in a fresh game gave `cursors/tool-can.png`, `tool-hoe`,
+  `tool-axe`, `tool-pickaxe`, `tool-fishing-rod`, `crop-radish-seed`, `crop-wheat-seed` and `crop-pumpkin-seed`, each
+  `16 16, crosshair`, each file 200 from `vite preview`.
+- **Seen in passing.** `npm run atlas` also rewrites MateQuest's `combat.json` and `index.json` with new hashes and no
+  pixel change, with or without this brief's code: MateQuest's committed hashes are stale. Left alone (not this
+  brief's files).
+- **Gate.** `check:fast` and the touched tests passed here; the full `npm run check` ran once after brief 67 (see that
+  brief's outcome).
+
+**Owner steps:** from the vps-deploy checkout, `node cli.ts farm-valley deploy` (the client only). If the laptop that
+stalled is at hand, one cold load there would confirm the block is gone.
