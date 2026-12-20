@@ -72,3 +72,28 @@ All settled. None is open.
 - `bash corpus/lint.sh` is clean.
 - The outcome names the owner step, if any: MateQuest's client serves `index.json` from `public/`, so a hash-only
   change is deployed with the next MateQuest client deploy, or not at all (the pixels are the same).
+
+## Outcome (2026-12-20)
+
+Built as written: the manifests in `10e18d3`, the test in `177d82b`.
+
+- **The cook on a clean tree.** `npm run atlas` changed only `combat.json` (`inputsHash` 32e2adfe… → 33993f99…) and
+  `index.json` (`pagesHash` 049bf526… → 73166d38…), one line each; `combat.png` and `page-0.png` came out
+  byte-identical, and Farm's six sheets and page stayed cached. Committed on their own. Run again after the commit,
+  the cook reports MateQuest's sheet and page cached, `index.json` unchanged, and leaves `git status` clean.
+- **The test**, `tools/atlas-builder/src/committed-hashes.test.ts`, one case per config in `ATLAS_GAMES` (Farm,
+  MateQuest). For each sheet in `sheetOrder` with recipes it computes `computeSheetHash(sheetId,
+  config.hashInputs(sheetId, recipes))` and compares it with the committed manifest's `inputsHash`, then compares
+  `pagesHashOf(config, sheetHashes)` with `index.json`'s `pagesHash`. The one source change is `export` on
+  `pagesHashOf` in `cook.ts`. The test groups a sheet's recipes in config order, as the cook does. A missing file
+  counts as stale.
+- **It bites.** With `// drift probe` appended to `games/mathquest/atlas-recipes/src/assets/hero.ts`, the MateQuest
+  case failed with "mathquest's atlas is stale: run `npm run atlas` and commit
+  games/mathquest/client/public/atlas/combat.json, games/mathquest/client/public/atlas/index.json", and Farm's
+  passed. The probe was undone.
+- **Gate.** `npm run test -w @tool/atlas-builder` 35 of 35, `npm run typecheck` exit 0, and the full `npm run check`
+  passed once at the end (typecheck, lint, format, conventions, every workspace's tests). Run in a fresh cloud
+  checkout on Node 26.15.0; brief-board was not available there.
+
+**Owner steps:** none needed. MateQuest's client serves `index.json` from `public/`, so the new hashes go out with the
+next MateQuest client deploy; the pixels are the same, so there is no reason to deploy for this alone.

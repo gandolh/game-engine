@@ -4858,4 +4858,13 @@ prepare before the renderer culls: the lead for a later brief. Synthesis on [fir
 
 ## [2026-12-20] todo | Task 70 filed: MateQuest's atlas hashes match the cook, and a test keeps them so
 
-Promoted from the todo of 2026-12-16 in the backlog grill. Checked on a clean tree: `npm run atlas` changes only `inputsHash` in `combat.json` and `pagesHash` in `index.json`, with both PNGs byte-identical. The cause is a4cbc871 (2026-12-01), which took comments out of recipe sources the hash covers. The brief commits the fresh manifests and adds a test, like the wasm drift guard, that fails when a committed manifest's hash no longer matches its sources. See [the brief](briefs/todo/70-matequests-atlas-hashes-match-the-cook-and-a-test-keeps-them.md).
+Promoted from the todo of 2026-12-16 in the backlog grill. Checked on a clean tree: `npm run atlas` changes only `inputsHash` in `combat.json` and `pagesHash` in `index.json`, with both PNGs byte-identical. The cause is a4cbc871 (2026-12-01), which took comments out of recipe sources the hash covers. The brief commits the fresh manifests and adds a test, like the wasm drift guard, that fails when a committed manifest's hash no longer matches its sources. See [the brief](briefs/done/70-matequests-atlas-hashes-match-the-cook-and-a-test-keeps-them.md).
+
+## [2026-12-20] brief | Task 70 done: MateQuest's atlas hashes match the cook, and a test keeps them so
+
+The cook's fresh `combat.json` and `index.json` are committed (only the two hash lines moved; both PNGs are
+byte-identical), and `npm run atlas` now reports MateQuest cached with a clean tree. `committed-hashes.test.ts` in
+`tools/atlas-builder` recomputes every committed sheet's `inputsHash` and each game's `pagesHash` with the cook's own
+functions (`pagesHashOf` is now exported) and names `npm run atlas` and the files to commit when one is stale; a
+comment added to a MateQuest recipe source makes it fail. Synthesis on [atlas-cook.md](wiki/atlas-cook.md); see
+[the brief](briefs/done/70-matequests-atlas-hashes-match-the-cook-and-a-test-keeps-them.md).
