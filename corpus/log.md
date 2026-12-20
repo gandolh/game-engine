@@ -4855,3 +4855,7 @@ edge and nine views (with juice's shake) shows the renderer's survivors unchange
 mean at 4× fell from 3.0 to 2.1 ms. The bridges (3,222 pushes a frame), the big structures and the occluders still
 prepare before the renderer culls: the lead for a later brief. Synthesis on [first-load.md](wiki/first-load.md); see
 [the brief](briefs/done/67-farm-culls-a-snapshot-sprite-before-preparing-it.md).
+
+## [2026-12-20] todo | Task 70 filed: MateQuest's atlas hashes match the cook, and a test keeps them so
+
+Promoted from the todo of 2026-12-16 in the backlog grill. Checked on a clean tree: `npm run atlas` changes only `inputsHash` in `combat.json` and `pagesHash` in `index.json`, with both PNGs byte-identical. The cause is a4cbc871 (2026-12-01), which took comments out of recipe sources the hash covers. The brief commits the fresh manifests and adds a test, like the wasm drift guard, that fails when a committed manifest's hash no longer matches its sources. See [the brief](briefs/todo/70-matequests-atlas-hashes-match-the-cook-and-a-test-keeps-them.md).

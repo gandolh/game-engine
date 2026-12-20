@@ -1,6 +1,7 @@
 # MateQuest's committed atlas hashes are stale
 
-status: open
+status: promoted
+promoted: 2026-12-20 to [Task 70](../briefs/todo/70-matequests-atlas-hashes-match-the-cook-and-a-test-keeps-them.md): the cause is a4cbc871's comment cleanup in the hashed recipe sources; the fresh manifests get committed and a test keeps them current.
 created: 2026-12-16
 context: seen in passing while building [brief 64](../briefs/done/64-farms-tool-cursors-are-cooked-files.md) (its
 outcome, "Seen in passing").
