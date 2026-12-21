@@ -1,6 +1,6 @@
 ---
-summary: The atlas cook as of 2026-11-21: one cook for every game's recipes through a per-game AtlasConfig (how to add a game, the palette check), one runtime page per game (the packing rule, the page-aware loader, texture grouping, and the measured 49 → 1 draw groups), and Farm's cooked tool cursors (2026-12-16).
-updated: 2026-12-16
+summary: The atlas cook as of 2026-11-21: one cook for every game's recipes through a per-game AtlasConfig (how to add a game, the palette check), one runtime page per game (the packing rule, the page-aware loader, texture grouping, and the measured 49 → 1 draw groups), Farm's cooked tool cursors (2026-12-16), and the test that keeps every committed manifest's hashes current (2026-12-20).
+updated: 2026-12-20
 ---
 
 # The atlas cook
@@ -70,3 +70,16 @@ picked is removed. The sheet's hash doesn't cover the cursor settings, so after 
 `tool-cursor.test.ts` fails if a frame `resolveItem` can return has no file. It replaced a canvas drawn and read
 back with `toDataURL` whenever the tool changed, which blocked the page for 5-16 s on the 2026-12-15 reading
 ([first-load.md](first-load.md)).
+
+## The committed hashes stay current (Task 70, 2026-12-20)
+
+A sheet's `inputsHash` covers the text of the files its config's `hashInputs` lists, comments included. An edit that
+changes only text, with no pixel moved, still makes the committed manifest stale, and every later `npm run atlas`
+cooks that sheet again and leaves a diff. That happened to MateQuest: a4cbc871 (2026-12-01) took comments out of its
+recipe sources and nobody re-ran the cook. Task 70 committed the fresh `combat.json` and `index.json` (both PNGs came
+out byte-identical) and added
+[committed-hashes.test.ts](../../tools/atlas-builder/src/committed-hashes.test.ts): for every config in
+[games.ts](../../tools/atlas-builder/src/games.ts) it recomputes each sheet's `inputsHash` (`computeSheetHash` over
+`hashInputs`) and `index.json`'s `pagesHash` (`pagesHashOf`, exported from `cook.ts` for it) and compares them with the
+committed files. It hashes files and cooks nothing. A failure names `npm run atlas` and the files to commit. The hash
+still covers the source text: hashing only what a recipe draws would mean evaluating recipes before deciding to skip.

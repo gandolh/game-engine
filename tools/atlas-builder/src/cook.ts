@@ -162,7 +162,7 @@ function parseIndex(json: string | null): IndexJson | null {
   }
 }
 
-function pagesHashOf(config: AtlasConfig, sheetHashes: readonly (readonly [string, string])[]): string {
+export function pagesHashOf(config: AtlasConfig, sheetHashes: readonly (readonly [string, string])[]): string {
   const h = createHash("sha256");
   h.update(`BUILDER_VERSION=${BUILDER_VERSION}\nPNG_OPTIONS=${JSON.stringify(PNG_OPTIONS)}\n`);
   h.update(`MAX_PAGE_SIDE=${MAX_PAGE_SIDE}\nURL_BASE=${config.urlBase}\n`);
