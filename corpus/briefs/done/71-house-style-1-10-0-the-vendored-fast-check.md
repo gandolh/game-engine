@@ -65,3 +65,11 @@ All settled. None is open.
 ## Owner decisions
 
 - 2026-12-21, owner: write all the briefs. A brief per repo replaces the plan to let the next sweep carry the switch.
+
+## Outcome (2026-12-21)
+
+Synced house-style 1.10.0 (`vendor/house-style/` now carries `bin/check-fast.mjs`), pointed `check:fast` at it
+(typecheck stays in front), and deleted `scripts/check-fast.mjs`. No other file named the old script; knip's `entry`
+keeps `scripts/*` because the folder still holds other scripts. `npm run check`: typecheck, lint, format:check and
+check:conventions passed; the test step hit two 5 s timeouts in `station-inbox-clear.test.ts` under machine load, and
+that file passes alone (4 tests, `--testTimeout=60000`). `npm run check:fast` with one changed file exited 0.

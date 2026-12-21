@@ -4868,3 +4868,9 @@ byte-identical), and `npm run atlas` now reports MateQuest cached with a clean t
 functions (`pagesHashOf` is now exported) and names `npm run atlas` and the files to commit when one is stale; a
 comment added to a MateQuest recipe source makes it fail. Synthesis on [atlas-cook.md](wiki/atlas-cook.md); see
 [the brief](briefs/done/70-matequests-atlas-hashes-match-the-cook-and-a-test-keeps-them.md).
+
+## [2026-12-21] brief | Task 71 done: house-style 1.10.0, the vendored fast check
+
+`vendor/house-style/` is 1.10.0; `check:fast` runs the typecheck then `vendor/house-style/bin/check-fast.mjs`, and the
+repo's own `scripts/check-fast.mjs` is gone. The gate's steps and rules are unchanged; see
+[the brief](briefs/done/71-house-style-1-10-0-the-vendored-fast-check.md).
