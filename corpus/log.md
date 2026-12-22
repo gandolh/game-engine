@@ -4878,3 +4878,13 @@ repo's own `scripts/check-fast.mjs` is gone. The gate's steps and rules are unch
 ## [2026-12-22] security | Vite 8.3.8
 
 From 8.3.5. GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the network could be made to run code. Only the dev server and the build use Vite, so nothing needs a deploy. The checks and the build pass. In the full `npm run check` one test of `@farm/sim-core` ran past its 5 seconds while the machine was busy; run alone, all 955 of that package pass and it takes 4 seconds.
+
+## [2026-12-22] todo | Tasks 72 to 73 filed: an improvements sweep
+
+Agents read this repo on 2026-12-22 for faults, dead code and structure, and each finding was read again in the code
+before it became a brief. Nothing was built.
+
+- [Task 72](briefs/todo/72-a-loaded-citadel-town-is-the-saved-one.md), A loaded Citadel town is the saved one: loading
+  ran one tick more than was saved.
+- [Task 73](briefs/todo/73-exports-nobody-uses-go.md), Exports nobody uses go: thirteen names that appear in no other
+  place.
