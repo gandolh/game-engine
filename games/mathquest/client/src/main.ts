@@ -38,6 +38,7 @@ import type {
   Locale,
   MasteryStore,
 } from "@mathquest/sim-core";
+import { isGameKey } from "./game-key";
 import { MATE_PAL } from "./render/mate-palette";
 import { benchRequested, mateBenchScene, runBench } from "./bench";
 import { MATE_THEME } from "./render/mate-theme";
@@ -400,6 +401,7 @@ async function main(): Promise<void> {
   });
 
   window.addEventListener("keydown", (e) => {
+    if (!isGameKey(e)) return;
     if (held !== null) {
       held = null;
       e.preventDefault();

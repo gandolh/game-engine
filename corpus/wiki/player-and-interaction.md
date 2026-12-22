@@ -1,6 +1,6 @@
 ---
 summary: The playable farmer Pip, the in-canvas @engine/ui GUI, hotbar, inventory, collapsible HUD panels, fishing, forageables, hover tooltips, and feature collision.
-updated: 2026-07-16
+updated: 2026-12-22
 ---
 
 # Player (Pip) & Interaction Systems
@@ -145,7 +145,7 @@ Pip is a normal farmer **entity** in the sim worker with the same components as 
 
 `render-loop` reads the held axes from `keyboard` each frame → **`client.owner` gate** (only the run owner forwards Pip input; spectators in a shared run may not drive Pip) → resend **only when the held axis changes** (`moveChanged`, avoids per-frame flooding; held key persists server-side) → `SimClient.sendInput()` posts `{ type: "input", moveX, moveY, action, selectSlot }` over the **websocket** → server [`RunRegistry.handleControl`](../../games/farm/server/src/run-registry.ts) forwards it **only if `socket === run.owner`** → [`SimHost.applyInput`](../../games/farm/server/src/sim-host.ts) writes `pendingMoveX/Y` / `pendingAction` / `selectedSlot` onto the single `player` entity → [`PlayerControlSystem`](../../games/farm/sim-core/src/systems/player-control/system.ts) **reads** `pendingMove*` each tick (velocity move + per-axis AABB wall-slide). Note `pendingMove*` is **read but not cleared** (held-direction model); it persists until a keyup sends `null`.
 
-Controls: **WASD/arrows** move, **Space** recenters camera on Pip, **left-click** = action on the clicked/faced tile (brief 79; E is no longer action), **E** = toggle inventory, **number keys 1–8** select a hotbar slot, **F/O/T/R/G** toggle the collapsible HUD panels (brief 117). Speed is set via the sidebar buttons.
+Controls: **WASD/arrows** move, **Space** recenters camera on Pip, **right click** = action on the clicked tile, **E** = toggle inventory, **number keys 1–8** select a hotbar slot, **F/O/T/R/G** toggle the collapsible HUD panels (brief 117). Speed is set via the sidebar buttons.
 
 > **Brief 78 (2026-06-11):** a reported "Pip doesn't move" was **not reproducible in a clean single-player `npm run dev`** — the full chain (client → registry `owner:true` → host `applyInput` → `PlayerControlSystem`) was verified healthy end-to-end via live instrumentation (Pip moved tile-by-tile, wall-collision intact). Root cause of the live symptom: **duplicate dev processes** (overlapping sessions left extra Vite/server instances running), so a second socket attached to the same run-key as a **spectator** (`owner:false`) and `render-loop` silently swallowed its input. Guarded headlessly by `run-registry.test.ts` ("input from owner IS forwarded" / "from spectator is NOT"). If it recurs in a clean session, the next suspect is keyboard focus, not the transport.
 
@@ -153,7 +153,7 @@ Controls: **WASD/arrows** move, **Space** recenters camera on Pip, **left-click*
 
 Pip can act on a **clicked** tile, not only the faced tile:
 
-- **Targeting.** `Player` carries `pendingActionTile: {x,y} | null` ([farmer.ts](../../games/farm/sim-core/src/components/farmer.ts)). A canvas **left-click** converts pointer→tile via the shared [`screenToTile`](../../games/farm/client/src/main/screen-to-tile.ts) helper (dpr capped at 2, factored out of `tooltip.ts` so click/cursor/tooltip all agree) and sends it through `sendInput(..., actionTile)` → `applyInput` → the player entity. `PlayerControlSystem` uses the clicked tile when set (else the faced tile for the **E** key), with a **Chebyshev ≤ 1 reach guard** (a click >1 tile away is ignored); `pendingActionTile` is always cleared after consuming, and Pip's `facing` orients toward the click. `slotIntent` and `ActSystem` still own all validity (ownership/tool/AP/proximity) — a click only *proposes* a tile.
+- **Targeting.** `Player` carries `pendingActionTile: {x,y} | null` ([farmer.ts](../../games/farm/sim-core/src/components/farmer.ts)). A canvas **right click** converts pointer→tile via the shared [`screenToTile`](../../games/farm/client/src/main/screen-to-tile.ts) helper (dpr capped at 2, factored out of `tooltip.ts` so click/cursor/tooltip all agree) and sends it through `sendInput(..., actionTile)` → `applyInput` → the player entity. `PlayerControlSystem` uses the clicked tile when set (else the faced tile), with a **Chebyshev ≤ 1 reach guard** (a click >1 tile away is ignored); `pendingActionTile` is always cleared after consuming, and Pip's `facing` orients toward the click. `slotIntent` and `ActSystem` still own all validity (ownership/tool/AP/proximity) — a click only *proposes* a tile.
 - **Cursor.** Slot-generic CSS named cursors (no sim round-trip): axe/pickaxe/fishing-rod → `crosshair`; hoe/watering-can/seed → `cell`; otherwise `default`. Set on `mousemove` from the selected hotbar slot. CSS cursors sidestep the EDG palette guard.
 - **Pan moved to middle/right-drag.** Left mouse is now reserved for acting; camera pan is **middle (button 1) or right (button 2) drag** ([camera.ts](../../games/farm/client/src/main/camera.ts)); `contextmenu` is suppressed so right-drag doesn't pop the menu.
 - **Determinism + spectators:** `pendingActionTile` defaults `null` and is only set by a click, so AI/headless is inert (3-seed/3-day `EXPORT=json` diff MATCH ×3). The click is `client.owner`-gated — spectators in a shared run cannot act.
@@ -171,7 +171,7 @@ The action key uses the **selected hotbar slot**, not an auto-by-context guess. 
 |---|---|---|---|---|---|---|---|---|
 | | Can | Hoe | Axe | Pickaxe | Rod | Radish | Wheat | Pumpkin |
 
-`player.selectedSlot` decides what Space/E/left-click does on the faced tile (hoe→till, axe→chop, pickaxe→mine, can→water, rod→fish open water from the isle, seed→plant that crop). Selection lives in the sim and flows out through the snapshot, so the UI panel is a pure reflection (highlights the active slot, dims out-of-stock seeds). **The rod was inserted at slot index 4 (2026-06-04), shifting the seeds to 5/6/7** — number keys now run 1–8 and the `player-control` test's `SLOT` map was updated to match.
+`player.selectedSlot` decides what a right click does on a tile (hoe→till, axe→chop, pickaxe→mine, can→water, rod→fish open water from the isle, seed→plant that crop). Selection lives in the sim and flows out through the snapshot, so the UI panel is a pure reflection (highlights the active slot, dims out-of-stock seeds). **The rod was inserted at slot index 4 (2026-06-04), shifting the seeds to 5/6/7** — number keys now run 1–8 and the `player-control` test's `SLOT` map was updated to match.
 
 > **The hotbar is now the top row of a mutable item grid (2026-06-11).** `HOTBAR_SLOTS` is no longer the layout source of truth — it's superseded by a per-player layout array. See *Inventory & the unified item grid* below; the table above is just the **default** layout (`defaultItemSlots()`).
 
@@ -185,7 +185,7 @@ Pip's inventory is a **unified item grid** (Stardew-style): the bottom hotbar is
 - **Display.** `resolveItem(ref, inv, resources)` maps a ref → `{ label, glyph, frame, text, available, actionable }`. Atlas frames: tools `tool/*`, seeds `crop/*/seed`, crops `crop/*/mature`, shore fish `fish/{minnow,bass,salmon}` (coral specials + resources + golden beans have no sprite → glyph fallback), products `product/*`, fruit `fruit/*`. The snapshot carries the whole grid in `playerInventory: PlayerInventory` and the bottom-bar projection `playerHotbar` (first `hotbarSize` slots) — both built in [snapshot-builder/sprites.ts](../../games/farm/sim-core/src/snapshot-builder/sprites.ts).
 - **Drag-drop = swap.** [ui/inventory.ts](../../games/farm/client/src/ui/canvas/inventory.ts) `InventoryPanel` uses HTML5 drag-and-drop; dropping slot A on slot B sends a new `{type:"swap-slots", a, b}` message ([protocol/messages.ts](../../games/farm/sim-core/src/protocol/messages.ts)) via `SimClient.swapSlots` → owner gate ([RunRegistry.handleControl](../../games/farm/server/src/run-registry.ts)) → [`SimHost.applySwapSlots`](../../games/farm/server/src/sim-host.ts) swaps the two `itemSlots` entries (bounds-checked). Moving an item between hotbar and backpack is just a cross-row swap. Layout is sim-authoritative, so the panel re-renders from the next snapshot (no optimistic local state). Swaps are **owner-gated** — spectators can open the panel to look, not rearrange.
 
-**E is no longer "action".** Brief 79 moved Pip's action to **left-click**, freeing **E**; it now toggles the inventory. (The old "E = action" note in this page's input section is stale.)
+**E opens the inventory.** Pip's action is a **right click** on a tile; no key does it.
 
 ## Fishing — the fishing isles, bubbles, and rare fish (2026-06-04)
 

@@ -118,9 +118,9 @@ describe("home screen copy and fit (playtest-04)", () => {
   it("keeps the controls hint intact, and on its own line", () => {
     const screen = createHomeScreen(noop);
     const texts = labelTexts(screen.root);
-    const hint = texts.find((t) => t.includes("WASD"));
-    expect(hint).toBeDefined();
-    expect(hint).toContain("Space to recenter on yourself.");
+    expect(texts).toContain(
+      "WASD or arrows to move, right click to use a tool, E for your bag, Space to find yourself.",
+    );
     expect(texts.find((t) => t.includes("BDI rivals"))).not.toContain("WASD");
     screen.destroy();
   });

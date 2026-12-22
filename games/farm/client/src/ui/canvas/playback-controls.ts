@@ -6,7 +6,11 @@ import { personalityColor } from "../colors";
 
 const KEY_BINDINGS: ReadonlyArray<readonly [string, string]> = [
   ["WASD / Arrows", "Walk Pip one tile"],
-  ["E", "Use the selected hotbar tool on the tile you face"],
+  ["Right click", "Use the selected hotbar tool on a tile next to you"],
+  ["E", "Open or close your bag"],
+  ["Tab", "Show/hide standings"],
+  ["J", "Show/hide the notice board and standings post"],
+  ["M", "Mute / unmute sound"],
   ["Space", "Recenter the camera on yourself"],
   ["1-8", "Select a hotbar slot"],
   ["P", "Pause / resume"],
@@ -94,7 +98,7 @@ function buildHelpModal(onClose: () => void): ContainerNode {
   rows.push(box({ direction: "column" }, [sectionTitle("Controls")]));
   for (const [keys, desc] of KEY_BINDINGS) rows.push(helpRow(keys, EDG.gold, desc));
 
-  rows.push(box({ direction: "column" }, [sectionTitle("Tools (select 1-8, use with E)")]));
+  rows.push(box({ direction: "column" }, [sectionTitle("Tools (select 1-8, use with a right click)")]));
   for (const [name, effect] of TOOL_HELP) rows.push(helpRow(name, EDG.gold, effect));
 
   rows.push(box({ direction: "column" }, [sectionTitle("Personalities")]));

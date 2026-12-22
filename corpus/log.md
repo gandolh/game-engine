@@ -4912,7 +4912,7 @@ brief. Nothing was built.
 - [Task 79](briefs/done/79-panels-sit-whole-in-the-window.md), Farm's and Citadel's panels sit whole in the window:
   panels in Farm and Citadel are sharp, follow the window when it changes size, and Farm's end panel fits a small
   laptop.
-- [Task 80](briefs/todo/80-the-keys-do-what-the-games-say.md), Farm names the keys that work, and MateQuest leaves
+- [Task 80](briefs/done/80-the-keys-do-what-the-games-say.md), Farm names the keys that work, and MateQuest leaves
   browser shortcuts alone: Farm's help names the real keys, and Ctrl+L no longer ends a MateQuest run.
 - [Task 81](briefs/todo/81-hollows-chronicle-has-words-for-every-event.md), Hollow's chronicle has words for every
   event: Hollow's chronicle tells its elections, fines, feuds, illness and jobs in words.
@@ -4964,3 +4964,8 @@ load 29. Noted on [architecture.md](wiki/architecture.md); see
 A panel's start is a whole pixel (`panelStart` in `@engine/ui`), Farm places its panels again when the window changes,
 the end panel has two columns and fits 640, and a long item name wraps in the bag. Outcome:
 [task 79](briefs/done/79-panels-sit-whole-in-the-window.md).
+
+## [2026-12-22] done | Farm names the keys that work, and MateQuest leaves browser shortcuts alone (brief 80)
+
+Farm's words say right click for the tool and E for the bag, and the help lists Tab, J and M. MateQuest ignores keys
+held with Ctrl, Alt or the command key. Outcome: [task 80](briefs/done/80-the-keys-do-what-the-games-say.md).

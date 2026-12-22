@@ -115,3 +115,28 @@ describe("createPlaybackControls — help modal", () => {
     expect(pc.getHelpRoot()).toBeNull();
   });
 });
+
+describe("the help's keys", () => {
+  it("says a right click uses the tool and E opens the bag, with Tab, J and M", () => {
+    const pc = createPlaybackControls(noopActions());
+    buttonByLabel(pc.root, "?")?.onActivate?.();
+    const rows = helpRows(pc.getHelpRoot()!);
+
+    expect(rows.get("Right click")).toBe("Use the selected hotbar tool on a tile next to you");
+    expect(rows.get("E")).toBe("Open or close your bag");
+    expect(rows.get("Tab")).toBe("Show/hide standings");
+    expect(rows.get("J")).toBe("Show/hide the notice board and standings post");
+    expect(rows.get("M")).toBe("Mute / unmute sound");
+    expect(walk(pc.getHelpRoot()!).map((n) => (n.kind === "label" ? n.text : ""))).toContain(
+      "Tools (select 1-8, use with a right click)",
+    );
+  });
+});
+
+/** A help row is a box of two labels: the key and what it does. */
+function helpRows(node: UINode, out = new Map<string, string>()): Map<string, string> {
+  const [key, desc] = node.children;
+  if (node.children.length === 2 && key?.kind === "label" && desc?.kind === "label") out.set(key.text, desc.text);
+  for (const child of node.children) helpRows(child, out);
+  return out;
+}

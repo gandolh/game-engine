@@ -63,3 +63,16 @@ All settled. None is open.
 - In the browser, Ctrl+L, Ctrl+S and Ctrl+F in a MateQuest fight leave the fight as it was, and L alone still switches
   the language.
 - `npm run check` exits 0. Deploy step: `farm-valley` and `mathquest`, the owner's.
+
+## Outcome (2026-12-22)
+
+- **Done.** Farm's home screen, help, getting-started line and wiki page say that a right click uses the tool and E
+  opens the bag. The help also lists Tab, J and M.
+- **The keys that work in Farm:** WASD and the arrows, Space, 1 to 8, E, Tab, J, R, F, O, T, G, Esc (closes the bag,
+  help, standings or end panel), P, `.`, H, M, a right click, a drag and the wheel. Enter starts from the home screen.
+  Esc is not in the help's list, which the brief fixed.
+- **No shared table** between the help and the handlers: they are separate calls in three files, and one table would
+  mean moving the handling.
+- **MateQuest** drops a key held with Ctrl, Alt or the command key first (`game-key.ts`). Seen in a browser fight:
+  Ctrl+S, Ctrl+F, Alt+5 and Ctrl+L changed nothing, and L alone still switched the language and restarted the run.
+- The help panel was already higher than a 1280x800 window. Five more rows push more of it out of sight.

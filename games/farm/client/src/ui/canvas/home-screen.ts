@@ -69,9 +69,12 @@ export function createHomeScreen(actions: HomeScreenActions, opts: HomeScreenOpt
       `Play as Pip and farm alongside ${rivalCount} BDI rivals. Plant, trade and outwit them across 100 days.`,
     { color: EDG.steel },
   );
-  const controlsLbl = label(opts.controlsHint ?? "WASD/arrows to move, E to act, Space to recenter on yourself.", {
-    color: EDG.steel,
-  });
+  const controlsLbl = label(
+    opts.controlsHint ?? "WASD or arrows to move, right click to use a tool, E for your bag, Space to find yourself.",
+    {
+      color: EDG.steel,
+    },
+  );
 
   const seedLabelLbl = label("Seed", { color: EDG.steel });
 
