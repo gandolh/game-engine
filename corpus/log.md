@@ -4888,3 +4888,7 @@ before it became a brief. Nothing was built.
   ran one tick more than was saved.
 - [Task 73](briefs/todo/73-exports-nobody-uses-go.md), Exports nobody uses go: thirteen names that appear in no other
   place.
+
+## [2026-12-22] done | Dependencies: faulty packages moved
+
+From a dependency audit. `parse5` 7.3.0 and 8.0.1 to 8.1.1 (GHSA-wp8c-jm64-5g84, docs build and tests), with a root override because `cheerio` and others still ask for 7; its `entities` goes to 9.0.0, and the override goes once they ask for 8. `semver` 6.3.1 to 6.3.2 (GHSA-rfgr-cjwv-66j6). Typecheck, lint, format and the convention checks pass. In `npm run test`, `station-inbox-clear` and `sim-bootstrap.scarcity` hit the 5 s limit on a loaded machine (load above 20) and the other tests passed; both files passed alone later, 4 and 5 tests. The five web clients and the docs build. Build and test tools only, so no deploy.
