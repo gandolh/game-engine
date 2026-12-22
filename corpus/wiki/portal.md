@@ -1,6 +1,6 @@
 ---
-summary: The games portal at /games (portal/, built 2026-11-03) — a card per engine game, each played in a same-origin frame with a Fullscreen button, a warning page under 1280×640 for games that don't play on phones, EDG32 pixel style; the frame check per game, the card art, the deploy stacks, and what the owner still checks.
-updated: 2026-12-05
+summary: The games portal at /games (portal/, built 2026-11-03) — a card per engine game, each played in a same-origin frame with a Fullscreen button, a warning under 1280×640 for games that don't play on phones, EDG32 pixel style; the frame check per game, the card art, the deploy stacks, and what the owner still checks.
+updated: 2026-12-22
 ---
 
 # The games portal
@@ -28,8 +28,11 @@ Y8 and itch.io the layout follows (Miniclip no longer frames games).
   floor). Under 1280×640, by screen size only, such a game shows a warning page instead of the
   frame: "This game needs a window at least 1280 by 640 pixels." (the owner's "This game is
   unavailable for phones or tablets." until the unslop pass of 2026-12-05, since the check is a window
-  size, not a device). The page re-renders only when that
-  answer flips, so a resize never reloads a running game.
+  size, not a device). A page opened under the size shows the warning alone and adds the frame once
+  the window is large enough. A frame that has been added stays for as long as the page is open:
+  under the size, the warning and "Your game is still here." lie over it, and the frame is `inert`
+  (no keyboard, no screen reader) until the window fits again, when it gets the focus back. So a
+  resize never reloads a running game.
 - **The look:** EDG32 colours only (the palette guard scans `portal/`), headings drawn from
   `@engine/ui`'s UNSCII display font onto a canvas ([pixel-text.ts](../../portal/src/pixel-text.ts))
   with the text kept in the DOM, body text in a monospace stack. Two columns on a phone, four from

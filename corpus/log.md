@@ -4901,7 +4901,7 @@ brief. Nothing was built.
 - [Task 74](briefs/done/74-a-citadel-building-put-up-in-the-same-pause-gets-its-workers.md), A Citadel building put up
   in the same pause gets its workers: replacing a building while paused gives the new one its workers, and a burning
   building that is gone stops counting as a fire.
-- [Task 75](briefs/todo/75-a-running-game-survives-a-smaller-window.md), A running game survives a smaller window in
+- [Task 75](briefs/done/75-a-running-game-survives-a-smaller-window.md), A running game survives a smaller window in
   the portal: making the window smaller for a moment no longer throws away the game in the portal.
 - [Task 76](briefs/done/76-citadel-says-when-a-file-cant-be-loaded.md), Citadel says when a file can't be loaded, and
   a loaded town stays: Citadel tells the player when a save can't be loaded, and loading closes the start dialog.
@@ -4938,3 +4938,9 @@ exists. Toasts are drawn over the start dialog, and `ToastManager.hold` keeps on
 The villager and fire caches follow the building query's `version`, not the number of buildings. A building that is
 demolished, razed by a raid or burned down takes its fire entry with it. Old saves replay under the fixed rule; see
 [the brief](briefs/done/74-a-citadel-building-put-up-in-the-same-pause-gets-its-workers.md).
+
+## [2026-12-22] brief | Task 75 done: a running game survives a smaller window in the portal
+
+A game that has started keeps its frame for as long as its page is open. Under 1280×640 the warning lies over it and
+the frame is `inert`. A page opened small loads no game until the window fits. Noted on [portal.md](wiki/portal.md);
+see [the brief](briefs/done/75-a-running-game-survives-a-smaller-window.md).

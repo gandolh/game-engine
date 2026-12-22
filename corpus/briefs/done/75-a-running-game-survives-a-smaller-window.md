@@ -56,3 +56,17 @@ All settled. None is open.
 - At 1366x700, then 1366x630, then 1366x700, the frame is the same element and its game was not loaded again.
 - A page opened at 412x915 loads no game.
 - `npm run check` exits 0. Deploy step: `games-portal`, the owner's.
+
+## Outcome (2026-12-22)
+
+- **Done.** The play page is built once. Under 1280×640 the warning and "Your game is still here." lie over the frame,
+  the frame is `inert` and the focus moves to the warning; when the window fits, the frame gets the focus back. A page
+  opened small shows the warning alone and adds the frame when the window fits.
+- **Tests:** two in `portal/src/portal.test.ts`, on jsdom (now a dev dependency of the portal, at the engine's version).
+  The first failed against the page as it was.
+- **Walk** (headless Chromium, the built portal, a stand-in game that counts): at 1366×700, 1366×630 and 1366×700 the
+  frame was the same element, the game loaded once and counted on, and keys pressed under the warning did not reach it.
+  At 412×915 the page loaded no game.
+- **Checks:** the portal's tests and `npm run check:fast` pass.
+
+**Owner step**, from the vps-deploy checkout: `node cli.ts games-portal deploy`.

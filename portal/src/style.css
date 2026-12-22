@@ -144,7 +144,21 @@ button:hover {
 }
 
 .frame-wrap {
+  position: relative;
   background: var(--page);
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  padding: 48px 16px;
+  background: var(--page);
+  text-align: center;
+}
+.cover:focus {
+  outline: none;
+}
+.cover p {
+  margin: 0 0 16px;
 }
 .frame-wrap iframe {
   display: block;

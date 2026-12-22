@@ -75,7 +75,7 @@ function frameSrc(path: string, search: string): string {
   return `${path}${path.includes("?") ? "&" : "?"}${passed.join("&")}`;
 }
 
-function playPage(game: Game): Node[] {
+function playPage(game: Game): { nodes: Node[]; cover: (small: boolean) => void } {
   document.title = `${game.title} · Games`;
   const frame = el("iframe", { src: frameSrc(game.path, location.search), title: game.title });
   frame.allow = "fullscreen; autoplay; gamepad";
@@ -85,15 +85,29 @@ function playPage(game: Game): Node[] {
   full.addEventListener("click", () => {
     void frame.requestFullscreen().then(() => frame.focus());
   });
-  return [
-    bar(backLink(), heading("h1", game.title, 2, EDG.cream), el("span", { className: "spacer" }), full),
-    el(
-      "main",
-      {},
-      el("div", { className: "frame-wrap" }, frame),
-      el("section", { className: "about" }, el("p", { textContent: game.description })),
-    ),
-  ];
+  const notice = el(
+    "div",
+    { className: "cover", role: "alert", tabIndex: -1, hidden: true },
+    el("p", { textContent: WARNING }),
+    el("p", { textContent: "Your game is still here." }),
+  );
+  return {
+    nodes: [
+      bar(backLink(), heading("h1", game.title, 2, EDG.cream), el("span", { className: "spacer" }), full),
+      el(
+        "main",
+        {},
+        el("div", { className: "frame-wrap" }, frame, notice),
+        el("section", { className: "about" }, el("p", { textContent: game.description })),
+      ),
+    ],
+    cover(small) {
+      notice.hidden = !small;
+      frame.toggleAttribute("inert", small);
+      if (small) notice.focus();
+      else frame.focus();
+    },
+  };
 }
 
 function missingPage(): Node[] {
@@ -116,14 +130,23 @@ function render(): void {
   else if (route.kind === "missing") app.replaceChildren(...missingPage());
   else {
     const { game } = route;
-    let fits = canPlayHere(game.playsOnPhones, innerWidth, innerHeight);
-    app.replaceChildren(...(fits ? playPage(game) : warningPage(game)));
-    addEventListener("resize", () => {
-      const now = canPlayHere(game.playsOnPhones, innerWidth, innerHeight);
-      if (now === fits) return;
-      fits = now;
-      app.replaceChildren(...(fits ? playPage(game) : warningPage(game)));
-    });
+    let cover: ((small: boolean) => void) | undefined;
+    let wasSmall = false;
+    const fit = (): void => {
+      const small = !canPlayHere(game.playsOnPhones, innerWidth, innerHeight);
+      if (cover === undefined) {
+        if (small) return;
+        const page = playPage(game);
+        app.replaceChildren(...page.nodes);
+        cover = page.cover;
+      } else if (small !== wasSmall) {
+        cover(small);
+      }
+      wasSmall = small;
+    };
+    app.replaceChildren(...warningPage(game));
+    fit();
+    addEventListener("resize", fit);
   }
 }
 

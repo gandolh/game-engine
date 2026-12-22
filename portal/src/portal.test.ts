@@ -1,8 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { PNG } from "pngjs";
+import { JSDOM } from "jsdom";
 import { GAMES, gameById } from "./games";
 import { routeOf, playPath } from "./route";
 import { canPlayHere, MIN_HEIGHT, MIN_WIDTH, WARNING } from "./fit";
@@ -91,4 +92,63 @@ describe("card art", () => {
       expect([...off].slice(0, 5)).toEqual([]);
     });
   }
+});
+
+describe("a play page and the window's size", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function openCitadel(width: number, height: number) {
+    const { window } = new JSDOM('<div id="app"></div>');
+    window.HTMLCanvasElement.prototype.getContext = () => null;
+    vi.stubGlobal("document", window.document);
+    vi.stubGlobal("location", { pathname: "/citadel/", search: "" });
+    vi.stubGlobal("addEventListener", window.addEventListener.bind(window));
+    const resize = (w: number, h: number): void => {
+      vi.stubGlobal("innerWidth", w);
+      vi.stubGlobal("innerHeight", h);
+      window.dispatchEvent(new window.Event("resize"));
+    };
+    resize(width, height);
+    vi.resetModules();
+    await import("./main");
+    const removed: Node[] = [];
+    const observer = new window.MutationObserver(() => undefined);
+    observer.observe(window.document.body, { childList: true, subtree: true });
+    const framesRemoved = (): number => {
+      for (const record of observer.takeRecords()) removed.push(...record.removedNodes);
+      return removed.filter((n) => (n as Element).querySelector?.("iframe") || n.nodeName === "IFRAME").length;
+    };
+    return { document: window.document, resize, framesRemoved };
+  }
+
+  it("keeps a started game's frame under the size, with the warning over it", async () => {
+    const { document, resize, framesRemoved } = await openCitadel(1366, 700);
+    const frame = document.querySelector("iframe")!;
+    const shownText = (): string => document.querySelector("[role=alert]:not([hidden])")?.textContent ?? "";
+
+    resize(1366, 630);
+    expect(document.querySelector("iframe")).toBe(frame);
+    expect(shownText()).toBe(`${WARNING}Your game is still here.`);
+    expect(frame.hasAttribute("inert")).toBe(true);
+    expect(document.activeElement).not.toBe(frame);
+
+    resize(1366, 700);
+    expect(document.querySelector("iframe")).toBe(frame);
+    expect(shownText()).toBe("");
+    expect(frame.hasAttribute("inert")).toBe(false);
+    expect(document.activeElement).toBe(frame);
+    expect(framesRemoved()).toBe(0);
+  });
+
+  it("loads no game on a page opened small, until the window is large enough", async () => {
+    const { document, resize } = await openCitadel(412, 915);
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(document.body.textContent).toContain(WARNING);
+    expect(document.body.textContent).not.toContain("Your game is still here.");
+
+    resize(1366, 700);
+    expect(document.querySelector("iframe")?.getAttribute("src")).toBe("/citadel/");
+  });
 });
