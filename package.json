@@ -69,7 +69,7 @@
     "turbo": "2.10.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
-    "vite": "8.3.5",
+    "vite": "8.3.8",
     "vitest": "4.1.12"
   },
   "allowScripts": {

@@ -4874,3 +4874,7 @@ comment added to a MateQuest recipe source makes it fail. Synthesis on [atlas-co
 `vendor/house-style/` is 1.10.0; `check:fast` runs the typecheck then `vendor/house-style/bin/check-fast.mjs`, and the
 repo's own `scripts/check-fast.mjs` is gone. The gate's steps and rules are unchanged; see
 [the brief](briefs/done/71-house-style-1-10-0-the-vendored-fast-check.md).
+
+## [2026-12-22] security | Vite 8.3.8
+
+From 8.3.5. GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the network could be made to run code. Only the dev server and the build use Vite, so nothing needs a deploy. The checks and the build pass. In the full `npm run check` one test of `@farm/sim-core` ran past its 5 seconds while the machine was busy; run alone, all 955 of that package pass and it takes 4 seconds.
