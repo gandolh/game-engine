@@ -114,6 +114,8 @@ export type WorkerOutbound =
   | { type: "snapshot"; snapshot: RenderSnapshot; postMs?: number }
   | { type: "ready" }
   | { type: "save-data"; save: CitadelSave }
+  | { type: "loaded" }
+  | { type: "load-failed" }
   | { type: "roster"; players: readonly RosterEntry[] }
   | { type: "presence"; playerId: number; cursorX: number; cursorY: number; tool: string }
   | { type: "emote"; playerId: number; emote: string };

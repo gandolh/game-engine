@@ -32,6 +32,7 @@ export function toastOpacity(age: number): number {
 interface LiveToast {
   readonly panel: ContainerNode;
   readonly bornMs: number;
+  readonly held: boolean;
 }
 
 export class ToastManager {
@@ -46,16 +47,28 @@ export class ToastManager {
 
   push(msg: string, nowMs: number): void {
     if (msg.trim() === "") return;
+    this.show(msg, nowMs, false);
+  }
+
+  hold(msg: string, nowMs: number): () => void {
+    const toast = this.show(msg, nowMs, true);
+    return () => this.remove(toast);
+  }
+
+  private show(msg: string, nowMs: number, held: boolean): LiveToast {
     while (this.live.length >= MAX_TOASTS) {
-      const oldest = this.live.shift();
-      if (oldest) this.detach(oldest.panel);
+      const oldest = this.live.find((t) => !t.held);
+      if (oldest === undefined) break;
+      this.remove(oldest);
     }
     const lbl: LabelNode = label(msg, { color: TONE_COLORS[toneOf(msg)] });
     const p = panel({ direction: "row", padding: { top: 6, bottom: 6, left: 12, right: 12 } }, [lbl]);
     p.opacity = 0;
     this.root.children.push(p);
-    this.live.push({ panel: p, bornMs: nowMs });
+    const toast: LiveToast = { panel: p, bornMs: nowMs, held };
+    this.live.push(toast);
     if (this.liveRegion !== null) this.liveRegion.textContent = msg;
+    return toast;
   }
 
   tick(nowMs: number): void {
@@ -63,18 +76,23 @@ export class ToastManager {
       const t = this.live[i];
       if (t === undefined) continue;
       const age = nowMs - t.bornMs;
+      if (t.held) {
+        t.panel.opacity = toastOpacity(Math.min(age, TOAST_FADE_IN_MS));
+        continue;
+      }
       if (age >= TOAST_HOLD_MS + TOAST_FADE_MS) {
-        this.detach(t.panel);
-        this.live.splice(i, 1);
+        this.remove(t);
         continue;
       }
       t.panel.opacity = toastOpacity(age);
     }
   }
 
-  private detach(p: ContainerNode): void {
-    const i = this.root.children.indexOf(p);
-    if (i >= 0) this.root.children.splice(i, 1);
+  private remove(toast: LiveToast): void {
+    const at = this.live.indexOf(toast);
+    if (at >= 0) this.live.splice(at, 1);
+    const child = this.root.children.indexOf(toast.panel);
+    if (child >= 0) this.root.children.splice(child, 1);
   }
 }
 

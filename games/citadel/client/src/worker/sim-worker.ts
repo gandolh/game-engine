@@ -104,16 +104,21 @@ self.onmessage = (event: MessageEvent<WorkerInbound>) => {
     }
 
     case "load-save": {
-      const loaded = loadFromSave(msg.save);
+      let loaded: ReturnType<typeof loadFromSave>;
+      try {
+        loaded = loadFromSave(msg.save);
+      } catch (err) {
+        console.error("Citadel: the save could not be replayed", err);
+        self.postMessage({ type: "load-failed" } satisfies WorkerOutbound);
+        break;
+      }
       pump.stop();
       simResult = loaded;
       tick = msg.save.currentTick;
       paused = false;
-
-      const ready: WorkerOutbound = { type: "ready" };
-      self.postMessage(ready);
       pump.start();
       postSnapshot();
+      self.postMessage({ type: "loaded" } satisfies WorkerOutbound);
       break;
     }
   }

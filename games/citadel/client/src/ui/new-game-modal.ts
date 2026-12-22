@@ -63,6 +63,10 @@ export class NewGameModal {
     return this.open;
   }
 
+  close(): void {
+    this.open = false;
+  }
+
   choose(mode: GameMode): void {
     if (!this.open) return;
     this.open = false;

@@ -6,8 +6,8 @@ function pageElement(id: string): HTMLElement {
   return el;
 }
 
-export const btnSave = pageElement("btn-save");
-export const btnLoad = pageElement("btn-load");
+export const btnSave = pageElement("btn-save") as HTMLButtonElement;
+export const btnLoad = pageElement("btn-load") as HTMLButtonElement;
 export const loadFileInput = pageElement("load-file-input") as HTMLInputElement;
 
 export const toastLiveEl = document.getElementById("toast-live");

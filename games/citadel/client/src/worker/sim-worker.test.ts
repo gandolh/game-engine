@@ -164,12 +164,15 @@ describe("sim-worker — a loaded town is the saved one", () => {
     expect(savedTwice).toEqual(neverSaved);
   });
 
-  it("a file with no command log leaves the running town running", () => {
+  it("a file with no command log is answered with load-failed, and the running town goes on", () => {
     dispatch({ type: "init", seed: 7, ticksPerDay: 20, mode: "cozy" });
     vi.advanceTimersByTime(10 * TICK_MS);
     const { commandLog: _missing, ...broken } = saveFile();
 
-    expect(() => dispatch({ type: "load-save", save: broken as CitadelSave })).toThrow();
+    const reason = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    dispatch({ type: "load-save", save: broken as CitadelSave });
+    reason.mockRestore();
+    expect(posted.at(-1)).toEqual({ type: "load-failed" });
 
     vi.advanceTimersByTime(5 * TICK_MS);
     expect(lastSnapshot()?.tick).toBe(15);

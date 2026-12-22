@@ -398,13 +398,6 @@ export function loop(): void {
       renderTree(uiSurface, minimap.node(), CITADEL_THEME);
     }
 
-    if (toasts.root.children.length > 0) {
-      computeLayout(toasts.root, 0, 0);
-      const cx = Math.max(8, (canvas.clientWidth - toasts.root.rect.width) / 2);
-      computeLayout(toasts.root, cx, Math.round(siegeHudBottom + 8));
-      renderTree(uiSurface, toasts.root, CITADEL_THEME);
-    }
-
     if (settingsModal.isOpen()) {
       computeLayout(settingsModal.root, 0, 0);
       const sx = Math.max(8, (canvas.clientWidth - settingsModal.root.rect.width) / 2);
@@ -421,6 +414,13 @@ export function loop(): void {
       computeLayout(newGameModal.root, nx, ny);
       newGameMirror?.update(newGameModal.root);
       renderTree(uiSurface, newGameModal.root, CITADEL_THEME);
+    }
+
+    if (toasts.root.children.length > 0) {
+      computeLayout(toasts.root, 0, 0);
+      const cx = Math.max(8, (canvas.clientWidth - toasts.root.rect.width) / 2);
+      computeLayout(toasts.root, cx, Math.round(siegeHudBottom + 8));
+      renderTree(uiSurface, toasts.root, CITADEL_THEME);
     }
 
     uiSurface.end();

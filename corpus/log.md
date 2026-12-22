@@ -4903,7 +4903,7 @@ brief. Nothing was built.
   building that is gone stops counting as a fire.
 - [Task 75](briefs/todo/75-a-running-game-survives-a-smaller-window.md), A running game survives a smaller window in
   the portal: making the window smaller for a moment no longer throws away the game in the portal.
-- [Task 76](briefs/todo/76-citadel-says-when-a-file-cant-be-loaded.md), Citadel says when a file can't be loaded, and
+- [Task 76](briefs/done/76-citadel-says-when-a-file-cant-be-loaded.md), Citadel says when a file can't be loaded, and
   a loaded town stays: Citadel tells the player when a save can't be loaded, and loading closes the start dialog.
 - [Task 77](briefs/todo/77-farms-skip-stops-at-the-next-highlight.md), Farm's Skip stops at the next highlight, and is
   faster than 4x: Skip stops at every highlight of the run, ends on Pause and runs faster than 4x.
@@ -4924,3 +4924,11 @@ commands given in the pause with the command and road systems only. The worker b
 clock, so a save that can't be replayed leaves the running town going. A worker test saves and loads twice and compares
 whole snapshots. The save's format is unchanged and old files load. Noted on
 [scheduler-order.md](wiki/scheduler-order.md); see [the brief](briefs/done/72-a-loaded-citadel-town-is-the-saved-one.md).
+
+## [2026-12-22] brief | Task 76 done: Citadel says when a file can't be loaded, and a loaded town stays
+
+The worker answers a load with `loaded` or `load-failed`. The page says which of three things is wrong with a file,
+shows "Loading the town…" until the answer, and closes the start dialog over a loaded town. Save is off until a town
+exists. Toasts are drawn over the start dialog, and `ToastManager.hold` keeps one until it is released. Noted on
+[citadel-hud-and-overlays.md](wiki/citadel-hud-and-overlays.md); see
+[the brief](briefs/done/76-citadel-says-when-a-file-cant-be-loaded.md).

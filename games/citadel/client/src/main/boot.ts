@@ -1,9 +1,7 @@
 import { FrameProfile, profileRequested, showUnsupportedNotice } from "@engine/core";
 import { CITADEL_PAL as EDG } from "../render/citadel-palette";
-import { findCoreBox, CORE_BOX_W, CORE_BOX_H } from "@citadel/sim-core";
-import { MAX_ZOOM } from "@engine/core";
 import { loadFontAtlas, loadIconAtlas } from "@engine/ui";
-import { createCitadelRenderer, clampZoom } from "../render/citadel-renderer";
+import { createCitadelRenderer } from "../render/citadel-renderer";
 import type { GameMode } from "../ui/new-game-modal";
 import { SEED, TICKS_PER_DAY } from "./constants";
 import { canvas } from "./dom";
@@ -12,21 +10,13 @@ import { CitadelSimClient } from "../worker/sim-client";
 import { setRendererState, camera, iso, renderer } from "./renderer-state";
 import { initResourceHud, initSiegeHud } from "./hud-panels";
 import { initInspectPanel } from "./inspect";
-import { initBuildBar, updateModeLabel } from "./build-controls";
+import { initBuildBar } from "./build-controls";
 import { initVillagerPanel } from "./follow";
 import { initSettingsDispatcher } from "./settings";
 import { initMinimap } from "./minimap-wiring";
 import { debugOverlay, initDebugOverlay } from "./debug-overlay-wiring";
-import { initNewGameModal, newGameMirror } from "./new-game";
-import {
-  useServer,
-  client,
-  markOpeningFramed,
-  openingFramed,
-  currentBuildings,
-  currentVillagers,
-  latestSnapshot,
-} from "./sim-client";
+import { frameCore, initNewGameModal, showTown } from "./new-game";
+import { useServer, client, openingFramed, currentBuildings, currentVillagers, latestSnapshot } from "./sim-client";
 import { benchRequested, startCitadelBench } from "./bench";
 import { loop, setFrameProfile } from "./render-loop";
 import { tileToScreenCss } from "./screen-mapping";
@@ -49,20 +39,9 @@ if (import.meta.env.DEV) {
 }
 
 function startGame(mode: GameMode): void {
-  newGameMirror?.update(null);
-
-  if (!useServer && mode === "challenge") {
-    const core = findCoreBox(terrain.cells, terrain.width, terrain.height);
-    const cx = (core?.x ?? Math.floor(terrain.width / 2)) + CORE_BOX_W / 2;
-    const cy = (core?.y ?? Math.floor(terrain.height / 2)) + CORE_BOX_H / 2;
-    const c = iso.tileToIso(cx, cy);
-    camera.setCenter(c.x, c.y);
-    camera.setZoom(clampZoom(MAX_ZOOM));
-    markOpeningFramed();
-  }
-
+  if (!useServer && mode === "challenge") frameCore();
   client.init(SEED, TICKS_PER_DAY, terrain.width, terrain.height, mode);
-  updateModeLabel();
+  showTown();
 }
 
 async function boot(): Promise<void> {

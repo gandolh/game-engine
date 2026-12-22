@@ -12,6 +12,7 @@ export class CitadelSimClient {
   private currentSnapshot: RenderSnapshot | null = null;
   private snapshotCallback: ((snap: RenderSnapshot) => void) | null = null;
   private saveCallback: ((save: CitadelSave) => void) | null = null;
+  private loadCallback: ((loaded: boolean) => void) | null = null;
   private timers: Profiler | null = null;
 
   constructor() {
@@ -36,6 +37,11 @@ export class CitadelSimClient {
         case "save-data":
           this.saveCallback?.(msg.save);
           this.saveCallback = null;
+          break;
+        case "loaded":
+        case "load-failed":
+          this.loadCallback?.(msg.type === "loaded");
+          this.loadCallback = null;
           break;
         case "ready":
         case "roster":
@@ -84,7 +90,8 @@ export class CitadelSimClient {
     this.send({ type: "request-save" });
   }
 
-  loadSave(save: CitadelSave): void {
+  loadSave(save: CitadelSave, onAnswer: (loaded: boolean) => void): void {
+    this.loadCallback = onAnswer;
     this.send({ type: "load-save", save });
   }
 

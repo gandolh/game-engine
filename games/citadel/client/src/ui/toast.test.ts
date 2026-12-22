@@ -51,6 +51,17 @@ describe("ToastManager — in-canvas stack", () => {
     expect(labelOf(panels(t)[0]!).text).toBe("event 2");
   });
 
+  it("a held toast stays past the fade and past newer ones, until it is released", () => {
+    const t = new ToastManager(live);
+    const release = t.hold("Loading", 0);
+    for (let i = 0; i < 5; i++) t.push(`event ${i}`, 0);
+    t.tick(HOLD + FADE + 1);
+    expect(panels(t).map((p) => labelOf(p).text)).toEqual(["Loading"]);
+    expect(panels(t)[0]!.opacity).toBe(1);
+    release();
+    expect(panels(t).length).toBe(0);
+  });
+
   it("tick ramps opacity in, holds, then fades, then removes", () => {
     const t = new ToastManager(live);
     t.push("hello", 0);

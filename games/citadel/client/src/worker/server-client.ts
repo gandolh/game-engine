@@ -56,6 +56,8 @@ export class CitadelServerClient {
           this.saveCallback = null;
           break;
         case "ready":
+        case "loaded":
+        case "load-failed":
         case "roster":
         case "presence":
         case "emote":
@@ -95,8 +97,9 @@ export class CitadelServerClient {
     this.send({ type: "request-save" });
   }
 
-  loadSave(save: CitadelSave): void {
+  loadSave(save: CitadelSave, onAnswer: (loaded: boolean) => void): void {
     this.send({ type: "load-save", save });
+    onAnswer(false);
   }
 
   onSnapshot(cb: (snap: RenderSnapshot) => void): void {

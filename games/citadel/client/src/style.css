@@ -56,6 +56,12 @@ body {
   cursor: not-allowed;
 }
 
+#hud button:disabled,
+#hud button:disabled:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 #hud .sep {
   width: 1px;
   background: #577277;

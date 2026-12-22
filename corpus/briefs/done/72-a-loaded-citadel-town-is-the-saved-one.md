@@ -71,7 +71,7 @@ Built as written, in the commit ending in `(brief 72)`.
   equal to the one the old worker showed at the save, and still equal 1,000 ticks later. A file saved from a town that
   the old code had already loaded holds no trace of the tick that town ran twice, so it can differ slightly from what
   was on screen. The one tried came out equal.
-- **Checks:** `check:fast` and the seven touched or related test files pass. The full gate ran once for this task and
-  [Task 76](../todo/76-citadel-says-when-a-file-cant-be-loaded.md), see there.
+- **Checks:** `check:fast` and the seven touched or related test files pass. The full gate ran for this task and
+  [Task 76](76-citadel-says-when-a-file-cant-be-loaded.md) together, see there.
 
 **Owner step**, once for both tasks, from the vps-deploy checkout: `node cli.ts citadel deploy` (static client).
