@@ -24,6 +24,7 @@ export class EventFeedSystem implements System {
   readonly name = "EventFeedSystem";
 
   private readonly events: EventEntry[] = [];
+  private seq = 0;
   private readonly seen = new Set<string>();
   private readonly fresh: EventEntry[] = [];
 
@@ -66,6 +67,7 @@ export class EventFeedSystem implements System {
     if (fresh.length === 0) return;
     fresh.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     for (const entry of fresh) this.events.push(entry);
+    this.seq += fresh.length;
     if (this.events.length > EVENT_FEED_CAP) {
       this.events.splice(0, this.events.length - EVENT_FEED_CAP);
     }
@@ -427,6 +429,10 @@ export class EventFeedSystem implements System {
       if (f.id === id) return f.farmer.name;
     }
     return `#${id}`;
+  }
+
+  eventsSeq(): number {
+    return this.seq;
   }
 
   recent(): readonly EventEntry[] {

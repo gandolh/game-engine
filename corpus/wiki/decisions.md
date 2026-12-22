@@ -572,7 +572,7 @@ would fault identically), and **halt silently** (a dead run with no client-visib
 indistinguishable from a frozen/stalled connection — worse than either working or loudly broken).
 
 **What shipped:** the catch now mirrors what `start()` already does on a startup fault — it logs, calls
-`this.stop()` (clears the interval, sets `stopped`), and returns without incrementing `tick`, so the
+`this.stop()` (clears the interval, sets `stopped`), and returns, so the
 faulted tick's partial mutations are never turned into a snapshot and no further tick runs. It also sends
 a new terminal `SimFaultMsg` (`{ type: "fault", tick, message }`, in `@farm/sim-core/protocol`) so a
 connected client knows the run crashed rather than seeing a screen that has merely stopped moving.

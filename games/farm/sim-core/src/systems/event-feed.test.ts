@@ -167,6 +167,23 @@ describe("EventFeedSystem", () => {
     expect(feed.recent()).toHaveLength(EVENT_FEED_CAP);
   });
 
+  it("counts every event it took, also after the feed is full, and a repeated one once", () => {
+    const wall = makeWall(world);
+    const feed = new EventFeedSystem(world, fakeClock(0));
+    expect(feed.eventsSeq()).toBe(0);
+
+    for (let i = 0; i < 60; i += 1) {
+      wall.inbox!.messages.length = 0;
+      for (const auctionId of [`first-${i}`, `second-${i}`, `first-${i}`]) {
+        push(wall, ONT_SHOP.AUCTION_RESULT, "world", { auctionId, winnerId: null, paidPrice: 1, participants: [] });
+      }
+      feed.run({ tick: i });
+    }
+
+    expect(feed.recent()).toHaveLength(50);
+    expect(feed.eventsSeq()).toBe(120);
+  });
+
   it("bounds the dedup-key memory (seen) with drop-oldest eviction", () => {
     const wall = makeWall(world);
     const cap = 8;

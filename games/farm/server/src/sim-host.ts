@@ -1,7 +1,12 @@
 import { bootstrapSim } from "@farm/sim-core/sim-bootstrap";
 import { buildStaticLayerGrid } from "@farm/sim-core/render-systems";
 import { WORLD_WIDTH, WORLD_HEIGHT } from "@farm/sim-core/world/regions";
-import { buildRenderSnapshot, HIGHLIGHT_THRESHOLD, SnapshotSpriteState } from "@farm/sim-core/snapshot-builder";
+import {
+  buildRenderSnapshot,
+  HIGHLIGHT_THRESHOLD,
+  observeFarmers,
+  SnapshotSpriteState,
+} from "@farm/sim-core/snapshot-builder";
 import { ONT_SIMULATION, type ShockBody, seasonForDay, type Season } from "@farm/sim-core/protocols";
 import { shouldStopSkip, SKIP_MAX_DAYS } from "@farm/sim-core/sim-worker-skip";
 import type {
@@ -15,7 +20,7 @@ import type {
 } from "@farm/sim-core/protocol";
 import type { SnapshotShock } from "@farm/sim-core/snapshot";
 import { createPathfinderFromBytes, Profiler } from "@engine/core";
-import type { PathfinderLike } from "@farm/sim-core/sim-bootstrap";
+import type { BootedSim, PathfinderLike } from "@farm/sim-core/sim-bootstrap";
 import type { Scheduler } from "@engine/core/sim";
 import { TILE } from "@engine/core/render";
 const PROFILE_REPORT_EVERY = 60;
@@ -34,6 +39,13 @@ export function isValidSwapIndex(i: number, length: number): boolean {
 function clampTickRateHz(hz: number): number {
   if (!Number.isFinite(hz)) return MIN_TICK_RATE_HZ;
   return Math.min(MAX_TICK_RATE_HZ, Math.max(MIN_TICK_RATE_HZ, hz));
+}
+
+interface RunLoop {
+  advance: () => void;
+  publish: () => void;
+  sliceEnds: () => boolean;
+  eventFeed: BootedSim["eventFeed"];
 }
 
 export interface SimHostOptions {
@@ -56,13 +68,11 @@ export class SimHost {
   private paused = false;
   private speedMultiplier = 1;
   private pendingStep = false;
-  private pendingSkipToHighlight = false;
   private skipTicksRemaining = 0;
 
   private readonly profiler = new Profiler();
 
-  private runOneTick: (() => void) | null = null;
-  private getEventFeedInfo: (() => { length: number; newestDrama: number }) | null = null;
+  private run: RunLoop | null = null;
   private applyInput:
     | ((
         moveX: "left" | "right" | null,
@@ -88,15 +98,18 @@ export class SimHost {
         this.stop();
         return;
       case "pause":
+        this.skipTicksRemaining = 0;
         this.paused = msg.paused;
         return;
       case "speed":
+        this.skipTicksRemaining = 0;
         this.speedMultiplier =
           Number.isFinite(msg.multiplier) && msg.multiplier >= 1
             ? Math.min(MAX_SPEED_MULTIPLIER, Math.floor(msg.multiplier))
             : 1;
         return;
       case "step":
+        this.skipTicksRemaining = 0;
         this.pendingStep = true;
         return;
       case "profile":
@@ -110,7 +123,7 @@ export class SimHost {
         this.applySwapSlots?.(msg.a, msg.b);
         return;
       case "skipToHighlight":
-        this.pendingSkipToHighlight = true;
+        if (this.skipTicksRemaining === 0) this.skipTicksRemaining = SKIP_MAX_DAYS * this.ticksPerDay;
         return;
       case "init":
         void this.start(msg);
@@ -213,71 +226,16 @@ export class SimHost {
       };
     });
 
-    let tick = 0;
+    let tick = -1;
+    let profileDue = false;
 
     const spriteState = new SnapshotSpriteState();
 
-    this.getEventFeedInfo = () => {
-      const events = eventFeed.recent();
-      const last = events[events.length - 1];
-      return { length: events.length, newestDrama: last?.drama ?? 0 };
-    };
-
-    this.runOneTick = () => {
-      if (this.stopped) return;
-
-      for (const e of world.query("transform")) {
-        e.transform.prevX = e.transform.x;
-        e.transform.prevY = e.transform.y;
-      }
-
+    const haltOnFault = (work: () => void): void => {
       try {
-        this.profiler.time("tick", () => scheduler.tick({ tick }));
-        bus.notifySubscribers();
-
-        const snapshot = this.profiler.time("snapshot.build", () =>
-          buildRenderSnapshot(
-            world,
-            dayClock,
-            meetIndicators,
-            eventFeed,
-            tick,
-            maxDays,
-            pendingShock,
-            runHistory.history(),
-            rivalry,
-            spriteState,
-          ),
-        );
-
-        pendingShock = null;
-
-        if (this.profiler.enabled) {
-          this.profiler.add("snapshot.bytes", JSON.stringify(snapshot).length);
-        }
-
-        const snapshotMsg: SimSnapshotMsg = { type: "snapshot", snapshot };
-        this.send(snapshotMsg);
-
-        const seasonNow = seasonForDay(dayClock.day);
-        if (seasonNow !== lastBakedSeason) {
-          lastBakedSeason = seasonNow;
-          postStaticLayer(seasonNow);
-        }
-
-        if (this.profiler.enabled && tick % PROFILE_REPORT_EVERY === 0) {
-          const profileMsg: SimProfileMsg = {
-            type: "profile",
-            tick,
-            report: this.profiler.report(),
-          };
-          this.send(profileMsg);
-        }
-
-        if (snapshot.gameOver) this.stop();
+        work();
       } catch (err) {
         console.error(`[sim] tick ${tick} faulted; halting run`, err);
-        pendingShock = null;
         const faultMsg: SimFaultMsg = {
           type: "fault",
           tick,
@@ -285,10 +243,72 @@ export class SimHost {
         };
         this.send(faultMsg);
         this.stop();
-        return;
+      }
+    };
+
+    const advance = (): void => {
+      tick += 1;
+      if (tick % PROFILE_REPORT_EVERY === 0) profileDue = true;
+
+      for (const e of world.query("transform")) {
+        e.transform.prevX = e.transform.x;
+        e.transform.prevY = e.transform.y;
       }
 
-      tick += 1;
+      this.profiler.time("tick", () => scheduler.tick({ tick }));
+      bus.notifySubscribers();
+      observeFarmers(world, tick, spriteState);
+    };
+
+    const publish = (): void => {
+      const snapshot = this.profiler.time("snapshot.build", () =>
+        buildRenderSnapshot(
+          world,
+          dayClock,
+          meetIndicators,
+          eventFeed,
+          tick,
+          maxDays,
+          pendingShock,
+          runHistory.history(),
+          rivalry,
+          spriteState,
+        ),
+      );
+
+      pendingShock = null;
+
+      if (this.profiler.enabled) {
+        this.profiler.add("snapshot.bytes", JSON.stringify(snapshot).length);
+      }
+
+      const snapshotMsg: SimSnapshotMsg = { type: "snapshot", snapshot };
+      this.send(snapshotMsg);
+
+      const seasonNow = seasonForDay(dayClock.day);
+      if (seasonNow !== lastBakedSeason) {
+        lastBakedSeason = seasonNow;
+        postStaticLayer(seasonNow);
+      }
+
+      if (this.profiler.enabled && profileDue) {
+        const profileMsg: SimProfileMsg = {
+          type: "profile",
+          tick,
+          report: this.profiler.report(),
+        };
+        this.send(profileMsg);
+      }
+      profileDue = false;
+
+      if (snapshot.gameOver) this.stop();
+    };
+
+    this.run = {
+      advance: () => haltOnFault(advance),
+      publish: () => haltOnFault(publish),
+      sliceEnds: () => dayClock.day >= maxDays || seasonForDay(dayClock.day) !== lastBakedSeason,
+      eventFeed,
     };
 
     const msPerTick = 1000 / clampTickRateHz(tickRateHz);
@@ -296,47 +316,47 @@ export class SimHost {
   }
 
   private onInterval(): void {
-    if (this.stopped || this.runOneTick === null) return;
+    const { run } = this;
+    if (this.stopped || run === null) return;
 
-    if (this.pendingSkipToHighlight && this.getEventFeedInfo !== null) {
-      this.pendingSkipToHighlight = false;
-      this.skipTicksRemaining = SKIP_MAX_DAYS * this.ticksPerDay;
-    }
-
-    if (this.skipTicksRemaining > 0 && this.getEventFeedInfo !== null) {
-      this.drainSkipSlice(this.getEventFeedInfo, this.runOneTick);
+    if (this.skipTicksRemaining > 0) {
+      this.runSkipSlice(run);
       return;
     }
 
     if (this.paused) {
       if (this.pendingStep) {
         this.pendingStep = false;
-        this.runOneTick();
+        this.runOneTick(run);
       }
       return;
     }
 
     for (let i = 0; i < this.speedMultiplier && !this.stopped; i += 1) {
-      this.runOneTick();
+      this.runOneTick(run);
     }
   }
 
-  private drainSkipSlice(getInfo: () => { length: number; newestDrama: number }, runOneTick: () => void): void {
+  private runOneTick(run: RunLoop): void {
+    run.advance();
+    if (!this.stopped) run.publish();
+  }
+
+  private runSkipSlice(run: RunLoop): void {
     const now = this.opts.now ?? Date.now;
     const deadline = now() + SKIP_SLICE_BUDGET_MS;
 
-    while (this.skipTicksRemaining > 0 && !this.stopped) {
-      const { length: prevLen } = getInfo();
-      runOneTick();
-      const { length: curLen, newestDrama } = getInfo();
+    do {
+      const seq = run.eventFeed.eventsSeq();
+      run.advance();
+      if (this.stopped) return;
       this.skipTicksRemaining -= 1;
-      if (shouldStopSkip(prevLen, curLen, newestDrama, HIGHLIGHT_THRESHOLD)) {
+      if (shouldStopSkip(seq, run.eventFeed.eventsSeq(), run.eventFeed.recent(), HIGHLIGHT_THRESHOLD)) {
         this.skipTicksRemaining = 0;
-        return;
       }
-      if (now() >= deadline) return;
-    }
-    this.skipTicksRemaining = 0;
+    } while (this.skipTicksRemaining > 0 && !run.sliceEnds() && now() < deadline);
+
+    run.publish();
   }
 
   skipTicksPending(): number {

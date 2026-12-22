@@ -1,6 +1,6 @@
 ---
 summary: The load-bearing map: all four game stacks and their workspaces, the four-layer dependency rule (and the test that enforces it), the sim loop, ECS, message bus, per-tick data flow, render, audio, WASM, the library-packaging seam, and how to drive each client headlessly.
-updated: 2026-12-09
+updated: 2026-12-22
 ---
 
 # Architecture
@@ -95,6 +95,7 @@ Engine never imports game; the renderer (`@farm/client`) depends on `@farm/sim-c
   across 200 irregularly-spaced snapshots. **Farm was not converted**: its buffer is entangled with
   `SimClient`'s transport and its render delay, and audit-50 scoped that as optional.
 - **Runs in a Node server** (browser play): the sim lives in `@farm/server`'s `SimHost`, which owns the ECS `world` + clock and sends a `RenderSnapshot` per tick over a WebSocket; the browser ([net/sim-client/](../../games/farm/client/src/net/sim-client/) — renamed from the fossil `worker/` path by brief 115) renders + interpolates between the latest two snapshots. JSON over WS (no SharedArrayBuffer). The headless [run-sim](../../tools/run-sim/) and all tests still drive the sim directly in-process (no server). See [decisions.md](decisions.md) → Concurrency. *(Through brief 56 this ran in an in-browser Web Worker; briefs 57–58 moved it to the Node server.)*
+- **Farm's Skip** (`skipToHighlight`, task 77) runs ticks in slices of 12 ms per host interval and sends **one snapshot per slice**, of the slice's last tick. It stops on the tick of the next event with drama ≥ 0.7, after 30 days at most, or when Pause, Step or a speed button is pressed. The event feed keeps its last 50 entries, so "is there a new one" is asked of `EventFeedSystem.eventsSeq()`, a count that only goes up, never of the feed's length. A slice also ends on a season change and on the last day, so the ground and the final snapshot belong to their own tick. What a snapshot derives from watching every tick (a farmer's facing and speech bubble, in `SnapshotSpriteState`) is kept up in the skipped ticks by `observeFarmers`; anything new of that kind has to go there, or a skip shows it wrong.
 - **Deterministic**: all randomness via seeded [`Rng`](../../engine/core/src/runtime/rng.ts) (mulberry32 + named forks). No `Math.random` or `Date.now` in sim. Driving ticks from the server's `setInterval` doesn't affect this — the sim depends only on the tick count.
 - **Save / replay / share**: a run is fully described by its seed + params (`ticksPerDay`/`maxDays`), captured in the [`run-descriptor`](../../games/farm/sim-core/src/run-descriptor.ts) and round-tripped through the URL hash (the "Share this run" button in the game-over screen). Because the sim is deterministic, the seed alone reproduces the run byte-for-byte — there is **no** input-log or snapshot-based save model. *(An engine-level `InputLog`/event-sourced persistence layer was once planned but never built; do not cite `engine/core/src/persistence/` — it does not exist.)*
 

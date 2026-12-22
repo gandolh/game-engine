@@ -4905,7 +4905,7 @@ brief. Nothing was built.
   the portal: making the window smaller for a moment no longer throws away the game in the portal.
 - [Task 76](briefs/done/76-citadel-says-when-a-file-cant-be-loaded.md), Citadel says when a file can't be loaded, and
   a loaded town stays: Citadel tells the player when a save can't be loaded, and loading closes the start dialog.
-- [Task 77](briefs/todo/77-farms-skip-stops-at-the-next-highlight.md), Farm's Skip stops at the next highlight, and is
+- [Task 77](briefs/done/77-farms-skip-stops-at-the-next-highlight.md), Farm's Skip stops at the next highlight, and is
   faster than 4x: Skip stops at every highlight of the run, ends on Pause and runs faster than 4x.
 - [Task 78](briefs/todo/78-farms-page-finds-its-run-again.md), Farm's page finds its run again, and says why a run
   didn't start: a Farm page whose connection drops joins its run again, and a run that can't start says why.
@@ -4950,3 +4950,11 @@ see [the brief](briefs/done/75-a-running-game-survives-a-smaller-window.md).
 A building an army razes takes its fire entry with it, the fourth way a building leaves the town. The portal's
 Fullscreen button is off while the size warning lies over the frame. Farm's hooks get 30 seconds, as its tests have, and
 three slow simulation tests get larger limits of their own; no assertion changed.
+
+## [2026-12-22] brief | Task 77 done: Farm's Skip stops at the next highlight, and is faster than 4x
+
+The event feed counts every event it ever took, and Skip asks that count, not the feed's length, so it also stops once
+the feed is full. Pause, Step and a speed button end a skip. One snapshot goes out per slice: on a busy laptop (load
+average 36) Skip ran 91.5 ticks a second and 4x 78.7, measured in turns in one run. Before, they were 54.6 and 57.0 at
+load 29. Noted on [architecture.md](wiki/architecture.md); see
+[the brief](briefs/done/77-farms-skip-stops-at-the-next-highlight.md).

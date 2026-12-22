@@ -320,40 +320,54 @@ describe("INTENTION_KIND_TO_GLYPH", () => {
 });
 
 describe("shouldStopSkip", () => {
-  it("returns false when feed length did not increase (no new event)", () => {
-    expect(shouldStopSkip(5, 5, 0.9, 0.7)).toBe(false);
+  const feed = (...dramas: number[]) => dramas.map((drama) => ({ drama }));
+
+  it("returns false when no event was counted, however dramatic the newest one is", () => {
+    expect(shouldStopSkip(5, 5, feed(0.9), 0.7)).toBe(false);
   });
 
   it("returns false when a new event appeared but drama is below threshold", () => {
-    expect(shouldStopSkip(5, 6, 0.65, 0.7)).toBe(false);
+    expect(shouldStopSkip(5, 6, feed(0.65), 0.7)).toBe(false);
   });
 
   it("returns true when a new event appeared and drama meets the threshold exactly", () => {
-    expect(shouldStopSkip(5, 6, 0.7, 0.7)).toBe(true);
+    expect(shouldStopSkip(5, 6, feed(0.7), 0.7)).toBe(true);
   });
 
   it("returns true when a new event appeared and drama exceeds the threshold", () => {
-    expect(shouldStopSkip(5, 6, 0.95, 0.7)).toBe(true);
+    expect(shouldStopSkip(5, 6, feed(0.95), 0.7)).toBe(true);
   });
 
-  it("returns false when feed length decreased (no new event added)", () => {
-    expect(shouldStopSkip(6, 5, 0.95, 0.7)).toBe(false);
+  it("returns false when the count went down (no new event added)", () => {
+    expect(shouldStopSkip(6, 5, feed(0.95), 0.7)).toBe(false);
   });
 
   it("respects a custom threshold — drama 0.85 below 0.9 → false", () => {
-    expect(shouldStopSkip(5, 6, 0.85, 0.9)).toBe(false);
+    expect(shouldStopSkip(5, 6, feed(0.85), 0.9)).toBe(false);
   });
 
   it("respects a custom threshold — drama 0.9 at 0.9 → true", () => {
-    expect(shouldStopSkip(5, 6, 0.9, 0.9)).toBe(true);
+    expect(shouldStopSkip(5, 6, feed(0.9), 0.9)).toBe(true);
   });
 
-  it("handles the starting case (prevLen=0, 1 high-drama event) → true", () => {
-    expect(shouldStopSkip(0, 1, 0.8, 0.7)).toBe(true);
+  it("handles the starting case (no event before, 1 high-drama event) → true", () => {
+    expect(shouldStopSkip(0, 1, feed(0.8), 0.7)).toBe(true);
   });
 
-  it("handles the starting case (prevLen=0, 1 low-drama event) → false", () => {
-    expect(shouldStopSkip(0, 1, 0.3, 0.7)).toBe(false);
+  it("handles the starting case (no event before, 1 low-drama event) → false", () => {
+    expect(shouldStopSkip(0, 1, feed(0.3), 0.7)).toBe(false);
+  });
+
+  it("looks at every new event of the tick, not only the last one", () => {
+    expect(shouldStopSkip(70, 72, feed(0.1, 0.1, 0.85, 0.45), 0.7)).toBe(true);
+  });
+
+  it("leaves out the events that were in the feed already", () => {
+    expect(shouldStopSkip(70, 72, feed(0.1, 0.85, 0.1, 0.45), 0.7)).toBe(false);
+  });
+
+  it("looks at the whole feed when a tick brought more events than it holds", () => {
+    expect(shouldStopSkip(0, 9, feed(0.85, 0.1), 0.7)).toBe(true);
   });
 });
 

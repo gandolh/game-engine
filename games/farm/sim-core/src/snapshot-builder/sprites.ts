@@ -37,6 +37,22 @@ function resolveFacing(
   return result;
 }
 
+function noteIntention(state: SnapshotSpriteState, id: number, kind: string, tick: number): number {
+  const prev = state.lastIntention.get(id);
+  if (prev?.kind === kind) return prev.changedAtTick;
+  state.lastIntention.set(id, { kind, changedAtTick: tick });
+  return tick;
+}
+
+export function observeFarmers(world: World<GameEntity>, tick: number, state: SnapshotSpriteState): void {
+  for (const entity of world.query("farmer", "sprite", "transform")) {
+    if (entity.player || entity.id === undefined) continue;
+    const t = entity.transform;
+    resolveFacing(state, entity.id, t.x - t.prevX, t.y - t.prevY);
+    noteIntention(state, entity.id, entity.intentions?.queue[0]?.kind ?? "idle", tick);
+  }
+}
+
 function deriveRegionLabel(name: string, currentRegion: string, isTraveling: boolean): string {
   if (isTraveling) return "traveling";
   if (currentRegion === "village") return "village";
@@ -140,13 +156,7 @@ export function buildSprites(
     const isAiFarmer = isFarmer && !entity.player;
     if (isAiFarmer && entity.id !== undefined) {
       const currentKind = action ?? "idle";
-      const prev = state.lastIntention.get(entity.id);
-      const changed = prev === undefined || prev.kind !== currentKind;
-      if (changed) {
-        state.lastIntention.set(entity.id, { kind: currentKind, changedAtTick: tick });
-      }
-      const changedAtTick = state.lastIntention.get(entity.id)?.changedAtTick ?? tick;
-      if (tick - changedAtTick < BUBBLE_SHOW_TICKS) {
+      if (tick - noteIntention(state, entity.id, currentKind, tick) < BUBBLE_SHOW_TICKS) {
         bubble = INTENTION_KIND_TO_GLYPH[currentKind] ?? null;
       }
     }

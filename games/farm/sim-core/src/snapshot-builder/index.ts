@@ -3,4 +3,4 @@ export { buildObserverSnapshot, countEntities } from "./observer";
 export { buildLeaderboardRows, buildRelationshipsData, buildRivalriesData, buildWealthSeries } from "./panels";
 export { buildRenderSnapshot } from "./render";
 export { buildEvents } from "./events";
-export { buildSprites, SnapshotSpriteState } from "./sprites";
+export { buildSprites, observeFarmers, SnapshotSpriteState } from "./sprites";

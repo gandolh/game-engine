@@ -66,3 +66,33 @@ All settled. None is open.
   numbers in the log.
 - A run with skips and a run without them reach the same state on the same tick.
 - `npm run check` exits 0. Deploy step: `farm-valley`, the owner's.
+
+## Outcome (2026-12-22)
+
+- **Done.** `EventFeedSystem.eventsSeq()` counts every event the feed ever took. `shouldStopSkip` compares that count
+  and looks at all the new entries. In `SimHost` a tick is `advance` and `publish`: a skip's slice advances many times
+  and publishes once. A slice ends on the highlight, a season change, the last day or its 12 ms. Pause, Step and a speed
+  button end a skip, and a second press changes nothing.
+- **Speed**, measured over a WebSocket in one run that alternates the two every 5 seconds, seed `0xc0ffee`, days 0 to 5,
+  on a busy laptop:
+
+  | | Skip | 4x | Load average |
+  |---|---|---|---|
+  | before | 54.6 ticks/s, 54.6 snapshots/s | 57.0 ticks/s | 29 |
+  | after | 91.5 ticks/s, 19.9 snapshots/s | 78.7 ticks/s | 36 |
+
+  4x can't pass 80 ticks a second (4 ticks, 20 times a second). Skip has no such ceiling, only its 12 ms.
+- **One file more than the brief names:** `snapshot-builder/sprites.ts`. A farmer's facing and speech bubble come from
+  watching every tick, so with one snapshot per slice they came out wrong. `observeFarmers` keeps them up in the skipped
+  ticks.
+- **Saved games:** Farm has none. A run is its seed and its two numbers in the link, and it is played again from tick 0,
+  so the count starts at 0 with the feed and no old file lacks it.
+- **Tests:** `sim-host.skip-drain.test.ts` now drives the real simulation, not a made-up feed. A plain run of the same
+  seed says where the highlights are, and the skips have to stop on them, from a full feed; one of them has another
+  event sorted after it. A run with three skips and one without are compared value by value, over everything the
+  scheduler reaches (34,000 values), and by what they sent. The test that a second press starts the 30 days over now
+  says the opposite, as the brief decides.
+- **Not changed:** the slice reads `Date.now`, so a clock that is set back during a slice makes that slice longer.
+- **Checks:** `npm run check` exits 0, with Turbo's cache off.
+
+**Owner step**, from the vps-deploy checkout: `node cli.ts farm-valley server`.
