@@ -40,7 +40,7 @@ export class VillagerSystem implements System {
 
   private candidatesCache: Map<TierBucketKey, AssignCandidate[]> | null = null;
 
-  private buildingCountWatermark = -1;
+  private buildingVersion = -1;
 
   constructor(state: SimState) {
     this.state = state;
@@ -209,9 +209,9 @@ export class VillagerSystem implements System {
 
   private getCandidates(): ReadonlyMap<TierBucketKey, readonly AssignCandidate[]> {
     const state = this.state;
-    const liveCount = state.buildingWorld.query("building").entities.length;
-    if (this.candidatesCache === null || liveCount !== this.buildingCountWatermark) {
-      this.buildingCountWatermark = liveCount;
+    const version = state.buildingWorld.query("building").version;
+    if (this.candidatesCache === null || version !== this.buildingVersion) {
+      this.buildingVersion = version;
       const cache = new Map<TierBucketKey, AssignCandidate[]>([
         ["GP", []],
         ["GC", []],

@@ -63,3 +63,17 @@ All settled. None is open.
 - `countActiveFires` is 0 after a burning building is demolished, razed by a raid or burned down.
 - `determinism.test.ts` passes.
 - `npm run check` exits 0. Deploy step: `citadel`, the owner's.
+
+## Outcome (2026-12-22)
+
+- **Done.** The villager and fire caches compare the building query's `version`. `dropBuildingState` in
+  `systems/fire-system.ts` takes a building's runtime state and its fire entry together, and the demolish command, a
+  raid's damage and a fire that burns a building down call it.
+- **Tests:** a mill replaced in one pause, live and after a save and load; a burning building demolished, burned down
+  and razed by a raid; a well replaced in one pause; the room for people after a house is demolished. The mill, fire and
+  well tests failed before the change.
+- **Not changed:** an army's attack (`systems/army.ts`, `destroyBuilding`, used with armies enabled) is a fourth way a
+  building leaves the town, and it still keeps the fire entry. The brief names three.
+- **Checks:** `@citadel/sim-core` tests (339, the determinism test among them) and `npm run check:fast` pass.
+
+**Owner step**, from the vps-deploy checkout: `node cli.ts citadel deploy` (static client).

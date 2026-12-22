@@ -3,7 +3,7 @@ import type { SimState, RaiderState, PlayerState } from "../sim-state";
 import { pushEvent, removeOneVillager, releaseWorkersAt } from "../sim-state";
 import type { GoodType } from "../entities/building";
 import { getProductionDef, effectiveDefenseStrength } from "../entities/building";
-import { igniteBuildingById, FIRE_WOODEN_TYPES } from "./fire-system";
+import { dropBuildingState, igniteBuildingById, FIRE_WOODEN_TYPES } from "./fire-system";
 
 const COZY_PILFER_GOODS: readonly GoodType[] = ["bread", "grain", "tools", "planks", "wood", "stone", "flour"];
 
@@ -169,7 +169,7 @@ function applyRaidDamage(state: SimState, p: PlayerState, raidStrength: number, 
         }
       }
       releaseWorkersAt(state, b.x, b.y, b.w, b.h);
-      state.buildingState.delete(targetId);
+      dropBuildingState(state, targetId);
       state.buildingWorld.despawn(entity);
       break;
     }

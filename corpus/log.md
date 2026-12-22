@@ -4898,7 +4898,7 @@ From a dependency audit. `parse5` 7.3.0 and 8.0.1 to 8.1.1 (GHSA-wp8c-jm64-5g84,
 An agent read this repo and ran it on made-up data, and each finding was checked again in the code before it became a
 brief. Nothing was built.
 
-- [Task 74](briefs/todo/74-a-citadel-building-put-up-in-the-same-pause-gets-its-workers.md), A Citadel building put up
+- [Task 74](briefs/done/74-a-citadel-building-put-up-in-the-same-pause-gets-its-workers.md), A Citadel building put up
   in the same pause gets its workers: replacing a building while paused gives the new one its workers, and a burning
   building that is gone stops counting as a fire.
 - [Task 75](briefs/todo/75-a-running-game-survives-a-smaller-window.md), A running game survives a smaller window in
@@ -4932,3 +4932,9 @@ shows "Loading the town…" until the answer, and closes the start dialog over a
 exists. Toasts are drawn over the start dialog, and `ToastManager.hold` keeps one until it is released. Noted on
 [citadel-hud-and-overlays.md](wiki/citadel-hud-and-overlays.md); see
 [the brief](briefs/done/76-citadel-says-when-a-file-cant-be-loaded.md).
+
+## [2026-12-22] brief | Task 74 done: a Citadel building put up in the same pause gets its workers
+
+The villager and fire caches follow the building query's `version`, not the number of buildings. A building that is
+demolished, razed by a raid or burned down takes its fire entry with it. Old saves replay under the fixed rule; see
+[the brief](briefs/done/74-a-citadel-building-put-up-in-the-same-pause-gets-its-workers.md).

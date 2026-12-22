@@ -55,7 +55,7 @@ export class FireSystem implements System {
 
   private readonly dailyIndex = new Map<number, FireDailyIndex>();
 
-  private buildingCountWatermark = -1;
+  private buildingVersion = -1;
 
   constructor(state: SimState, opts: { cozy?: boolean; deferUntilBuildings?: number } = {}) {
     this.state = state;
@@ -108,17 +108,17 @@ export class FireSystem implements System {
       if (!this.inFoundingGrace(p) && !this.ignitionDeferred(p)) this._checkIgnition(p, index);
       if (this.cozy) this._dentNearbyMood(p);
     }
-    this.buildingCountWatermark = this._liveBuildingCount();
+    this.buildingVersion = this._buildingVersion();
   }
 
-  private _liveBuildingCount(): number {
-    return this.state.buildingWorld.query("building").entities.length;
+  private _buildingVersion(): number {
+    return this.state.buildingWorld.query("building").version;
   }
 
   private _getIndex(p: PlayerState): FireDailyIndex {
-    const count = this._liveBuildingCount();
-    if (count !== this.buildingCountWatermark) {
-      this.buildingCountWatermark = count;
+    const version = this._buildingVersion();
+    if (version !== this.buildingVersion) {
+      this.buildingVersion = version;
       this.dailyIndex.clear();
     }
     let index = this.dailyIndex.get(p.id);
@@ -362,7 +362,7 @@ export class FireSystem implements System {
       if (prod?.isWall === true) p.wallTiles.delete(b.y * state.width + b.x);
       if (prod?.isKeep === true) p.keepPosition = null;
       releaseWorkersAt(state, b.x, b.y, b.w, b.h);
-      if (entity.id !== undefined) state.buildingState.delete(entity.id);
+      if (entity.id !== undefined) dropBuildingState(state, entity.id);
       state.buildingWorld.despawn(entity);
       state.connectivityDirty = true;
       break;
@@ -404,6 +404,11 @@ export class FireSystem implements System {
     }
     return false;
   }
+}
+
+export function dropBuildingState(state: SimState, id: number): void {
+  state.buildingState.delete(id);
+  for (const p of state.players) p.fireState.delete(id);
 }
 
 export const FIRE_WOODEN_TYPES: ReadonlySet<string> = WOODEN_TYPES;

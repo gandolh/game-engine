@@ -27,7 +27,7 @@ import { RaidSpawnSystem, computeRaiderPath } from "./systems/raid-spawn";
 import { ArmySystem } from "./systems/army";
 import { RaiderMovementSystem } from "./systems/raider-movement";
 import { SiegeResolutionSystem } from "./systems/siege-resolution";
-import { FireSystem } from "./systems/fire-system";
+import { dropBuildingState, FireSystem } from "./systems/fire-system";
 import { DiseaseSystem } from "./systems/disease-system";
 import {
   placeOne,
@@ -258,7 +258,7 @@ export function bootstrapSim(opts: CitadelSimOptions): CitadelSimResult {
           owner.keepPosition = null;
         }
         releaseWorkersAt(state, b.x, b.y, b.w, b.h);
-        if (entity.id !== undefined) state.buildingState.delete(entity.id);
+        if (entity.id !== undefined) dropBuildingState(state, entity.id);
         buildingWorld.despawn(entity);
         state.connectivityDirty = true;
         break;

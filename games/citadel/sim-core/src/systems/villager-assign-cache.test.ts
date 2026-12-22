@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { bootstrapSim } from "../sim-bootstrap";
+import { bootstrapSim, loadFromSave } from "../sim-bootstrap";
 import type { CitadelSimResult } from "../sim-bootstrap";
-import { playerById } from "../sim-state";
+import { localPlayer, playerById } from "../sim-state";
 import type { SimState, PlayerState } from "../sim-state";
 import { getProductionDef } from "../entities/building";
 import type { BuildingRuntimeState } from "../entities/building";
@@ -276,5 +276,85 @@ describe("audit-09 — VillagerSystem candidate cache equivalence", () => {
 
     sys.run({ tick: 101 });
     expect(calls).toBe(2);
+  });
+});
+
+function buildMillTown(): CitadelSimResult {
+  const sim = bootstrapSim({ seed: 0xc17ade1, ticksPerDay: TICKS_PER_DAY });
+  const tiles = Array.from({ length: 36 }, (_, i) => ({ x: 10 + i, y: 13 }));
+  sim.commands.enqueue({ type: "placeRoad", payload: { tiles } });
+  const buildings = [
+    ["storehouse", 10, 11],
+    ["farm", 14, 14],
+    ["farm", 18, 14],
+    ["mill", 22, 14],
+    ["bakery", 25, 14],
+    ["house", 28, 14],
+    ["house", 32, 14],
+  ] as const;
+  for (const [buildingType, x, y] of buildings) {
+    sim.commands.enqueue({ type: "placeBuilding", payload: { buildingType, x, y } });
+  }
+  return sim;
+}
+
+function runTicks(sim: CitadelSimResult, from: number, to: number): void {
+  for (let tick = from; tick < to; tick++) sim.scheduler.tick({ tick });
+}
+
+function millAt(sim: CitadelSimResult, x: number): number {
+  for (const entity of sim.state.buildingWorld.query("building")) {
+    if (entity.building.type === "mill" && entity.building.x === x) {
+      return sim.state.buildingState.get(entity.id!)!.workerCount;
+    }
+  }
+  throw new Error(`no mill at x ${x}`);
+}
+
+function replaceMillWhilePaused(sim: CitadelSimResult, tick: number): void {
+  sim.commands.enqueue({ type: "demolish", payload: { x: 22, y: 14 } });
+  sim.commands.enqueue({ type: "placeBuilding", payload: { buildingType: "mill", x: 36, y: 14 } });
+  sim.applyCommands({ tick });
+}
+
+describe("a building replaced during one pause", () => {
+  const PAUSE = 30 * TICKS_PER_DAY;
+
+  it("the new mill has a worker on the next day, with the building count unchanged", () => {
+    const sim = buildMillTown();
+    runTicks(sim, 0, PAUSE);
+    expect(millAt(sim, 22)).toBeGreaterThan(0);
+    const before = sim.getBuildings().length;
+
+    replaceMillWhilePaused(sim, PAUSE);
+    expect(sim.getBuildings()).toHaveLength(before);
+    expect(millAt(sim, 36)).toBe(0);
+
+    runTicks(sim, PAUSE, PAUSE + TICKS_PER_DAY);
+    expect(millAt(sim, 36)).toBeGreaterThan(0);
+  });
+
+  it("a save that holds such a pause loads and gives the new mill its worker", () => {
+    const sim = buildMillTown();
+    runTicks(sim, 0, PAUSE);
+    replaceMillWhilePaused(sim, PAUSE);
+    runTicks(sim, PAUSE, PAUSE + TICKS_PER_DAY);
+
+    const loaded = loadFromSave(sim.serializeSave(PAUSE + TICKS_PER_DAY));
+
+    expect(millAt(loaded, 36)).toBeGreaterThan(0);
+  });
+});
+
+describe("demolishing a house", () => {
+  it("lowers the room for people by what the house held", () => {
+    const sim = buildMillTown();
+    runTicks(sim, 0, 1);
+    const before = localPlayer(sim.state).popCap;
+
+    sim.commands.enqueue({ type: "demolish", payload: { x: 28, y: 14 } });
+    runTicks(sim, 1, 2);
+
+    expect(localPlayer(sim.state).popCap).toBe(before - getProductionDef("house")!.housingCapacity!);
   });
 });
