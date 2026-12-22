@@ -110,7 +110,7 @@ export function loadFromSave(save: CitadelSave): CitadelSimResult {
     list.push(entry.command);
   }
 
-  for (let tick = 0; tick <= save.currentTick; tick++) {
+  for (let tick = 0; tick < save.currentTick; tick++) {
     const cmds = byTick.get(tick);
     if (cmds !== undefined) {
       for (const cmd of cmds) {
@@ -118,6 +118,12 @@ export function loadFromSave(save: CitadelSave): CitadelSimResult {
       }
     }
     sim.scheduler.tick({ tick });
+  }
+
+  const pausedCommands = byTick.get(save.currentTick);
+  if (pausedCommands !== undefined) {
+    for (const cmd of pausedCommands) sim.commands.enqueue(cmd);
+    sim.applyCommands({ tick: save.currentTick });
   }
 
   return sim;

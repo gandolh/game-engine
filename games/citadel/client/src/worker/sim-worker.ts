@@ -104,8 +104,8 @@ self.onmessage = (event: MessageEvent<WorkerInbound>) => {
     }
 
     case "load-save": {
-      pump.stop();
       const loaded = loadFromSave(msg.save);
+      pump.stop();
       simResult = loaded;
       tick = msg.save.currentTick;
       paused = false;

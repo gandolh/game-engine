@@ -4884,7 +4884,7 @@ From 8.3.5. GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the netw
 Agents read this repo on 2026-12-22 for faults, dead code and structure, and each finding was read again in the code
 before it became a brief. Nothing was built.
 
-- [Task 72](briefs/todo/72-a-loaded-citadel-town-is-the-saved-one.md), A loaded Citadel town is the saved one: loading
+- [Task 72](briefs/done/72-a-loaded-citadel-town-is-the-saved-one.md), A loaded Citadel town is the saved one: loading
   ran one tick more than was saved.
 - [Task 73](briefs/todo/73-exports-nobody-uses-go.md), Exports nobody uses go: thirteen names that appear in no other
   place.
@@ -4916,3 +4916,11 @@ brief. Nothing was built.
   browser shortcuts alone: Farm's help names the real keys, and Ctrl+L no longer ends a MateQuest run.
 - [Task 81](briefs/todo/81-hollows-chronicle-has-words-for-every-event.md), Hollow's chronicle has words for every
   event: Hollow's chronicle tells its elections, fines, feuds, illness and jobs in words.
+
+## [2026-12-22] brief | Task 72 done: a loaded Citadel town is the saved one
+
+`currentTick` in a Citadel save is the number of ticks run. `loadFromSave` replays exactly those, then applies the
+commands given in the pause with the command and road systems only. The worker builds the new town before it stops the
+clock, so a save that can't be replayed leaves the running town going. A worker test saves and loads twice and compares
+whole snapshots. The save's format is unchanged and old files load. Noted on
+[scheduler-order.md](wiki/scheduler-order.md); see [the brief](briefs/done/72-a-loaded-citadel-town-is-the-saved-one.md).

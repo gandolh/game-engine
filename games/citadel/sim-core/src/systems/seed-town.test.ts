@@ -90,7 +90,7 @@ describe("seedTown", () => {
     const popBefore = sim.population;
     expect(popBefore).toBeGreaterThan(0);
 
-    const save = sim.serializeSave(RUN_TICKS);
+    const save = sim.serializeSave(RUN_TICKS + 1);
     expect(save.seedTown).toBe(true);
 
     const reloaded = loadFromSave(save);

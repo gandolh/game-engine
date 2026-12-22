@@ -192,7 +192,7 @@ describe("deferThreatsUntilBuildings — save/load round-trip", () => {
     expect(countNonRoadBuildings(sim.state, lp.id)).toBe(SEED_CORE);
     expect(sim.state.events.some((e) => THREAT_RE.test(e))).toBe(false);
 
-    const save = sim.serializeSave(t - 1);
+    const save = sim.serializeSave(t);
     expect(save.deferThreatsUntilBuildings).toBe(DEFER);
 
     const reloaded = loadFromSave(save);

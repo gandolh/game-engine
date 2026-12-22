@@ -1,6 +1,6 @@
 ---
 summary: Why each game's sim-bootstrap registers its systems in the order it does, one note per registration, moved here from the code comments on 2026-12-01 (house style rule 24).
-updated: 2026-12-01
+updated: 2026-12-22
 ---
 
 # Scheduler order
@@ -31,7 +31,7 @@ The scheduler's order is a data dependency: a system that reads a message, a com
 - `seedTown: save.seedTown ?? false,`: A save taken with a seeded town must re-seed the SAME core before command replay (the seed is applied at bootstrap, not logged). Absent (pre-feature saves) ⇒ false (empty start).
 - `deferThreatsUntilBuildings: save.deferThreatsUntilBuildings ?? 0,`: A save taken with the threat-defer gate on must replay with it on. Absent (pre-feature saves) ⇒ 0 (disabled), matching the bootstrap default.
 - `const byTick = new Map<number, CitadelCommand[]>();`: Group commands by tick for O(1) lookup during replay.
-- `for (let tick = 0; tick <= save.currentTick; tick++) {`: Replay: tick 0 .. currentTick. Inject commands BEFORE the tick that applies them. CommandSystem drains the queue at the start of each tick — so we enqueue just before scheduler.tick(tick) to get the same dispatch tick.
+- `for (let tick = 0; tick < save.currentTick; tick++) {`: Replay: `currentTick` is the number of ticks run, so the replay runs tick 0 .. currentTick - 1. Commands logged at `currentTick` were given while the game was paused: `applyCommands` runs them after the loop, with no other system but the roads. Inject commands BEFORE the tick that applies them. CommandSystem drains the queue at the start of each tick — so we enqueue just before scheduler.tick(tick) to get the same dispatch tick.
 - `export function bootstrapSim(opts: CitadelSimOptions): CitadelSimResult {`: Bootstrap the Citadel sim. Worker-agnostic: safe to call on the main thread (headless) or inside a Web Worker. No Worker-specific APIs are referenced here.
 - `const WORLD_WIDTH = opts.worldWidth ?? DEFAULT_WORLD_WIDTH;`: Citadel 29: configurable world size. These locals shadow the engine defaults so every WORLD_WIDTH/WORLD_HEIGHT use below tracks the configured dimensions (terrain, occupancy, road grid, pathfinder, snapshot extents).
 - `const enforceTerritory = opts.enforceTerritory ?? false;`: Citadel 30: territory build-gating (opt-in; off in solo so play is unchanged).

@@ -53,3 +53,25 @@ All settled. None is open.
 - The snapshots are equal after two rounds.
 - A file with no command log leaves the running town running.
 - `npm run check` exits 0. Deploy step: `citadel`, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as written, in the commit ending in `(brief 72)`.
+
+- **The replay:** `loadFromSave` runs ticks 0 to `currentTick` - 1. Commands logged at `currentTick` then go through
+  `applyCommands`, which runs the command and road systems only, the way the worker does in a pause.
+- **The worker** builds the new town before it stops the clock. A save that throws leaves the running town ticking.
+- **Tests:** `sim-worker.test.ts` plays one town twice through the worker, once with two saves and loads in its pauses,
+  and compares the whole snapshot at both loads and 200 ticks after the second. It failed on the old loop, and it fails
+  when `applyCommands` skips the road system or the paused commands are left out. A second test sends a save with no
+  command log and counts five more ticks of the running town; it failed on the old order.
+- `defer-threats.test.ts` now passes the number of ticks run. So does `seed-town.test.ts`, which the brief doesn't name:
+  it passed the last tick too.
+- **Old saves:** a file written by the code before this change, with orders before and in a pause, loads to a snapshot
+  equal to the one the old worker showed at the save, and still equal 1,000 ticks later. A file saved from a town that
+  the old code had already loaded holds no trace of the tick that town ran twice, so it can differ slightly from what
+  was on screen. The one tried came out equal.
+- **Checks:** `check:fast` and the seven touched or related test files pass. The full gate ran once for this task and
+  [Task 76](../todo/76-citadel-says-when-a-file-cant-be-loaded.md), see there.
+
+**Owner step**, once for both tasks, from the vps-deploy checkout: `node cli.ts citadel deploy` (static client).

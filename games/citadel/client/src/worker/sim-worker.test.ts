@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
-import type { WorkerInbound, WorkerOutbound, RenderSnapshot, CitadelSave } from "@citadel/sim-core/snapshot";
+import type {
+  CitadelCommand,
+  CitadelSave,
+  RenderSnapshot,
+  WorkerInbound,
+  WorkerOutbound,
+} from "@citadel/sim-core/snapshot";
 
 const posted: WorkerOutbound[] = [];
 let dispatch: (msg: WorkerInbound) => void;
@@ -82,5 +88,90 @@ describe("sim-worker — mode→flags mapping (brief 103 scope 1)", () => {
     dispatch({ type: "init", seed: 7, ticksPerDay: 20 });
     dispatch({ type: "pause" });
     expect(nonRoadTypes(lastSnapshot()).length).toBe(5);
+  });
+});
+
+describe("sim-worker — a loaded town is the saved one", () => {
+  const TICK_MS = 50;
+
+  function command(cmd: CitadelCommand): void {
+    dispatch({ type: "command", command: cmd });
+  }
+
+  function place(buildingType: string, x: number, y: number): void {
+    command({ type: "placeBuilding", payload: { buildingType, x, y } });
+  }
+
+  function saveFile(): CitadelSave {
+    dispatch({ type: "request-save" });
+    const out = posted.filter((m) => m.type === "save-data").at(-1);
+    return JSON.parse(JSON.stringify(out!.save)) as CitadelSave;
+  }
+
+  function playTown(goOnFromPause: () => void): RenderSnapshot[] {
+    const seen: RenderSnapshot[] = [];
+    const goOn = (): void => {
+      goOnFromPause();
+      seen.push(lastSnapshot()!);
+    };
+
+    dispatch({ type: "init", seed: 7, ticksPerDay: 20, mode: "cozy" });
+    vi.advanceTimersByTime(30 * TICK_MS);
+    place("house", 95, 97);
+    vi.advanceTimersByTime(15 * TICK_MS);
+
+    dispatch({ type: "pause" });
+    command({ type: "demolish", payload: { x: 97, y: 94 } });
+    vi.advanceTimersByTime(TICK_MS);
+    place("house", 100, 98);
+    command({
+      type: "placeRoad",
+      payload: {
+        tiles: [
+          { x: 99, y: 97 },
+          { x: 99, y: 98 },
+        ],
+      },
+    });
+    vi.advanceTimersByTime(TICK_MS);
+    goOn();
+
+    vi.advanceTimersByTime(25 * TICK_MS);
+    place("house", 97, 97);
+    vi.advanceTimersByTime(40 * TICK_MS);
+
+    dispatch({ type: "pause" });
+    command({ type: "demolish", payload: { x: 100, y: 98 } });
+    place("house", 93, 98);
+    command({ type: "placeRoad", payload: { tiles: [{ x: 93, y: 97 }] } });
+    vi.advanceTimersByTime(TICK_MS);
+    goOn();
+
+    vi.advanceTimersByTime(200 * TICK_MS);
+    seen.push(lastSnapshot()!);
+    return seen;
+  }
+
+  it("saving and loading twice in a pause changes nothing, at the load or 200 ticks later", () => {
+    const neverSaved = playTown(() => dispatch({ type: "resume" }));
+    expect(neverSaved.map((s) => s.tick)).toEqual([45, 110, 310]);
+    const [first, second] = neverSaved;
+    expect(first!.buildings.some((b) => b.type === "bakery")).toBe(false);
+    expect(first!.buildings.find((b) => b.x === 100 && b.y === 98)).toMatchObject({ type: "house", connected: true });
+    expect(second!.buildings.find((b) => b.x === 93 && b.y === 98)).toMatchObject({ type: "house", connected: true });
+
+    const savedTwice = playTown(() => dispatch({ type: "load-save", save: saveFile() }));
+    expect(savedTwice).toEqual(neverSaved);
+  });
+
+  it("a file with no command log leaves the running town running", () => {
+    dispatch({ type: "init", seed: 7, ticksPerDay: 20, mode: "cozy" });
+    vi.advanceTimersByTime(10 * TICK_MS);
+    const { commandLog: _missing, ...broken } = saveFile();
+
+    expect(() => dispatch({ type: "load-save", save: broken as CitadelSave })).toThrow();
+
+    vi.advanceTimersByTime(5 * TICK_MS);
+    expect(lastSnapshot()?.tick).toBe(15);
   });
 });
