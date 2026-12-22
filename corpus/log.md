@@ -4944,3 +4944,9 @@ demolished, razed by a raid or burned down takes its fire entry with it. Old sav
 A game that has started keeps its frame for as long as its page is open. Under 1280×640 the warning lies over it and
 the frame is `inert`. A page opened small loads no game until the window fits. Noted on [portal.md](wiki/portal.md);
 see [the brief](briefs/done/75-a-running-game-survives-a-smaller-window.md).
+
+## [2026-12-22] repair | What tasks 74 and 75 left, and the slow Farm tests' limits
+
+A building an army razes takes its fire entry with it, the fourth way a building leaves the town. The portal's
+Fullscreen button is off while the size warning lies over the frame. Farm's hooks get 30 seconds, as its tests have, and
+three slow simulation tests get larger limits of their own; no assertion changed.

@@ -104,6 +104,7 @@ function playPage(game: Game): { nodes: Node[]; cover: (small: boolean) => void 
     cover(small) {
       notice.hidden = !small;
       frame.toggleAttribute("inert", small);
+      full.disabled = small;
       if (small) notice.focus();
       else frame.focus();
     },

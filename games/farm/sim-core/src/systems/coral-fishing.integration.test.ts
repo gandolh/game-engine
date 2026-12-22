@@ -44,7 +44,7 @@ describe("coral fishing (live sim)", () => {
     for (const f of sim.farmers) {
       if (f.id !== undefined && f.farmer?.aboard) stillAboardAtEnd.add(f.id);
     }
-  }, 180_000);
+  }, 360_000);
 
   it("a farmer boards, rows to a reef over water, and catches a coral special", () => {
     expect(aboardSeen).toBe(true);

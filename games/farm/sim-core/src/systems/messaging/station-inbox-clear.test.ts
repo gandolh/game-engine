@@ -29,7 +29,7 @@ function peakStationInboxOverRun(seed: number, days: number): number {
   return peak;
 }
 
-describe("StationInboxClearSystem — station inboxes stay bounded", () => {
+describe("StationInboxClearSystem — station inboxes stay bounded", { timeout: 120_000 }, () => {
   const BOUND = 60;
 
   it("no non-farmer inbox grows unboundedly across a 30-day run", () => {

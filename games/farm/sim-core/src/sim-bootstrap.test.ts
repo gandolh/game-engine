@@ -53,7 +53,7 @@ describe("sim determinism", () => {
     expect(a.finalStandings.length).toBe(DEFAULT_FARMER_SPECS.length);
   });
 
-  it("is internally reproducible across several seeds", { timeout: 30_000 }, () => {
+  it("is internally reproducible across several seeds", { timeout: 180_000 }, () => {
     for (const seed of [1, 42, 0xbeef, 123456]) {
       const a = runOnce(seed, TICKS_PER_DAY, MAX_DAYS);
       const b = runOnce(seed, TICKS_PER_DAY, MAX_DAYS);

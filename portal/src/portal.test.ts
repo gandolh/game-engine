@@ -142,6 +142,18 @@ describe("a play page and the window's size", () => {
     expect(framesRemoved()).toBe(0);
   });
 
+  it("offers Fullscreen only while the frame takes input", async () => {
+    const { document, resize } = await openCitadel(1366, 700);
+    const fullscreen = [...document.querySelectorAll("button")].find((b) => b.textContent === "Fullscreen")!;
+    expect(fullscreen.disabled).toBe(false);
+
+    resize(1366, 630);
+    expect(fullscreen.disabled).toBe(true);
+
+    resize(1366, 700);
+    expect(fullscreen.disabled).toBe(false);
+  });
+
   it("loads no game on a page opened small, until the window is large enough", async () => {
     const { document, resize } = await openCitadel(412, 915);
     expect(document.querySelector("iframe")).toBeNull();

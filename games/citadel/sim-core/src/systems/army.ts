@@ -4,6 +4,7 @@ import { pushEvent, playerById, releaseWorkersAt } from "../sim-state";
 import { getProductionDef, effectiveHousingCapacity } from "../entities/building";
 import type { BuildingEntity } from "../entities/building";
 import { computeDefensiveStrength, resolveSiege } from "./siege-resolution";
+import { dropBuildingState } from "./fire-system";
 import { scaleTicks } from "../pacing";
 
 const MOVE_INTERVAL = 3;
@@ -43,7 +44,7 @@ function destroyBuilding(state: SimState, entity: BuildingEntity, owner: PlayerS
   }
   if (prod?.isKeep === true) owner.keepPosition = null;
   releaseWorkersAt(state, b.x, b.y, b.w, b.h);
-  if (entity.id !== undefined) state.buildingState.delete(entity.id);
+  if (entity.id !== undefined) dropBuildingState(state, entity.id);
   state.buildingWorld.despawn(entity);
   state.connectivityDirty = true;
 }

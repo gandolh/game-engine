@@ -77,8 +77,12 @@ button {
   padding: 4px 12px;
   cursor: pointer;
 }
-button:hover {
+button:hover:enabled {
   border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .intro {

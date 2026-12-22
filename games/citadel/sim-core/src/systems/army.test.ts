@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { bootstrapSim, loadFromSave } from "../sim-bootstrap";
 import { makePlayerState } from "../sim-state";
 import type { CitadelSimResult } from "../sim-bootstrap";
+import { countActiveFires } from "./fire-system";
 
 const TPD = 20;
 
@@ -50,6 +51,24 @@ describe("Citadel 32 — PvP armies", () => {
     expect(p1.gameOver).toBe(true);
     expect(sim.state.armies.length).toBe(0);
     expect(p0.stockpiles.tools).toBe(50);
+  });
+
+  it("a burning building an army razes is no longer a fire", () => {
+    const sim = boot();
+    const p0 = sim.state.players[0]!;
+    const p1 = sim.state.players[1]!;
+    placeTownHall(sim, 0, 10, 10);
+    placeTownHall(sim, 1, 40, 40);
+    const house = sim.world.spawn({ building: { type: "house", x: 13, y: 10, w: 2, h: 2, ownerId: 1 } });
+    p1.fireState.set(house.id!, { burning: true, burnTicksLeft: 200, destroyed: false });
+    p0.stockpiles.tools = 100;
+    expect(countActiveFires(sim.state)).toBe(1);
+
+    sim.commands.enqueue({ type: "launchAttack", payload: { targetX: 13, targetY: 10, strength: 50 } });
+    for (let t = 0; t < 15; t++) sim.scheduler.tick({ tick: t });
+
+    expect([...sim.world.query("building")].map((e) => e.building.type)).toEqual(["town-hall", "town-hall"]);
+    expect(countActiveFires(sim.state)).toBe(0);
   });
 
   it("a weak army is repelled by a town hall's defense (no elimination)", () => {
