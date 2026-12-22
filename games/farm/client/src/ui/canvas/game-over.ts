@@ -1,5 +1,5 @@
 import { EDG } from "@engine/core";
-import { box, button, label, panel } from "@engine/ui";
+import { box, button, computeLayout, label, MIN_VIEWPORT, panel } from "@engine/ui";
 import type { ContainerNode, LabelNode } from "@engine/ui";
 import type { FinalStandingRow, RunRecap } from "@farm/sim-core/snapshot";
 import { formatSeed } from "./home-screen";
@@ -17,6 +17,12 @@ export interface GameOverState {
 }
 
 const MAX_ROWS = 21;
+
+// Two columns that sit side by side in the smallest window the games support.
+const COLUMN_GAP = 24;
+const STANDINGS_WIDTH = 680;
+const STORY_WIDTH = 500;
+const PANEL_WIDTH = STANDINGS_WIDTH + COLUMN_GAP + STORY_WIDTH;
 
 export interface GameOverPanel {
   readonly root: ContainerNode;
@@ -58,41 +64,47 @@ function standingLine(row: FinalStandingRow, index: number, recap: RunRecap | nu
 }
 
 export function createGameOverPanel(actions: GameOverActions): GameOverPanel {
-  const headlineLbl = label("", { color: EDG.gold, scale: 2 });
-  const seedLbl = label("", { color: EDG.steel });
+  const headlineLbl = label("", { color: EDG.gold, scale: 2, maxWidth: PANEL_WIDTH });
+  const seedLbl = label("", { color: EDG.steel, maxWidth: PANEL_WIDTH });
 
   const rowLbls: LabelNode[] = [];
   for (let i = 0; i < MAX_ROWS; i++) {
-    const lbl = label("", { color: EDG.cream });
+    const lbl = label("", { color: EDG.cream, maxWidth: STANDINGS_WIDTH });
     rowLbls.push(lbl);
   }
-  const standingsBox = box({ direction: "column", gap: 2 }, rowLbls);
+  const standingsBox = box({ direction: "column", gap: 2, padding: 0 }, rowLbls);
 
-  const winnerLbl = label("", { color: EDG.gold });
+  const winnerLbl = label("", { color: EDG.gold, maxWidth: STANDINGS_WIDTH });
 
   const arcsHeaderLbl = label("Season arcs", { color: EDG.tan });
   const arcLbls: LabelNode[] = [];
   const rivalryLbls: LabelNode[] = [];
   const MAX_ARCS = 12;
   const MAX_RIVALRIES = 12;
-  for (let i = 0; i < MAX_ARCS; i++) arcLbls.push(label("", { color: EDG.cream }));
-  for (let i = 0; i < MAX_RIVALRIES; i++) rivalryLbls.push(label("", { color: EDG.red }));
-  const arcsBox = box({ direction: "column", gap: 2 }, [...arcLbls, ...rivalryLbls]);
+  for (let i = 0; i < MAX_ARCS; i++) arcLbls.push(label("", { color: EDG.cream, maxWidth: STORY_WIDTH }));
+  for (let i = 0; i < MAX_RIVALRIES; i++) rivalryLbls.push(label("", { color: EDG.red, maxWidth: STORY_WIDTH }));
+  const arcsBox = box({ direction: "column", gap: 2, padding: 0 }, []);
 
   const shareBtn = button("Share this run", { onActivate: () => actions.onShare() });
-  const shareStatusLbl = label("", { color: EDG.steel });
-  const shareRow = box({ direction: "row", gap: 12, align: "center" }, [shareBtn, shareStatusLbl]);
+  const shareStatusLbl = label("", { color: EDG.steel, maxWidth: STANDINGS_WIDTH });
+  const shareRow = box({ direction: "row", gap: 12, align: "center", padding: 0 }, [shareBtn, shareStatusLbl]);
 
-  const column = box({ direction: "column", gap: 10 }, [
-    headlineLbl,
-    seedLbl,
-    standingsBox,
-    winnerLbl,
-    arcsHeaderLbl,
-    arcsBox,
-    shareRow,
+  const columns = box({ direction: "row", gap: COLUMN_GAP, padding: 0 }, [
+    box({ direction: "column", gap: 10, padding: 0, width: STANDINGS_WIDTH }, [standingsBox, winnerLbl]),
+    box({ direction: "column", gap: 10, padding: 0, width: STORY_WIDTH }, [arcsHeaderLbl, arcsBox]),
   ]);
+  const column = box({ direction: "column", gap: 10, padding: 0 }, [headlineLbl, seedLbl, shareRow, columns]);
   const root = panel({ direction: "column", padding: 20 }, [column]);
+
+  /** Shows every line there is, then drops arcs from the last one until the panel fits the smallest window. */
+  function fitLines(): void {
+    const rivalries = rivalryLbls.filter((l) => l.text !== "");
+    let shown = arcLbls.filter((l) => l.text !== "").length;
+    do {
+      arcsBox.children = [...arcLbls.slice(0, shown), ...rivalries];
+      computeLayout(root, 0, 0);
+    } while (root.rect.height > MIN_VIEWPORT.height && shown-- > 0);
+  }
 
   let changed = false;
   let firstRefresh = true;
@@ -141,6 +153,7 @@ export function createGameOverPanel(actions: GameOverActions): GameOverPanel {
 
     const result = changed || firstRefresh;
     firstRefresh = false;
+    if (result) fitLines();
     return result;
   }
 

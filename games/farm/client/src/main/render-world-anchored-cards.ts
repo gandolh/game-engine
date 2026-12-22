@@ -1,6 +1,6 @@
 import type { Camera2D } from "@engine/core";
 import { MAX_ZOOM } from "@engine/core";
-import { computeLayout, renderTree } from "@engine/ui";
+import { computeLayout, panelStart, renderTree } from "@engine/ui";
 import type { UISurface } from "@engine/ui";
 import { NOTICE_BOARD_TILE, AUCTION_PODIUM_TILE } from "@farm/sim-core/world/regions";
 import { dayFraction } from "@farm/sim-core/systems/day-phase";
@@ -68,8 +68,8 @@ function renderInspectCard(p: WorldAnchoredCardsParams): void {
     inspectPanel.setScale(k);
     computeLayout(inspectPanel.root, 0, 0);
     const headAnchor = worldToCanvasCss(camera, view, followed.x, followed.y - TILE * 1.3);
-    const ax = headAnchor.x - inspectPanel.root.rect.width / 2;
-    const ay = headAnchor.y - inspectPanel.root.rect.height;
+    const ax = panelStart(headAnchor.x - inspectPanel.root.rect.width / 2);
+    const ay = panelStart(headAnchor.y - inspectPanel.root.rect.height);
     computeLayout(inspectPanel.root, ax, ay);
     if (changed) inspectRoot.mirror?.update(inspectPanel.root);
     renderTree(surface, inspectPanel.root);
@@ -103,21 +103,25 @@ function renderDiegeticHud(p: WorldAnchoredCardsParams): void {
     computeLayout(noticeBoard.root, 0, 0);
     computeLayout(standingsPost.root, 0, 0);
     const totalH = noticeBoard.root.rect.height + standingsPost.root.rect.height + 8;
-    const topY = Math.max(0, (view.clientHeight - totalH) / 2);
-    const nx = Math.max(0, (view.clientWidth - noticeBoard.root.rect.width) / 2);
+    const topY = panelStart((view.clientHeight - totalH) / 2, 0);
+    const nx = panelStart((view.clientWidth - noticeBoard.root.rect.width) / 2, 0);
     computeLayout(noticeBoard.root, nx, topY);
-    const sx = Math.max(0, (view.clientWidth - standingsPost.root.rect.width) / 2);
-    computeLayout(standingsPost.root, sx, topY + noticeBoard.root.rect.height + 8);
+    const sx = panelStart((view.clientWidth - standingsPost.root.rect.width) / 2, 0);
+    computeLayout(standingsPost.root, sx, panelStart(topY + noticeBoard.root.rect.height + 8));
   } else if (camera !== null) {
     computeLayout(noticeBoard.root, 0, 0);
     const nb = worldToCanvasCss(camera, view, NOTICE_BOARD_TILE.x * TILE + TILE / 2, NOTICE_BOARD_TILE.y * TILE);
-    computeLayout(noticeBoard.root, nb.x - noticeBoard.root.rect.width / 2, nb.y - noticeBoard.root.rect.height - TILE);
+    computeLayout(
+      noticeBoard.root,
+      panelStart(nb.x - noticeBoard.root.rect.width / 2),
+      panelStart(nb.y - noticeBoard.root.rect.height - TILE),
+    );
     computeLayout(standingsPost.root, 0, 0);
     const sp = worldToCanvasCss(camera, view, AUCTION_PODIUM_TILE.x * TILE + TILE / 2, AUCTION_PODIUM_TILE.y * TILE);
     computeLayout(
       standingsPost.root,
-      sp.x - standingsPost.root.rect.width / 2,
-      sp.y - standingsPost.root.rect.height - TILE,
+      panelStart(sp.x - standingsPost.root.rect.width / 2),
+      panelStart(sp.y - standingsPost.root.rect.height - TILE),
     );
   }
   if (noticeChanged) noticeBoardRoot.mirror?.update(noticeBoard.root);

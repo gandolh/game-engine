@@ -11,7 +11,7 @@ import {
   FrameProfile,
 } from "@engine/core";
 import type { NoiseGenerator, RendererLike } from "@engine/core";
-import { loadFontAtlas, computeLayout, renderTree } from "@engine/ui";
+import { loadFontAtlas, computeLayout, renderTree, panelStart } from "@engine/ui";
 import { createUIHost } from "./ui/canvas/ui-host";
 import type { UIHost } from "./ui/canvas/ui-host";
 import { createHomeScreen } from "./ui/canvas/home-screen";
@@ -196,8 +196,8 @@ async function boot(): Promise<void> {
     renderer.beginFrame();
     home.refresh();
     computeLayout(home.root, 0, 0);
-    const hx = Math.max(0, (view.clientWidth - home.root.rect.width) / 2);
-    const hy = Math.max(0, (view.clientHeight - home.root.rect.height) / 2);
+    const hx = panelStart((view.clientWidth - home.root.rect.width) / 2, 0);
+    const hy = panelStart((view.clientHeight - home.root.rect.height) / 2, 0);
     computeLayout(home.root, hx, hy);
     homeRoot.mirror?.update(home.root);
     positionSeedInput(view, home.seedInputEl, home.seedSlot);
@@ -228,14 +228,17 @@ async function startGame(
   let loadingActive = true;
   let loadingProgress = "Loading assets…";
   let loadingRafId = 0;
+  let loadingPlacedFor = "";
   function renderLoading(): void {
     if (!loadingActive) return;
     const view = readFrameView(canvas);
     renderer.beginFrame();
-    if (loading.refresh({ seed, progress: loadingProgress })) {
+    const size = `${view.clientWidth}x${view.clientHeight}`;
+    if (loading.refresh({ seed, progress: loadingProgress }) || size !== loadingPlacedFor) {
+      loadingPlacedFor = size;
       computeLayout(loading.root, 0, 0);
-      const lx = Math.max(0, (view.clientWidth - loading.root.rect.width) / 2);
-      const ly = Math.max(0, (view.clientHeight - loading.root.rect.height) / 2);
+      const lx = panelStart((view.clientWidth - loading.root.rect.width) / 2, 0);
+      const ly = panelStart((view.clientHeight - loading.root.rect.height) / 2, 0);
       computeLayout(loading.root, lx, ly);
       loadingRoot.mirror?.update(loading.root);
     }

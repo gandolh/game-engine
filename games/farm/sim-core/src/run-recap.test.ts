@@ -272,3 +272,13 @@ describe("summarizeRun — determinism", () => {
     expect(b).toEqual(a);
   });
 });
+
+describe("summarizeRun rivalries", () => {
+  it("words a rivalry with signs the game's font has, and an alliance as before", () => {
+    const recap = summarizeRun([], [], [], [
+      { kind: "rivalry", aName: "Ana", bName: "Ion", score: 4 },
+      { kind: "alliance", aName: "Ana", bName: "Pip", score: 0 },
+    ] as never);
+    expect(recap.rivalries).toEqual(["Ana against Ion: 4 adverse events", "Ana and Pip formed an alliance"]);
+  });
+});

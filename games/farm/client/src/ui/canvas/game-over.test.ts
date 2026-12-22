@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { createGameOverPanel } from "./game-over";
+import { assertFitsViewport, computeLayout, MIN_VIEWPORT } from "@engine/ui";
 import type { UINode, ButtonNode } from "@engine/ui";
 import type { FinalStandingRow, RunRecap } from "@farm/sim-core/snapshot";
 
@@ -97,3 +98,64 @@ describe("createGameOverPanel", () => {
     expect(again).toBe(false);
   });
 });
+
+describe("the end panel at the smallest window", () => {
+  const farmers: FinalStandingRow[] = Array.from({ length: 21 }, (_, i) => ({
+    rank: i + 1,
+    id: i,
+    name: `Atticus-${i}`,
+    personality: "conservative",
+    gold: 99_999,
+    unsoldValue: 9_999,
+    totalValue: 99_999,
+    crops: { radish: 99, wheat: 99, carrot: 99, tomato: 99, corn: 99, pumpkin: 99 },
+  }));
+
+  function recapWith(arc: (i: number) => string): RunRecap {
+    return {
+      standings: farmers.map((f) => ({ ...f, midRankDelta: 10 })),
+      headline: "The story of the run: Final stretch: Hannah-10 and Hannah-6 separated by a handful of gold",
+      arcs: Array.from({ length: 12 }, (_, i) => arc(i)),
+      rivalries: Array.from({ length: 12 }, (_, i) => `Atticus-${i} against Hannah-10: 999 adverse events`),
+    };
+  }
+
+  function laidOut(recap: RunRecap): { texts: string[]; root: UINode } {
+    const panel = createGameOverPanel({ onShare: () => {} });
+    panel.refresh({ rows: farmers, finalDay: 100, seed: 0xc0ffee, recap, shareStatus: "copied URL to clipboard" });
+    computeLayout(panel.root, 0, 0);
+    return { texts: labelTexts(panel.root), root: panel.root };
+  }
+
+  it("holds 21 farmers, 12 arcs and 12 rivalries in 1280x640", () => {
+    const { texts, root } = laidOut(recapWith((i) => `Atticus-${i}: steady all season, rarely left the top 11.`));
+    assertFitsViewport(root, MIN_VIEWPORT, { includeContent: true });
+    expect(texts.filter((t) => t.includes("steady all season"))).toHaveLength(12);
+    expect(texts.filter((t) => t.includes("adverse events"))).toHaveLength(12);
+  });
+
+  it("puts Share this run above the standings", () => {
+    const { root } = laidOut(recapWith((i) => `arc ${i}`));
+    const share = findButtons(root)[0]!;
+    const winner = findLabel(root, "Winner: ");
+    expect(share.rect.y + share.rect.height).toBeLessThan(winner.rect.y);
+    expect(share.rect.y).toBeGreaterThan(findLabel(root, "Run #").rect.y);
+  });
+
+  it("drops the last arcs first when the lines don't fit, and keeps every rivalry", () => {
+    const long = (i: number): string => `arc ${i} ${"a long season of ups and downs ".repeat(8)}`;
+    const { texts, root } = laidOut(recapWith(long));
+    assertFitsViewport(root, MIN_VIEWPORT, { includeContent: true });
+    const arcs = texts.filter((t) => t.startsWith("arc "));
+    expect(arcs.length).toBeGreaterThan(0);
+    expect(arcs.length).toBeLessThan(12);
+    expect(arcs).toEqual(arcs.map((_, i) => long(i)));
+    expect(texts.filter((t) => t.includes("adverse events"))).toHaveLength(12);
+  });
+});
+
+function findLabel(node: UINode, start: string): UINode {
+  const all: UINode[] = [node];
+  for (const n of all) all.push(...n.children);
+  return all.find((n) => n.kind === "label" && n.text.startsWith(start))!;
+}

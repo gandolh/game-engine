@@ -41,7 +41,7 @@ export function summarizeRun(
       if (r.kind === "alliance") {
         return `${r.aName} and ${r.bName} formed an alliance`;
       }
-      return `${r.aName} ⚔ ${r.bName} — ${r.score} adverse events`;
+      return `${r.aName} against ${r.bName}: ${r.score} adverse events`;
     });
   }
 

@@ -1,6 +1,6 @@
 import type { SettlementTier, BuildingSnapshot, VillagerSnapshot } from "@citadel/sim-core";
 import { FrameProfile, expSmooth } from "@engine/core";
-import { computeLayout, renderTree, label } from "@engine/ui";
+import { computeLayout, renderTree, label, panelStart } from "@engine/ui";
 import type { LabelNode } from "@engine/ui";
 import { CITADEL_PAL as EDG } from "../render/citadel-palette";
 import {
@@ -400,8 +400,8 @@ export function loop(): void {
 
     if (settingsModal.isOpen()) {
       computeLayout(settingsModal.root, 0, 0);
-      const sx = Math.max(8, (canvas.clientWidth - settingsModal.root.rect.width) / 2);
-      const sy = Math.max(8, (canvas.clientHeight - settingsModal.root.rect.height) / 2);
+      const sx = panelStart((canvas.clientWidth - settingsModal.root.rect.width) / 2, 8);
+      const sy = panelStart((canvas.clientHeight - settingsModal.root.rect.height) / 2, 8);
       computeLayout(settingsModal.root, sx, sy);
       settingsMirror?.update(settingsModal.root);
       renderTree(uiSurface, settingsModal.root, CITADEL_THEME);
@@ -409,8 +409,8 @@ export function loop(): void {
 
     if (newGameModal !== undefined && newGameModal.isOpen()) {
       computeLayout(newGameModal.root, 0, 0);
-      const nx = Math.max(8, (canvas.clientWidth - newGameModal.root.rect.width) / 2);
-      const ny = Math.max(8, (canvas.clientHeight - newGameModal.root.rect.height) / 2);
+      const nx = panelStart((canvas.clientWidth - newGameModal.root.rect.width) / 2, 8);
+      const ny = panelStart((canvas.clientHeight - newGameModal.root.rect.height) / 2, 8);
       computeLayout(newGameModal.root, nx, ny);
       newGameMirror?.update(newGameModal.root);
       renderTree(uiSurface, newGameModal.root, CITADEL_THEME);
@@ -418,8 +418,8 @@ export function loop(): void {
 
     if (toasts.root.children.length > 0) {
       computeLayout(toasts.root, 0, 0);
-      const cx = Math.max(8, (canvas.clientWidth - toasts.root.rect.width) / 2);
-      computeLayout(toasts.root, cx, Math.round(siegeHudBottom + 8));
+      const cx = panelStart((canvas.clientWidth - toasts.root.rect.width) / 2, 8);
+      computeLayout(toasts.root, cx, panelStart(siegeHudBottom + 8));
       renderTree(uiSurface, toasts.root, CITADEL_THEME);
     }
 

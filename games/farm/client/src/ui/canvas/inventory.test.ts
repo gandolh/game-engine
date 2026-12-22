@@ -93,6 +93,20 @@ describe("createInventory", () => {
     expect(countLbl.text).toBe("x5");
   });
 
+  it("wraps a long item name onto a second line, inside its cell", () => {
+    const inv = makeInventory();
+    inv.setOpen(true);
+    inv.refresh(makeInv([makeSlot({ label: "Winter Squash" })]));
+    computeLayout(inv.getRoot()!, 0, 0);
+
+    const slot = firstSlotRoot(inv);
+    const [, caption, count] = slot.children as [LabelNode, LabelNode, LabelNode];
+    expect(caption.rect.height).toBe(20);
+    expect(caption.rect.x).toBeGreaterThanOrEqual(slot.rect.x);
+    expect(caption.rect.x + caption.rect.width).toBeLessThanOrEqual(slot.rect.x + slot.rect.width);
+    expect(count.rect.y + count.rect.height).toBeLessThanOrEqual(slot.rect.y + slot.rect.height);
+  });
+
   describe("icon/label overlap (regression)", () => {
     it("a filled slot's glyph node reserves a full ICON_SIZE x ICON_SIZE box, not just one text line", () => {
       const inv = makeInventory();

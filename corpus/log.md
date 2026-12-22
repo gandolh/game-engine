@@ -4909,7 +4909,7 @@ brief. Nothing was built.
   faster than 4x: Skip stops at every highlight of the run, ends on Pause and runs faster than 4x.
 - [Task 78](briefs/todo/78-farms-page-finds-its-run-again.md), Farm's page finds its run again, and says why a run
   didn't start: a Farm page whose connection drops joins its run again, and a run that can't start says why.
-- [Task 79](briefs/todo/79-panels-sit-whole-in-the-window.md), Farm's and Citadel's panels sit whole in the window:
+- [Task 79](briefs/done/79-panels-sit-whole-in-the-window.md), Farm's and Citadel's panels sit whole in the window:
   panels in Farm and Citadel are sharp, follow the window when it changes size, and Farm's end panel fits a small
   laptop.
 - [Task 80](briefs/todo/80-the-keys-do-what-the-games-say.md), Farm names the keys that work, and MateQuest leaves
@@ -4958,3 +4958,9 @@ the feed is full. Pause, Step and a speed button end a skip. One snapshot goes o
 average 36) Skip ran 91.5 ticks a second and 4x 78.7, measured in turns in one run. Before, they were 54.6 and 57.0 at
 load 29. Noted on [architecture.md](wiki/architecture.md); see
 [the brief](briefs/done/77-farms-skip-stops-at-the-next-highlight.md).
+
+## [2026-12-22] done | Farm's and Citadel's panels sit whole in the window (brief 79)
+
+A panel's start is a whole pixel (`panelStart` in `@engine/ui`), Farm places its panels again when the window changes,
+the end panel has two columns and fits 640, and a long item name wraps in the bag. Outcome:
+[task 79](briefs/done/79-panels-sit-whole-in-the-window.md).

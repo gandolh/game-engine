@@ -72,3 +72,18 @@ All settled. None is open.
   right corner each time, and an open bag is in the middle.
 - The end panel's test passes at 1280x640.
 - `npm run check` exits 0. Deploy step: `farm-valley` and `citadel`, the owner's.
+
+## Outcome (2026-12-22)
+
+- **Done.** `panelStart` in `@engine/ui` gives a panel's start in whole pixels, never before a given edge. Farm and
+  Citadel use it for every panel they place. A card that follows the world gets no edge, so it still leaves the screen
+  with its farmer.
+- **Farm** places a panel again when its content or the window's size changes (`needsPlacing` in
+  `render-ui-panels.ts`), the loading screen too.
+- **The end panel** is 1244 wide: headline, seed line and "Share this run" across the top, then the standings and the
+  winner on the left, the arcs and rivalries on the right. Arcs are dropped from the last one while it is higher than
+  640.
+- **The bag's cells are 68 high**, up from 60, so a two-line name and its count fit. The bag is 32 pixels taller.
+- **A rivalry reads** "Ana against Ion: 4 adverse events".
+- Looked at in a headless browser at 1280x800, 801 and 640, and through a change of size to 1700x950 and back.
+- Left as it was: the help panel is higher than the window, so its last rows can't be seen.

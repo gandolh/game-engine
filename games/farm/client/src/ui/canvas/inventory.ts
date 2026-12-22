@@ -6,9 +6,11 @@ import type { PlayerInventory, ItemSlotState } from "@farm/sim-core/snapshot";
 import type { UIHost, UIRootHandle } from "./ui-host";
 
 const SLOT_WIDTH = 68;
-const SLOT_HEIGHT = 60;
+// Room for a name of two lines, such as "Winter Squash".
+const SLOT_HEIGHT = 68;
 const SLOT_GAP = 5;
 const ICON_SIZE = 30;
+const SLOT_PADDING = { top: 3, right: 2, bottom: 3, left: 2 };
 
 interface SlotEls {
   readonly root: ContainerNode;
@@ -57,7 +59,7 @@ function hasSpriteFrame(frame: string): boolean {
 
 function buildSlot(): SlotEls {
   const glyph = label("", { color: EDG.silver, layout: { width: ICON_SIZE, height: ICON_SIZE } });
-  const caption = label("", { color: EDG.steel });
+  const caption = label("", { color: EDG.steel, maxWidth: SLOT_WIDTH - SLOT_PADDING.left - SLOT_PADDING.right });
   const count = label("", { color: EDG.silver });
   const root = box(
     {
@@ -66,7 +68,7 @@ function buildSlot(): SlotEls {
       gap: 1,
       width: SLOT_WIDTH,
       height: SLOT_HEIGHT,
-      padding: { top: 3, right: 2, bottom: 3, left: 2 },
+      padding: SLOT_PADDING,
     },
     [glyph, caption, count],
   );

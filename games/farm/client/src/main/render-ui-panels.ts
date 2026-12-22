@@ -1,6 +1,6 @@
 import type { Camera2D } from "@engine/core";
-import { computeLayout, renderTree } from "@engine/ui";
-import type { UISurface } from "@engine/ui";
+import { computeLayout, panelStart, renderTree } from "@engine/ui";
+import type { ContainerNode, UISurface } from "@engine/ui";
 import type { SnapshotSprite, RenderSnapshot } from "@farm/sim-core/snapshot";
 import type { SimClient } from "../net/sim-client";
 import type { Panels } from "./panels";
@@ -15,12 +15,20 @@ import { renderWorldAnchoredCards } from "./render-world-anchored-cards";
 import type { CanvasCssSize } from "./frame-view";
 
 export interface LayoutCache {
-  rightColumnWidth: number;
-  hotbarCanvasSize: string;
+  /** The window size each panel was last placed for. */
+  placedFor: WeakMap<ContainerNode, string>;
 }
 
 export function createLayoutCache(): LayoutCache {
-  return { rightColumnWidth: -1, hotbarCanvasSize: "" };
+  return { placedFor: new WeakMap() };
+}
+
+/** True when a panel's content or the window's size changed since it was placed. */
+function needsPlacing(ctx: UiPanelsContext, root: ContainerNode, changed: boolean): boolean {
+  const size = `${ctx.view.clientWidth}x${ctx.view.clientHeight}`;
+  const resized = ctx.layoutCache.placedFor.get(root) !== size;
+  ctx.layoutCache.placedFor.set(root, size);
+  return changed || resized;
 }
 
 export interface UiPanelsContext {
@@ -50,9 +58,10 @@ export interface UiPanelsContext {
 function renderWorldClockPanel(panels: Panels, ctx: UiPanelsContext): void {
   const { surface, view, client, ticksPerDay } = ctx;
   const { worldClock, clockRoot } = panels;
-  if (worldClock.refresh({ tick: client.tick, ticksPerDay, day: client.day })) {
+  const changed = worldClock.refresh({ tick: client.tick, ticksPerDay, day: client.day });
+  if (needsPlacing(ctx, worldClock.root, changed)) {
     computeLayout(worldClock.root, 0, 0);
-    const cx = Math.max(0, (view.clientWidth - worldClock.root.rect.width) / 2);
+    const cx = panelStart((view.clientWidth - worldClock.root.rect.width) / 2, 0);
     computeLayout(worldClock.root, cx, 0);
     clockRoot.mirror?.update(worldClock.root);
   }
@@ -60,7 +69,7 @@ function renderWorldClockPanel(panels: Panels, ctx: UiPanelsContext): void {
 }
 
 function renderRightColumnPanel(panels: Panels, ctx: UiPanelsContext): void {
-  const { surface, view, client, layoutCache } = ctx;
+  const { surface, view, client } = ctx;
   const { rightColumn, rightColumnRoot } = panels;
   const obs = client.observer;
   if (obs !== null) {
@@ -71,10 +80,9 @@ function renderRightColumnPanel(panels: Panels, ctx: UiPanelsContext): void {
       relationships: client.relationships,
       wealthSeries: client.wealthSeries,
     });
-    if (rcChanged || layoutCache.rightColumnWidth !== view.clientWidth) {
+    if (needsPlacing(ctx, rightColumn.root, rcChanged)) {
       computeLayout(rightColumn.root, 0, 0);
-      layoutCache.rightColumnWidth = view.clientWidth;
-      const rx = Math.max(0, view.clientWidth - rightColumn.root.rect.width - 8);
+      const rx = panelStart(view.clientWidth - rightColumn.root.rect.width - 8, 0);
       computeLayout(rightColumn.root, rx, 40);
       rightColumnRoot.mirror?.update(rightColumn.root);
     }
@@ -83,20 +91,14 @@ function renderRightColumnPanel(panels: Panels, ctx: UiPanelsContext): void {
 }
 
 function renderHotbarPanel(panels: Panels, ctx: UiPanelsContext): void {
-  const { surface, view, client, layoutCache, applyToolCursor } = ctx;
+  const { surface, view, client, applyToolCursor } = ctx;
   const { hotbar, hotbarRoot } = panels;
-  if (hotbar.refresh(client.playerHotbar)) {
+  if (needsPlacing(ctx, hotbar.root, hotbar.refresh(client.playerHotbar))) {
     computeLayout(hotbar.root, 0, 0);
-    const hx = Math.max(0, (view.clientWidth - hotbar.root.rect.width) / 2);
-    const hy = Math.max(0, view.clientHeight - hotbar.root.rect.height - 8);
+    const hx = panelStart((view.clientWidth - hotbar.root.rect.width) / 2, 0);
+    const hy = panelStart(view.clientHeight - hotbar.root.rect.height - 8, 0);
     computeLayout(hotbar.root, hx, hy);
     hotbarRoot.mirror?.update(hotbar.root);
-  } else if (layoutCache.hotbarCanvasSize !== `${view.clientWidth}x${view.clientHeight}`) {
-    computeLayout(hotbar.root, 0, 0);
-    const hx = Math.max(0, (view.clientWidth - hotbar.root.rect.width) / 2);
-    const hy = Math.max(0, view.clientHeight - hotbar.root.rect.height - 8);
-    computeLayout(hotbar.root, hx, hy);
-    layoutCache.hotbarCanvasSize = `${view.clientWidth}x${view.clientHeight}`;
   }
   renderTree(surface, hotbar.root);
   applyToolCursor();
@@ -106,10 +108,11 @@ function renderPlaybackPanel(panels: Panels, ctx: UiPanelsContext): void {
   const { surface, view, client } = ctx;
   const { playback, playbackRoot } = panels;
   if (!client.owner) return;
-  if (playback.refresh({ paused: playbackState.paused, speed: playbackState.speed })) {
+  const changed = playback.refresh({ paused: playbackState.paused, speed: playbackState.speed });
+  if (needsPlacing(ctx, playback.root, changed)) {
     computeLayout(playback.root, 0, 0);
-    const px = Math.max(0, view.clientWidth - playback.root.rect.width - 8);
-    const py = Math.max(0, view.clientHeight - playback.root.rect.height - 8);
+    const px = panelStart(view.clientWidth - playback.root.rect.width - 8, 0);
+    const py = panelStart(view.clientHeight - playback.root.rect.height - 8, 0);
     computeLayout(playback.root, px, py);
     playbackRoot.mirror?.update(playback.root);
   }
@@ -120,10 +123,10 @@ function renderLeaderboardPanel(panels: Panels, ctx: UiPanelsContext): void {
   const { surface, view, client, leaderboardCtl } = ctx;
   const { leaderboard, leaderboardRoot } = panels;
   if (!leaderboardCtl.isOpen()) return;
-  if (leaderboard.refresh(client.leaderboard)) {
+  if (needsPlacing(ctx, leaderboard.root, leaderboard.refresh(client.leaderboard))) {
     computeLayout(leaderboard.root, 0, 0);
-    const lx = Math.max(0, (view.clientWidth - leaderboard.root.rect.width) / 2);
-    const ly = Math.max(0, (view.clientHeight - leaderboard.root.rect.height) / 2);
+    const lx = panelStart((view.clientWidth - leaderboard.root.rect.width) / 2, 0);
+    const ly = panelStart((view.clientHeight - leaderboard.root.rect.height) / 2, 0);
     computeLayout(leaderboard.root, lx, ly);
     leaderboardRoot.mirror?.update(leaderboard.root);
   }
@@ -135,10 +138,10 @@ function renderInventoryPanel(panels: Panels, ctx: UiPanelsContext): void {
   const { inventory } = panels;
   const invRoot = inventory.getRoot();
   if (invRoot === null) return;
-  if (inventory.refresh(client.playerInventory)) {
+  if (needsPlacing(ctx, invRoot, inventory.refresh(client.playerInventory))) {
     computeLayout(invRoot, 0, 0);
-    const ix = Math.max(0, (view.clientWidth - invRoot.rect.width) / 2);
-    const iy = Math.max(0, (view.clientHeight - invRoot.rect.height) / 2);
+    const ix = panelStart((view.clientWidth - invRoot.rect.width) / 2, 0);
+    const iy = panelStart((view.clientHeight - invRoot.rect.height) / 2, 0);
     computeLayout(invRoot, ix, iy);
     inventory.rootHandle.mirror?.update(invRoot);
   }
@@ -151,7 +154,11 @@ function renderHoverTooltipPanel(panels: Panels, ctx: UiPanelsContext): void {
   const hovered = hoveredSprite(view, interpolatedSprites, camera);
   tooltip.refresh({ label: hovered?.label ?? null, description: hovered?.description ?? null });
   if (tooltip.isVisible()) {
-    computeLayout(tooltip.root, mousePos.x + TOOLTIP_CURSOR_OFFSET.dx, mousePos.y + TOOLTIP_CURSOR_OFFSET.dy);
+    computeLayout(
+      tooltip.root,
+      panelStart(mousePos.x + TOOLTIP_CURSOR_OFFSET.dx),
+      panelStart(mousePos.y + TOOLTIP_CURSOR_OFFSET.dy),
+    );
     renderTree(surface, tooltip.root);
   }
 }
@@ -162,8 +169,8 @@ function renderHelpModalPanel(panels: Panels, ctx: UiPanelsContext): void {
   const helpRootNode = playback.getHelpRoot();
   if (helpRootNode === null) return;
   computeLayout(helpRootNode, 0, 0);
-  const hx = Math.max(0, (view.clientWidth - helpRootNode.rect.width) / 2);
-  const hy = Math.max(0, (view.clientHeight - helpRootNode.rect.height) / 2);
+  const hx = panelStart((view.clientWidth - helpRootNode.rect.width) / 2, 0);
+  const hy = panelStart((view.clientHeight - helpRootNode.rect.height) / 2, 0);
   computeLayout(helpRootNode, hx, hy);
   helpRoot.mirror?.update(helpRootNode);
   renderTree(surface, helpRootNode);
@@ -175,18 +182,17 @@ function renderGameOverPanel(panels: Panels, ctx: UiPanelsContext): void {
   if (!gameOverCtl.isOpen()) return;
   const final = client.finalSummary;
   if (final === null) return;
-  if (
-    gameOverPanel.refresh({
-      rows: final,
-      finalDay: snap?.day ?? 0,
-      seed,
-      recap: client.recap,
-      shareStatus: getShareStatus(),
-    })
-  ) {
+  const changed = gameOverPanel.refresh({
+    rows: final,
+    finalDay: snap?.day ?? 0,
+    seed,
+    recap: client.recap,
+    shareStatus: getShareStatus(),
+  });
+  if (needsPlacing(ctx, gameOverPanel.root, changed)) {
     computeLayout(gameOverPanel.root, 0, 0);
-    const gx = Math.max(0, (view.clientWidth - gameOverPanel.root.rect.width) / 2);
-    const gy = Math.max(0, (view.clientHeight - gameOverPanel.root.rect.height) / 2);
+    const gx = panelStart((view.clientWidth - gameOverPanel.root.rect.width) / 2, 0);
+    const gy = panelStart((view.clientHeight - gameOverPanel.root.rect.height) / 2, 0);
     computeLayout(gameOverPanel.root, gx, gy);
     gameOverRoot.mirror?.update(gameOverPanel.root);
   }
