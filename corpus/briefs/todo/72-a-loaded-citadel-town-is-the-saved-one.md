@@ -28,8 +28,8 @@ All settled. None is open.
 - **`currentTick` in a save is the number of ticks run.** The loop becomes `tick < save.currentTick`.
 - **Commands logged at `currentTick`** were given while the game was paused. They are applied without running the
   other systems, the way the worker does it.
-- **The new town is built before the clock stops.** If that throws, the running game goes on and the page shows the
-  message it has for a bad file.
+- **The new town is built before the clock stops.** If that throws, the running game goes on. The page has no message
+  for a bad file yet. Task 76 adds it.
 - **The save's format stays.** An old save loads one tick earlier than before, which is where it was made.
 
 ## Files you OWN
@@ -44,7 +44,8 @@ All settled. None is open.
 ## What to do
 
 1. Write a test that saves and loads twice and compares the whole snapshot with a town that was never saved. Give
-   commands before, between and while paused.
+   commands before, between and while paused. Among the paused ones, take one building down and put another up, and
+   place a road: no test notices today when a paused order skips the road system.
 2. Change the loop, the paused commands, the order in the worker and `defer-threats.test.ts`.
 
 ## Acceptance

@@ -4892,3 +4892,27 @@ before it became a brief. Nothing was built.
 ## [2026-12-22] done | Dependencies: faulty packages moved
 
 From a dependency audit. `parse5` 7.3.0 and 8.0.1 to 8.1.1 (GHSA-wp8c-jm64-5g84, docs build and tests), with a root override because `cheerio` and others still ask for 7; its `entities` goes to 9.0.0, and the override goes once they ask for 8. `semver` 6.3.1 to 6.3.2 (GHSA-rfgr-cjwv-66j6). Typecheck, lint, format and the convention checks pass. In `npm run test`, `station-inbox-clear` and `sim-bootstrap.scarcity` hit the 5 s limit on a loaded machine (load above 20) and the other tests passed; both files passed alone later, 4 and 5 tests. The five web clients and the docs build. Build and test tools only, so no deploy.
+
+## [2026-12-22] todo | Tasks 74 to 81 filed: a deeper improvements sweep
+
+An agent read this repo and ran it on made-up data, and each finding was checked again in the code before it became a
+brief. Nothing was built.
+
+- [Task 74](briefs/todo/74-a-citadel-building-put-up-in-the-same-pause-gets-its-workers.md), A Citadel building put up
+  in the same pause gets its workers: replacing a building while paused gives the new one its workers, and a burning
+  building that is gone stops counting as a fire.
+- [Task 75](briefs/todo/75-a-running-game-survives-a-smaller-window.md), A running game survives a smaller window in
+  the portal: making the window smaller for a moment no longer throws away the game in the portal.
+- [Task 76](briefs/todo/76-citadel-says-when-a-file-cant-be-loaded.md), Citadel says when a file can't be loaded, and
+  a loaded town stays: Citadel tells the player when a save can't be loaded, and loading closes the start dialog.
+- [Task 77](briefs/todo/77-farms-skip-stops-at-the-next-highlight.md), Farm's Skip stops at the next highlight, and is
+  faster than 4x: Skip stops at every highlight of the run, ends on Pause and runs faster than 4x.
+- [Task 78](briefs/todo/78-farms-page-finds-its-run-again.md), Farm's page finds its run again, and says why a run
+  didn't start: a Farm page whose connection drops joins its run again, and a run that can't start says why.
+- [Task 79](briefs/todo/79-panels-sit-whole-in-the-window.md), Farm's and Citadel's panels sit whole in the window:
+  panels in Farm and Citadel are sharp, follow the window when it changes size, and Farm's end panel fits a small
+  laptop.
+- [Task 80](briefs/todo/80-the-keys-do-what-the-games-say.md), Farm names the keys that work, and MateQuest leaves
+  browser shortcuts alone: Farm's help names the real keys, and Ctrl+L no longer ends a MateQuest run.
+- [Task 81](briefs/todo/81-hollows-chronicle-has-words-for-every-event.md), Hollow's chronicle has words for every
+  event: Hollow's chronicle tells its elections, fines, feuds, illness and jobs in words.
