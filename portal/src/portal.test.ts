@@ -105,6 +105,10 @@ describe("a play page and the window's size", () => {
     vi.stubGlobal("document", window.document);
     vi.stubGlobal("location", { pathname: "/citadel/", search: "" });
     vi.stubGlobal("addEventListener", window.addEventListener.bind(window));
+    const screen = (w: number, h: number): void => {
+      vi.stubGlobal("screen", { width: w, height: h });
+    };
+    screen(1920, 1080);
     const resize = (w: number, h: number): void => {
       vi.stubGlobal("innerWidth", w);
       vi.stubGlobal("innerHeight", h);
@@ -120,7 +124,7 @@ describe("a play page and the window's size", () => {
       for (const record of observer.takeRecords()) removed.push(...record.removedNodes);
       return removed.filter((n) => (n as Element).querySelector?.("iframe") || n.nodeName === "IFRAME").length;
     };
-    return { document: window.document, resize, framesRemoved };
+    return { document: window.document, resize, screen, framesRemoved };
   }
 
   it("keeps a started game's frame under the size, with the warning over it", async () => {
@@ -142,12 +146,17 @@ describe("a play page and the window's size", () => {
     expect(framesRemoved()).toBe(0);
   });
 
-  it("offers Fullscreen only while the frame takes input", async () => {
-    const { document, resize } = await openCitadel(1366, 700);
+  it("keeps Fullscreen under the warning while the screen is large enough, and not otherwise", async () => {
+    const { document, resize, screen } = await openCitadel(1366, 700);
     const fullscreen = [...document.querySelectorAll("button")].find((b) => b.textContent === "Fullscreen")!;
     expect(fullscreen.disabled).toBe(false);
 
     resize(1366, 630);
+    expect(fullscreen.disabled).toBe(false);
+
+    resize(1366, 700);
+    screen(1366, 630);
+    resize(1366, 600);
     expect(fullscreen.disabled).toBe(true);
 
     resize(1366, 700);

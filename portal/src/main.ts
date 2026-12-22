@@ -104,7 +104,8 @@ function playPage(game: Game): { nodes: Node[]; cover: (small: boolean) => void 
     cover(small) {
       notice.hidden = !small;
       frame.toggleAttribute("inert", small);
-      full.disabled = small;
+      // Fullscreen is the way out of the warning, unless the screen is too small as well.
+      full.disabled = small && !canPlayHere(game.playsOnPhones, screen.width, screen.height);
       if (small) notice.focus();
       else frame.focus();
     },

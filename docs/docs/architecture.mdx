@@ -80,7 +80,7 @@ transport-agnostic, so the same sim runs in a server, a Worker, or a bare test.
 <CardGrid>
   <Card title="Farm Valley → server">
     Sim runs in a Node `SimHost`; the browser opens a **WebSocket** and receives
-    one `RenderSnapshot` per tick as JSON. Drop-stale backpressure + `permessage-deflate`
+    one `RenderSnapshot` per tick as JSON (during a Skip, one per slice). Drop-stale backpressure + `permessage-deflate`
     (~70–80% shrink) keep the wire honest.
   </Card>
   <Card title="Citadel, Hollow, MateQuest → Web Worker">

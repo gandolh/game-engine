@@ -29,6 +29,8 @@ interface RunOptions {
   maxDays?: number;
   tickCostMs?: number;
   faultAtTick?: number;
+  /** Leave the host on its own clock. */
+  ownClock?: boolean;
 }
 
 interface Harness {
@@ -52,7 +54,7 @@ async function startRun(opts: RunOptions = {}): Promise<Harness> {
 
   const host = new SimHost((m) => sent.push(m), {
     pathfinder: await newPathfinder(),
-    now: () => clock,
+    ...(opts.ownClock ? {} : { now: () => clock }),
     onSchedulerReady: (s) => {
       scheduler = s;
       s.add({
@@ -126,6 +128,19 @@ describe("skip drain yields between interval fires (audit-41)", () => {
 
   it("a slice stays under one 60 Hz tick period, the fastest rate the host allows", async () => {
     const h = await startRun({ tickCostMs: 1 });
+    h.send({ type: "skipToHighlight" });
+
+    h.fire();
+
+    expect(h.ticks()).toBeGreaterThan(1);
+    expect(h.ticks()).toBeLessThan(16.67);
+  });
+
+  it("times a slice by the monotonic clock, not by the wall clock, which can jump", async () => {
+    let elapsed = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => (elapsed += 1));
+    vi.spyOn(Date, "now").mockReturnValue(0);
+    const h = await startRun({ ticksPerDay: 20, ownClock: true });
     h.send({ type: "skipToHighlight" });
 
     h.fire();

@@ -343,7 +343,7 @@ export class SimHost {
   }
 
   private runSkipSlice(run: RunLoop): void {
-    const now = this.opts.now ?? Date.now;
+    const now = this.opts.now ?? (() => performance.now());
     const deadline = now() + SKIP_SLICE_BUDGET_MS;
 
     do {
