@@ -4914,7 +4914,7 @@ brief. Nothing was built.
   laptop.
 - [Task 80](briefs/done/80-the-keys-do-what-the-games-say.md), Farm names the keys that work, and MateQuest leaves
   browser shortcuts alone: Farm's help names the real keys, and Ctrl+L no longer ends a MateQuest run.
-- [Task 81](briefs/todo/81-hollows-chronicle-has-words-for-every-event.md), Hollow's chronicle has words for every
+- [Task 81](briefs/done/81-hollows-chronicle-has-words-for-every-event.md), Hollow's chronicle has words for every
   event: Hollow's chronicle tells its elections, fines, feuds, illness and jobs in words.
 
 ## [2026-12-22] brief | Task 72 done: a loaded Citadel town is the saved one
@@ -4969,3 +4969,9 @@ the end panel has two columns and fits 640, and a long item name wraps in the ba
 
 Farm's words say right click for the tool and E for the bag, and the help lists Tab, J and M. MateQuest ignores keys
 held with Ctrl, Alt or the command key. Outcome: [task 80](briefs/done/80-the-keys-do-what-the-games-say.md).
+
+## [2026-12-22] done | Hollow's chronicle has words for every event (brief 81)
+
+Governance, mortality, feuds and job changes read as sentences, select their people and filter as the brief says, and a
+test walks every protocol ontology. Outcome:
+[task 81](briefs/done/81-hollows-chronicle-has-words-for-every-event.md).

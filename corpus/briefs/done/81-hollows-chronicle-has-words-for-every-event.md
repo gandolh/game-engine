@@ -61,3 +61,13 @@ All settled. None is open.
 - No event of an 8 year run reads "Event: …", and no death reads "unknown cause" when the simulation gave a cause.
 - A click on a fine, a feud or a burial selects the first named person.
 - `npm run check` exits 0. Deploy step: `hollow`, the owner's.
+
+## Outcome (2026-12-22)
+
+- **Done.** The 11 kinds have the brief's words, their actors and their filters. A death by disease reads "disease".
+- A test walks every ontology of `@hollow/sim-core/protocols` and fails on one with no words. It failed for the 11
+  kinds before the change.
+- A higher admission policy asks a stranger for more trust, so a rise reads "welcomes strangers less easily".
+- A job other than "unassigned" reads "becomes a" and the role's name with spaces, such as "a grave digger".
+- **Not done:** the look at the list in a browser after a few years, and the full `npm run check` after this change.
+  The run was stopped for the night.

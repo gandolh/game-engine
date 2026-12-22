@@ -1,5 +1,15 @@
 import { agentName } from "./agent-name";
-import { ONT_FAMILY, ONT_COMMUNITY, ONT_SOCIAL, ONT_STARVATION, ONT_SHOCK } from "@hollow/sim-core/protocols";
+import {
+  ONT_FAMILY,
+  ONT_COMMUNITY,
+  ONT_SOCIAL,
+  ONT_STARVATION,
+  ONT_SHOCK,
+  ONT_GOVERNANCE,
+  ONT_FEUD,
+  ONT_JOBS,
+  ONT_MORTALITY,
+} from "@hollow/sim-core/protocols";
 import type { Shock, FamineShock, BoomShock, DisasterShock, PlagueShock } from "@hollow/sim-core/protocols";
 import type { ChronicleEvent } from "@hollow/sim-core/observe";
 
@@ -42,13 +52,18 @@ export const CHRONICLE_CATEGORIES = [
 
 export type ChronicleCategory = (typeof CHRONICLE_CATEGORIES)[number];
 
-const COMMUNITY_ONTOLOGIES: ReadonlySet<string> = new Set(Object.values(ONT_COMMUNITY));
+const COMMUNITY_ONTOLOGIES: ReadonlySet<string> = new Set([
+  ...Object.values(ONT_COMMUNITY),
+  ...Object.values(ONT_GOVERNANCE),
+]);
 const COOP_ONTOLOGIES: ReadonlySet<string> = new Set([
   ONT_SOCIAL.GIFT,
   ONT_SOCIAL.SHARE,
   ONT_SOCIAL.HELP,
   ONT_SOCIAL.TEACH,
   ONT_SOCIAL.TRADE,
+  ONT_MORTALITY.TREATED,
+  ONT_MORTALITY.BURIED,
 ]);
 const ANTAG_ONTOLOGIES: ReadonlySet<string> = new Set([
   ONT_SOCIAL.STEAL,
@@ -56,6 +71,7 @@ const ANTAG_ONTOLOGIES: ReadonlySet<string> = new Set([
   ONT_SOCIAL.SABOTAGE,
   ONT_SOCIAL.RUMOR,
   ONT_SOCIAL.ATTACK,
+  ...Object.values(ONT_FEUD),
 ]);
 const SHOCK_ONTOLOGIES: ReadonlySet<string> = new Set(Object.values(ONT_SHOCK));
 
@@ -69,6 +85,10 @@ export function chronicleCategory(ontology: string): ChronicleCategory {
   if (ontology === ONT_STARVATION.ONSET) return "famine";
   if (SHOCK_ONTOLOGIES.has(ontology)) return "famine";
   return "other";
+}
+
+function present(...ids: (number | undefined)[]): number[] {
+  return ids.filter((x): x is number => x !== undefined);
 }
 
 export function chronicleEventActors(ev: ChronicleEvent): number[] {
@@ -87,10 +107,24 @@ export function chronicleEventActors(ev: ChronicleEvent): number[] {
     }
     case ONT_FAMILY.DEATH:
     case ONT_FAMILY.STAGE_CHANGED:
-    case ONT_STARVATION.ONSET: {
+    case ONT_STARVATION.ONSET:
+    case ONT_GOVERNANCE.SANCTIONED:
+    case ONT_MORTALITY.INFECTED:
+    case ONT_MORTALITY.RECOVERED:
+    case ONT_JOBS.ROLE_CHANGED: {
       const id = num(ev, "agentId");
       return id !== undefined ? [id] : [];
     }
+    case ONT_GOVERNANCE.LEADER_CHANGED:
+      return present(num(ev, "newLeaderId"));
+    case ONT_MORTALITY.TREATED:
+      return present(num(ev, "medicId"), num(ev, "patientId"));
+    case ONT_MORTALITY.BURIED:
+      return present(num(ev, "diggerId"), num(ev, "deceasedId"));
+    case ONT_FEUD.STARTED:
+    case ONT_FEUD.ESCALATED:
+    case ONT_FEUD.RECONCILED:
+      return present(num(ev, "holderId"), num(ev, "towardId"));
     case ONT_COMMUNITY.FORMED:
     case ONT_COMMUNITY.MERGED:
     case ONT_COMMUNITY.DISSOLVED:
@@ -136,11 +170,34 @@ function causeLabel(cause: string | undefined): string {
   if (cause === "oldAge") return "old age";
   if (cause === "starvation") return "starvation";
   if (cause === "violence") return "violence";
+  if (cause === "disease") return "disease";
   return "unknown cause";
 }
 
 function article(word: string): string {
   return /^[aeiou]/i.test(word) ? "an" : "a";
+}
+
+function normLine(ev: ChronicleEvent): string {
+  const community = `Community #${num(ev, "communityId") ?? "?"}`;
+  const rose = (num(ev, "newValue") ?? 0) > (num(ev, "oldValue") ?? 0);
+  switch (str(ev, "norm")) {
+    case "shareRate":
+      return `${community} shares ${rose ? "more" : "less"}`;
+    case "cooperationExpectation":
+      return `${community} expects ${rose ? "more" : "less"} help`;
+    default:
+      // The admission policy: the higher it is, the more trust a stranger needs.
+      return `${community} welcomes strangers ${rose ? "less" : "more"} easily`;
+  }
+}
+
+function roleLine(ev: ChronicleEvent): string {
+  const name = agentOrFallback(num(ev, "agentId"));
+  const role = str(ev, "newRole") ?? "unassigned";
+  if (role === "unassigned") return `${name} has no job now`;
+  const words = role.replace(/-/g, " ");
+  return `${name} becomes ${article(words)} ${words}`;
 }
 
 function bodyLine(ev: ChronicleEvent): string {
@@ -273,6 +330,30 @@ function bodyLine(ev: ChronicleEvent): string {
       const shock = shockField(ev) as PlagueShock | undefined;
       return `Plague drains ${shock?.need ?? "a need"} (${shock ? shock.amountPerTick : "?"}/tick for ${shock?.durationTicks ?? "?"} ticks)`;
     }
+    case ONT_GOVERNANCE.LEADER_CHANGED:
+      return `${agentOrFallback(num(ev, "newLeaderId"))} leads community #${num(ev, "communityId") ?? "?"}`;
+    case ONT_GOVERNANCE.NORM_CHANGED:
+      return normLine(ev);
+    case ONT_GOVERNANCE.SANCTIONED: {
+      const verb = str(ev, "action") === "excluded" ? "expels" : "fines";
+      return `Community #${num(ev, "communityId") ?? "?"} ${verb} ${agentOrFallback(num(ev, "agentId"))}`;
+    }
+    case ONT_MORTALITY.INFECTED:
+      return `${agentOrFallback(num(ev, "agentId"))} falls ill`;
+    case ONT_MORTALITY.RECOVERED:
+      return `${agentOrFallback(num(ev, "agentId"))} recovers`;
+    case ONT_MORTALITY.TREATED:
+      return `${agentOrFallback(num(ev, "medicId"))} treats ${agentOrFallback(num(ev, "patientId"))}`;
+    case ONT_MORTALITY.BURIED:
+      return `${agentOrFallback(num(ev, "diggerId"))} buries ${agentOrFallback(num(ev, "deceasedId"))}`;
+    case ONT_JOBS.ROLE_CHANGED:
+      return roleLine(ev);
+    case ONT_FEUD.STARTED:
+      return `${agentOrFallback(num(ev, "holderId"))} holds a grudge against ${agentOrFallback(num(ev, "towardId"))}`;
+    case ONT_FEUD.ESCALATED:
+      return `${agentOrFallback(num(ev, "holderId"))}'s grudge against ${agentOrFallback(num(ev, "towardId"))} grows`;
+    case ONT_FEUD.RECONCILED:
+      return `${agentOrFallback(num(ev, "holderId"))} forgives ${agentOrFallback(num(ev, "towardId"))}`;
     default:
       return `Event: ${o}`;
   }

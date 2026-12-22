@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { ONT_FAMILY, ONT_COMMUNITY, ONT_SOCIAL, ONT_STARVATION, ONT_SHOCK } from "@hollow/sim-core/protocols";
+import * as protocols from "@hollow/sim-core/protocols";
 import type { ChronicleEvent } from "@hollow/sim-core/observe";
 import { agentName } from "./agent-name";
 import {
@@ -329,5 +330,63 @@ describe("ONT_SHOCK formatting (chunk hollow-11b)", () => {
         }),
       ),
     ).toEqual([]);
+  });
+});
+
+const ALL_ONTOLOGIES: readonly string[] = Object.entries(protocols)
+  .filter(([name]) => name.startsWith("ONT_"))
+  .flatMap(([, group]) => Object.values(group as Record<string, string>));
+
+describe("every event the chronicle records", () => {
+  it("has words", () => {
+    const wordless = ALL_ONTOLOGIES.filter((ontology) =>
+      formatChronicleEvent(ev({ tick: 1, ontology }), FMT).includes("Event:"),
+    );
+    expect(wordless).toEqual([]);
+  });
+
+  const [a, b] = [agentName(3), agentName(4)];
+  const sanction = { communityId: 3, agentId: 3 };
+  const feud = { holderId: 3, towardId: 4 };
+  const norm = (kind: string, newValue: number) => ({ communityId: 3, norm: kind, oldValue: 0.5, newValue });
+
+  it.each([
+    ["governance.leader-changed", { communityId: 3, newLeaderId: 3 }, `${a} leads community #3`, "community", [3]],
+    ["governance.norm-changed", norm("shareRate", 0.6), "Community #3 shares more", "community", []],
+    ["governance.norm-changed", norm("shareRate", 0.4), "Community #3 shares less", "community", []],
+    ["governance.norm-changed", norm("cooperationExpectation", 0.6), "Community #3 expects more help", "community", []],
+    ["governance.norm-changed", norm("cooperationExpectation", 0.4), "Community #3 expects less help", "community", []],
+    // A higher admission policy asks for more trust, so a stranger gets in less easily.
+    [
+      "governance.norm-changed",
+      norm("admissionPolicy", 0.4),
+      "Community #3 welcomes strangers more easily",
+      "community",
+      [],
+    ],
+    [
+      "governance.norm-changed",
+      norm("admissionPolicy", 0.6),
+      "Community #3 welcomes strangers less easily",
+      "community",
+      [],
+    ],
+    ["governance.sanctioned", { ...sanction, action: "fined" }, `Community #3 fines ${a}`, "community", [3]],
+    ["governance.sanctioned", { ...sanction, action: "excluded" }, `Community #3 expels ${a}`, "community", [3]],
+    ["mortality.infected", { agentId: 3 }, `${a} falls ill`, "other", [3]],
+    ["mortality.recovered", { agentId: 3 }, `${a} recovers`, "other", [3]],
+    ["mortality.treated", { medicId: 3, patientId: 4 }, `${a} treats ${b}`, "cooperation", [3, 4]],
+    ["mortality.buried", { diggerId: 3, deceasedId: 4 }, `${a} buries ${b}`, "cooperation", [3, 4]],
+    ["jobs.role-changed", { agentId: 3, newRole: "food-gatherer" }, `${a} becomes a food gatherer`, "other", [3]],
+    ["jobs.role-changed", { agentId: 3, newRole: "unassigned" }, `${a} has no job now`, "other", [3]],
+    ["feud.started", feud, `${a} holds a grudge against ${b}`, "antagonism", [3, 4]],
+    ["feud.escalated", feud, `${a}'s grudge against ${b} grows`, "antagonism", [3, 4]],
+    ["feud.reconciled", feud, `${a} forgives ${b}`, "antagonism", [3, 4]],
+    ["family.death", { agentId: 3, cause: "disease" }, `${a} dies (disease)`, "deaths", [3]],
+  ])("%s %j", (ontology, body, words, category, actors) => {
+    const event = ev({ tick: 1, ontology, ...body });
+    expect(formatChronicleEvent(event, FMT)).toBe(`Y0  ${words}`);
+    expect(chronicleCategory(ontology)).toBe(category);
+    expect(chronicleEventActors(event)).toEqual(actors);
   });
 });
