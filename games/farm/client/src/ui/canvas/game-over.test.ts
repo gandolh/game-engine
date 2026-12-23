@@ -60,6 +60,19 @@ describe("createGameOverPanel", () => {
     expect(texts).toContain("Pip had a great season.");
   });
 
+  it.each([
+    [1, "final standings after 1 day"],
+    [2, "final standings after 2 days"],
+  ])("counts the run's days: %i", (finalDay, end) => {
+    const panel = createGameOverPanel({ onShare: () => {}, onNewRun: () => {} });
+    panel.refresh({ rows, finalDay, seed: 1, recap: null, shareStatus: "" });
+    expect(
+      labelTexts(panel.root)
+        .find((t) => t.startsWith("Run #"))
+        ?.endsWith(end),
+    ).toBe(true);
+  });
+
   it("falls back to plain row text when recap is null", () => {
     const panel = createGameOverPanel({ onShare: () => {}, onNewRun: () => {} });
     panel.refresh({ rows, finalDay: 50, seed: 1, recap: null, shareStatus: "" });

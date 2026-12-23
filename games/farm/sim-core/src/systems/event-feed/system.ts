@@ -414,11 +414,12 @@ export class EventFeedSystem implements System {
     const leaderName = this.nameOf(leadRow.farmerId);
     const secondName = this.nameOf(secondRow.farmerId);
     const gapStr = gapPct.toFixed(1);
+    const between = Number(gapStr) === 0 ? "are neck and neck" : `separated by ${gapStr}%`;
     out.push({
       tick,
       day,
       key,
-      text: `Final stretch: ${leaderName} and ${secondName} separated by ${gapStr}%`,
+      text: `Final stretch: ${leaderName} and ${secondName} ${between}`,
       drama: dramaScore("race-on", { day, maxDays }),
       farmerId: leadRow.farmerId,
     });

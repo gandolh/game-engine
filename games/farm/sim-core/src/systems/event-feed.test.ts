@@ -332,6 +332,23 @@ describe("EventFeedSystem", () => {
     expect(flip!.drama).toBeLessThanOrEqual(1);
   });
 
+  it.each([
+    ["a gap that shows", 1000, 990, "Final stretch: Hannah and Otto separated by 1.0%"],
+    ["the same gold", 1000, 1000, "Final stretch: Hannah and Otto are neck and neck"],
+    ["a gap that rounds to 0.0%", 10_000, 9_996, "Final stretch: Hannah and Otto are neck and neck"],
+    ["a second with a shade more gold", 10_000, 10_004, "Final stretch: Hannah and Otto are neck and neck"],
+  ])("names the final stretch's leaders with %s", (_what, leadGold, secondGold, text) => {
+    const lead = makeFarmer(world, "Hannah").id!;
+    const second = makeFarmer(world, "Otto").id!;
+    const history = fakeHistory([
+      { day: 90, farmerId: lead, gold: leadGold, rank: 1 },
+      { day: 90, farmerId: second, gold: secondGold, rank: 2 },
+    ]);
+    const feed = new EventFeedSystem(world, fakeClock(90), undefined, history);
+    feed.run({ tick: 1 });
+    expect(feed.recent().map((e) => e.text)).toContain(text);
+  });
+
   it("does not emit a rank-flip when runHistory is not injected", () => {
     const wall = makeWall(world);
 
