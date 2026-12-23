@@ -122,6 +122,21 @@ export function foldTopicOutcomes(store: MasteryStore, outcomes: Record<MathTopi
   return { version: store.version, topics, blueprints: [...unlocked].sort() };
 }
 
+/**
+ * Joins two tabs' records: per topic the pair with more right answers, on a tie the one with more attempts, and every
+ * blueprint of both. Counts aren't added up: both tabs started from the same record.
+ */
+export function mergeMastery(a: MasteryStore, b: MasteryStore): MasteryStore {
+  const topics: Record<MathTopic, TopicMastery> = { ...a.topics };
+  for (const topic of ALL_TOPICS) {
+    const mine = a.topics[topic];
+    const theirs = b.topics[topic];
+    const higher = theirs.correct - mine.correct || theirs.attempts - mine.attempts;
+    if (higher > 0) topics[topic] = theirs;
+  }
+  return { version: b.version, topics, blueprints: [...new Set([...a.blueprints, ...b.blueprints])].sort() };
+}
+
 export function parseMasteryStore(raw: string | null): MasteryStore {
   if (raw === null) return EMPTY_MASTERY_STORE;
 

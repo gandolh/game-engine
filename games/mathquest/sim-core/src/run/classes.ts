@@ -42,6 +42,11 @@ export function parseClassRecord(raw: string | null): ClassRecord {
   };
 }
 
+/** Joins the stored record with the one being saved: every class won in either, and the `last` of the one being saved. */
+export function mergeClassRecords(stored: ClassRecord, saved: ClassRecord): ClassRecord {
+  return { last: saved.last, won: sortedClasses([...stored.won, ...saved.won]) };
+}
+
 export function markClassWon(record: ClassRecord, cls: Grade): ClassRecord {
   return record.won.includes(cls) ? record : { ...record, won: sortedClasses([...record.won, cls]) };
 }

@@ -4983,7 +4983,7 @@ Sound off is remembered, the frame counter is hidden and Farm's picture holds st
 two minutes for its player ([83](briefs/done/83-farms-end-panel-starts-a-new-run.md), after 78 and 82). Citadel says when an old
 save plays out differently ([84](briefs/done/84-citadel-says-when-an-old-save-plays-out-differently.md)) and keeps the last town
 ([85](briefs/todo/85-citadel-keeps-the-last-town.md), whose drawing the owner approved the same day). MateQuest's L works on
-the map only, and two tabs keep each other's progress ([86](briefs/todo/86-matequests-l-key-and-two-tabs.md)).
+the map only, and two tabs keep each other's progress ([86](briefs/done/86-matequests-l-key-and-two-tabs.md)).
 
 ## [2026-12-23] done | Farm's help panel fits the smallest window, and a resize leaves the portal's page where it was
 
@@ -5024,3 +5024,8 @@ the page says so with both pairs of numbers, and the town still loads. Outcome:
 "New run" on the end panel opens the home screen, and the server keeps a run without its player for 120 seconds. Cuts of
 up to 118 seconds found the run again in the browser, 122 did not.
 [Outcome](briefs/done/83-farms-end-panel-starts-a-new-run.md).
+
+## [2026-12-23] done | MateQuest's L works on the map only, and two tabs keep each other's progress (brief 86)
+
+L no longer ends a fight, and a save joins what another tab stored: per topic the higher number, and every class star.
+[Outcome](briefs/done/86-matequests-l-key-and-two-tabs.md).

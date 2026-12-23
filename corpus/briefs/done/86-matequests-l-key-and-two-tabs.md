@@ -63,3 +63,13 @@ All settled. None is open.
   it switches the language.
 - The cases already in `mastery.test.ts` and `classes.test.ts` pass unchanged.
 - `npm run check` exits 0. Deploy step: `mathquest`, the owner's.
+
+## Outcome (2026-12-23)
+
+- **Done.** L switches the language only while the map shows (`isLanguageKey` in `client/src/game-key.ts`). Both saves
+  read what is stored, join it with their own and write, with `mergeMastery` and `mergeClassRecords` in the sim-core.
+- **A stored record that is broken reads as empty**, through the parsers the start already used, and is written over.
+- Walked in the built game at 1280x640 with two tabs of one browser: A got 3 of 3 in addition, B, opened before, 1 of 5.
+  After B saved, a reload of either tab showed 3 of 3. A class won, written into storage from A by the walk, kept its
+  star when B saved. L changed nothing on the class screen, in a fight and on the loot screen, and switched on the map.
+- `npm run check` exits 0. Deploy step: `mathquest`, the owner's. Commit: the one ending in `(brief 86)`.

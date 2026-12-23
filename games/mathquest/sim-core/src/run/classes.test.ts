@@ -8,6 +8,7 @@ import {
   CLASS_RECORD_STORAGE_KEY,
   FRESH_CLASS_RECORD,
   markClassWon,
+  mergeClassRecords,
   parseClassRecord,
   type ClassRecord,
 } from "./classes";
@@ -205,5 +206,16 @@ describe("the run starts on the class pick (sim-bootstrap)", () => {
     const classII = bootstrapMathquestSim({ seed: 2, mastery: store, classes: FRESH_CLASS_RECORD });
     classII.chooseClass(2);
     expect(classII.getSnapshot().run.nextUnlock?.topic).toBe("multiplication");
+  });
+});
+
+describe("mergeClassRecords", () => {
+  it("keeps the class won on each side, once each, and the last class of the one being saved", () => {
+    expect(mergeClassRecords({ last: 4, won: [4, 2] }, { last: 1, won: [1, 2] })).toEqual({ last: 1, won: [1, 2, 4] });
+  });
+
+  it("changes nothing when the stored record is empty, as a broken one reads", () => {
+    const own: ClassRecord = { last: 3, won: [3] };
+    expect(mergeClassRecords(parseClassRecord("{broken"), own)).toEqual(own);
   });
 });

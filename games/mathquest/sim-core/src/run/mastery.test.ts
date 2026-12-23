@@ -7,6 +7,7 @@ import {
   foldTopicOutcomes,
   masteryPct,
   masteryTier,
+  mergeMastery,
   overallMasteryTier,
   parseMasteryStore,
   type MasteryStore,
@@ -229,5 +230,31 @@ describe("parseMasteryStore — persistence round-trip + validate-or-reset", () 
   it("ALL_TOPICS are always present on a successful parse, even a bare EMPTY_MASTERY_STORE round-trip", () => {
     const parsed = parseMasteryStore(JSON.stringify(EMPTY_MASTERY_STORE));
     for (const t of ALL_TOPICS) expect(parsed.topics[t]).toEqual({ correct: 0, attempts: 0 });
+  });
+});
+
+describe("mergeMastery", () => {
+  it("takes, for each topic, the pair with more right answers, from either side", () => {
+    const a = storeWith({ addition: topic(10, 11), subtraction: topic(2, 9) });
+    const b = storeWith({ addition: topic(7, 30), subtraction: topic(3, 3) });
+    expect(mergeMastery(a, b)).toEqual(storeWith({ addition: topic(10, 11), subtraction: topic(3, 3) }));
+  });
+
+  it("takes the pair with more attempts on a tie, whichever side has it", () => {
+    const a = storeWith({ addition: topic(4, 9), comparison: topic(4, 5) });
+    const b = storeWith({ addition: topic(4, 6), comparison: topic(4, 8) });
+    expect(mergeMastery(a, b)).toEqual(storeWith({ addition: topic(4, 9), comparison: topic(4, 8) }));
+  });
+
+  it("keeps every blueprint of both, once each and sorted", () => {
+    const a = storeWith({}, ["bp-scadere", "bp-adunare"]);
+    const b = storeWith({}, ["bp-comparare", "bp-adunare"]);
+    expect(mergeMastery(a, b).blueprints).toEqual(["bp-adunare", "bp-comparare", "bp-scadere"]);
+  });
+
+  it("changes nothing when either side is empty, as a broken stored value reads", () => {
+    const own = storeWith({ multiplication: topic(6, 8) }, ["bp-adunare"]);
+    expect(mergeMastery(parseMasteryStore("{broken"), own)).toEqual(own);
+    expect(mergeMastery(own, EMPTY_MASTERY_STORE)).toEqual(own);
   });
 });

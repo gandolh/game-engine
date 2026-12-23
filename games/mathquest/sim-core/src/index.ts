@@ -30,6 +30,7 @@ export {
   ALL_CLASSES,
   CLASS_RECORD_STORAGE_KEY,
   FRESH_CLASS_RECORD,
+  mergeClassRecords,
   parseClassRecord,
   type ClassRecord,
 } from "./run/classes";
@@ -91,6 +92,7 @@ export {
   foldTopicOutcomes,
   masteryPct,
   masteryTier,
+  mergeMastery,
   overallMasteryTier,
   parseMasteryStore,
   type MasteryStore,

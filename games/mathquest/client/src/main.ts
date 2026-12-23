@@ -26,6 +26,8 @@ import {
   LIFELINE_KINDS,
   LOCALE_STORAGE_KEY,
   MASTERY_STORAGE_KEY,
+  mergeClassRecords,
+  mergeMastery,
   parseClassRecord,
   parseLocale,
   parseMasteryStore,
@@ -38,7 +40,7 @@ import type {
   Locale,
   MasteryStore,
 } from "@mathquest/sim-core";
-import { isGameKey } from "./game-key";
+import { isGameKey, isLanguageKey } from "./game-key";
 import { MATE_PAL } from "./render/mate-palette";
 import { benchRequested, mateBenchScene, runBench } from "./bench";
 import { MATE_THEME } from "./render/mate-theme";
@@ -79,9 +81,11 @@ function loadMastery(): MasteryStore {
   }
 }
 
-function saveMastery(serialized: string): void {
+// A save reads, joins and writes without a pause in between, so two tabs can't come between each other's steps.
+function saveMastery(own: MasteryStore): void {
   try {
-    localStorage.setItem(MASTERY_STORAGE_KEY, serialized);
+    const stored = parseMasteryStore(localStorage.getItem(MASTERY_STORAGE_KEY));
+    localStorage.setItem(MASTERY_STORAGE_KEY, JSON.stringify(mergeMastery(stored, own)));
   } catch {
     // Storage unavailable/full — degrade silently, same as `loadMastery`.
   }
@@ -95,9 +99,10 @@ function loadClasses(): ClassRecord {
   }
 }
 
-function saveClasses(serialized: string): void {
+function saveClasses(own: ClassRecord): void {
   try {
-    localStorage.setItem(CLASS_RECORD_STORAGE_KEY, serialized);
+    const stored = parseClassRecord(localStorage.getItem(CLASS_RECORD_STORAGE_KEY));
+    localStorage.setItem(CLASS_RECORD_STORAGE_KEY, JSON.stringify(mergeClassRecords(stored, own)));
   } catch {
     // Storage unavailable/full — degrade silently, same as `saveMastery`.
   }
@@ -195,14 +200,14 @@ async function main(): Promise<void> {
         const serializedClasses = JSON.stringify(classes);
         if (serializedClasses !== lastPersistedClasses) {
           lastPersistedClasses = serializedClasses;
-          saveClasses(serializedClasses);
+          saveClasses(classes);
         }
       }
       currentMastery = msg.snapshot.run.mastery;
       const serialized = JSON.stringify(msg.snapshot.run.mastery);
       if (!BENCH && serialized !== lastPersistedMastery) {
         lastPersistedMastery = serialized;
-        saveMastery(serialized);
+        saveMastery(msg.snapshot.run.mastery);
       }
       if (profile.enabled) {
         profile.timers.add("snapshot.read", readEnd - readStart);
@@ -410,7 +415,7 @@ async function main(): Promise<void> {
     const active = document.activeElement;
     if (active !== null && a11yMount !== null && a11yMount.contains(active)) return;
 
-    if (e.key.toLowerCase() === "l") {
+    if (isLanguageKey(e.key, latest?.mode)) {
       toggleLocale();
       e.preventDefault();
       return;
