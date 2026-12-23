@@ -124,6 +124,32 @@ function makeRegistry(
   return { registry, stubs };
 }
 
+describe("RunRegistry — a run without its player", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("waits two minutes by default", () => {
+    vi.useFakeTimers();
+    let stub: StubHost | undefined;
+    const registry = new RunRegistry((send) => {
+      stub = new StubHost(send);
+      return stub as unknown as ReturnType<MakeHostFn>;
+    });
+    const socket = new FakeSocket();
+    registry.attachInit(socket, makeInit());
+    registry.detach(socket);
+
+    vi.advanceTimersByTime(119_000);
+    expect(stub!.stopped).toBe(false);
+    expect(registry.runCount()).toBe(1);
+
+    vi.advanceTimersByTime(2_000);
+    expect(stub!.stopped).toBe(true);
+    expect(registry.runCount()).toBe(0);
+  });
+});
+
 describe("RunRegistry — run sharing", () => {
   it("two attachInit with identical params → one run, one host; both sockets receive the same fan-out payload", () => {
     const { registry } = makeRegistry();

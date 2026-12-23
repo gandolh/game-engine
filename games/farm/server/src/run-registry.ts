@@ -50,7 +50,7 @@ export class RunRegistry {
 
   constructor(makeHost: MakeHostFn, opts: RunRegistryOptions = {}) {
     this.makeHost = makeHost;
-    this.reapGraceMs = opts.reapGraceMs ?? 10_000;
+    this.reapGraceMs = opts.reapGraceMs ?? 120_000;
     this.maxRuns = opts.maxRuns ?? 32;
   }
 

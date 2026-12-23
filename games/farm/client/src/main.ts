@@ -43,7 +43,7 @@ import { FarmAudio } from "./main/audio";
 import { showFatal } from "./main/fatal";
 import { hostClientId } from "./main/host-client-id";
 import { createConnectionBanner } from "./main/connection-banner";
-import { leaveRunForReload, takeRunFromReload } from "./main/restart";
+import { leaveForNewRun, leaveRunForReload, takeRunFromReload } from "./main/restart";
 
 interface Runtime {
   renderer: RendererLike;
@@ -346,6 +346,10 @@ async function startGame(
         onSelectFarmer: focusFarmer,
         playback: playbackActions,
         onShare,
+        onNewRun: () => {
+          leaveForNewRun();
+          location.reload();
+        },
         swapSlots: (from, to) => {
           if (client.owner) client.swapSlots(from, to);
         },

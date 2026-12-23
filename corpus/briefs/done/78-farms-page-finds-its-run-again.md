@@ -92,7 +92,7 @@ All settled. None is open.
   The loading panel says "Not started" when the run was refused.
 - **An empty seed field** counts as "anything else": Start says what a seed is.
 - **What 10 seconds mean:** the page tries at 1, 3, 7 and 12 seconds. A connection that comes back later than the third
-  try finds the run gone. [Task 83](../todo/83-farms-end-panel-starts-a-new-run.md) makes it two minutes.
+  try finds the run gone. [Task 83](83-farms-end-panel-starts-a-new-run.md) makes it two minutes.
 - Walked in a headless browser at 1280x800 and 1280x640: a cut of 3 seconds, 30 seconds of keys while the server held the
   old socket, a server restart, a full server, and the same button in the portal's frame.
 - `npm run check` exits 0. Deploy step: `farm-valley`, the page and the server together, the owner's. Commit: the one

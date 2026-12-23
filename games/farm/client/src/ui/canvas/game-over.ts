@@ -6,6 +6,7 @@ import { formatSeed } from "./home-screen";
 
 export interface GameOverActions {
   onShare(): void;
+  onNewRun(): void;
 }
 
 export interface GameOverState {
@@ -86,8 +87,13 @@ export function createGameOverPanel(actions: GameOverActions): GameOverPanel {
   const arcsBox = box({ direction: "column", gap: 2, padding: 0 }, []);
 
   const shareBtn = button("Share this run", { onActivate: () => actions.onShare() });
+  const newRunBtn = button("New run", { onActivate: () => actions.onNewRun() });
   const shareStatusLbl = label("", { color: EDG.steel, maxWidth: STANDINGS_WIDTH });
-  const shareRow = box({ direction: "row", gap: 12, align: "center", padding: 0 }, [shareBtn, shareStatusLbl]);
+  const shareRow = box({ direction: "row", gap: 12, align: "center", padding: 0 }, [
+    shareBtn,
+    newRunBtn,
+    shareStatusLbl,
+  ]);
 
   const columns = box({ direction: "row", gap: COLUMN_GAP, padding: 0 }, [
     box({ direction: "column", gap: 10, padding: 0, width: STANDINGS_WIDTH }, [standingsBox, winnerLbl]),

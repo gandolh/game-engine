@@ -4980,7 +4980,7 @@ test walks every protocol ontology. Outcome:
 
 Sound off is remembered, the frame counter is hidden and Farm's picture holds still with reduced motion
 ([82](briefs/done/82-sound-off-is-remembered-and-the-counter-is-hidden.md)). Farm's end panel gets "New run", and a run waits
-two minutes for its player ([83](briefs/todo/83-farms-end-panel-starts-a-new-run.md), after 78 and 82). Citadel says when an old
+two minutes for its player ([83](briefs/done/83-farms-end-panel-starts-a-new-run.md), after 78 and 82). Citadel says when an old
 save plays out differently ([84](briefs/done/84-citadel-says-when-an-old-save-plays-out-differently.md)) and keeps the last town
 ([85](briefs/todo/85-citadel-keeps-the-last-town.md), whose drawing the owner approved the same day). MateQuest's L works on
 the map only, and two tabs keep each other's progress ([86](briefs/todo/86-matequests-l-key-and-two-tabs.md)).
@@ -5019,3 +5019,8 @@ A save records how many people and buildings the town had. When a later version 
 the page says so with both pairs of numbers, and the town still loads. Outcome:
 [task 84](briefs/done/84-citadel-says-when-an-old-save-plays-out-differently.md).
 
+## [2026-12-23] done | Farm's end panel starts a new run, and a run waits two minutes (brief 83)
+
+"New run" on the end panel opens the home screen, and the server keeps a run without its player for 120 seconds. Cuts of
+up to 118 seconds found the run again in the browser, 122 did not.
+[Outcome](briefs/done/83-farms-end-panel-starts-a-new-run.md).

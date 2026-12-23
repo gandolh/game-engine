@@ -41,7 +41,7 @@ const rows: FinalStandingRow[] = [
 
 describe("createGameOverPanel", () => {
   it("first refresh renders headline, standings, winner, and reports changed", () => {
-    const panel = createGameOverPanel({ onShare: () => {} });
+    const panel = createGameOverPanel({ onShare: () => {}, onNewRun: () => {} });
     const recap: RunRecap = {
       standings: [
         { rank: 1, name: "Pip", personality: "player", totalValue: 900, gold: 500, midRankDelta: 1 },
@@ -61,7 +61,7 @@ describe("createGameOverPanel", () => {
   });
 
   it("falls back to plain row text when recap is null", () => {
-    const panel = createGameOverPanel({ onShare: () => {} });
+    const panel = createGameOverPanel({ onShare: () => {}, onNewRun: () => {} });
     panel.refresh({ rows, finalDay: 50, seed: 1, recap: null, shareStatus: "" });
     const texts = labelTexts(panel.root);
     expect(texts.some((t) => t.includes("Rex") && t.includes("conservative"))).toBe(true);
@@ -69,7 +69,7 @@ describe("createGameOverPanel", () => {
 
   it("wires the share button to onShare", () => {
     const onShare = vi.fn();
-    const panel = createGameOverPanel({ onShare });
+    const panel = createGameOverPanel({ onShare, onNewRun: () => {} });
     panel.refresh({ rows, finalDay: 50, seed: 1, recap: null, shareStatus: "" });
     const [shareBtn] = findButtons(panel.root);
     expect(shareBtn?.label).toBe("Share this run");
@@ -77,8 +77,21 @@ describe("createGameOverPanel", () => {
     expect(onShare).toHaveBeenCalledOnce();
   });
 
+  it("has New run to the right of Share this run, wired to onNewRun", () => {
+    const onNewRun = vi.fn();
+    const panel = createGameOverPanel({ onShare: () => {}, onNewRun });
+    panel.refresh({ rows, finalDay: 50, seed: 1, recap: null, shareStatus: "" });
+    computeLayout(panel.root, 0, 0);
+    const [shareBtn, newRunBtn] = findButtons(panel.root);
+    expect(newRunBtn?.label).toBe("New run");
+    expect(newRunBtn?.rect.y).toBe(shareBtn?.rect.y);
+    expect(newRunBtn?.rect.x).toBeGreaterThan(shareBtn!.rect.x + shareBtn!.rect.width);
+    newRunBtn?.onActivate?.();
+    expect(onNewRun).toHaveBeenCalledOnce();
+  });
+
   it("shows the share status text once set", () => {
-    const panel = createGameOverPanel({ onShare: () => {} });
+    const panel = createGameOverPanel({ onShare: () => {}, onNewRun: () => {} });
     panel.refresh({ rows, finalDay: 50, seed: 1, recap: null, shareStatus: "" });
     const changed = panel.refresh({
       rows,
@@ -92,7 +105,7 @@ describe("createGameOverPanel", () => {
   });
 
   it("refresh returns false when nothing layout-affecting changed", () => {
-    const panel = createGameOverPanel({ onShare: () => {} });
+    const panel = createGameOverPanel({ onShare: () => {}, onNewRun: () => {} });
     panel.refresh({ rows, finalDay: 50, seed: 1, recap: null, shareStatus: "" });
     const again = panel.refresh({ rows, finalDay: 50, seed: 1, recap: null, shareStatus: "" });
     expect(again).toBe(false);
@@ -121,7 +134,7 @@ describe("the end panel at the smallest window", () => {
   }
 
   function laidOut(recap: RunRecap): { texts: string[]; root: UINode } {
-    const panel = createGameOverPanel({ onShare: () => {} });
+    const panel = createGameOverPanel({ onShare: () => {}, onNewRun: () => {} });
     panel.refresh({ rows: farmers, finalDay: 100, seed: 0xc0ffee, recap, shareStatus: "copied URL to clipboard" });
     computeLayout(panel.root, 0, 0);
     return { texts: labelTexts(panel.root), root: panel.root };

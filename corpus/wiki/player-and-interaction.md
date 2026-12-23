@@ -165,8 +165,9 @@ Controls: **WASD/arrows** move, **Space** recenters camera on Pip, **right click
 - **A `resume` starts nothing.** It joins the run its `init` names (seed, day length, days and client id) or is refused with `run-gone`. If the page's very first `init` never got an answer, the page sends that `init` again after `run-gone`.
 - **Only a `resume` takes a run over.** The page that sends it owns the run, and [`RunRegistry`](../../games/farm/server/src/run-registry.ts) closes the owner's old socket with code 4001. The server refuses a `resume` without a client id, so a run that anybody can join can't be taken. A page that gets 4001 on its live socket doesn't fight for the run.
 - **Only `live` sends anything.** What the player presses in another state is dropped. At each join the page tells the run what it holds and shows now: the direction, the pause and the speed.
-- **The run waits 10 seconds for its player** and goes on without them. After that it is `gone`.
+- **The run waits 120 seconds for its player** and goes on without them. After that it is `gone`. A waiting run still counts towards the server's 32.
 - **"Start this seed again" loads the page again**, because a started game can't be taken off the page. The history entry carries the run ([`restart.ts`](../../games/farm/client/src/main/restart.ts)), so the address stays as it was.
+- **"New run" on the end panel also loads the page again**, after taking the run out of the address, so the home screen opens with its usual seed (`leaveForNewRun` in `restart.ts`).
 - **A start that throws** sends the `fault` message with tick -1, and the page shows it as `refused`.
 
 ### Click-to-target + action-aware cursor (brief 79, 2026-06-11)

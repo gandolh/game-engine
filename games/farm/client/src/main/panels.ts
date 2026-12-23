@@ -36,6 +36,7 @@ export interface PanelActions {
   onSelectFarmer(id: number | null): void;
   playback: PlaybackActions;
   onShare(): void;
+  onNewRun(): void;
   swapSlots(from: number, to: number): void;
   isOwner(): boolean;
 }
@@ -162,7 +163,7 @@ export function buildPanels(
     a11yLabel: "How to play",
   });
 
-  const gameOverPanel = createGameOverPanel({ onShare: actions.onShare });
+  const gameOverPanel = createGameOverPanel({ onShare: actions.onShare, onNewRun: actions.onNewRun });
   let gameOverOpen = false;
   const gameOverRoot = host.registerRoot({
     getRoot: () => (gameOverOpen ? gameOverPanel.root : null),

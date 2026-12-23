@@ -66,3 +66,20 @@ All settled. None is open.
   later tick, and Pip can be steered.
 - The end panel's two tests at 1280x640 pass with the same numbers.
 - `npm run check` exits 0. Deploy step: `farm-valley`, the page and the server, the owner's.
+
+## Outcome (2026-12-23)
+
+- **Done.** The end panel has "New run" to the right of "Share this run". It takes the run out of the address and loads
+  the page again (`leaveForNewRun` in `main/restart.ts`, beside "Start this seed again", so that the pair has a test).
+  A run waits 120 seconds for its player.
+- **The longest cut that comes back is the last try before 120 seconds.** By the delays alone that is at 117 seconds;
+  in the walk the timers had drifted and it was at 118.5. Measured: cuts of 60, 116 and 118 seconds found the run, a cut
+  of 122 seconds found it gone.
+- **One person who reloads often:** every load that starts a run makes a new one, because the page takes a new client id
+  each time, and the one left behind waits 120 seconds, not 10. Reloading and starting every N seconds holds about
+  120 / N runs, so one person at one start every 4 seconds fills all 32. A run left part-way also goes on ticking while
+  it waits. An ended one only counts. Nothing was changed about this.
+- Walked in a headless browser at 1280x640, with the mouse for the two buttons: share, New run, a start with the usual
+  days, and "Start this seed again" followed by "New run". The end panel's tests pass with the same numbers.
+- `npm run check` exits 0. Deploy step: `farm-valley`, the page and the server, the owner's. Commit: the one ending in
+  `(brief 83)`.
