@@ -166,6 +166,24 @@ describe("a play page and the window's size", () => {
     ]);
   });
 
+  it("focuses the game when it has loaded and after Fullscreen, without scrolling the page", async () => {
+    const { document, focused } = await openCitadel(1366, 700);
+    const frame = document.querySelector("iframe")!;
+    frame.requestFullscreen = () => Promise.resolve();
+    // jsdom may have fired a load of its own while the page opened.
+    focused.length = 0;
+
+    frame.dispatchEvent(new frame.ownerDocument.defaultView!.Event("load"));
+    expect(focused).toEqual([{ node: frame, preventScroll: true }]);
+
+    [...document.querySelectorAll("button")].find((b) => b.textContent === "Fullscreen")!.click();
+    await Promise.resolve();
+    expect(focused).toEqual([
+      { node: frame, preventScroll: true },
+      { node: frame, preventScroll: true },
+    ]);
+  });
+
   it("keeps Fullscreen under the warning while the screen is large enough, and not otherwise", async () => {
     const { document, resize, screen } = await openCitadel(1366, 700);
     const fullscreen = [...document.querySelectorAll("button")].find((b) => b.textContent === "Fullscreen")!;

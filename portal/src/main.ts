@@ -80,10 +80,12 @@ function playPage(game: Game): { nodes: Node[]; cover: (small: boolean) => void 
   const frame = el("iframe", { src: frameSrc(game.path, location.search), title: game.title });
   frame.allow = "fullscreen; autoplay; gamepad";
   frame.allowFullscreen = true;
-  frame.addEventListener("load", () => frame.focus());
+  // Focusing the game must never move a page the player has scrolled.
+  const focusGame = (): void => frame.focus({ preventScroll: true });
+  frame.addEventListener("load", focusGame);
   const full = el("button", { type: "button", textContent: "Fullscreen" });
   full.addEventListener("click", () => {
-    void frame.requestFullscreen().then(() => frame.focus());
+    void frame.requestFullscreen().then(focusGame);
   });
   const notice = el(
     "div",
@@ -106,9 +108,8 @@ function playPage(game: Game): { nodes: Node[]; cover: (small: boolean) => void 
       frame.toggleAttribute("inert", small);
       // Fullscreen is the way out of the warning, unless the screen is too small as well.
       full.disabled = small && !canPlayHere(game.playsOnPhones, screen.width, screen.height);
-      // A resize must not move a page the player has scrolled.
       if (small) notice.focus({ preventScroll: true });
-      else frame.focus({ preventScroll: true });
+      else focusGame();
     },
   };
 }

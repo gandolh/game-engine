@@ -4995,3 +4995,8 @@ and back to the game without scrolling the page.
 
 Thirteen names that appeared only in their own file are deleted, and the glyph generator no longer writes the width and
 height constants. Outcome: [task 73](briefs/done/73-exports-nobody-uses-go.md).
+
+## [2026-12-23] done | The portal never scrolls when a game gets the focus, and three dead sprite helpers are gone
+
+The game's frame also takes the focus when it has loaded and after Fullscreen; both now leave the page where the player
+scrolled it. `makeBuilding`, `chimney` and `banner` in Citadel's `recipes/draw.ts` had no caller left and are deleted.
