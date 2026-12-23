@@ -4982,5 +4982,5 @@ Sound off is remembered, the frame counter is hidden and Farm's picture holds st
 ([82](briefs/todo/82-sound-off-is-remembered-and-the-counter-is-hidden.md)). Farm's end panel gets "New run", and a run waits
 two minutes for its player ([83](briefs/todo/83-farms-end-panel-starts-a-new-run.md), after 78 and 82). Citadel says when an old
 save plays out differently ([84](briefs/todo/84-citadel-says-when-an-old-save-plays-out-differently.md)) and keeps the last town
-([85](briefs/blocked/85-citadel-keeps-the-last-town.md), which waits for the owner's yes to its drawing). MateQuest's L works on
+([85](briefs/todo/85-citadel-keeps-the-last-town.md), whose drawing the owner approved the same day). MateQuest's L works on
 the map only, and two tabs keep each other's progress ([86](briefs/todo/86-matequests-l-key-and-two-tabs.md)).

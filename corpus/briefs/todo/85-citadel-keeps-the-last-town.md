@@ -1,7 +1,5 @@
 # Task 85: Citadel keeps the last town, and a lost one offers a new start
 
-**Blocked by:** the owner's yes to its drawing on the design board
-
 **Depends on:** 84. Both change `main/save-load.ts` and `worker/sim-client.ts`, and a kept town uses its message.
 
 **Builder:** Opus: a save that answers late must not bring back a town that has just been lost.
@@ -25,7 +23,8 @@ says "THE KEEP IS SACKED! Game over." and the days run on.
 
 ## Decisions
 
-All settled. None is open, except the look, which waits for the drawing.
+All settled. None is open. The look is the drawing in `design/85-citadel-keeps-the-last-town/`, which the owner approved on
+2026-12-23.
 
 **Keeping the town**
 
