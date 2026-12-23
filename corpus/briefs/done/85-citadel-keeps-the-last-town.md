@@ -90,3 +90,35 @@ All settled. None is open. The look is the drawing in `design/85-citadel-keeps-t
 - `new-game-modal.test.ts` passes unchanged.
 - The dialog with a kept town fits 1280x640 (`assertFitsViewport`).
 - `npm run check` exits 0. Deploy step: `citadel`, the owner's.
+
+## Outcome (2026-12-23)
+
+- **Done.** `main/last-town.ts` keeps, reads and removes the town. `ui/new-game-modal.ts` draws the three views, and
+  `main/new-game.ts` opens the one of a lost town. `requestSave` answers first in, first out.
+- **A lost town goes once.** After that this page writes and removes nothing until another town runs, so a second tab's
+  town stays. A hidden tab that closes right after the loss removes it on `pagehide`.
+- **The dialog names the day of the loss** (`gameOverDay` in `main/sim-client.ts`), because a town in a hidden tab runs on
+  until the dialog opens.
+- **`main/input.ts` got one line**: a key the dialog has taken is no longer also the browser's. Tab went past the dialog's
+  only button, so the keyboard couldn't reach "Start again".
+- **Walked in the built game at 1280x640:** Challenge until day 2, tab closed and opened: "Day 2, Challenge.", and
+  Continue brought the same house and went on. A keep sacked on day 58 and a town that died out on day 27: the right day,
+  no tick in the 12 seconds after, and "Start again" led to a start dialog without "Continue". The same with the tab
+  hidden: no frame was drawn, the kept town was gone at the next save, and the dialog said day 58 on day 60. The two towns
+  were saves played headless until just before their end, then loaded and played on.
+- **Against the drawing:** the dialogs are the same. The HUD's button reads "Resume", because the town is paused. The
+  toast of the loss lies over the dialog's title for its four seconds, as toasts do over the start dialog.
+- **Size and cost**, on a 60-day town, measured in the page from the worker's answer to the end of the write:
+
+  | Orders | Characters | A write | With the processor 6 times slower |
+  |---|---|---|---|
+  | 500 | 68,000 | 1 to 2 ms | 6 ms |
+  | 2,000 | 256,000 | 3 to 4 ms | 20 ms |
+  | 10,000 | 1,259,000 | 28 to 34 ms | 107 ms |
+
+  A write can hold up a frame from about 5,000 orders, or 1,500 on a slow machine. Proposed, not built: the worker writes
+  the town into IndexedDB, off the page's thread.
+- **Continue plays every tick again**, so it takes as long as loading a file: 17 seconds for the town of day 58 and 37 for
+  60 days with 2,000 orders. Only "Loading the town…" shows meanwhile.
+- **Checks:** `check:fast`, the touched tests, each seen to fail once, and the full gate, which exits 0.
+- **Owner step:** deploy `citadel`. Commit: the one ending in `(brief 85)`.

@@ -94,7 +94,7 @@ import { inspectPanel, inspectSelection, inspectMirror, closeInspect } from "./i
 import { buildBar, buildBarDispatcher, buildBarMirror, modeLabelText } from "./build-controls";
 import { villagerPanel, villagerMirror, followId, followTarget } from "./follow";
 import { settingsModal, settingsMirror } from "./settings";
-import { newGameModal, newGameMirror } from "./new-game";
+import { newGameModal, newGameMirror, showLostTown } from "./new-game";
 import { minimap } from "./minimap-wiring";
 import { tileToCanvasCss } from "./screen-mapping";
 import { coverageOverlay, lastUiX, lastUiY } from "./input";
@@ -118,6 +118,7 @@ const buildBarInfoLabel: LabelNode = label("", { muted: true });
 
 export function loop(): void {
   frameProfile.beginFrame();
+  showLostTown();
   const hudContentChanged =
     hud?.refresh({
       tier,

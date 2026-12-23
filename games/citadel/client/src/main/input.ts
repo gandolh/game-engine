@@ -208,7 +208,7 @@ window.addEventListener(
     if (newGameOpen()) {
       const inMirror = active !== null && newGameA11yMount !== null && newGameA11yMount.contains(active);
       if (!inMirror) {
-        newGameDispatcher?.key({ key: e.key, shiftKey: e.shiftKey });
+        if (newGameDispatcher?.key({ key: e.key, shiftKey: e.shiftKey }).consumed) e.preventDefault();
         newGameMirror?.setFocus(newGameDispatcher?.focused()?.id ?? null);
       }
       e.stopImmediatePropagation();

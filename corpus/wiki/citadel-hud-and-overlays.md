@@ -20,6 +20,14 @@ Design intent for the diegetic-feedback direction lives in the **cozy pivot** ba
 > both pairs, for 10 seconds. A save without the numbers loads without a word
 > ([Task 84](../briefs/done/84-citadel-says-when-an-old-save-plays-out-differently.md)).
 >
+> **2026-12-23:** the browser keeps the last town
+> ([last-town.ts](../../games/citadel/client/src/main/last-town.ts)): the save itself, under `citadel.last-town.v1`, written every
+> 10 seconds and when the page is hidden, not with `?bench` or `?mp`. The start dialog then offers "Continue" with the
+> town's day and ruleset above the two rulesets. A Challenge town that is lost (`gameOver`) pauses, is removed from
+> storage, and the same dialog says "The keep is sacked" or "The town has died out", the day it was lost, and "Start
+> again", which reloads the page. In Cozy `gameOver` ends nothing. While any town loads, the dialog's buttons do nothing
+> ([Task 85](../briefs/done/85-citadel-keeps-the-last-town.md)).
+>
 > **2026-12-15:** the inspect panel lists the Citadel villagers at work inside the selected building
 > (`fsm` `work`, on its footprint) under `Inside now:`, one `Follow villager #N` button each; Follow closes the
 > panel and starts the follow ([Task 69](../briefs/done/69-a-buildings-panel-follows-the-citadel-villagers-working-inside.md)).

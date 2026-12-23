@@ -4982,7 +4982,7 @@ Sound off is remembered, the frame counter is hidden and Farm's picture holds st
 ([82](briefs/done/82-sound-off-is-remembered-and-the-counter-is-hidden.md)). Farm's end panel gets "New run", and a run waits
 two minutes for its player ([83](briefs/done/83-farms-end-panel-starts-a-new-run.md), after 78 and 82). Citadel says when an old
 save plays out differently ([84](briefs/done/84-citadel-says-when-an-old-save-plays-out-differently.md)) and keeps the last town
-([85](briefs/todo/85-citadel-keeps-the-last-town.md), whose drawing the owner approved the same day). MateQuest's L works on
+([85](briefs/done/85-citadel-keeps-the-last-town.md), whose drawing the owner approved the same day). MateQuest's L works on
 the map only, and two tabs keep each other's progress ([86](briefs/done/86-matequests-l-key-and-two-tabs.md)).
 
 ## [2026-12-23] done | Farm's help panel fits the smallest window, and a resize leaves the portal's page where it was
@@ -5029,3 +5029,13 @@ up to 118 seconds found the run again in the browser, 122 did not.
 
 L no longer ends a fight, and a save joins what another tab stored: per topic the higher number, and every class star.
 [Outcome](briefs/done/86-matequests-l-key-and-two-tabs.md).
+
+## [2026-12-23] done | Farm's end panel says 1 day, and a tie is neck and neck
+
+A run of one day read "after 1 days", and two leaders with the same gold were "separated by 0.0%".
+
+## [2026-12-23] done | Citadel keeps the last town, and a lost one offers a new start (brief 85)
+
+A closed tab costs ten seconds at most: the start dialog offers "Continue". A Challenge town that is lost pauses, and
+"Start again" goes back to the two rulesets. Outcome:
+[task 85](briefs/done/85-citadel-keeps-the-last-town.md).

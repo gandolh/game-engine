@@ -15,7 +15,9 @@ import { initVillagerPanel } from "./follow";
 import { initSettingsDispatcher } from "./settings";
 import { initMinimap } from "./minimap-wiring";
 import { debugOverlay, initDebugOverlay } from "./debug-overlay-wiring";
+import { readLastTown } from "./last-town";
 import { frameCore, initNewGameModal, showTown } from "./new-game";
+import { continueLastTown } from "./save-load";
 import { useServer, client, openingFramed, currentBuildings, currentVillagers, latestSnapshot } from "./sim-client";
 import { benchRequested, startCitadelBench } from "./bench";
 import { loop, setFrameProfile } from "./render-loop";
@@ -41,7 +43,7 @@ if (import.meta.env.DEV) {
 function startGame(mode: GameMode): void {
   if (!useServer && mode === "challenge") frameCore();
   client.init(SEED, TICKS_PER_DAY, terrain.width, terrain.height, mode);
-  showTown();
+  showTown(mode);
 }
 
 async function boot(): Promise<void> {
@@ -96,7 +98,12 @@ async function boot(): Promise<void> {
   const params = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
   const urlMode: GameMode | null = params.has("challenge") ? "challenge" : params.has("cozy") || bench ? "cozy" : null;
   const preChosen: GameMode | null = useServer ? "cozy" : urlMode;
-  initNewGameModal(preChosen, startGame);
+  const last = readLastTown();
+  initNewGameModal(
+    preChosen,
+    startGame,
+    last === null ? null : { day: last.day, mode: last.mode, onContinue: () => void continueLastTown(last.save) },
+  );
 
   if (preChosen !== null) startGame(preChosen);
   requestAnimationFrame(loop);

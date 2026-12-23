@@ -2,7 +2,8 @@ import type { CitadelSave } from "@citadel/sim-core";
 import type { CitadelTown } from "@citadel/sim-core/snapshot";
 import { btnSave, btnLoad, loadFileInput } from "./dom";
 import { toasts } from "./hud-wiring";
-import { showLoadedTown } from "./new-game";
+import { forgetLastTown, rulesetOf, versionOf } from "./last-town";
+import { newGameModal, setTownLoading, showLoadedTown } from "./new-game";
 import { client } from "./sim-client";
 
 const CHANGED_STAYS_MS = 10_000;
@@ -25,10 +26,6 @@ btnLoad.addEventListener("click", () => {
   loadFileInput.click();
 });
 
-function versionOf(content: unknown): unknown {
-  return typeof content === "object" && content !== null && "version" in content ? content.version : undefined;
-}
-
 function sizeOf(town: unknown): CitadelTown | null {
   if (typeof town !== "object" || town === null || !("people" in town) || !("buildings" in town)) return null;
   const { people, buildings } = town;
@@ -48,7 +45,16 @@ function warnIfChanged(saved: CitadelTown, now: CitadelTown): void {
   };
 }
 
-async function loadTown(file: File): Promise<string | null> {
+async function loadSave(save: CitadelSave): Promise<string | null> {
+  const now = await new Promise<CitadelTown | null>((resolve) => client.loadSave(save, resolve));
+  if (now === null) return "That save can't be loaded.";
+  showLoadedTown(rulesetOf(save));
+  const saved = sizeOf(save.town);
+  if (saved !== null) warnIfChanged(saved, now);
+  return null;
+}
+
+async function loadFile(file: File): Promise<string | null> {
   let content: unknown;
   try {
     content = JSON.parse(await file.text());
@@ -58,26 +64,29 @@ async function loadTown(file: File): Promise<string | null> {
   const version = versionOf(content);
   if (typeof version !== "number") return "That file isn't a Citadel save.";
   if (version !== 1) return "That save is from another version of Citadel.";
+  return loadSave(content as CitadelSave);
+}
 
-  const save = content as CitadelSave;
-  const now = await new Promise<CitadelTown | null>((resolve) => client.loadSave(save, resolve));
-  if (now === null) return "That save can't be loaded.";
-  showLoadedTown();
-  const saved = sizeOf(save.town);
-  if (saved !== null) warnIfChanged(saved, now);
-  return null;
+async function loadTown(load: () => Promise<string | null>): Promise<boolean> {
+  setTownLoading(true);
+  clearChangedWarning();
+  const release = toasts.hold("Loading the town…", performance.now());
+  const failure = await load();
+  release();
+  setTownLoading(false);
+  if (failure !== null) toasts.push(failure, performance.now());
+  return failure === null;
 }
 
 loadFileInput.addEventListener("change", () => {
   const file = loadFileInput.files?.[0];
   if (file === undefined) return;
   loadFileInput.value = "";
-  btnLoad.disabled = true;
-  clearChangedWarning();
-  const release = toasts.hold("Loading the town…", performance.now());
-  void loadTown(file).then((failure) => {
-    release();
-    btnLoad.disabled = false;
-    if (failure !== null) toasts.push(failure, performance.now());
-  });
+  void loadTown(() => loadFile(file));
 });
+
+export async function continueLastTown(save: CitadelSave): Promise<void> {
+  if (await loadTown(() => loadSave(save))) return;
+  forgetLastTown();
+  newGameModal?.dropKeptTown();
+}

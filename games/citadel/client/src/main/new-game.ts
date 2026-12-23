@@ -3,12 +3,13 @@ import { findCoreBox, CORE_BOX_W, CORE_BOX_H } from "@citadel/sim-core";
 import { createInputDispatcher, createA11yMirror } from "@engine/ui";
 import type { InputDispatcher, A11yMirror } from "@engine/ui";
 import { NewGameModal } from "../ui/new-game-modal";
-import type { GameMode } from "../ui/new-game-modal";
+import type { GameMode, KeptTown } from "../ui/new-game-modal";
 import { clampZoom } from "../render/citadel-renderer";
 import { updateModeLabel } from "./build-controls";
 import { btnLoad, btnSave, newGameA11yMount } from "./dom";
+import { dropLostTown, keepTown, townLost } from "./last-town";
 import { camera, iso } from "./renderer-state";
-import { markOpeningFramed, openingFramed } from "./sim-client";
+import { client, gameOverDay, keepSacked, markOpeningFramed, markTownLoaded, openingFramed } from "./sim-client";
 import { terrain } from "./terrain";
 
 export let newGameModal: NewGameModal | undefined;
@@ -19,8 +20,12 @@ export function newGameOpen(): boolean {
   return newGameModal?.isOpen() ?? false;
 }
 
-export function initNewGameModal(preChosen: GameMode | null, onChoose: (mode: GameMode) => void): void {
-  newGameModal = new NewGameModal({ onChoose }, { openAtStart: preChosen === null });
+export function initNewGameModal(
+  preChosen: GameMode | null,
+  onChoose: (mode: GameMode) => void,
+  keptTown: KeptTown | null = null,
+): void {
+  newGameModal = new NewGameModal({ onChoose, keptTown }, { openAtStart: preChosen === null });
   newGameDispatcher = createInputDispatcher(() => (newGameOpen() ? (newGameModal?.root ?? null) : null));
   if (newGameA11yMount !== null) {
     newGameMirror = createA11yMirror(newGameA11yMount, {
@@ -45,14 +50,31 @@ export function frameCore(): void {
   markOpeningFramed();
 }
 
-export function showTown(): void {
+export function showTown(mode: GameMode = "cozy"): void {
   newGameMirror?.update(null);
   btnSave.disabled = false;
   updateModeLabel();
+  keepTown(mode);
 }
 
-export function showLoadedTown(): void {
+export function showLoadedTown(mode: GameMode): void {
   newGameModal?.close();
   if (!openingFramed) frameCore();
-  showTown();
+  markTownLoaded();
+  showTown(mode);
+}
+
+export function setTownLoading(loading: boolean): void {
+  btnLoad.disabled = loading;
+  if (newGameModal !== undefined) newGameModal.loading = loading;
+}
+
+/** Called every frame. Between a loaded town's snapshot and the worker's answer, the ruleset is still the old town's. */
+export function showLostTown(): void {
+  if (newGameModal === undefined || newGameModal.isOpen() || newGameModal.loading || !townLost()) return;
+  client.pause();
+  dropLostTown();
+  newGameDispatcher?.blur();
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  newGameModal.showLost({ keepSacked, day: gameOverDay, onStartAgain: () => location.reload() });
 }

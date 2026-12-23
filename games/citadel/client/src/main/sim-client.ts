@@ -50,6 +50,12 @@ export let nextRaidDay = -1;
 export let sickVillagers = 0;
 export let outbreakActive = false;
 export let activeFires = 0;
+export let gameOver = false;
+/** A lost town runs on in a hidden tab, so this is the day of the loss, not today. */
+export let gameOverDay = 1;
+export function markTownLoaded(): void {
+  gameOverDay = day;
+}
 
 export function togglePause(): void {
   if (!isHost) return;
@@ -149,6 +155,8 @@ client.onSnapshot((snap) => {
   sickVillagers = snap.sickVillagers;
   outbreakActive = snap.outbreakActive;
   activeFires = snap.activeFires;
+  if (snap.gameOver && !gameOver) gameOverDay = day;
+  gameOver = snap.gameOver;
 
   const stillFollowing = followReleaseId(followId, currentVillagers);
   if (followId !== null && stillFollowing === null) villagerMirror?.update(null);
