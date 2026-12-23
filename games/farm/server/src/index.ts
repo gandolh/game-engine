@@ -8,6 +8,7 @@ import { validateInbound } from "./validate-inbound";
 import { RunRegistry } from "./run-registry";
 import type { ClientSocket } from "./run-registry";
 import { readConfig } from "./config";
+import { closeServer } from "./shutdown";
 
 const config = readConfig();
 
@@ -90,7 +91,7 @@ async function main(): Promise<void> {
 
   const shutdown = (): void => {
     console.log("[server] shutting down");
-    wss.close(() => process.exit(0));
+    closeServer(wss, () => process.exit(0));
   };
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);

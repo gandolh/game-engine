@@ -177,6 +177,7 @@ export class SimHost {
     this.ticksPerDay = ticksPerDay;
 
     const pathfinder = await this.resolvePathfinder(init);
+    if (this.stopped) return;
 
     const { world, bus, scheduler, dayClock, meetIndicators, eventFeed, runHistory, rivalry } = bootstrapSim({
       seed,

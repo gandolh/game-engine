@@ -19,10 +19,6 @@ export class Grid {
     if (this.inb(x, y)) this.cells[y * this.w + x] = ch;
   }
 
-  setIfEmpty(x: number, y: number, ch: string): void {
-    if (this.inb(x, y) && this.cells[y * this.w + x] === ".") this.cells[y * this.w + x] = ch;
-  }
-
   fillRect(x: number, y: number, w: number, h: number, ch: string): void {
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) this.set(xx, yy, ch);
   }
