@@ -412,7 +412,6 @@ export function dropBuildingState(state: SimState, id: number): void {
 }
 
 export const FIRE_WOODEN_TYPES: ReadonlySet<string> = WOODEN_TYPES;
-export const FIRE_BURN_TICKS = BURN_TICKS;
 
 export function igniteBuildingById(state: SimState, p: PlayerState, id: number, type: string): boolean {
   let fs = p.fireState.get(id);

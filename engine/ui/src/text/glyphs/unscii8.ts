@@ -12,9 +12,6 @@
  */
 import type { GlyphRows } from "../glyph-types";
 
-export const UNSCII8_WIDTH = 8;
-export const UNSCII8_HEIGHT = 8;
-
 export const UNSCII8_GLYPHS: Record<string, GlyphRows> = {
   " ": [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
   "!": [0x18, 0x18, 0x18, 0x18, 0x18, 0x00, 0x18, 0x00],

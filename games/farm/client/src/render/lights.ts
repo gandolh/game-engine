@@ -1,5 +1,5 @@
 import { LIGHT_EMITTERS, emitterPx, type LightEmitter } from "@farm/sim-core/render-systems";
-import { rgbOf, TILE } from "@engine/core/render";
+import { rgbOf } from "@engine/core/render";
 import type { LightOverlay, LightPool } from "@engine/core/render";
 
 interface Glow {
@@ -71,4 +71,3 @@ export function makeLightOverlay(
 
 export const _LIGHT_COUNT = GLOWS.length;
 export const _NIGHT_GATE = NIGHT_GATE;
-export { TILE as _TILE };

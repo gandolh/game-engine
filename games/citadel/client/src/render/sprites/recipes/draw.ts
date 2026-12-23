@@ -137,69 +137,6 @@ export function makeBuilding(
   return g.toRecipe(name);
 }
 
-export interface FortPalette {
-  stone: string;
-  stoneLight: string;
-  stoneDark: string;
-  outline: string;
-  door: string;
-  banner?: string;
-}
-
-export function makeFort(
-  name: string,
-  tw: number,
-  th: number,
-  pal: FortPalette,
-  extra?: (g: Grid, pal: FortPalette) => void,
-): PixelRecipe {
-  const W = tw * TILE_SIZE;
-  const H = th * TILE_SIZE;
-  const g = new Grid(W, H);
-
-  const crenH = Math.max(3, round(H * 0.16));
-  g.fillRect(0, 0, W, H, pal.stone);
-  g.vLine(1, crenH, H - crenH - 1, pal.stoneLight);
-  g.hLine(1, crenH, W - 2, pal.stoneLight);
-  g.vLine(W - 2, crenH, H - crenH, pal.stoneDark);
-  g.hLine(1, H - 2, W - 2, pal.stoneDark);
-  g.rectOutline(0, crenH - 1, W, H - crenH + 1, pal.outline);
-
-  const merlonW = Math.max(2, round(W / 8));
-  for (let x = 0; x < W; x++) {
-    if (Math.floor(x / merlonW) % 2 === 1) {
-      for (let y = 0; y < crenH; y++) g.set(x, y, ".");
-    } else {
-      for (let y = 0; y < crenH; y++) g.set(x, y, pal.stone);
-      g.set(x, 0, pal.stoneLight);
-    }
-  }
-  for (let x = 0; x < W; x++) {
-    if (Math.floor(x / merlonW) % 2 === 0) {
-      g.set(x, 0, g.get(x, 0) === "." ? "." : pal.stoneLight);
-    }
-  }
-
-  for (let cy = crenH + 3; cy < H - 2; cy += 4) {
-    for (let x = 1; x < W - 1; x++) if (g.get(x, cy) === pal.stone) g.set(x, cy, pal.stoneDark);
-  }
-
-  const slitY = crenH + 2;
-  g.vLine(round(W * 0.28), slitY, Math.max(3, round(H * 0.18)), pal.outline);
-  g.vLine(round(W * 0.72), slitY, Math.max(3, round(H * 0.18)), pal.outline);
-
-  const dW = Math.max(4, round(W * 0.24));
-  const dH = Math.max(6, round(H * 0.32));
-  const dx = round((W - dW) / 2);
-  const dy = H - dH;
-  g.fillRect(dx, dy, dW, dH, pal.door);
-  g.rectOutline(dx, dy, dW, dH, pal.outline);
-  g.set(dx + round(dW / 2), dy, pal.outline);
-
-  extra?.(g, pal);
-  return g.toRecipe(name);
-}
-
 export function chimney(g: Grid, pal: BuildingPalette, glow = false): void {
   const W = g.w;
   const cx = round(W * 0.66);
@@ -211,38 +148,6 @@ export function chimney(g: Grid, pal: BuildingPalette, glow = false): void {
     g.set(cx + 1, top - 1, "y");
     g.set(cx + 2, top - 1, "o");
   }
-}
-
-export function crossOnTop(g: Grid, color: string): void {
-  const cx = round(g.w / 2);
-  g.vLine(cx, 0, 5, color);
-  g.hLine(cx - 1, 2, 3, color);
-}
-
-export function sailsX(g: Grid, color: string, hub: string): void {
-  const cx = round(g.w / 2);
-  const cy = round(g.h * 0.26);
-  const r = round(g.w * 0.34);
-  for (let i = -r; i <= r; i++) {
-    g.set(cx + i, cy + i, color);
-    g.set(cx + i + 1, cy + i, color);
-    g.set(cx + i, cy - i, color);
-    g.set(cx + i + 1, cy - i, color);
-  }
-  g.fillRect(cx - 1, cy - 2, 4, 4, hub);
-}
-
-export function awningStripes(g: Grid, a: string, b: string): void {
-  const roofH = Math.max(6, round(g.h * 0.42));
-  for (let y = 0; y < roofH; y++) {
-    for (let x = 0; x < g.w; x++) {
-      const cur = g.get(x, y);
-      if (cur === ".") continue;
-      g.set(x, y, Math.floor(x / 3) % 2 === 0 ? a : b);
-    }
-  }
-  for (let x = 0; x < g.w; x++)
-    if (g.get(x, roofH - 1) !== ".") g.set(x, roofH - 1, Math.floor(x / 3) % 2 === 0 ? b : a);
 }
 
 export function banner(g: Grid, x: number, y: number, color: string, pole = "#"): void {

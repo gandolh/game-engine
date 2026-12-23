@@ -28,8 +28,6 @@ export const ADD_SUB_RANGE: Record<Grade, OperandRange> = {
   4: { min: 100, max: 4999 },
 };
 
-export const ADDITION_ANSWER_MAX = 9999;
-
 export const MULT_G2_MIN = 1;
 export const MULT_G2_MAX = 10;
 

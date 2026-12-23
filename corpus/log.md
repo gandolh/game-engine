@@ -4886,7 +4886,7 @@ before it became a brief. Nothing was built.
 
 - [Task 72](briefs/done/72-a-loaded-citadel-town-is-the-saved-one.md), A loaded Citadel town is the saved one: loading
   ran one tick more than was saved.
-- [Task 73](briefs/todo/73-exports-nobody-uses-go.md), Exports nobody uses go: thirteen names that appear in no other
+- [Task 73](briefs/done/73-exports-nobody-uses-go.md), Exports nobody uses go: thirteen names that appear in no other
   place.
 
 ## [2026-12-22] done | Dependencies: faulty packages moved
@@ -4990,3 +4990,8 @@ the map only, and two tabs keep each other's progress ([86](briefs/todo/86-mateq
 The help panel was higher than the window, so its last rows couldn't be seen. That is fixed: the keys are in one column
 and the tools, personalities and farmer states in another, and it fits 1280x640. The portal moves focus to its warning
 and back to the game without scrolling the page.
+
+## [2026-12-23] done | Exports nobody uses are gone (brief 73)
+
+Thirteen names that appeared only in their own file are deleted, and the glyph generator no longer writes the width and
+height constants. Outcome: [task 73](briefs/done/73-exports-nobody-uses-go.md).

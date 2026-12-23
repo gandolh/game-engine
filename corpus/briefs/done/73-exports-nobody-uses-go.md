@@ -49,3 +49,14 @@ All settled. None is open.
 
 - None of the names is left, except where the file itself uses it.
 - `npm run check` exits 0. Nothing to deploy.
+
+## Outcome (2026-12-23)
+
+- **Done.** The thirteen names are gone: the code where nothing else used it, or only the `export` line.
+- **What went with them:** `FortPalette` (only `makeFort` took it), the `villagerQuad` import in `citadel-fx.ts` and the
+  `TILE` import in `lights.ts`.
+- **The glyph tables are generated**, so the change is in `engine/ui/tools/hex-to-glyphs.ts`. It writes both tables, so
+  `UNSCII8_WIDTH` and `UNSCII8_HEIGHT` went too. Nothing used them.
+- **Left:** `makeBuilding`, `chimney` and `banner` in Citadel's `recipes/draw.ts` have no callers either. They were not on
+  the list and nothing here made them unused; only `Grid` is imported from that file.
+- `npm run check` exits 0. Nothing to deploy. Commit: the one ending in `(brief 73)`.

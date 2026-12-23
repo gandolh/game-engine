@@ -51,14 +51,6 @@ export const BUILDING_COLORS: Record<string, string> = {
   healer: EDG.green,
 };
 
-export const VILLAGER_COLORS: Record<string, string> = {
-  idle: EDG.silver,
-  walkToWork: EDG.yellow,
-  work: EDG.orange,
-  haulToStore: EDG.cyan,
-  walkHome: EDG.salmon,
-};
-
 export const ALL_VILLAGER_JOBS: readonly VillagerJob[] = [
   "farmer",
   "miller",

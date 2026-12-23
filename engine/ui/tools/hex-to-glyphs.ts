@@ -95,9 +95,6 @@ function generate(opts: { hexFile: string; outFile: string; glyphWidth: number; 
   lines.push(" */");
   lines.push('import type { GlyphRows } from "../glyph-types";');
   lines.push("");
-  lines.push(`export const ${opts.constPrefix}_WIDTH = ${opts.glyphWidth};`);
-  lines.push(`export const ${opts.constPrefix}_HEIGHT = ${glyphHeight};`);
-  lines.push("");
   lines.push(`export const ${opts.constPrefix}_GLYPHS: Record<string, GlyphRows> = {`);
   for (const cp of KEPT_CODEPOINTS) {
     const rowBytes = font.rows.get(cp);

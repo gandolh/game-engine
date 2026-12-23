@@ -2,7 +2,7 @@ import { CITADEL_PAL as EDG } from "./citadel-palette";
 import type { ParticleSystem, Rng } from "@engine/core";
 import { TILE_SIZE } from "@citadel/sim-core";
 import type { BuildingSnapshot, VillagerSnapshot } from "@citadel/sim-core";
-import { villagerQuad, packTint, type QuadSpec } from "./quads";
+import { packTint, type QuadSpec } from "./quads";
 import { tileKey } from "./autotile";
 
 export const PLACEMENT_EASE_MS = 200;
@@ -82,11 +82,6 @@ export const WALK_AMPLITUDE_PX = 2.4;
 export function gaitOffset(timeSec: number, id: number, moving: boolean): number {
   if (!moving) return bobOffset(timeSec, id);
   return Math.abs(Math.sin(timeSec * WALK_OMEGA + bobPhase(id))) * WALK_AMPLITUDE_PX;
-}
-
-export function bobbedVillagerQuad(v: VillagerSnapshot, timeSec: number): QuadSpec {
-  const q = villagerQuad(v);
-  return { ...q, y: q.y + bobOffset(timeSec, v.id) };
 }
 
 export const FOLLOW_PICK_RADIUS_TILES = 1;

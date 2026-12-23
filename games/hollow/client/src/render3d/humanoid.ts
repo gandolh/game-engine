@@ -7,8 +7,6 @@ export const CLOTH_KEY = "clay" as const;
 
 export const AGENT_MATERIAL_KEYS = [...SKIN_TONE_ROLES, ...HAIR_TONE_ROLES, CLOTH_KEY] as const;
 
-export type AgentMaterialKey = (typeof AGENT_MATERIAL_KEYS)[number];
-
 export function buildAgentMaterialList(): Material[] {
   return AGENT_MATERIAL_KEYS.map((k) => ({ color: toFloatRgb(HOLLOW_PAL[k]) }));
 }
