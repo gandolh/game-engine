@@ -124,7 +124,13 @@ describe("a play page and the window's size", () => {
       for (const record of observer.takeRecords()) removed.push(...record.removedNodes);
       return removed.filter((n) => (n as Element).querySelector?.("iframe") || n.nodeName === "IFRAME").length;
     };
-    return { document: window.document, resize, screen, framesRemoved };
+    const focused: { node: Element; preventScroll: boolean }[] = [];
+    const focus = window.HTMLElement.prototype.focus;
+    window.HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
+      focused.push({ node: this, preventScroll: options?.preventScroll === true });
+      focus.call(this, options);
+    };
+    return { document: window.document, resize, screen, framesRemoved, focused };
   }
 
   it("keeps a started game's frame under the size, with the warning over it", async () => {
@@ -144,6 +150,20 @@ describe("a play page and the window's size", () => {
     expect(frame.hasAttribute("inert")).toBe(false);
     expect(document.activeElement).toBe(frame);
     expect(framesRemoved()).toBe(0);
+  });
+
+  it("moves focus to the warning and back without scrolling the page", async () => {
+    const { document, resize, focused } = await openCitadel(1366, 700);
+    const frame = document.querySelector("iframe")!;
+
+    resize(1366, 630);
+    resize(1366, 700);
+
+    const warning = document.querySelector("[role=alert]")!;
+    expect(focused).toEqual([
+      { node: warning, preventScroll: true },
+      { node: frame, preventScroll: true },
+    ]);
   });
 
   it("keeps Fullscreen under the warning while the screen is large enough, and not otherwise", async () => {

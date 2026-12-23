@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { assertFitsViewport, computeLayout, MIN_VIEWPORT } from "@engine/ui";
 import type { ButtonNode, UINode } from "@engine/ui";
 import { createPlaybackControls, type PlaybackActions, type PlaybackState } from "./playback-controls";
 
@@ -113,6 +114,22 @@ describe("createPlaybackControls — help modal", () => {
     buttonByLabel(helpRoot!, "Close")?.onActivate?.();
     expect(pc.isHelpOpen()).toBe(false);
     expect(pc.getHelpRoot()).toBeNull();
+  });
+});
+
+describe("the help panel at the smallest window", () => {
+  it("holds Close and every row in 1280x640", () => {
+    const pc = createPlaybackControls(noopActions());
+    pc.openHelp();
+    const root = pc.getHelpRoot()!;
+    computeLayout(root, 0, 0);
+
+    assertFitsViewport(root, MIN_VIEWPORT, { includeContent: true });
+    // The panel too: its border and padding reach past the last label.
+    expect(root.rect.width).toBeLessThanOrEqual(MIN_VIEWPORT.width);
+    expect(root.rect.height).toBeLessThanOrEqual(MIN_VIEWPORT.height);
+    // 18 keys, 8 tools, 4 personalities and 6 farmer states.
+    expect(helpRows(root).size).toBe(36);
   });
 });
 

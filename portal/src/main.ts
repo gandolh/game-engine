@@ -106,8 +106,9 @@ function playPage(game: Game): { nodes: Node[]; cover: (small: boolean) => void 
       frame.toggleAttribute("inert", small);
       // Fullscreen is the way out of the warning, unless the screen is too small as well.
       full.disabled = small && !canPlayHere(game.playsOnPhones, screen.width, screen.height);
-      if (small) notice.focus();
-      else frame.focus();
+      // A resize must not move a page the player has scrolled.
+      if (small) notice.focus({ preventScroll: true });
+      else frame.focus({ preventScroll: true });
     },
   };
 }

@@ -4984,3 +4984,9 @@ two minutes for its player ([83](briefs/todo/83-farms-end-panel-starts-a-new-run
 save plays out differently ([84](briefs/todo/84-citadel-says-when-an-old-save-plays-out-differently.md)) and keeps the last town
 ([85](briefs/todo/85-citadel-keeps-the-last-town.md), whose drawing the owner approved the same day). MateQuest's L works on
 the map only, and two tabs keep each other's progress ([86](briefs/todo/86-matequests-l-key-and-two-tabs.md)).
+
+## [2026-12-23] done | Farm's help panel fits the smallest window, and a resize leaves the portal's page where it was
+
+The help panel was higher than the window, so its last rows couldn't be seen. That is fixed: the keys are in one column
+and the tools, personalities and farmer states in another, and it fits 1280x640. The portal moves focus to its warning
+and back to the game without scrolling the page.

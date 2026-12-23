@@ -54,6 +54,11 @@ const FSM_HELP: ReadonlyArray<readonly [FarmerFsmState, string]> = [
 
 const SPEEDS = [1, 2, 4] as const;
 
+// The keys on the left and the rest on the right, so every row shows in the smallest window the games support.
+const HELP_COLUMN_GAP = 24;
+const KEY_DESC_WIDTH = 440;
+const TERM_DESC_WIDTH = 560;
+
 export interface PlaybackState {
   paused: boolean;
   speed: number;
@@ -80,11 +85,15 @@ function sectionTitle(text: string): LabelNode {
   return label(text, { color: EDG.silver });
 }
 
-function helpRow(leftText: string, leftColor: string, desc: string): ContainerNode {
-  return box({ direction: "row", gap: 12, align: "start" }, [
+function helpRow(leftText: string, leftColor: string, desc: string, descWidth: number): ContainerNode {
+  return box({ direction: "row", gap: 12, align: "start", padding: 0 }, [
     label(leftText, { color: leftColor }),
-    label(desc, { color: EDG.cream }),
+    label(desc, { color: EDG.cream, maxWidth: descWidth }),
   ]);
+}
+
+function helpSection(title: string, rows: ContainerNode[]): ContainerNode[] {
+  return [box({ direction: "column", padding: 0 }, [sectionTitle(title)]), ...rows];
 }
 
 function buildHelpModal(onClose: () => void): ContainerNode {
@@ -94,22 +103,31 @@ function buildHelpModal(onClose: () => void): ContainerNode {
     closeBtn,
   ]);
 
-  const rows: ContainerNode[] = [];
-  rows.push(box({ direction: "column" }, [sectionTitle("Controls")]));
-  for (const [keys, desc] of KEY_BINDINGS) rows.push(helpRow(keys, EDG.gold, desc));
+  const keys = helpSection(
+    "Controls",
+    KEY_BINDINGS.map(([name, desc]) => helpRow(name, EDG.gold, desc, KEY_DESC_WIDTH)),
+  );
+  const terms = [
+    ...helpSection(
+      "Tools (select 1-8, use with a right click)",
+      TOOL_HELP.map(([name, effect]) => helpRow(name, EDG.gold, effect, TERM_DESC_WIDTH)),
+    ),
+    ...helpSection(
+      "Personalities",
+      PERSONALITY_HELP.map(([kind, gloss]) => helpRow(kind, personalityColor(kind), gloss, TERM_DESC_WIDTH)),
+    ),
+    ...helpSection(
+      "Farmer states (FSM)",
+      FSM_HELP.map(([state, gloss]) => helpRow(state, EDG.gold, gloss, TERM_DESC_WIDTH)),
+    ),
+  ];
 
-  rows.push(box({ direction: "column" }, [sectionTitle("Tools (select 1-8, use with a right click)")]));
-  for (const [name, effect] of TOOL_HELP) rows.push(helpRow(name, EDG.gold, effect));
+  const columns = box({ direction: "row", gap: HELP_COLUMN_GAP, align: "start", padding: 0 }, [
+    box({ direction: "column", gap: 8, padding: 0 }, keys),
+    box({ direction: "column", gap: 8, padding: 0 }, terms),
+  ]);
 
-  rows.push(box({ direction: "column" }, [sectionTitle("Personalities")]));
-  for (const [kind, gloss] of PERSONALITY_HELP) {
-    rows.push(helpRow(kind, personalityColor(kind), gloss));
-  }
-
-  rows.push(box({ direction: "column" }, [sectionTitle("Farmer states (FSM)")]));
-  for (const [state, gloss] of FSM_HELP) rows.push(helpRow(state, EDG.gold, gloss));
-
-  return panel({ direction: "column", gap: 8, align: "stretch" }, [header, ...rows]);
+  return panel({ direction: "column", gap: 8, padding: 16, align: "stretch" }, [header, columns]);
 }
 
 function setPauseLabel(btn: ButtonNode, paused: boolean): boolean {
