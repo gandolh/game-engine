@@ -112,13 +112,14 @@ self.onmessage = (event: MessageEvent<WorkerInbound>) => {
         self.postMessage({ type: "load-failed" } satisfies WorkerOutbound);
         break;
       }
+      const { town } = loaded.serializeSave(msg.save.currentTick);
       pump.stop();
       simResult = loaded;
       tick = msg.save.currentTick;
       paused = false;
       pump.start();
       postSnapshot();
-      self.postMessage({ type: "loaded" } satisfies WorkerOutbound);
+      self.postMessage({ type: "loaded", town } satisfies WorkerOutbound);
       break;
     }
   }

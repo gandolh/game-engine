@@ -4,6 +4,7 @@ import type {
   WorkerOutbound,
   CitadelCommand,
   CitadelSave,
+  CitadelTown,
 } from "@citadel/sim-core/snapshot";
 import type { Profiler } from "@engine/core";
 
@@ -12,7 +13,7 @@ export class CitadelSimClient {
   private currentSnapshot: RenderSnapshot | null = null;
   private snapshotCallback: ((snap: RenderSnapshot) => void) | null = null;
   private saveCallback: ((save: CitadelSave) => void) | null = null;
-  private loadCallback: ((loaded: boolean) => void) | null = null;
+  private loadCallback: ((town: CitadelTown | null) => void) | null = null;
   private timers: Profiler | null = null;
 
   constructor() {
@@ -40,7 +41,7 @@ export class CitadelSimClient {
           break;
         case "loaded":
         case "load-failed":
-          this.loadCallback?.(msg.type === "loaded");
+          this.loadCallback?.(msg.type === "loaded" ? msg.town : null);
           this.loadCallback = null;
           break;
         case "ready":
@@ -90,7 +91,7 @@ export class CitadelSimClient {
     this.send({ type: "request-save" });
   }
 
-  loadSave(save: CitadelSave, onAnswer: (loaded: boolean) => void): void {
+  loadSave(save: CitadelSave, onAnswer: (town: CitadelTown | null) => void): void {
     this.loadCallback = onAnswer;
     this.send({ type: "load-save", save });
   }

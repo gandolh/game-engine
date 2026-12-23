@@ -265,6 +265,26 @@ describe("save/load round-trip", () => {
     expect(loadTypes).toEqual(origTypes);
   });
 
+  it("serializeSave counts the town's buildings and leaves the roads out", () => {
+    const sim = bootstrapSim({ seed: SEED, ticksPerDay: TPD });
+    const cx = Math.floor(WORLD_WIDTH / 2);
+    const cy = Math.floor(WORLD_HEIGHT / 2);
+    sim.commands.enqueue(place("storehouse", cx, cy));
+    sim.commands.enqueue({
+      type: "placeRoad",
+      payload: {
+        tiles: [
+          { x: cx - 3, y: cy },
+          { x: cx - 4, y: cy },
+        ],
+      },
+    });
+    sim.scheduler.tick({ tick: 0 });
+
+    expect(sim.getBuildings().filter((b) => b.type === "road")).toHaveLength(2);
+    expect(sim.serializeSave(0).town).toEqual({ people: 0, buildings: 1 });
+  });
+
   it("serializeSave returns a JSON-serializable object", () => {
     const sim = bootstrapSim({ seed: SEED, ticksPerDay: TPD });
     const cx = Math.floor(WORLD_WIDTH / 2);

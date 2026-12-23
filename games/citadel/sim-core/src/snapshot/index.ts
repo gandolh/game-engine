@@ -87,6 +87,12 @@ export interface RenderSnapshot {
   readonly allHomesCovered: boolean;
 }
 
+export interface CitadelTown {
+  readonly people: number;
+  /** Roads and bridges are left out. */
+  readonly buildings: number;
+}
+
 export interface CitadelSave {
   readonly version: 1;
   readonly seed: number;
@@ -103,6 +109,8 @@ export interface CitadelSave {
   readonly seedTown?: boolean;
   readonly deferThreatsUntilBuildings?: number;
   readonly startingStock?: Readonly<Record<string, number>>;
+  /** How large the town was when saved. A save made before the field has none. */
+  readonly town?: CitadelTown;
 }
 
 export interface RosterEntry {
@@ -114,7 +122,7 @@ export type WorkerOutbound =
   | { type: "snapshot"; snapshot: RenderSnapshot; postMs?: number }
   | { type: "ready" }
   | { type: "save-data"; save: CitadelSave }
-  | { type: "loaded" }
+  | { type: "loaded"; town: CitadelTown }
   | { type: "load-failed" }
   | { type: "roster"; players: readonly RosterEntry[] }
   | { type: "presence"; playerId: number; cursorX: number; cursorY: number; tool: string }

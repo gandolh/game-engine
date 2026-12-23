@@ -4,6 +4,7 @@ import type {
   WorkerOutbound,
   CitadelCommand,
   CitadelSave,
+  CitadelTown,
 } from "@citadel/sim-core/snapshot";
 
 function defaultServerUrl(): string {
@@ -97,9 +98,9 @@ export class CitadelServerClient {
     this.send({ type: "request-save" });
   }
 
-  loadSave(save: CitadelSave, onAnswer: (loaded: boolean) => void): void {
+  loadSave(save: CitadelSave, onAnswer: (town: CitadelTown | null) => void): void {
     this.send({ type: "load-save", save });
-    onAnswer(false);
+    onAnswer(null);
   }
 
   onSnapshot(cb: (snap: RenderSnapshot) => void): void {

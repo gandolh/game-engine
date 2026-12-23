@@ -136,3 +136,88 @@ describe("loading a Citadel save from the page", () => {
     expect(sim.tick).toBe(40);
   });
 });
+
+describe("the save-load bar — a town that plays out differently", () => {
+  const STAYS_MS = 10_000;
+  let own: { people: number; buildings: number };
+
+  beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    await finishLoad(JSON.stringify(SAVED));
+    own = {
+      people: sim.population,
+      buildings: sim.currentBuildings.filter((b) => b.type !== "road" && b.type !== "bridge").length,
+    };
+  });
+
+  async function finishLoad(content: string): Promise<void> {
+    choose(content);
+    await vi.waitFor(() => expect(dom.btnLoad.disabled).toBe(false));
+  }
+
+  function warnings(): string[] {
+    return toastTexts().filter((t) => t.startsWith("Citadel has changed"));
+  }
+
+  const fileWith = (town: unknown): string => JSON.stringify({ ...SAVED, town });
+
+  function changedSince(people: number, buildings: number): string {
+    return `Citadel has changed since this save. People: ${people}, now ${own.people}. Buildings: ${buildings}, now ${own.buildings}.`;
+  }
+
+  async function clearWarnings(): Promise<void> {
+    await finishLoad(JSON.stringify(SAVED));
+  }
+
+  it("says nothing when the save's numbers are the town's", async () => {
+    await finishLoad(fileWith(own));
+    expect(warnings()).toEqual([]);
+  });
+
+  it.each([
+    ["both numbers", 6, 2],
+    ["the people alone", 6, 0],
+    ["the buildings alone", 0, 2],
+  ])("says both pairs when %s differ", async (_what, morePeople, moreBuildings) => {
+    const saved = { people: own.people + morePeople, buildings: own.buildings + moreBuildings };
+    await finishLoad(fileWith(saved));
+    expect(warnings()).toEqual([changedSince(saved.people, saved.buildings)]);
+  });
+
+  it.each([
+    ["no town", undefined],
+    ["a town that is a number", 5],
+    ["a town that is null", null],
+    ["people that isn't a number", { people: "20", buildings: 999 }],
+    ["no building count", { people: 999 }],
+  ])("says nothing for a save with %s", async (_what, town) => {
+    await clearWarnings();
+    await finishLoad(fileWith(town));
+    expect(warnings()).toEqual([]);
+  });
+
+  it("keeps the message ten seconds", async () => {
+    await clearWarnings();
+    await finishLoad(fileWith({ people: 999, buildings: 999 }));
+    vi.advanceTimersByTime(STAYS_MS - 100);
+    hud.toasts.tick(performance.now() + 60_000);
+    expect(warnings()).toEqual([changedSince(999, 999)]);
+    vi.advanceTimersByTime(200);
+    expect(warnings()).toEqual([]);
+  });
+
+  it("gives the message to the second of two quick loads, for its own ten seconds", async () => {
+    await finishLoad(fileWith({ people: 111, buildings: 111 }));
+    vi.advanceTimersByTime(6_000);
+    await finishLoad(fileWith({ people: 222, buildings: 222 }));
+    expect(warnings()).toEqual([changedSince(222, 222)]);
+    vi.advanceTimersByTime(6_000);
+    expect(warnings()).toEqual([changedSince(222, 222)]);
+  });
+
+  it("takes the message away when the next file can't be loaded", async () => {
+    await finishLoad(fileWith({ people: 999, buildings: 999 }));
+    await finishLoad("hello");
+    expect(warnings()).toEqual([]);
+  });
+});

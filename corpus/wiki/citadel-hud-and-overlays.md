@@ -1,6 +1,6 @@
 ---
 summary: Citadel's HUD, overlays, and diegetic feedback surfaces — top bar, goods strip, build bar, inspect panel, minimap, notifications, and the DOM-to-canvas migration state.
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Citadel — HUD & overlays
@@ -14,6 +14,11 @@ Design intent for the diegetic-feedback direction lives in the **cozy pivot** ba
 > answers (`ToastManager.hold`), and toasts are drawn over the start dialog. A loaded town closes that dialog. Save is
 > off until a town exists, Load until the dialog does
 > ([Task 76](../briefs/done/76-citadel-says-when-a-file-cant-be-loaded.md)).
+>
+> **2026-12-23:** a save also holds how large the town was (`town: { people, buildings }`, no roads or bridges). After a
+> load the worker sends its own count, and if either differs the page says "Citadel has changed since this save" with
+> both pairs, for 10 seconds. A save without the numbers loads without a word
+> ([Task 84](../briefs/done/84-citadel-says-when-an-old-save-plays-out-differently.md)).
 >
 > **2026-12-15:** the inspect panel lists the Citadel villagers at work inside the selected building
 > (`fsm` `work`, on its footprint) under `Inside now:`, one `Follow villager #N` button each; Follow closes the

@@ -62,3 +62,16 @@ All settled. None is open.
   stays 10 seconds. Look at it in a screenshot at 1280x640.
 - The cases already in `save-load.test.ts` and `sim-worker.test.ts` pass unchanged.
 - `npm run check` exits 0. Deploy step: `citadel`, the owner's.
+
+## Outcome (2026-12-23)
+
+- **Done.** A save holds `town: { people, buildings }`. The worker's `loaded` answer carries the replayed town's numbers
+  (`CitadelTown` in `snapshot/index.ts`), `loadSave` hands them or `null` to its callback, and `main/save-load.ts`
+  compares them and holds the message for 10 seconds. The next load takes an earlier message away.
+- **`serializeSave` returns `town` as a required field**; on `CitadelSave` it stays optional.
+- **Walked in the built game at 1280x640:** Cozy, three houses, day 5, saved and loaded with no message
+  (3 people, 8 buildings). With the file's numbers set to 20 and 33 the message read "People: 20, now 3. Buildings: 33,
+  now 8.", was still there 7 seconds later and was gone by 12.
+- **Checks:** `check:fast`, the touched tests and the full gate, which exits 0.
+- **Owner step:** deploy `citadel`.
+

@@ -1,6 +1,6 @@
 import { Scheduler, World, CommandQueue, CommandSystem, OccupancyGrid, createRng } from "@engine/core";
 import type { System, SimContext } from "@engine/core";
-import type { CitadelCommand, BuildingSnapshot, RenderSnapshot, CitadelSave } from "./snapshot/index";
+import type { CitadelCommand, BuildingSnapshot, RenderSnapshot, CitadelSave, CitadelTown } from "./snapshot/index";
 import { DayClockSystem } from "./systems/day-clock";
 import { TierSystem, tierAtLeast, unlockTier } from "./systems/tiers";
 import {
@@ -81,7 +81,7 @@ export interface CitadelSimResult {
   roadGrid: Uint8Array;
   walkable: Uint8Array;
   state: SimState;
-  serializeSave(currentTick: number): CitadelSave;
+  serializeSave(currentTick: number): CitadelSave & { readonly town: CitadelTown };
 }
 
 export function loadFromSave(save: CitadelSave): CitadelSimResult {
@@ -517,7 +517,7 @@ export function bootstrapSim(opts: CitadelSimOptions): CitadelSimResult {
       return placementCtx.walkable;
     },
     state,
-    serializeSave(currentTick: number): CitadelSave {
+    serializeSave(currentTick: number): CitadelSave & { readonly town: CitadelTown } {
       return {
         version: 1,
         seed,
@@ -534,6 +534,10 @@ export function bootstrapSim(opts: CitadelSimOptions): CitadelSimResult {
         seedTown,
         deferThreatsUntilBuildings,
         ...(startingStock !== undefined ? { startingStock } : {}),
+        town: {
+          people: localPlayer(state).population,
+          buildings: getBuildings(state).filter((b) => b.type !== "road" && b.type !== "bridge").length,
+        },
       };
     },
   };
