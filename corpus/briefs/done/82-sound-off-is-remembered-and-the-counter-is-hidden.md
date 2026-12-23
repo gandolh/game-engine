@@ -76,3 +76,17 @@ All settled. None is open.
   In Farm, M and a reload leave `farm.sound.v1` with `"soundOff":true`, and one more M turns the sound on.
 - The cases already in `juice.test.ts` pass unchanged.
 - `npm run check` exits 0. Deploy step: `farm-valley`, `citadel` and `hollow`, the owner's.
+
+## Outcome (2026-12-23)
+
+- **Done.** Farm and Citadel remember "sound off" under `farm.sound.v1` and `citadel.sound.v1`. Farm and Hollow show the
+  frame counter only in a dev build, with `?profile` or with `?bench`. With reduced motion Farm adds no screen shake.
+- **The two client test configs now pass `--no-experimental-webstorage`** (Citadel's, and Farm's `dom` project): Node 26's
+  own `localStorage` hides jsdom's.
+- **A stored value that isn't JSON is never written over.** `createPanelPrefs` stops using storage after one failed read,
+  so the choice isn't remembered again in that browser until the key is removed. The engine was out of scope here.
+- **Walked in the built games at 1280x640:** no counter in Farm or Hollow without `?profile`, both show it with it, the
+  backtick key shows it in Hollow, and both sound choices survive a reload. Reduced motion is covered by tests alone.
+- **Checks:** `check:fast` and the touched tests here; the full gate ran once, after brief 84, the other brief of this run.
+- **Owner step:** deploy `farm-valley`, `citadel` and `hollow`.
+

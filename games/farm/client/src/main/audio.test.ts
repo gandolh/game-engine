@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { FarmAudio, type AudioPlayer } from "./audio";
 import { JuiceLayer } from "./juice";
 import type { SnapshotEvent } from "@farm/sim-core/snapshot";
@@ -52,6 +52,10 @@ function missedContractEvent(tick = nextTick++): SnapshotEvent {
 function routineEvent(tick = nextTick++): SnapshotEvent {
   return { tick, day: 1, text: "Bob accepted Alice's seed offer", drama: 0.15, farmerId: null };
 }
+
+beforeEach(() => {
+  localStorage.clear();
+});
 
 describe("FarmAudio — event -> sound dispatch", () => {
   let fake: FakePlayer;
@@ -176,5 +180,52 @@ describe("JuiceLayer + FarmAudio — the resync/skip guarantee", () => {
     const camera = makeCamera();
     const canvas = makeCanvas();
     expect(() => layer.update([rankFlipEvent()], EMPTY_MAP, camera, canvas, 0.016)).not.toThrow();
+  });
+});
+
+describe("FarmAudio — sound off is remembered", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("starts muted after muted = true, and plays nothing", () => {
+    new FarmAudio(new FakePlayer()).muted = true;
+    const fake = new FakePlayer();
+    const next = new FarmAudio(fake);
+    next.onEvent(tradeEvent(10));
+    expect(next.muted).toBe(true);
+    expect(fake.played).toEqual([]);
+  });
+
+  it("starts with sound after muted = false", () => {
+    const first = new FarmAudio(new FakePlayer());
+    first.muted = true;
+    first.muted = false;
+    expect(new FarmAudio(new FakePlayer()).muted).toBe(false);
+  });
+
+  it("stores the choice under farm.sound.v1 as soundOff", () => {
+    new FarmAudio(new FakePlayer()).muted = true;
+    expect(localStorage.getItem("farm.sound.v1")).toBe('{"soundOff":true}');
+  });
+
+  it("starts with sound when the stored value isn't JSON, and can still be muted", () => {
+    localStorage.setItem("farm.sound.v1", "{soundOff");
+    const audio = new FarmAudio(new FakePlayer());
+    expect(audio.muted).toBe(false);
+    audio.muted = true;
+    expect(audio.muted).toBe(true);
+  });
+
+  it("still mutes when the storage refuses the write", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    const fake = new FakePlayer();
+    const audio = new FarmAudio(fake);
+    audio.muted = true;
+    audio.onEvent(tradeEvent(10));
+    expect(audio.muted).toBe(true);
+    expect(fake.played).toEqual([]);
   });
 });

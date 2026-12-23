@@ -4979,7 +4979,7 @@ test walks every protocol ontology. Outcome:
 ## [2026-12-23] todo | Tasks 82 to 86, from the owner's answers
 
 Sound off is remembered, the frame counter is hidden and Farm's picture holds still with reduced motion
-([82](briefs/todo/82-sound-off-is-remembered-and-the-counter-is-hidden.md)). Farm's end panel gets "New run", and a run waits
+([82](briefs/done/82-sound-off-is-remembered-and-the-counter-is-hidden.md)). Farm's end panel gets "New run", and a run waits
 two minutes for its player ([83](briefs/todo/83-farms-end-panel-starts-a-new-run.md), after 78 and 82). Citadel says when an old
 save plays out differently ([84](briefs/todo/84-citadel-says-when-an-old-save-plays-out-differently.md)) and keeps the last town
 ([85](briefs/todo/85-citadel-keeps-the-last-town.md), whose drawing the owner approved the same day). MateQuest's L works on
@@ -5006,3 +5006,10 @@ scrolled it. `makeBuilding`, `chimney` and `banner` in Citadel's `recipes/draw.t
 A lost connection comes back by itself to the same run, and Pip can be steered again. A run the server no longer has can be
 started again with one button, and a refused start shows its reason. A seed out of range starts nothing. Outcome:
 [task 78](briefs/done/78-farms-page-finds-its-run-again.md).
+
+## [2026-12-23] done | Sound off is remembered, the frame counter is hidden, Farm can hold still (brief 82)
+
+Farm and Citadel start muted when the player left them muted. Farm and Hollow no longer show the frame counter to players,
+and Farm doesn't shake the picture for someone who asked the system for less motion. Outcome:
+[task 82](briefs/done/82-sound-off-is-remembered-and-the-counter-is-hidden.md).
+

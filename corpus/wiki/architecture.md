@@ -1,6 +1,6 @@
 ---
 summary: The load-bearing map: all four game stacks and their workspaces, the four-layer dependency rule (and the test that enforces it), the sim loop, ECS, message bus, per-tick data flow, render, audio, WASM, the library-packaging seam, and how to drive each client headlessly.
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Architecture
@@ -159,7 +159,7 @@ Atlas: ~220 hand-crafted 16×16 pixel-art frames split across **6 sheets + an `i
 - **The unlock rule:** browsers create an `AudioContext` **suspended** until a user gesture. Clients call `unlock()` on the first pointer/key press; **before that, `play()` is a safe no-op returning `false`** (never throws, builds no node, no autoplay-gate console error). Calling `unlock()` on an already-running context is a no-op, so wiring it to a one-shot listener is safe.
 - **Headless-testable:** the engine takes an injected `AudioContextLike` factory (a narrow Web-Audio subset) and, where Web Audio is absent (node/jsdom), constructs a **silent stub** rather than throwing — so client unit tests build the wrappers with no stubbing.
 - **v1 sounds are procedural synth** (oscillator blips/chimes/buzzes) — **zero committed binary assets**. A `{ kind: "buffer" }` `SoundSpec` for future real assets is built but wired to no `.wav` yet.
-- **Per-game wiring (test palettes, 3 sounds each):** Farm's `FarmAudio` ([games/farm/client/src/main/audio.ts](../../games/farm/client/src/main/audio.ts)) is an injected `JuiceAudioSink` fed from `JuiceLayer`'s existing new-event pass — so it inherits juice's resync-skip guarantee for free (do not add a second event diff). Citadel's `CitadelAudio` ([games/citadel/client/src/ui/audio.ts](../../games/citadel/client/src/ui/audio.ts)) keys off `toast.ts`'s `toneOf` classification, fed from the same `newEventsSince` loop that drives toasts. **Owed:** a real-browser audio sign-off (a code-only session can't hear it) — and specifically a listen for whether Citadel's every-warn/info tick is too frequent.
+- **Per-game wiring (test palettes, 3 sounds each):** Farm's `FarmAudio` ([games/farm/client/src/main/audio.ts](../../games/farm/client/src/main/audio.ts)) is an injected `JuiceAudioSink` fed from `JuiceLayer`'s existing new-event pass — so it inherits juice's resync-skip guarantee for free (do not add a second event diff). Citadel's `CitadelAudio` ([games/citadel/client/src/ui/audio.ts](../../games/citadel/client/src/ui/audio.ts)) keys off `toast.ts`'s `toneOf` classification, fed from the same `newEventsSince` loop that drives toasts. Both classes remember "sound off" across visits, each under its own key (`farm.sound.v1`, `citadel.sound.v1`, the yes or no `soundOff`), through `@engine/ui`'s `createPanelPrefs`. **Owed:** a real-browser audio sign-off (a code-only session can't hear it) — and specifically a listen for whether Citadel's every-warn/info tick is too frequent.
 
 ## WASM
 

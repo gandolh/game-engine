@@ -1,4 +1,5 @@
 import { AudioEngine, type SoundSpec } from "@engine/core/audio";
+import { createPanelPrefs, safeLocalStorage, type PanelPrefs } from "@engine/ui";
 import type { SnapshotEvent } from "@farm/sim-core/snapshot";
 import { GOLD_TRADE_RE, isVictoryEvent, isMisfortuneEvent, type JuiceAudioSink } from "./juice";
 
@@ -15,11 +16,16 @@ export interface AudioPlayer {
   muted: boolean;
 }
 
+const SOUND_PREFS_KEY = "farm.sound.v1";
+
 export class FarmAudio implements JuiceAudioSink {
   private readonly engine: AudioPlayer;
+  private readonly prefs: PanelPrefs<"soundOff">;
 
   constructor(engine: AudioPlayer = new AudioEngine()) {
     this.engine = engine;
+    this.prefs = createPanelPrefs({ storageKey: SOUND_PREFS_KEY, ids: ["soundOff"], storage: safeLocalStorage() });
+    this.engine.muted = this.prefs.isOpen("soundOff");
 
     this.engine.register(SOUND_COIN, {
       kind: "synth",
@@ -59,6 +65,7 @@ export class FarmAudio implements JuiceAudioSink {
 
   set muted(m: boolean) {
     this.engine.muted = m;
+    this.prefs.setOpen("soundOff", m);
   }
 
   onEvent(ev: SnapshotEvent): void {

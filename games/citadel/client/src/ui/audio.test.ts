@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { CitadelAudio, type AudioPlayer } from "./audio";
 import type { SoundSpec } from "@engine/core/audio";
 
@@ -23,6 +23,10 @@ class FakePlayer implements AudioPlayer {
     this.unlocked = true;
   }
 }
+
+beforeEach(() => {
+  localStorage.clear();
+});
 
 describe("CitadelAudio — event -> sound dispatch (via toneOf)", () => {
   let fake: FakePlayer;
@@ -68,5 +72,52 @@ describe("CitadelAudio — event -> sound dispatch (via toneOf)", () => {
     expect(fake.unlocked).toBe(false);
     await audio.unlock();
     expect(fake.unlocked).toBe(true);
+  });
+});
+
+describe("CitadelAudio — sound off is remembered", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("starts muted after muted = true, and plays nothing", () => {
+    new CitadelAudio(new FakePlayer()).muted = true;
+    const fake = new FakePlayer();
+    const next = new CitadelAudio(fake);
+    next.onEvent("The council meets today.");
+    expect(next.muted).toBe(true);
+    expect(fake.played).toEqual([]);
+  });
+
+  it("starts with sound after muted = false", () => {
+    const first = new CitadelAudio(new FakePlayer());
+    first.muted = true;
+    first.muted = false;
+    expect(new CitadelAudio(new FakePlayer()).muted).toBe(false);
+  });
+
+  it("stores the choice under citadel.sound.v1 as soundOff", () => {
+    new CitadelAudio(new FakePlayer()).muted = true;
+    expect(localStorage.getItem("citadel.sound.v1")).toBe('{"soundOff":true}');
+  });
+
+  it("starts with sound when the stored value isn't JSON, and can still be muted", () => {
+    localStorage.setItem("citadel.sound.v1", "{soundOff");
+    const audio = new CitadelAudio(new FakePlayer());
+    expect(audio.muted).toBe(false);
+    audio.muted = true;
+    expect(audio.muted).toBe(true);
+  });
+
+  it("still mutes when the storage refuses the write", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    const fake = new FakePlayer();
+    const audio = new CitadelAudio(fake);
+    audio.muted = true;
+    audio.onEvent("The council meets today.");
+    expect(audio.muted).toBe(true);
+    expect(fake.played).toEqual([]);
   });
 });

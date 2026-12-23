@@ -32,6 +32,8 @@ export default defineConfig({
         test: {
           name: "dom",
           environment: "jsdom",
+          // Node 26 has a localStorage of its own, which is undefined and hides jsdom's.
+          execArgv: ["--no-experimental-webstorage"],
           include: DOM_FILES,
         },
       },

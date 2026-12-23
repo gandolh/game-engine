@@ -16,7 +16,7 @@ import type {
 } from "./worker/sim-worker";
 import { startHollowApp } from "./render3d/app";
 import { HOLLOW_BENCH_SEED, hollowBenchScene, runBench } from "./bench";
-import { DebugOverlay, showUnsupportedNotice } from "@engine/core";
+import { DebugOverlay, profileRequested, showUnsupportedNotice } from "@engine/core";
 import { HOLLOW_PAL } from "./render/hollow-palette";
 import {
   bakeOverlayIcons,
@@ -43,6 +43,10 @@ export interface MountOptions {
   readonly pageHash: boolean;
   readonly card?: boolean;
   readonly bench?: boolean;
+}
+
+function perfHudWanted(bench: boolean): boolean {
+  return import.meta.env.DEV || profileRequested() || bench;
 }
 
 function decodeHashDescriptor(): RunDescriptor | null {
@@ -289,7 +293,8 @@ export function mountHollow(container: HTMLElement, options: MountOptions): () =
     appEl.appendChild(directorBar);
 
     const debugOverlay = new DebugOverlay(appEl, { corner: "bottom-right" });
-    let showPerfHud = true;
+    let showPerfHud = perfHudWanted(options.bench === true);
+    debugOverlay.setVisible(showPerfHud);
 
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key === "t" || e.key === "T") {

@@ -1,4 +1,5 @@
 import { AudioEngine, type SoundSpec } from "@engine/core/audio";
+import { createPanelPrefs, safeLocalStorage, type PanelPrefs } from "@engine/ui";
 import { toneOf } from "./toast";
 
 const SOUND_ALARM = "citadel.alarm";
@@ -14,11 +15,16 @@ export interface AudioPlayer {
   muted: boolean;
 }
 
+const SOUND_PREFS_KEY = "citadel.sound.v1";
+
 export class CitadelAudio {
   private readonly engine: AudioPlayer;
+  private readonly prefs: PanelPrefs<"soundOff">;
 
   constructor(engine: AudioPlayer = new AudioEngine()) {
     this.engine = engine;
+    this.prefs = createPanelPrefs({ storageKey: SOUND_PREFS_KEY, ids: ["soundOff"], storage: safeLocalStorage() });
+    this.engine.muted = this.prefs.isOpen("soundOff");
 
     this.engine.register(SOUND_ALARM, {
       kind: "synth",
@@ -57,6 +63,7 @@ export class CitadelAudio {
 
   set muted(m: boolean) {
     this.engine.muted = m;
+    this.prefs.setOpen("soundOff", m);
   }
 
   onEvent(msg: string): void {

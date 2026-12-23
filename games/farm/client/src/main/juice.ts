@@ -136,6 +136,10 @@ export interface JuiceAudioSink {
   onEvent(ev: SnapshotEvent): void;
 }
 
+function systemWantsReducedMotion(): boolean {
+  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export class JuiceLayer {
   private readonly pool: PopupSlot[];
   private readonly overlay: HTMLElement;
@@ -154,8 +158,15 @@ export class JuiceLayer {
 
   private readonly audioSink: JuiceAudioSink | undefined;
 
-  constructor(parent: HTMLElement, audioSink?: JuiceAudioSink) {
+  private readonly reducedMotion: () => boolean;
+
+  constructor(
+    parent: HTMLElement,
+    audioSink?: JuiceAudioSink,
+    reducedMotion: () => boolean = systemWantsReducedMotion,
+  ) {
     this.audioSink = audioSink;
+    this.reducedMotion = reducedMotion;
 
     this.overlay = document.createElement("div");
     applyOverlayStyles(this.overlay);
@@ -256,7 +267,7 @@ export class JuiceLayer {
   private processEvent(ev: SnapshotEvent): void {
     this.audioSink?.onEvent(ev);
 
-    if (shouldShake(ev)) {
+    if (shouldShake(ev) && !this.reducedMotion()) {
       const traumaAdd = 0.3 + ev.drama * 0.7;
       this.trauma = Math.min(1, this.trauma + traumaAdd);
     }

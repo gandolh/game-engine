@@ -27,6 +27,7 @@ import { createNoticeBoard, createStandingsPost } from "../ui/canvas/diegetic-hu
 import type { NoticeBoard, StandingsPost } from "../ui/canvas/diegetic-hud";
 import type { UIHost, UIRootHandle } from "../ui/canvas/ui-host";
 import type { PanelId } from "./panel-id";
+import { PROFILE_ENABLED } from "./config";
 
 const PANEL_IDS: readonly PanelId[] = ["observer", "slate", "events", "relations", "wealth", "column"];
 const PANEL_STORAGE_KEY = "farm.ui.panels.v1";
@@ -80,6 +81,10 @@ export function panelPrefsConfig(bench: boolean): PanelPrefsConfig<PanelId> {
   return { storageKey: PANEL_STORAGE_KEY, ids: PANEL_IDS, storage: null, defaults };
 }
 
+function frameCounterShown(): boolean {
+  return import.meta.env.DEV || PROFILE_ENABLED;
+}
+
 export function buildPanels(
   app: HTMLElement,
   host: UIHost,
@@ -88,6 +93,7 @@ export function buildPanels(
   bench = false,
 ): Panels {
   const overlay = new DebugOverlay(app);
+  overlay.setVisible(frameCounterShown());
 
   const panelPrefs = createPanelPrefs<PanelId>(panelPrefsConfig(bench));
 

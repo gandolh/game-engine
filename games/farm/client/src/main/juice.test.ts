@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   JuiceLayer,
   decayTrauma,
@@ -528,5 +528,43 @@ describe("JuiceLayer — drama-weighted intensity", () => {
 
     expect(highFont).toBeGreaterThan(lowFont);
     layer2.destroy();
+  });
+});
+
+describe("JuiceLayer — reduced motion", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function shown(parent: HTMLElement): string[] {
+    const overlay = parent.firstChild as HTMLElement;
+    return Array.from(overlay.children as HTMLCollectionOf<HTMLElement>)
+      .filter((el) => el.style.display !== "none")
+      .map((el) => el.textContent ?? "");
+  }
+
+  it("adds no shake for a festival win, and still pops Won", () => {
+    const parent = makeParent();
+    const layer = new JuiceLayer(parent, undefined, () => true);
+    layer.update([festivalEvent()], EMPTY_MAP, makeCamera(), makeCanvas(), 0.016);
+    expect(layer.shake).toEqual({ x: 0, y: 0 });
+    expect(shown(parent)).toEqual(["Won"]);
+  });
+
+  it("keeps the short stop on a change of leader", () => {
+    const layer = new JuiceLayer(makeParent(), undefined, () => true);
+    layer.update([rankFlipEvent()], EMPTY_MAP, makeCamera(), makeCanvas(), 0.016);
+    expect(layer.consumeHitstopFrames()).toBe(4);
+  });
+
+  it("asks the system at each event, so a change there works without a reload", () => {
+    let reduce = false;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: reduce && query === "(prefers-reduced-motion: reduce)",
+    }));
+    const layer = new JuiceLayer(makeParent());
+    reduce = true;
+    layer.update([festivalEvent()], EMPTY_MAP, makeCamera(), makeCanvas(), 0.016);
+    expect(layer.shake).toEqual({ x: 0, y: 0 });
   });
 });
