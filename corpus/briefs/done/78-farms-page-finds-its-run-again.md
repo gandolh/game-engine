@@ -72,3 +72,28 @@ All settled. None is open.
 - Moving for 30 seconds while disconnected sends no old input after the join.
 - A seed above the range can't be started, and a full server shows its reason.
 - `npm run check` exits 0. Deploy step: `farm-valley`, the owner's.
+
+## Outcome (2026-12-23)
+
+- **Done.** The page comes back to its run by itself. The connection is one state, the type `ConnectionState` in
+  `net/sim-client/connection.ts`; what each state shows is in
+  [player-and-interaction.md](../../wiki/player-and-interaction.md), "The connection".
+- **Who may take a run over:** only a socket whose `init` says `resume: true` and names the run's seed, day length, days
+  and client id. The old owner's socket is closed with code 4001. The server refuses a `resume` without a client id.
+  Without `resume`, a second socket on the same run watches, as before.
+- **A page whose live socket is closed with 4001 stops** and says that the run goes on in another window. Otherwise two
+  pages with one client id would take the run from each other for ever.
+- **After each join the page also tells the run its pause and speed**, not only the direction. The buttons change while the
+  connection is lost, and the run would otherwise go on at another speed than they show. A Skip that was running ends.
+- **The first `init` may go unanswered.** The page then asks to resume, and sends the plain `init` again after `run-gone`.
+- **"Start this seed again" reloads the page** and carries the run in the history entry (`main/restart.ts`).
+- **The server keeps a run's last fault** and sends it to a page that joins later.
+- **New files:** `connection.ts`, `main/connection-banner.ts` (the banner has left `render-loop.ts`) and `main/restart.ts`.
+  The loading panel says "Not started" when the run was refused.
+- **An empty seed field** counts as "anything else": Start says what a seed is.
+- **What 10 seconds mean:** the page tries at 1, 3, 7 and 12 seconds. A connection that comes back later than the third
+  try finds the run gone. [Task 83](../todo/83-farms-end-panel-starts-a-new-run.md) makes it two minutes.
+- Walked in a headless browser at 1280x800 and 1280x640: a cut of 3 seconds, 30 seconds of keys while the server held the
+  old socket, a server restart, a full server, and the same button in the portal's frame.
+- `npm run check` exits 0. Deploy step: `farm-valley`, the page and the server together, the owner's. Commit: the one
+  ending in `(brief 78)`.

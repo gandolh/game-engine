@@ -4907,7 +4907,7 @@ brief. Nothing was built.
   a loaded town stays: Citadel tells the player when a save can't be loaded, and loading closes the start dialog.
 - [Task 77](briefs/done/77-farms-skip-stops-at-the-next-highlight.md), Farm's Skip stops at the next highlight, and is
   faster than 4x: Skip stops at every highlight of the run, ends on Pause and runs faster than 4x.
-- [Task 78](briefs/todo/78-farms-page-finds-its-run-again.md), Farm's page finds its run again, and says why a run
+- [Task 78](briefs/done/78-farms-page-finds-its-run-again.md), Farm's page finds its run again, and says why a run
   didn't start: a Farm page whose connection drops joins its run again, and a run that can't start says why.
 - [Task 79](briefs/done/79-panels-sit-whole-in-the-window.md), Farm's and Citadel's panels sit whole in the window:
   panels in Farm and Citadel are sharp, follow the window when it changes size, and Farm's end panel fits a small
@@ -5000,3 +5000,9 @@ height constants. Outcome: [task 73](briefs/done/73-exports-nobody-uses-go.md).
 
 The game's frame also takes the focus when it has loaded and after Fullscreen; both now leave the page where the player
 scrolled it. `makeBuilding`, `chimney` and `banner` in Citadel's `recipes/draw.ts` had no caller left and are deleted.
+
+## [2026-12-23] done | Farm's page finds its run again, and says why a run didn't start (brief 78)
+
+A lost connection comes back by itself to the same run, and Pip can be steered again. A run the server no longer has can be
+started again with one button, and a refused start shows its reason. A seed out of range starts nothing. Outcome:
+[task 78](briefs/done/78-farms-page-finds-its-run-again.md).

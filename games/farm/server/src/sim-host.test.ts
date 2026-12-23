@@ -350,6 +350,22 @@ describe("tick-fault policy (audit-17)", () => {
     vi.useRealTimers();
   });
 
+  it("tells the client when the start throws, with no tick, and nothing runs after it", async () => {
+    vi.useFakeTimers();
+    const msgs: SimOutbound[] = [];
+    const host = new SimHost((m) => msgs.push(m), {
+      onSchedulerReady: () => {
+        throw new Error("the world didn't build");
+      },
+    });
+
+    host.handleInbound({ type: "init", seed: 1, ticksPerDay: 1000, maxDays: 1000, tickRateHz: 20 });
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(msgs).toEqual([{ type: "fault", tick: -1, message: "the world didn't build" }]);
+    vi.useRealTimers();
+  });
+
   it("a throw on the tick that would have set gameOver still halts the run via the fault path, not the normal gameOver branch", async () => {
     vi.useFakeTimers();
     const pf = (await createPathfinderFromBytes(wasmBytes)) as unknown as PathfinderLike;

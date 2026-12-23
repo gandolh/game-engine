@@ -6,6 +6,7 @@ import { formatSeed } from "./home-screen";
 export interface LoadingScreenState {
   seed?: number;
   progress: string;
+  ended?: boolean;
 }
 
 export interface LoadingScreen {
@@ -19,7 +20,8 @@ export function createLoadingScreen(): LoadingScreen {
   const progressLbl = label("", { color: EDG.tan });
   const dotsLbl = label("* * *", { color: EDG.tan, muted: true });
 
-  const column = box({ direction: "column", gap: 12, align: "center" }, [titleLbl, seedLbl, progressLbl, dotsLbl]);
+  const lines = [titleLbl, seedLbl, progressLbl, dotsLbl];
+  const column = box({ direction: "column", gap: 12, align: "center" }, lines);
   const root = panel({ direction: "column", align: "center", padding: 24 }, [column]);
 
   let changed = false;
@@ -37,6 +39,8 @@ export function createLoadingScreen(): LoadingScreen {
 
     setText(seedLbl, state.seed !== undefined ? `Seed ${formatSeed(state.seed)}` : "");
     setText(progressLbl, state.progress);
+    setText(titleLbl, state.ended === true ? "Not started" : "Loading…");
+    column.children = state.ended === true ? [titleLbl, seedLbl] : lines;
 
     const result = changed || firstRefresh;
     firstRefresh = false;

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { createHomeScreen, formatSeed, parseSeed, DEFAULT_SEED } from "./home-screen";
+import { createHomeScreen, formatSeed, parseSeed, DEFAULT_SEED, SEED_RULE } from "./home-screen";
 import { MIN_VIEWPORT, assertFitsViewport, computeLayout } from "@engine/ui";
 import type { UINode, ButtonNode } from "@engine/ui";
 import { DEFAULT_FARMER_SPECS } from "@farm/sim-core/sim-bootstrap";
@@ -17,13 +17,23 @@ function findButtons(node: UINode, out: ButtonNode[] = []): ButtonNode[] {
 }
 
 describe("parseSeed / formatSeed", () => {
-  it("parses hex and decimal, falling back on invalid input", () => {
-    expect(parseSeed("0xFF")).toBe(255);
-    expect(parseSeed("42")).toBe(42);
-    expect(parseSeed("")).toBe(DEFAULT_SEED);
-    expect(parseSeed("not a number")).toBe(DEFAULT_SEED);
-    expect(parseSeed("-5")).toBe(DEFAULT_SEED);
+  it.each([
+    ["0xFF", 255],
+    ["42", 42],
+    [" 42 ", 42],
+    ["0", 0],
+    ["4294967295", 4294967295],
+    ["0xffffffff", 4294967295],
+  ])("takes %j", (raw, seed) => {
+    expect(parseSeed(raw)).toBe(seed);
   });
+
+  it.each(["", "not a number", "-5", "1.5", "1e5", "4294967296", "12345678901", "0x", "0x100000000", "0xfg", "ff"])(
+    "takes no seed from %j",
+    (raw) => {
+      expect(parseSeed(raw)).toBeNull();
+    },
+  );
 
   it("formats a seed as 0x-prefixed hex", () => {
     expect(formatSeed(255)).toBe("0xff");
@@ -81,6 +91,31 @@ describe("createHomeScreen", () => {
     screen.destroy();
   });
 
+  it("a seed out of range starts nothing and says what a seed is, until it is one", () => {
+    const onStart = vi.fn();
+    const screen = createHomeScreen({ onStart });
+    const startBtn = findButtons(screen.root).find((b) => b.label === "Start")!;
+    const type = (text: string): void => {
+      screen.seedInputEl.value = text;
+      screen.seedInputEl.dispatchEvent(new Event("input"));
+    };
+
+    type("12345678901");
+    expect(labelTexts(screen.root)).not.toContain(SEED_RULE);
+    startBtn.onActivate?.();
+    screen.seedInputEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(onStart).not.toHaveBeenCalled();
+    expect(labelTexts(screen.root)).toContain(SEED_RULE);
+    expect(screen.seedInputEl.getAttribute("aria-invalid")).toBe("true");
+
+    type("1234567890");
+    expect(labelTexts(screen.root)).not.toContain(SEED_RULE);
+    expect(screen.seedInputEl.getAttribute("aria-invalid")).toBe("false");
+    startBtn.onActivate?.();
+    expect(onStart.mock.calls).toEqual([[1234567890]]);
+    screen.destroy();
+  });
+
   it("Randomize button writes a fresh seed into the DOM input and calls onRandomize", () => {
     const onRandomize = vi.fn();
     const screen = createHomeScreen({ onStart: () => {}, onRandomize });
@@ -127,6 +162,9 @@ describe("home screen copy and fit (playtest-04)", () => {
 
   it("every label and control fits the minimum viewport", () => {
     const screen = createHomeScreen(noop);
+    screen.setSeedText("a word");
+    screen.seedInputEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(labelTexts(screen.root)).toContain(SEED_RULE);
     computeLayout(screen.root, 0, 0, undefined, { width: MIN_VIEWPORT.width, height: MIN_VIEWPORT.height });
     assertFitsViewport(screen.root, MIN_VIEWPORT, { what: "Farm home screen", includeContent: true });
     screen.destroy();

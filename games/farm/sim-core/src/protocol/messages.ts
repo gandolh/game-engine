@@ -12,7 +12,16 @@ export interface SimInitMsg {
   pathfinderWasm?: ArrayBuffer;
 
   clientId?: string;
+
+  /** A page that comes back: join the run this names and steer it, or be refused with `RUN_GONE`. Starts nothing. */
+  resume?: boolean;
 }
+
+/** The code of the refusal when a `resume` names a run the server doesn't have. */
+export const RUN_GONE = "run-gone";
+
+/** The close code for a socket whose run a `resume` has taken over. */
+export const CLOSE_TAKEN_OVER = 4001;
 
 export interface SimStopMsg {
   type: "stop";
@@ -97,6 +106,7 @@ export interface SimAttachMsg {
 
 export interface SimFaultMsg {
   type: "fault";
+  /** The tick that threw, or -1 when the start threw and no tick ran. */
   tick: number;
   message: string;
 }

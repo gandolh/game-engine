@@ -158,8 +158,18 @@ export class SimHost {
       await this.startUnsafe(init);
     } catch (err) {
       console.error("[sim-host] start() faulted; run did not start", err);
+      this.sendFault(-1, err);
       this.stop();
     }
+  }
+
+  private sendFault(tick: number, err: unknown): void {
+    const faultMsg: SimFaultMsg = {
+      type: "fault",
+      tick,
+      message: err instanceof Error ? err.message : String(err),
+    };
+    this.send(faultMsg);
   }
 
   private async startUnsafe(init: SimInitMsg): Promise<void> {
@@ -236,12 +246,7 @@ export class SimHost {
         work();
       } catch (err) {
         console.error(`[sim] tick ${tick} faulted; halting run`, err);
-        const faultMsg: SimFaultMsg = {
-          type: "fault",
-          tick,
-          message: err instanceof Error ? err.message : String(err),
-        };
-        this.send(faultMsg);
+        this.sendFault(tick, err);
         this.stop();
       }
     };

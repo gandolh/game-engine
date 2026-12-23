@@ -42,6 +42,8 @@ import { JuiceLayer } from "./main/juice";
 import { FarmAudio } from "./main/audio";
 import { showFatal } from "./main/fatal";
 import { hostClientId } from "./main/host-client-id";
+import { createConnectionBanner } from "./main/connection-banner";
+import { leaveRunForReload, takeRunFromReload } from "./main/restart";
 
 interface Runtime {
   renderer: RendererLike;
@@ -170,6 +172,12 @@ async function boot(): Promise<void> {
     return;
   }
 
+  const again = takeRunFromReload();
+  if (again !== null) {
+    void startGame(canvas, fatal, runtime, again);
+    return;
+  }
+
   let screenRafId = 0;
   let homeDismissed = false;
   const home = createHomeScreen(
@@ -227,6 +235,7 @@ async function startGame(
   });
   let loadingActive = true;
   let loadingProgress = "Loading assets…";
+  let runEnded = false;
   let loadingRafId = 0;
   let loadingPlacedFor = "";
   function renderLoading(): void {
@@ -234,7 +243,7 @@ async function startGame(
     const view = readFrameView(canvas);
     renderer.beginFrame();
     const size = `${view.clientWidth}x${view.clientHeight}`;
-    if (loading.refresh({ seed, progress: loadingProgress }) || size !== loadingPlacedFor) {
+    if (loading.refresh({ seed, progress: loadingProgress, ended: runEnded }) || size !== loadingPlacedFor) {
       loadingPlacedFor = size;
       computeLayout(loading.root, 0, 0);
       const lx = panelStart((view.clientWidth - loading.root.rect.width) / 2, 0);
@@ -264,6 +273,19 @@ async function startGame(
     setSimClient(client);
 
     const juice = new JuiceLayer(document.body, audio);
+
+    const banner = createConnectionBanner(document.body, {
+      startAgain: () => {
+        leaveRunForReload(run);
+        location.reload();
+      },
+      goHome: () => location.reload(),
+    });
+    client.onConnection((state) => {
+      runEnded = state.kind === "gone" || state.kind === "refused";
+      banner.show(state);
+    });
+    client.onRejoin(() => juice.signalResync());
 
     window.addEventListener("keydown", (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;

@@ -133,6 +133,23 @@ describe("validateInbound — well-formed traffic passes through unchanged", () 
     ).toBe(false);
   });
 
+  it("lets a resume through only with the client id of the page that comes back", () => {
+    const init = { type: "init", seed: 1, ticksPerDay: 20, maxDays: 5, tickRateHz: 20 };
+    const back = validateInbound({ ...init, clientId: "tab-a", resume: true });
+    expect(back).toEqual({ ok: true, msg: { ...init, clientId: "tab-a", resume: true } });
+
+    for (const clientId of [undefined, ""]) {
+      expect(validateInbound({ ...init, clientId, resume: true })).toMatchObject({
+        ok: false,
+        error: { field: "clientId" },
+      });
+    }
+    expect(validateInbound({ ...init, clientId: "tab-a", resume: 1 })).toMatchObject({
+      ok: false,
+      error: { field: "resume" },
+    });
+  });
+
   it("does not invent fields — an accepted frame carries only what was sent", () => {
     const r = validateInbound({ type: "input", moveX: "left", moveY: null, action: false, selectSlot: null });
     expect(r.ok).toBe(true);

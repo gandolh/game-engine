@@ -7,9 +7,12 @@ const DOM_FILES = [
   "src/ui/canvas/ui-host.test.ts",
   "src/net/sim-client/client.visibility.test.ts",
   "src/net/sim-client/client.fault.test.ts",
+  "src/net/sim-client/client.connection.test.ts",
   "src/main/juice.test.ts",
   "src/main/audio.test.ts",
   "src/main/bench.test.ts",
+  "src/main/connection-banner.test.ts",
+  "src/main/restart.test.ts",
 ];
 
 export default defineConfig({

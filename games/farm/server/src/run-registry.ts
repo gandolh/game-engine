@@ -1,4 +1,12 @@
-import type { SimInbound, SimOutbound, SimInitMsg, SimStaticLayerMsg, SimSnapshotMsg } from "@farm/sim-core/protocol";
+import { CLOSE_TAKEN_OVER, RUN_GONE } from "@farm/sim-core/protocol";
+import type {
+  SimInbound,
+  SimOutbound,
+  SimInitMsg,
+  SimStaticLayerMsg,
+  SimSnapshotMsg,
+  SimFaultMsg,
+} from "@farm/sim-core/protocol";
 import type { SnapshotWealthSeries } from "@farm/sim-core/snapshot";
 import type { SimHost, SendFn } from "./sim-host";
 
@@ -7,6 +15,7 @@ export interface ClientSocket {
   readonly OPEN: number;
   bufferedAmount: number;
   send(data: string): void;
+  close(code: number, reason: string): void;
 }
 
 interface Run {
@@ -16,6 +25,7 @@ interface Run {
   lastStatic: SimStaticLayerMsg | null;
   lastSnapshot: SimSnapshotMsg | null;
   lastWealthSeries: SnapshotWealthSeries[] | null;
+  lastFault: SimFaultMsg | null;
   reapTimer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -26,7 +36,7 @@ export interface RunRegistryOptions {
 }
 
 export interface RunRefusal {
-  code: "run-limit";
+  code: "run-limit" | typeof RUN_GONE;
   message: string;
 }
 
@@ -50,16 +60,18 @@ export class RunRegistry {
   }
 
   attachInit(socket: ClientSocket, init: SimInitMsg): RunRefusal | null {
+    const key = this.runKeyFor(init);
+    if (init.resume === true) return this.resume(socket, key);
+
     this.detach(socket, { immediate: true });
 
-    const key = this.runKeyFor(init);
     const existing = this.runs.get(key);
 
     if (existing === undefined) {
       if (this.runs.size >= this.maxRuns) {
         return {
           code: "run-limit",
-          message: `server is at its limit of ${String(this.maxRuns)} concurrent runs`,
+          message: `the server is at its limit of ${String(this.maxRuns)} concurrent runs`,
         };
       }
 
@@ -70,6 +82,7 @@ export class RunRegistry {
         lastStatic: null,
         lastSnapshot: null,
         lastWealthSeries: null,
+        lastFault: null,
         reapTimer: null,
       };
 
@@ -83,39 +96,48 @@ export class RunRegistry {
 
       this.sendDirect(socket, { type: "attach", owner: true });
       return null;
-    } else {
-      if (existing.reapTimer !== null) {
-        clearTimeout(existing.reapTimer);
-        existing.reapTimer = null;
-      }
-
-      existing.sockets.add(socket);
-
-      if (existing.owner === null || !existing.sockets.has(existing.owner)) {
-        existing.owner = socket;
-      }
-      const isOwner = socket === existing.owner;
-
-      this.sendDirect(socket, { type: "attach", owner: isOwner });
-
-      if (existing.lastStatic !== null) {
-        this.sendDirectRaw(socket, JSON.stringify(existing.lastStatic));
-      }
-      if (existing.lastSnapshot !== null) {
-        const replaySnap: SimSnapshotMsg =
-          existing.lastWealthSeries !== null
-            ? {
-                ...existing.lastSnapshot,
-                snapshot: {
-                  ...existing.lastSnapshot.snapshot,
-                  wealthSeries: existing.lastWealthSeries,
-                },
-              }
-            : existing.lastSnapshot;
-        this.sendDirectRaw(socket, JSON.stringify(replaySnap));
-      }
-      return null;
     }
+
+    if (existing.owner === null || !existing.sockets.has(existing.owner)) {
+      existing.owner = socket;
+    }
+    this.join(existing, socket);
+    return null;
+  }
+
+  /** TCP can hold the page's old socket open for minutes after the page has lost it, so the old owner is hung up on. */
+  private resume(socket: ClientSocket, key: string): RunRefusal | null {
+    const run = this.runs.get(key);
+    if (run === undefined) return { code: RUN_GONE, message: "the server no longer has this run" };
+
+    if (!run.sockets.has(socket)) this.detach(socket, { immediate: true });
+    const old = run.owner;
+    run.owner = socket;
+    if (old !== null && old !== socket) {
+      run.sockets.delete(old);
+      old.close(CLOSE_TAKEN_OVER, "taken over");
+    }
+    this.join(run, socket);
+    return null;
+  }
+
+  private join(run: Run, socket: ClientSocket): void {
+    if (run.reapTimer !== null) {
+      clearTimeout(run.reapTimer);
+      run.reapTimer = null;
+    }
+
+    run.sockets.add(socket);
+
+    this.sendDirect(socket, { type: "attach", owner: socket === run.owner });
+
+    if (run.lastStatic !== null) this.sendDirect(socket, run.lastStatic);
+    if (run.lastSnapshot !== null) {
+      const { snapshot } = run.lastSnapshot;
+      const wealthSeries = run.lastWealthSeries ?? snapshot.wealthSeries;
+      this.sendDirect(socket, { type: "snapshot", snapshot: { ...snapshot, wealthSeries } });
+    }
+    if (run.lastFault !== null) this.sendDirect(socket, run.lastFault);
   }
 
   handleControl(socket: ClientSocket, msg: SimInbound): RunRefusal | null {
@@ -187,6 +209,8 @@ export class RunRegistry {
         if (msg.snapshot.wealthSeries !== null) {
           run.lastWealthSeries = msg.snapshot.wealthSeries;
         }
+      } else if (msg.type === "fault") {
+        run.lastFault = msg;
       }
 
       const payload = JSON.stringify(msg);
@@ -202,10 +226,5 @@ export class RunRegistry {
   private sendDirect(socket: ClientSocket, msg: SimOutbound): void {
     if (socket.readyState !== socket.OPEN) return;
     socket.send(JSON.stringify(msg));
-  }
-
-  private sendDirectRaw(socket: ClientSocket, payload: string): void {
-    if (socket.readyState !== socket.OPEN) return;
-    socket.send(payload);
   }
 }

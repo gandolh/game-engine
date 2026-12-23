@@ -91,6 +91,12 @@ export function validateInbound(raw: unknown): ValidationResult {
       if (typeof m["clientId"] === "string" && m["clientId"].length > 128) {
         return reject("out-of-range", "init.clientId must be at most 128 characters", "clientId");
       }
+      if (m["resume"] !== undefined && typeof m["resume"] !== "boolean") {
+        return reject("wrong-type", "init.resume must be a boolean when present", "resume");
+      }
+      if (m["resume"] === true && !m["clientId"]) {
+        return reject("wrong-type", "init.clientId must be a string with init.resume", "clientId");
+      }
       const msg: SimInbound = {
         type: "init",
         seed: m["seed"] as number,
@@ -99,6 +105,7 @@ export function validateInbound(raw: unknown): ValidationResult {
         tickRateHz: m["tickRateHz"],
       };
       if (typeof m["clientId"] === "string") msg.clientId = m["clientId"];
+      if (m["resume"] === true) msg.resume = true;
       return { ok: true, msg };
     }
 

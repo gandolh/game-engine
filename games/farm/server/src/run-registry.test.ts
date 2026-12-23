@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { RunRegistry } from "./run-registry";
 import type { ClientSocket, MakeHostFn } from "./run-registry";
 import { encodeStaticLayer } from "@farm/sim-core/protocol";
@@ -11,9 +11,15 @@ class FakeSocket implements ClientSocket {
   readyState: number = this.OPEN;
   bufferedAmount = 0;
   sent: string[] = [];
+  closeCode: number | null = null;
 
   send(data: string): void {
     this.sent.push(data);
+  }
+
+  close(code: number): void {
+    this.readyState = this.CLOSED;
+    this.closeCode = code;
   }
 
   sentParsed(): SimOutbound[] {
@@ -470,6 +476,159 @@ describe("RunRegistry — concurrent-run cap (audit-42)", () => {
     expect(registry.runCount()).toBe(1);
 
     vi.useRealTimers();
+  });
+});
+
+describe("RunRegistry — a page comes back (resume)", () => {
+  const page = (): SimInitMsg => ({ ...makeInit(), clientId: "page-a" });
+  const back = (): SimInitMsg => ({ ...page(), resume: true });
+  const walkRight = { type: "input", moveX: "right", moveY: null, action: false, selectSlot: null } as const;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("joins the run it left, as its owner, and the run outlives the grace", () => {
+    const { registry, stubs } = makeRegistry(10_000);
+    const first = new FakeSocket();
+    registry.attachInit(first, page());
+    stubs[0]!._send(makeStaticMsg());
+    stubs[0]!._send(makeSnapshotMsg(4));
+    registry.detach(first);
+    vi.advanceTimersByTime(9_000);
+
+    const second = new FakeSocket();
+    expect(registry.attachInit(second, back())).toBeNull();
+    vi.advanceTimersByTime(60_000);
+
+    expect(second.sentParsed().map((m) => m.type)).toEqual(["attach", "static-layer", "snapshot"]);
+    expect(second.sentParsed()[0]).toEqual({ type: "attach", owner: true });
+    expect(second.sentParsed()[2]).toMatchObject({ snapshot: { tick: 80 } });
+    expect(stubs).toHaveLength(1);
+    expect(stubs[0]!.stopped).toBe(false);
+    registry.handleControl(second, walkRight);
+    expect(stubs[0]!.controlLog).toEqual([walkRight]);
+  });
+
+  it("takes the run over from the page's old socket, whose late close then changes nothing", () => {
+    const { registry, stubs } = makeRegistry(10_000);
+    const old = new FakeSocket();
+    registry.attachInit(old, page());
+
+    const fresh = new FakeSocket();
+    registry.attachInit(fresh, back());
+
+    expect(old.closeCode).toBe(4001);
+    expect(fresh.sentParsed()[0]).toEqual({ type: "attach", owner: true });
+    registry.handleControl(old, { type: "pause", paused: true });
+    registry.handleControl(fresh, walkRight);
+    expect(stubs[0]!.controlLog).toEqual([walkRight]);
+
+    registry.detach(old);
+    vi.advanceTimersByTime(60_000);
+    expect(stubs[0]!.stopped).toBe(false);
+    registry.handleControl(fresh, walkRight);
+    expect(stubs[0]!.controlLog).toEqual([walkRight, walkRight]);
+    expect(fresh.closeCode).toBeNull();
+  });
+
+  it("counts the old socket out at once: when the page leaves for good, the run is reaped without its close", () => {
+    const { registry, stubs } = makeRegistry(10_000);
+    registry.attachInit(new FakeSocket(), page());
+    const fresh = new FakeSocket();
+    registry.attachInit(fresh, back());
+    registry.detach(fresh);
+    vi.advanceTimersByTime(10_000);
+    expect(stubs[0]!.stopped).toBe(true);
+  });
+
+  it("drops again during the join and still finds the run, whose grace starts anew", () => {
+    const { registry, stubs } = makeRegistry(10_000);
+    const first = new FakeSocket();
+    registry.attachInit(first, page());
+    registry.detach(first);
+    vi.advanceTimersByTime(8_000);
+
+    const second = new FakeSocket();
+    second.readyState = second.CLOSED;
+    registry.attachInit(second, back());
+    registry.detach(second);
+    vi.advanceTimersByTime(8_000);
+
+    const third = new FakeSocket();
+    expect(registry.attachInit(third, back())).toBeNull();
+    expect(third.sentParsed()[0]).toEqual({ type: "attach", owner: true });
+    expect(stubs).toHaveLength(1);
+
+    registry.detach(third);
+    vi.advanceTimersByTime(10_000);
+    expect(stubs[0]!.stopped).toBe(true);
+  });
+
+  it("is refused with run-gone when the run was reaped, and starts nothing", () => {
+    const { registry, stubs } = makeRegistry(10_000);
+    const first = new FakeSocket();
+    registry.attachInit(first, page());
+    registry.detach(first);
+    vi.advanceTimersByTime(10_000);
+
+    const late = new FakeSocket();
+    expect(registry.attachInit(late, back())?.code).toBe("run-gone");
+    expect(late.sent).toEqual([]);
+    expect(stubs).toHaveLength(1);
+    expect(registry.runCount()).toBe(0);
+  });
+
+  it("reaches no other page's run: another client id or another seed is run-gone", () => {
+    const { registry } = makeRegistry();
+    const owner = new FakeSocket();
+    registry.attachInit(owner, page());
+
+    expect(registry.attachInit(new FakeSocket(), { ...back(), clientId: "page-b" })?.code).toBe("run-gone");
+    expect(registry.attachInit(new FakeSocket(), { ...back(), seed: 2 })?.code).toBe("run-gone");
+    expect(owner.closeCode).toBeNull();
+  });
+
+  it("two pages with one client id: the second watches, and only its resume takes the run over", () => {
+    const { registry, stubs } = makeRegistry();
+    const a = new FakeSocket();
+    const b = new FakeSocket();
+    registry.attachInit(a, page());
+
+    registry.attachInit(b, page());
+    expect(b.sentParsed()[0]).toEqual({ type: "attach", owner: false });
+    registry.handleControl(b, walkRight);
+    expect(stubs[0]!.controlLog).toEqual([]);
+    expect(a.closeCode).toBeNull();
+
+    registry.attachInit(b, back());
+    expect(b.lastParsed()).toEqual({ type: "attach", owner: true });
+    expect(a.closeCode).toBe(4001);
+    registry.handleControl(b, walkRight);
+    expect(stubs[0]!.controlLog).toEqual([walkRight]);
+    expect(stubs[0]!.stopped).toBe(false);
+  });
+
+  it("joins at the server's run limit, because it starts nothing", () => {
+    const { registry } = makeRegistry(10_000, { maxRuns: 1 });
+    registry.attachInit(new FakeSocket(), page());
+    expect(registry.attachInit(new FakeSocket(), back())).toBeNull();
+  });
+
+  it("hears of a fault that happened while it was away", () => {
+    const { registry, stubs } = makeRegistry();
+    const first = new FakeSocket();
+    registry.attachInit(first, page());
+    registry.detach(first);
+    stubs[0]!._send({ type: "fault", tick: 7, message: "boom" });
+
+    const second = new FakeSocket();
+    registry.attachInit(second, back());
+    expect(second.lastParsed()).toEqual({ type: "fault", tick: 7, message: "boom" });
   });
 });
 

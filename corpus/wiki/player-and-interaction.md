@@ -1,6 +1,6 @@
 ---
 summary: The playable farmer Pip, the in-canvas @engine/ui GUI, hotbar, inventory, collapsible HUD panels, fishing, forageables, hover tooltips, and feature collision.
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Player (Pip) & Interaction Systems
@@ -143,11 +143,31 @@ Pip is a normal farmer **entity** in the sim worker with the same components as 
 
 **Post-brief-72 (client/server split), the input path crosses a websocket + an owner gate** — it is no longer an in-worker `postMessage`:
 
-`render-loop` reads the held axes from `keyboard` each frame → **`client.owner` gate** (only the run owner forwards Pip input; spectators in a shared run may not drive Pip) → resend **only when the held axis changes** (`moveChanged`, avoids per-frame flooding; held key persists server-side) → `SimClient.sendInput()` posts `{ type: "input", moveX, moveY, action, selectSlot }` over the **websocket** → server [`RunRegistry.handleControl`](../../games/farm/server/src/run-registry.ts) forwards it **only if `socket === run.owner`** → [`SimHost.applyInput`](../../games/farm/server/src/sim-host.ts) writes `pendingMoveX/Y` / `pendingAction` / `selectedSlot` onto the single `player` entity → [`PlayerControlSystem`](../../games/farm/sim-core/src/systems/player-control/system.ts) **reads** `pendingMove*` each tick (velocity move + per-axis AABB wall-slide). Note `pendingMove*` is **read but not cleared** (held-direction model); it persists until a keyup sends `null`.
+`render-loop` reads the held axes from `keyboard` each frame → **`client.owner` gate** (only the run owner forwards Pip input; spectators in a shared run may not drive Pip) → resend **only when the held axis changes** (`moveChanged`, avoids per-frame flooding; held key persists server-side) → `SimClient.sendInput()`, while the connection is `live`, posts `{ type: "input", moveX, moveY, action, selectSlot }` over the **websocket** → server [`RunRegistry.handleControl`](../../games/farm/server/src/run-registry.ts) forwards it **only if `socket === run.owner`** → [`SimHost.applyInput`](../../games/farm/server/src/sim-host.ts) writes `pendingMoveX/Y` / `pendingAction` / `selectedSlot` onto the single `player` entity → [`PlayerControlSystem`](../../games/farm/sim-core/src/systems/player-control/system.ts) **reads** `pendingMove*` each tick (velocity move + per-axis AABB wall-slide). Note `pendingMove*` is **read but not cleared** (held-direction model); it persists until a keyup sends `null`.
 
 Controls: **WASD/arrows** move, **Space** recenters camera on Pip, **right click** = action on the clicked tile, **E** = toggle inventory, **number keys 1–8** select a hotbar slot, **F/O/T/R/G** toggle the collapsible HUD panels (brief 117). Speed is set via the sidebar buttons.
 
 > **Brief 78 (2026-06-11):** a reported "Pip doesn't move" was **not reproducible in a clean single-player `npm run dev`** — the full chain (client → registry `owner:true` → host `applyInput` → `PlayerControlSystem`) was verified healthy end-to-end via live instrumentation (Pip moved tile-by-tile, wall-collision intact). Root cause of the live symptom: **duplicate dev processes** (overlapping sessions left extra Vite/server instances running), so a second socket attached to the same run-key as a **spectator** (`owner:false`) and `render-loop` silently swallowed its input. Guarded headlessly by `run-registry.test.ts` ("input from owner IS forwarded" / "from spectator is NOT"). If it recurs in a clean session, the next suspect is keyboard focus, not the transport.
+
+### The connection (task 78, 2026-12-23)
+
+**The page finds its run again by itself.** [`RunConnection`](../../games/farm/client/src/net/sim-client/connection.ts) holds the socket and one state, the type `ConnectionState`:
+
+| State | What it means | What the player sees |
+|---|---|---|
+| `connecting` | the first socket opens, or its `init` has no answer yet | the loading screen |
+| `live` | the server's `attach` came | the game |
+| `lost` | the socket is gone; the next one waits, opens or joins | "Connection lost. Trying again…" |
+| `gone` | the server no longer has the run | "This run has ended on the server." and "Start this seed again" |
+| `refused` | the run didn't start, or another window has it | the reason and "Back to the home screen" |
+
+- **It tries again after 1, 2 and 4 seconds and then every 5**, with the same `init` and `resume: true`. `gone` and `refused` are the end: the page closes its socket and opens no other.
+- **A `resume` starts nothing.** It joins the run its `init` names (seed, day length, days and client id) or is refused with `run-gone`. If the page's very first `init` never got an answer, the page sends that `init` again after `run-gone`.
+- **Only a `resume` takes a run over.** The page that sends it owns the run, and [`RunRegistry`](../../games/farm/server/src/run-registry.ts) closes the owner's old socket with code 4001. The server refuses a `resume` without a client id, so a run that anybody can join can't be taken. A page that gets 4001 on its live socket doesn't fight for the run.
+- **Only `live` sends anything.** What the player presses in another state is dropped. At each join the page tells the run what it holds and shows now: the direction, the pause and the speed.
+- **The run waits 10 seconds for its player** and goes on without them. After that it is `gone`.
+- **"Start this seed again" loads the page again**, because a started game can't be taken off the page. The history entry carries the run ([`restart.ts`](../../games/farm/client/src/main/restart.ts)), so the address stays as it was.
+- **A start that throws** sends the `fault` message with tick -1, and the page shows it as `refused`.
 
 ### Click-to-target + action-aware cursor (brief 79, 2026-06-11)
 

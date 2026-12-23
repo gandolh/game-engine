@@ -137,28 +137,6 @@ export function createRenderLoop(deps: RenderLoopDeps): FrameLoop {
     getShareStatus,
   } = deps;
 
-  const connectionLostBanner = document.createElement("div");
-  connectionLostBanner.textContent = "Connection lost. Reload the page to reconnect.";
-  connectionLostBanner.style.cssText = [
-    "position: fixed",
-    "top: 0",
-    "left: 0",
-    "right: 0",
-    "z-index: 10000",
-    "padding: 10px 16px",
-    "text-align: center",
-    "font: bold 14px/1.4 ui-monospace, monospace",
-    `color: ${EDG.white}`,
-    `background: ${EDG.crimson}`,
-    `border-bottom: 1px solid ${EDG.black}`,
-    "pointer-events: none",
-    "display: none",
-  ].join(";");
-  document.body.appendChild(connectionLostBanner);
-  client.onConnectionLost(() => {
-    connectionLostBanner.style.display = "block";
-  });
-
   let firstFrameSignaled = false;
   const {
     overlay,

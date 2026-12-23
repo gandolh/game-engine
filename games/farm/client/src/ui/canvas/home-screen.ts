@@ -2,15 +2,17 @@ import { EDG } from "@engine/core";
 import { box, button, label, panel } from "@engine/ui";
 import type { ContainerNode } from "@engine/ui";
 import { DEFAULT_FARMER_SPECS } from "@farm/sim-core/sim-bootstrap";
+import { RUN_BOUNDS } from "@farm/sim-core/run-descriptor";
 
 export const DEFAULT_SEED = 0xc0ffee;
 
-export function parseSeed(raw: string, fallback = DEFAULT_SEED): number {
+export const SEED_RULE = `The seed is a number from 0 to ${RUN_BOUNDS.seed.max}, or 0x and up to eight hex digits.`;
+
+export function parseSeed(raw: string): number | null {
   const s = raw.trim();
-  if (s === "") return fallback;
-  const n = /^0x[0-9a-fA-F]+$/.test(s) ? Number.parseInt(s, 16) : Number(s);
-  if (!Number.isFinite(n) || n < 0) return fallback;
-  return Math.floor(n);
+  if (/^0x[0-9a-fA-F]{1,8}$/.test(s)) return Number.parseInt(s, 16);
+  if (/^\d+$/.test(s) && Number(s) <= RUN_BOUNDS.seed.max) return Number(s);
+  return null;
 }
 
 export function formatSeed(seed: number): string {
@@ -53,7 +55,7 @@ export interface HomeScreen {
   readonly root: ContainerNode;
   readonly seedInputEl: HTMLInputElement;
   readonly seedSlot: ContainerNode;
-  getSeedValue(): number;
+  getSeedValue(): number | null;
   setSeedText(text: string): void;
   refresh(): boolean;
   destroy(): void;
@@ -86,21 +88,41 @@ export function createHomeScreen(actions: HomeScreenActions, opts: HomeScreenOpt
   styleSeedInput(seedInputEl);
   document.body.appendChild(seedInputEl);
 
-  function currentSeed(): number {
-    return parseSeed(seedInputEl.value, defaultSeed);
+  const hintLbl = label("");
+
+  function currentSeed(): number | null {
+    return parseSeed(seedInputEl.value);
+  }
+
+  function hint(refused: boolean): void {
+    hintLbl.text = refused ? SEED_RULE : "Press Enter or click Start";
+    hintLbl.color = refused ? EDG.gold : EDG.steel;
+    seedInputEl.setAttribute("aria-invalid", String(refused));
+    seedInputEl.style.borderColor = refused ? EDG.gold : EDG.tan;
+  }
+  hint(false);
+
+  function start(): void {
+    const seed = currentSeed();
+    hint(seed === null);
+    if (seed !== null) actions.onStart(seed);
   }
 
   seedInputEl.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") {
       ev.preventDefault();
-      actions.onStart(currentSeed());
+      start();
     }
+  });
+  seedInputEl.addEventListener("input", () => {
+    if (currentSeed() !== null) hint(false);
   });
 
   const randomizeBtn = button("Randomize", {
     onActivate: () => {
       const fresh = Math.floor(Math.random() * 0x100000000) >>> 0;
       seedInputEl.value = formatSeed(fresh);
+      hint(false);
       actions.onRandomize?.(fresh);
     },
   });
@@ -109,10 +131,8 @@ export function createHomeScreen(actions: HomeScreenActions, opts: HomeScreenOpt
   const seedRow = box({ direction: "row", gap: 10, align: "center" }, [seedLabelLbl, seedSlot, randomizeBtn]);
 
   const startBtn = button(opts.startLabel ?? "Start", {
-    onActivate: () => actions.onStart(currentSeed()),
+    onActivate: start,
   });
-
-  const hintLbl = label("Press Enter or click Start", { color: EDG.steel });
 
   const column = box({ direction: "column", gap: 16, align: "center" }, [
     titleLbl,

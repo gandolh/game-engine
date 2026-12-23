@@ -1,5 +1,5 @@
 import type {
-  SimInbound,
+  SimInputMsg,
   SimOutbound,
   SimInitMsg,
   RenderSnapshot,
@@ -16,6 +16,7 @@ import type { ProfileReport } from "@engine/core";
 import type { ShopOffer } from "@farm/sim-core/agents/shop-slate";
 import { decodeStaticLayer } from "@farm/sim-core/protocol";
 import { computeSnapshotAlpha, lerp, type Sprite } from "@engine/core/render";
+import { RunConnection, type ConnectionState } from "./connection";
 import { smoothstep, copySprite } from "./interp";
 import { showFaultBanner } from "./fault-banner";
 
@@ -36,11 +37,15 @@ function resolveServerUrl(): string {
 }
 
 export class SimClient {
-  private readonly ws: WebSocket;
+  private readonly connection: RunConnection;
+  private connectionCallback: ((state: ConnectionState) => void) | null = null;
+  private rejoinCallback: (() => void) | null = null;
+  private rejoined = false;
 
-  private readonly pending: SimInbound[] = [];
-  private conned = false;
-  private connectionLostCallback: (() => void) | null = null;
+  private paused = false;
+  private speed = 1;
+  private profiling = false;
+  private move: Pick<SimInputMsg, "moveX" | "moveY"> = { moveX: null, moveY: null };
 
   private docListener: (() => void) | null = null;
 
@@ -74,79 +79,76 @@ export class SimClient {
   private hitstopAlpha = 0;
 
   constructor(url: string = resolveServerUrl()) {
-    this.ws = new WebSocket(url);
-
-    this.ws.onopen = () => {
-      this.conned = true;
-
-      for (const msg of this.pending) this.ws.send(JSON.stringify(msg));
-      this.pending.length = 0;
-    };
-
-    this.ws.onmessage = (event: MessageEvent) => {
-      let msg: SimOutbound;
-      try {
-        msg = JSON.parse(event.data as string) as SimOutbound;
-      } catch {
-        return;
-      }
-      if (msg.type === "static-layer") {
-        this.staticLayerCallback?.({
-          sprites: decodeStaticLayer(msg.grid),
-          worldWidthPx: msg.worldWidthPx,
-          worldHeightPx: msg.worldHeightPx,
-        });
-      } else if (msg.type === "snapshot") {
-        this.prevSnapshot = this.currentSnapshot;
-        this.currentSnapshot = msg.snapshot;
-        this.lastSnapshotArrivalMs = performance.now();
-
-        if (msg.snapshot.wealthSeries !== null) {
-          this.cachedWealthSeries = msg.snapshot.wealthSeries;
-        }
-
-        this.prevById.clear();
-        const prev = this.prevSnapshot;
-        if (prev !== null) {
-          for (const s of prev.sprites) {
-            if (s.interpolate && s.id !== null) this.prevById.set(s.id, s);
-          }
-        }
-
-        if (typeof document !== "undefined" && document.hidden) {
-          this.prevSnapshot = null;
-          this.prevById.clear();
-        }
-        this.snapshotCallback?.(msg.snapshot);
-      } else if (msg.type === "profile") {
-        this.profileCallback?.(msg.tick, msg.report);
-      } else if (msg.type === "attach") {
-        this.isOwner = msg.owner;
-        this.attachCallback?.(msg.owner);
-      } else if (msg.type === "rejected") {
-        console.warn(
-          `[sim-client] server rejected ${msg.forType ?? "a message"} (${msg.code}` +
-            `${msg.field !== undefined ? `, field "${msg.field}"` : ""}): ${msg.message}`,
-        );
-      } else if (msg.type === "fault") {
-        this.faultInfo = { tick: msg.tick, message: msg.message };
-        showFaultBanner(msg.tick, msg.message);
-        this.faultCallback?.(msg.tick, msg.message);
-      }
-    };
-
-    this.ws.onclose = () => {
-      this.conned = false;
-      this.connectionLostCallback?.();
-    };
-    this.ws.onerror = () => {
-      this.connectionLostCallback?.();
-    };
+    this.connection = new RunConnection(
+      url,
+      (state) => this.connectionCallback?.(state),
+      (msg) => this.receive(msg),
+    );
 
     if (typeof document !== "undefined") {
       this.docListener = () => this.onVisibilityChange();
       document.addEventListener("visibilitychange", this.docListener);
     }
+  }
+
+  private receive(msg: SimOutbound): void {
+    if (msg.type === "static-layer") {
+      this.staticLayerCallback?.({
+        sprites: decodeStaticLayer(msg.grid),
+        worldWidthPx: msg.worldWidthPx,
+        worldHeightPx: msg.worldHeightPx,
+      });
+    } else if (msg.type === "snapshot") {
+      if (this.rejoined) {
+        this.rejoined = false;
+        this.currentSnapshot = null;
+        this.rejoinCallback?.();
+      }
+      this.prevSnapshot = this.currentSnapshot;
+      this.currentSnapshot = msg.snapshot;
+      this.lastSnapshotArrivalMs = performance.now();
+
+      if (msg.snapshot.wealthSeries !== null) {
+        this.cachedWealthSeries = msg.snapshot.wealthSeries;
+      }
+
+      this.prevById.clear();
+      const prev = this.prevSnapshot;
+      if (prev !== null) {
+        for (const s of prev.sprites) {
+          if (s.interpolate && s.id !== null) this.prevById.set(s.id, s);
+        }
+      }
+
+      if (typeof document !== "undefined" && document.hidden) {
+        this.prevSnapshot = null;
+        this.prevById.clear();
+      }
+      this.snapshotCallback?.(msg.snapshot);
+    } else if (msg.type === "profile") {
+      this.profileCallback?.(msg.tick, msg.report);
+    } else if (msg.type === "attach") {
+      this.isOwner = msg.owner;
+      this.rejoined = this.currentSnapshot !== null;
+      if (msg.owner) this.tellHeld();
+      this.attachCallback?.(msg.owner);
+    } else if (msg.type === "rejected") {
+      console.warn(
+        `[sim-client] server rejected ${msg.forType ?? "a message"} (${msg.code}` +
+          `${msg.field !== undefined ? `, field "${msg.field}"` : ""}): ${msg.message}`,
+      );
+    } else if (msg.type === "fault") {
+      this.faultInfo = { tick: msg.tick, message: msg.message };
+      showFaultBanner(msg.tick, msg.message);
+      this.faultCallback?.(msg.tick, msg.message);
+    }
+  }
+
+  private tellHeld(): void {
+    this.connection.send({ type: "pause", paused: this.paused });
+    this.connection.send({ type: "speed", multiplier: this.speed });
+    this.connection.send({ type: "input", ...this.move, action: false, selectSlot: null });
+    if (this.profiling) this.connection.send({ type: "profile", enabled: true });
   }
 
   private onVisibilityChange(): void {
@@ -158,41 +160,39 @@ export class SimClient {
     }
   }
 
-  private sendMsg(msg: SimInbound): void {
-    if (this.conned && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(msg));
-    } else {
-      this.pending.push(msg);
-    }
+  onConnection(cb: (state: ConnectionState) => void): void {
+    this.connectionCallback = cb;
   }
 
-  onConnectionLost(cb: () => void): void {
-    this.connectionLostCallback = cb;
+  onRejoin(cb: () => void): void {
+    this.rejoinCallback = cb;
   }
 
   init(opts: Omit<SimInitMsg, "type">): void {
     this.msPerTick = 1000 / opts.tickRateHz;
-    this.sendMsg({ type: "init", ...opts });
+    this.connection.start({ type: "init", ...opts });
   }
 
   stop(): void {
-    this.sendMsg({ type: "stop" });
+    this.connection.send({ type: "stop" });
   }
 
   setPaused(paused: boolean): void {
-    this.sendMsg({ type: "pause", paused });
+    this.paused = paused;
+    this.connection.send({ type: "pause", paused });
   }
 
   setSpeed(multiplier: number): void {
-    this.sendMsg({ type: "speed", multiplier });
+    this.speed = multiplier;
+    this.connection.send({ type: "speed", multiplier });
   }
 
   step(): void {
-    this.sendMsg({ type: "step" });
+    this.connection.send({ type: "step" });
   }
 
   skipToHighlight(): void {
-    this.sendMsg({ type: "skipToHighlight" });
+    this.connection.send({ type: "skipToHighlight" });
   }
 
   sendInput(
@@ -202,11 +202,12 @@ export class SimClient {
     selectSlot: number | null = null,
     actionTile: { x: number; y: number } | null = null,
   ): void {
-    this.sendMsg({ type: "input", moveX, moveY, action, selectSlot, actionTile });
+    this.move = { moveX, moveY };
+    this.connection.send({ type: "input", moveX, moveY, action, selectSlot, actionTile });
   }
 
   swapSlots(a: number, b: number): void {
-    this.sendMsg({ type: "swap-slots", a, b });
+    this.connection.send({ type: "swap-slots", a, b });
   }
 
   terminate(): void {
@@ -214,11 +215,12 @@ export class SimClient {
       document.removeEventListener("visibilitychange", this.docListener);
       this.docListener = null;
     }
-    this.ws.close();
+    this.connection.close();
   }
 
   setProfiling(enabled: boolean): void {
-    this.sendMsg({ type: "profile", enabled });
+    this.profiling = enabled;
+    this.connection.send({ type: "profile", enabled });
   }
 
   onStaticLayer(cb: (layer: StaticLayer) => void): void {
