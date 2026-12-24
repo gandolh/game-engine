@@ -1,8 +1,10 @@
 ---
 title: The raw HTML parser is one patch behind
 created: 2026-12-24
-status: open
+status: promoted
 ---
+
+Promoted on 2026-12-24 to [task 88](../briefs/todo/88-the-raw-html-parser-moves-to-9-2-2.md).
 
 `hast-util-raw` is locked at 9.1.0 beside the `parse5` 8 that `package.json` forces for every package. With that pair
 the docs site drops the text that ends a block of raw HTML in a Markdown file; 9.2.2 keeps it. Found in another repo

@@ -5057,3 +5057,12 @@ the same. [Task 87](briefs/done/87-the-docs-build-takes-domutils-through-a-layer
 byte. The layer is in `vendor/domutils-compat/`; why, and the day it goes, are on
 [decisions.md](wiki/decisions.md). Outcome:
 [task 87](briefs/done/87-the-docs-build-takes-domutils-through-a-layer-of-our-own.md).
+
+## [2026-12-24] todo | Task 88 filed: the open todos become briefs
+
+The owner had the Backlog's open todos read on 2026-12-24 and asked for every item to be built, with two rules: stored
+data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
+code before it became a brief. Nothing was built.
+
+- [Task 88](briefs/todo/88-the-raw-html-parser-moves-to-9-2-2.md), The raw HTML parser moves to 9.2.2: hast-util-raw
+  moves to 9.2.2, which reads raw HTML with the forced parse5 8.
