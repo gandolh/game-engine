@@ -5039,3 +5039,8 @@ A run of one day read "after 1 days", and two leaders with the same gold were "s
 A closed tab costs ten seconds at most: the start dialog offers "Continue". A Challenge town that is lost pauses, and
 "Start again" goes back to the two rulesets. Outcome:
 [task 85](briefs/done/85-citadel-keeps-the-last-town.md).
+
+## [2026-12-24] todo | The raw HTML parser is one patch behind
+
+`hast-util-raw` 9.1.0 beside the forced `parse5` 8 drops the text that ends a raw HTML block; no page has one today.
+[Todo](todos/the-raw-html-parser-is-one-patch-behind.md).
