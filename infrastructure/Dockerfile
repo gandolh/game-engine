@@ -8,6 +8,7 @@ COPY --parents engine/*/package.json ./
 COPY --parents games/*/*/package.json ./
 COPY --parents tools/*/package.json ./
 COPY docs/package.json ./docs/
+COPY vendor/domutils-compat ./vendor/domutils-compat
 RUN npm ci -w @farm/server --include-workspace-root
 
 FROM deps AS build

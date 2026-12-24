@@ -14,6 +14,7 @@ export default {
     "@types/jsdom",
     "@farm/client",
     "ws",
+    "domutils",
   ],
   workspaces: {
     ".": { entry: ["inspirations/fetch.mjs", "scripts/*.mjs", "scripts/*.ts", "vendor/house-style/bin/*.mjs"] },

@@ -95,3 +95,24 @@ All settled. None is open.
   differs is named with its reason, and no page's text differs.
 - A search in the built site opens a hit.
 - `npm run check` exits 0. Nothing deploys on its own.
+
+## Outcome (2026-12-24)
+
+Built as written, in the commit ending in `(brief 87)`.
+
+- **The chains before:** only the docs workspace brings `domutils` in, at 3.2.2 through `svgo`, the blog plugin and the
+  search plugin, and at 2.8.0 through `html-webpack-plugin`. No game, server or tool uses it, so the docs build is the one
+  build that was compared.
+- **The lockfile:** `npm install` with the override alone left both old copies; `npm update domutils` moved them. After
+  step 2 the lockfile holds the link, `domutils-upstream` 4.1.2 with `dom-serializer` 3.2.0, `domelementtype` 3.0.0 and
+  `domhandler` 6.0.1 under it, and the folder. `domutils` 2.8.0 and `dom-serializer` 1.4.1 under `renderkid` are gone.
+  `entities` 9.0.0 was there already. 1,809 entries are unchanged, and a third `npm install` changes nothing.
+- **Before and after,** each from a clean `npm ci`: both audits 33 high, then 0. `npm ls domutils` exits 0 with every user on
+  `./vendor/domutils-compat`. The docs build ran with `turbo run docs --force`, 0 cached, both times: 103 files, all the
+  same byte for byte, `search-index.json` included.
+- **The search:** "mulberry32" in the built site lists its hits, and one opens the engine page at its heading.
+- **Checkers:** knip named `domutils` as unused in the root and has its one entry. Prettier passes on the four files, and
+  ESLint already ignores `vendor/`.
+- **The image:** `infrastructure/Dockerfile` copies the folder in before its `npm ci`. The last stage copies only built files,
+  so no dead link reaches it.
+- **Deploy:** none of its own. The next deploy carries the new lockfile.

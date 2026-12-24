@@ -1,6 +1,6 @@
 ---
-summary: Locked tech choices that future briefs must not relitigate — stack, sim, ECS, renderer (WebGL2-only as of 2026-08-18; static-layer patches past 4096 px and the no-flip texture upload, 2026-11-03; every game on requestAnimationFrame, 2026-11-21), assets, palette, concurrency, tick-pump/speed semantics, build & verify gates (the turbo cache-key rule, the Node-importable barrel rule), WASM, and the gameplay source-of-truth.
-updated: 2026-11-23
+summary: Locked tech choices that future briefs must not relitigate — stack, sim, ECS, renderer (WebGL2-only as of 2026-08-18; static-layer patches past 4096 px and the no-flip texture upload, 2026-11-03; every game on requestAnimationFrame, 2026-11-21), assets, palette, concurrency, tick-pump/speed semantics, build & verify gates (the turbo cache-key rule, the Node-importable barrel rule), the docs build's `domutils` layer (2026-12-24), WASM, and the gameplay source-of-truth.
+updated: 2026-12-24
 ---
 
 # Locked Decisions
@@ -623,6 +623,25 @@ seeds' `EXPORT=json` hashes and the Citadel and Hollow summaries match.
   moving a type or constant both files needed into a module that imports neither. `.dependency-cruiser.cjs`
   is the house preset alone, and `npm run check:conventions` runs knip, dependency-cruiser and the two
   house checkers.
+
+## The docs build takes `domutils` through a layer of our own (2026-12-24)
+
+`domutils` up to 4.0.2 has six advisories about deep and wide documents, fixed in 4.1.0, and no Docusaurus release asks for
+that line. A plain override to 4.1 breaks the docs build (`adapter.isTag is not a function`): the 4 line dropped seven
+names that `css-select` and `cheerio-select` still call. So [`vendor/domutils-compat/`](../../vendor/domutils-compat/README.md),
+29 lines, exports the fixed `domutils` plus those seven names. The real package is installed as `domutils-upstream`, where
+`npm audit` still checks it by its true name and version. Rejected: accepting the advisories, and writing the whole package
+ourselves.
+
+- **It goes in as two steps, and npm writes the lockfile.** First the override to the fixed version alone, with
+  `npm install` and `npm update domutils`, until the lockfile holds one copy. Then the folder as a root dependency, the
+  override as `$domutils`, and `npm install` twice. Both at once leaves links to folders that don't exist, and `npm audit`
+  is clean over them. The proof is `npm ls domutils`: exit 0, every user on `./vendor/domutils-compat`.
+- **What looks odd is on purpose.** Nothing in the root imports `domutils`, so knip has an entry for it.
+  `infrastructure/Dockerfile` copies the folder before `npm ci`: without it `npm ci` exits 0 and leaves a dead link. The
+  four files are a copy; their tests live with the source.
+- **The day it goes:** when `cheerio`, `cheerio-select`, `css-select`, `htmlparser2` and `renderkid` ask for `domutils` 4.1
+  or newer themselves, the dependency, the override, the folder, the knip entry and the `COPY` line leave together.
 
 ## Source-of-truth for gameplay
 

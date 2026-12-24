@@ -5049,4 +5049,11 @@ A closed tab costs ten seconds at most: the start dialog offers "Continue". A Ch
 
 Six advisories name `domutils` up to 4.0.2 and no package above it takes the fix. The owner chose to replace it. A
 29-line layer over the fixed 4.1.2, tried in copies of two docs builds, leaves both audits clean and every built file
-the same. [Task 87](briefs/todo/87-the-docs-build-takes-domutils-through-a-layer-of-our-own.md).
+the same. [Task 87](briefs/done/87-the-docs-build-takes-domutils-through-a-layer-of-our-own.md).
+
+## [2026-12-24] done | The docs build takes the fixed `domutils` (brief 87)
+
+`npm audit` goes from 33 high to 0, with and without dev packages, and all 103 files of the docs site are the same byte for
+byte. The layer is in `vendor/domutils-compat/`; why, and the day it goes, are on
+[decisions.md](wiki/decisions.md). Outcome:
+[task 87](briefs/done/87-the-docs-build-takes-domutils-through-a-layer-of-our-own.md).
