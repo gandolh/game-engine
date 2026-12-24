@@ -76,7 +76,7 @@ In Farm Valley, click Start or press Enter and the farmers play themselves; Tab 
 | `infrastructure/` | The container image for Farm Valley's sim server |
 | `examples/` | An outside-the-workspace project that installs the packed engine libraries |
 | `scripts/` | The dev runner, the gate sequence (`npm run gates`) and the changed-file lint behind `npm run check:fast` |
-| `vendor/` | A generated copy of house-style, the shared ESLint, Prettier, TypeScript and knip configs. `npm run house-style:sync` refreshes it; do not edit it by hand |
+| `vendor/` | `house-style/`, a generated copy of the shared ESLint, Prettier, TypeScript and knip configs that `npm run house-style:sync` refreshes, and `domutils-compat/`, the small package the lockfile links `domutils` to. Do not edit either by hand |
 
 ## Docs
 
