@@ -46,3 +46,25 @@ All settled. None is open.
 - A scratch Markdown file with `<div>y` built through the site's own pipeline keeps the `y`. The file isn't committed.
 - The built pages are the same before and after, apart from hashed file names.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built as written, in the commit ending in `(brief 88)`.
+
+- **No pin:** the corpus names `parse5` only for its root override and `hast-util-raw` only for this brief. No decision
+  holds either one.
+- **The lockfile:** `npm update hast-util-raw` changed four lines, all in the `hast-util-raw` entry: version, address,
+  checksum and its own `parse5` range, now `^8.1.0`. `package.json` is untouched, and `npm audit` stays at 0.
+- **The lost text, seen once:** two scratch pages in a copy of the site, one that ends in `<div>y` and one with a paragraph
+  after it. With 9.1.0 both lose the `y`. With 9.2.2 both keep it.
+- **Before and after,** each built with `turbo run docs --force` after `.docusaurus/` and the site's `node_modules/.cache`
+  were deleted: 103 files both times, with the same names apart from hashes.
+- **24 pages are not the same byte for byte,** the ones with a table. The old pair took the line breaks out of a table and
+  put them all in front of it, 18 to 136 of them at each of the 51 tables. 9.2.2 leaves one. With the line breaks in front
+  of `<table` left out, all 24 are equal to the character. The search index is the same.
+- **In a browser,** all 40 pages at 1280 and 390 wide: the text and the page tree are the same, and so is every picture
+  except the engine page's. That page's HTML differs only in hashed file names. Its diagram moves, so two loads of the
+  same build differ at 1280 too. At 390 the difference is 28 pixels by one step in 255.
+- **Checks:** `npm run check` exits 0, with its tests replayed from saved results. The type checks and tests ran again with
+  `--force`: 5,120 pass and 1 is skipped, none from the cache.
+- **Deploy:** none of its own. The next docs deploy carries it.

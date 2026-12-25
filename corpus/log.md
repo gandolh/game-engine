@@ -5064,10 +5064,17 @@ The owner had the Backlog's open todos read on 2026-12-24 and asked for every it
 data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
 code before it became a brief. Nothing was built.
 
-- [Task 88](briefs/todo/88-the-raw-html-parser-moves-to-9-2-2.md), The raw HTML parser moves to 9.2.2: hast-util-raw
+- [Task 88](briefs/done/88-the-raw-html-parser-moves-to-9-2-2.md), The raw HTML parser moves to 9.2.2: hast-util-raw
   moves to 9.2.2, which reads raw HTML with the forced parse5 8.
 
 ## [2026-12-25] fix | The status page says MateQuest and the portal are live
 
 [status.md](wiki/status.md) still called both not deployed. `/mathquest/` and `/games/` answer, each with a build of
 2026-12-22.
+
+## [2026-12-25] done | The docs site keeps the text that ends a raw HTML block (brief 88)
+
+`hast-util-raw` goes from 9.1.0 to 9.2.2, which is written for the `parse5` 8 this repo forces. Two scratch pages with
+`<div>y` lost the `y` before and keep it now. The old pair also moved the line breaks inside a table to the front of it;
+the 24 pages with a table lose those blank lines in their source and look the same. Outcome:
+[task 88](briefs/done/88-the-raw-html-parser-moves-to-9-2-2.md).
