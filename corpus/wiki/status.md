@@ -1,6 +1,6 @@
 ---
 summary: The current-state snapshot — where each game stands, current sim/determinism behaviour, which gates run, architecture milestones, and open gaps. Brief-by-brief history lives in log.md and the todos/briefs directories, not here.
-updated: 2026-12-09
+updated: 2026-12-25
 ---
 
 # Project Status
@@ -48,10 +48,11 @@ edit the matching line below.
   ([audit-54](../todos/closed/2026-09-18-audit-54-mathquest-grades-v-viii.md)): the repo used to
   advertise I–VIII, which was the curriculum the design was drawn from, not the build. Within I–IV it
   covers arithmetic and comparison; division, fractions, units and geometry are not implemented.
-  **Not deployed yet:** vps-deploy gained its `mathquest` stack on 2026-11-03.
+  Live at `/mathquest/`, with a build of 2026-12-22 (checked 2026-12-25).
   [mathquest-overview.md](mathquest-overview.md)
-- **The games portal** (built 2026-11-03, not deployed) — `/games`, a card per game played in a
-  same-origin frame, with a warning page under 1280×640 (all four games are computer-only).
+- **The games portal** (built 2026-11-03, live with a build of 2026-12-22, checked 2026-12-25) — `/games`,
+  a card per game played in a same-origin frame, with a warning page under 1280×640 (all four games are
+  computer-only).
   [portal.md](portal.md)
 
 ## Current sim behaviour & determinism

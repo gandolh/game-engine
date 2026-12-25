@@ -5066,3 +5066,8 @@ code before it became a brief. Nothing was built.
 
 - [Task 88](briefs/todo/88-the-raw-html-parser-moves-to-9-2-2.md), The raw HTML parser moves to 9.2.2: hast-util-raw
   moves to 9.2.2, which reads raw HTML with the forced parse5 8.
+
+## [2026-12-25] fix | The status page says MateQuest and the portal are live
+
+[status.md](wiki/status.md) still called both not deployed. `/mathquest/` and `/games/` answer, each with a build of
+2026-12-22.
