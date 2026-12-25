@@ -34,7 +34,7 @@ Notes per game:
 - **Citadel.** Solo play runs in a Web Worker and needs no server. `?cozy` or `?challenge` in the URL skips the ruleset picker. `?mp` drives the sim through the server instead, but multiplayer is deprecated; read [citadel-mp-deprecated.md](../corpus/wiki/citadel-mp-deprecated.md) before touching it.
 - **Hollow.** The founding screen sets the seed, the founders and the resource density. Hollow also builds as an ImbatranimOS app: `npm run build:os -w @hollow/client` writes `dist/os/hollow.mjs`, which ImbatranimOS's marketplace catalog builds and installs.
 - **MateQuest.** The UI starts in Romanian; the RO | EN switch is in the map's bottom-right corner. Switching language restarts the run, by design.
-- **Portal.** The dev server shows the cards, but its frames point at the games' deployed paths (`/farm-valley/` and so on), which it does not serve. To play a game inside the portal, build the four games and the portal with their base paths and serve them from one origin with `npm run serve-all -w @game-engine/portal`. The build commands are in [portal/README.md](../portal/README.md) and at the top of [serve-all.mjs](../portal/scripts/serve-all.mjs).
+- **Portal.** The dev server shows the cards, but its frames point at the games' deployed paths (`/farm-valley/` and so on), which it does not serve. To play a game inside the portal, build the four games and the portal with their base paths and serve them from one origin with `npm run serve-all -w @game-engine/portal`. Each build takes its base path from the variables below, for example `CITADEL_BASE=/citadel/ npm run build -w @citadel/client` and `PORTAL_BASE=/games/ npm run build -w @game-engine/portal`.
 
 ### On other ports
 

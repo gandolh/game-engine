@@ -7,11 +7,11 @@ Each game is a `sim-core` package plus a browser client, built on the shared eng
 | Farm Valley | A Node WebSocket server | `npm run dev`, port 5173 | `/farm-valley/` | [overview.md](../corpus/wiki/overview.md) |
 | Citadel | A Web Worker (a server exists for the deprecated multiplayer) | `npm run citadel`, port 5174 | `/citadel/` | [citadel-overview.md](../corpus/wiki/citadel-overview.md) |
 | Hollow | A Web Worker | `npm run hollow`, port 5175 | `/hollow/` | [hollow-overview.md](../corpus/wiki/hollow-overview.md) |
-| MateQuest | A Web Worker | `npm run mathquest`, port 5176 | not deployed | [mathquest-overview.md](../corpus/wiki/mathquest-overview.md) |
+| MateQuest | A Web Worker | `npm run mathquest`, port 5176 | `/mathquest/` | [mathquest-overview.md](../corpus/wiki/mathquest-overview.md) |
 
 The online builds come from a separate deploy setup and can be older than `main`.
 
-The games portal in [portal/](../portal/README.md) lists the four as cards and plays each in a frame served from the same origin, with a Fullscreen button. Below 1280×640, the smallest screen the games fit, a play page shows a warning instead of the frame. It is built but not deployed; [portal.md](../corpus/wiki/portal.md) records the design and the frame check per game.
+The games portal in [portal/](../portal/README.md), online at `/games/`, lists the four as cards and plays each in a frame served from the same origin, with a Fullscreen button. Below 1280×640, the smallest screen the games fit, a play page shows a warning instead of the frame. [portal.md](../corpus/wiki/portal.md) records the design and the frame check per game.
 
 ## Farm Valley
 
@@ -53,4 +53,4 @@ Hollow also builds as an app for ImbatranimOS (`npm run build:os -w @hollow/clie
 
 A math roguelike for the Romanian primary curriculum, grades I to IV, themed on Romanian folklore. Each turn you pick Attack, Heal or Shield, and the action only lands if you solve the problem it brings. Runs branch across a map, wrong answers miss and show the working, lifelines (a hint, 50-50, skip) come as loot, and mastery per topic carries over between runs. Today it covers arithmetic and comparison; division, fractions, units and geometry are not built.
 
-The UI defaults to Romanian, with an English switch. It is not deployed; run it with `npm run mathquest`. Its docs-site page is written ([source](docs/games/mathquest.mdx)) but not on the deployed site yet.
+The UI defaults to Romanian, with an English switch. More: [the docs site's MateQuest page](docs/games/mathquest.mdx).
